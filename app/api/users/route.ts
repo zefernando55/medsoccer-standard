@@ -1,0 +1,171 @@
+import { createClient } from '@supabase/supabase-js'
+import { NextRequest, NextResponse } from 'next/server'
+
+/**
+ * API para crear usuarios de forma unificada
+ * 
+ * Esta API usa el service_role de Supabase para:
+ * 1. Crear el usuario en auth.users
+ * 2. Crear el perfil en profiles
+ * 3. Crear el registro en staff o players (según el tipo)
+ * 
+ * Todo con el MISMO UUID para evitar inconsistencias.
+ */
+
+export async function POST(request: NextRequest) {
+    try {
+        const body = await request.json()
+        const {
+            email,
+            password,
+            userType,      // 'staff' | 'player'
+            role,          // Para staff: 'admin' | 'fisio' | 'medico' | 'readaptador'
+            firstName,     // Nombre
+            lastName,      // Apellido
+            // Campos específicos de jugador
+            number,
+            position,
+            birthDate,
+            nationality,
+            photo_url
+        } = body
+
+        // Validaciones
+        if (!email || !password) {
+            return NextResponse.json(
+                { error: 'Email y contraseña son requeridos' },
+                { status: 400 }
+            )
+        }
+
+        if (!userType || !['staff', 'player'].includes(userType)) {
+            return NextResponse.json(
+                { error: 'userType debe ser "staff" o "player"' },
+                { status: 400 }
+            )
+        }
+
+        if (!firstName) {
+            return NextResponse.json(
+                { error: 'El nombre es requerido' },
+                { status: 400 }
+            )
+        }
+
+        // Crear cliente con service_role (tiene permisos de admin)
+        const supabaseAdmin = createClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.SUPABASE_SERVICE_ROLE_KEY!,
+            {
+                auth: {
+                    autoRefreshToken: false,
+                    persistSession: false
+                }
+            }
+        )
+
+        // 1. Crear usuario en Supabase Auth
+        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+            email,
+            password,
+            email_confirm: true, // Auto-confirmar el email
+            user_metadata: {
+                full_name: `${firstName} ${lastName || ''}`.trim(),
+                role: userType === 'staff' ? role : 'jugador'
+            }
+        })
+
+        if (authError) {
+            console.error('Error creating auth user:', authError)
+            return NextResponse.json(
+                { error: authError.message },
+                { status: 400 }
+            )
+        }
+
+        const userId = authData.user.id
+
+        // 2. Crear perfil en profiles (usa el mismo ID que auth.users)
+        const profileRole = userType === 'staff' ? role : 'jugador'
+        const { error: profileError } = await supabaseAdmin
+            .from('profiles')
+            .upsert({
+                id: userId,
+                email,
+                full_name: `${firstName} ${lastName || ''}`.trim(),
+                role: profileRole
+            })
+
+        if (profileError) {
+            console.error('Error creating profile:', profileError)
+            // Intentar eliminar el usuario de auth si falla el perfil
+            await supabaseAdmin.auth.admin.deleteUser(userId)
+            return NextResponse.json(
+                { error: `Error creando perfil: ${profileError.message}` },
+                { status: 500 }
+            )
+        }
+
+        // 3. Crear registro en staff o players (con el MISMO ID)
+        if (userType === 'staff') {
+            const { error: staffError } = await supabaseAdmin
+                .from('staff')
+                .insert({
+                    id: userId,  // MISMO ID que auth y profiles
+                    first_name: firstName,
+                    last_name: lastName || '',
+                    email,
+                    role: role || 'fisio'
+                })
+
+            if (staffError) {
+                console.error('Error creating staff:', staffError)
+                return NextResponse.json(
+                    { error: `Error creando staff: ${staffError.message}` },
+                    { status: 500 }
+                )
+            }
+        } else {
+            // Player
+            const { error: playerError } = await supabaseAdmin
+                .from('players')
+                .insert({
+                    // Para players, usamos un ID nuevo pero vinculamos con user_id
+                    name: `${firstName} ${lastName || ''}`.trim(),
+                    number: number || null,
+                    position: position || null,
+                    date_of_birth: birthDate || null,
+                    user_id: userId,  // Vincular con el usuario de auth
+                    photo_url: photo_url || null,
+                    status: 'disponible'
+                })
+
+            if (playerError) {
+                console.error('Error creating player:', playerError)
+                return NextResponse.json(
+                    { error: `Error creando jugador: ${playerError.message}` },
+                    { status: 500 }
+                )
+            }
+        }
+
+        return NextResponse.json({
+            success: true,
+            userId,
+            message: `${userType === 'staff' ? 'Staff' : 'Jugador'} creado correctamente`,
+            user: {
+                id: userId,
+                email,
+                name: `${firstName} ${lastName || ''}`.trim(),
+                role: profileRole
+            }
+        })
+
+    } catch (error: any) {
+        console.error('Unexpected error:', error)
+        return NextResponse.json(
+            { error: error.message || 'Error inesperado' },
+            { status: 500 }
+        )
+    }
+}

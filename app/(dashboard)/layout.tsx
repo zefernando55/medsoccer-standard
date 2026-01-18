@@ -1,0 +1,54 @@
+'use client'
+
+import Sidebar from '@/components/Sidebar'
+import TopHeader from '@/components/TopHeader'
+import { useState } from 'react'
+import { Menu, X } from 'lucide-react'
+
+export default function DashboardLayout({
+    children,
+}: {
+    children: React.ReactNode
+}) {
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
+    return (
+        <div className="flex min-h-screen bg-white dark:bg-black">
+            {/* Mobile Sidebar Overlay */}
+            {isSidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-black/50 z-40 md:hidden animate-fade-in backdrop-blur-sm"
+                    onClick={() => setIsSidebarOpen(false)}
+                />
+            )}
+
+            {/* Sidebar Container */}
+            <div className={`
+                fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0
+                ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+                w-64 flex-shrink-0
+            `}>
+                <Sidebar onItemClick={() => setIsSidebarOpen(false)} />
+            </div>
+
+            <main className="flex-1 w-full bg-white dark:bg-black min-h-screen transition-colors duration-300 overflow-x-hidden">
+                <div className="flex items-center">
+                    {/* Mobile Menu Trigger */}
+                    <button
+                        onClick={() => setIsSidebarOpen(true)}
+                        className="p-4 md:hidden text-muted-foreground hover:text-primary transition-colors"
+                    >
+                        <Menu className="w-6 h-6" />
+                    </button>
+                    <div className="flex-1">
+                        <TopHeader />
+                    </div>
+                </div>
+
+                <div className="max-w-7xl mx-auto p-4 md:p-8">
+                    {children}
+                </div>
+            </main>
+        </div>
+    )
+}

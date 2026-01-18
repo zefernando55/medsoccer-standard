@@ -1,0 +1,580 @@
+'use client'
+
+import { useState, useMemo } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { ArrowLeft, Activity, TrendingUp, Zap, Gauge, Target, Calendar } from 'lucide-react'
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+
+interface LoadPlayerDashboardProps {
+    player: any
+    sessions: any[]
+}
+
+export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDashboardProps) {
+    const [selectedSessionId, setSelectedSessionId] = useState(sessions[0]?.id || null)
+
+    const selectedSession = useMemo(() => {
+        return sessions.find(s => s.id === selectedSessionId) || sessions[0]
+    }, [selectedSessionId, sessions])
+
+    // Calcular datos semanales (últimos 7 días)
+    const weeklyData = useMemo(() => {
+        const today = new Date()
+        const sevenDaysAgo = new Date(today)
+        sevenDaysAgo.setDate(today.getDate() - 7)
+
+        const recentSessions = sessions.filter(s => new Date(s.date) >= sevenDaysAgo)
+
+        if (recentSessions.length === 0) return null
+
+        const sum = (key: string) => recentSessions.reduce((acc, s) => acc + (Number(s[key]) || 0), 0)
+        const avg = (key: string) => sum(key) / recentSessions.length
+
+        return {
+            total_distance: { sum: sum('total_distance'), avg: avg('total_distance') },
+            total_distance_min: { sum: sum('total_distance_min'), avg: avg('total_distance_min') },
+            hsr_total: { sum: sum('hsr_total'), avg: avg('hsr_total') },
+            hsr_21_24: { sum: sum('hsr_21_24'), avg: avg('hsr_21_24') },
+            hsr_24_28: { sum: sum('hsr_24_28'), avg: avg('hsr_24_28') },
+            hsr_plus_28: { sum: sum('hsr_plus_28'), avg: avg('hsr_plus_28') },
+            max_speed: { sum: sum('max_speed'), avg: avg('max_speed') },
+            player_load: { sum: sum('player_load'), avg: avg('player_load') },
+            hmld: { sum: sum('hmld'), avg: avg('hmld') },
+            accelerations: { sum: sum('accelerations'), avg: avg('accelerations') },
+            decelerations: { sum: sum('decelerations'), avg: avg('decelerations') },
+            red_zone: { sum: sum('red_zone'), avg: avg('red_zone') },
+            hsr_efforts: { sum: sum('hsr_efforts'), avg: avg('hsr_efforts') },
+            hr_max: { sum: sum('hr_max'), avg: avg('hr_max') },
+            hr_max_percent: { sum: sum('hr_max_percent'), avg: avg('hr_max_percent') },
+            running_imbalance: { sum: sum('running_imbalance'), avg: avg('running_imbalance') },
+            sessionCount: recentSessions.length
+        }
+    }, [sessions])
+
+    // Calcular valores máximos históricos para TODOS los parámetros
+    const maxValues = useMemo(() => {
+        const matchSessions = sessions.filter(s => s.session_type === 'match')
+        const trainingSessions = sessions.filter(s => s.session_type === 'training')
+
+        const getMax = (sessions: any[], key: string) => {
+            if (sessions.length === 0) return { value: 0, date: null }
+            const maxSession = sessions.reduce((max, s) => (Number(s[key]) || 0) > (Number(max[key]) || 0) ? s : max)
+            return { value: Number(maxSession[key]) || 0, date: maxSession.date }
+        }
+
+        const metrics = [
+            'total_distance', 'total_distance_min', 'hsr_total', 'hsr_21_24', 'hsr_24_28',
+            'hsr_plus_28', 'max_speed', 'player_load', 'hmld', 'accelerations',
+            'decelerations', 'red_zone', 'hsr_efforts', 'hr_max', 'hr_max_percent', 'running_imbalance'
+        ]
+
+        const result: any = { match: {}, training: {} }
+        metrics.forEach(metric => {
+            result.match[metric] = getMax(matchSessions, metric)
+            result.training[metric] = getMax(trainingSessions, metric)
+        })
+
+        return result
+    }, [sessions])
+
+    // Datos para gráficas (últimas 10 sesiones)
+    const chartData = useMemo(() => {
+        const last10 = sessions.slice(0, 10).reverse()
+        return last10.map(s => ({
+            date: new Date(s.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+            hsr: Number(s.hsr_total) || 0,
+            distance: Number(s.total_distance) || 0,
+            accelerations: Number(s.accelerations) || 0,
+            decelerations: Number(s.decelerations) || 0
+        }))
+    }, [sessions])
+
+    if (!selectedSession) {
+        return (
+            <div className="text-center py-20">
+                <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p className="text-muted-foreground">No hay sesiones de carga registradas para este jugador</p>
+                <Link href="/load" className="text-primary hover:underline mt-4 inline-block">
+                    Volver al Dashboard
+                </Link>
+            </div>
+        )
+    }
+
+    return (
+        <div className="space-y-6 pb-12 animate-fade-in">
+            {/* Header con navegación y selector de sesión */}
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-[2rem] shadow-xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-32 bg-white/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+
+                <div className="relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <Link
+                            href="/load"
+                            className="w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-2xl transition-all"
+                        >
+                            <ArrowLeft className="w-6 h-6" />
+                        </Link>
+
+                        <div className="w-16 h-16 rounded-full bg-white/10 overflow-hidden relative shadow-lg">
+                            {player.photo_url ? (
+                                <Image src={player.photo_url} alt={player.name} fill className="object-cover" />
+                            ) : (
+                                <div className="flex items-center justify-center h-full text-2xl font-bold">
+                                    {player.name.charAt(0)}
+                                </div>
+                            )}
+                        </div>
+
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100/60 mb-1">
+                                Dashboard de Carga Externa
+                            </p>
+                            <h1 className="text-2xl font-black tracking-tight">
+                                {player.number && `#${player.number} - `}{player.name}
+                            </h1>
+                            <p className="text-sm text-blue-100/80 font-medium">{player.position}</p>
+                        </div>
+                    </div>
+
+                    <div className="w-full md:w-auto">
+                        <label className="block text-[10px] font-black uppercase tracking-wider text-blue-100/60 mb-2">
+                            Seleccionar Sesión
+                        </label>
+                        <select
+                            value={selectedSessionId || ''}
+                            onChange={(e) => setSelectedSessionId(e.target.value)}
+                            className="w-full md:w-64 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white font-bold focus:ring-2 focus:ring-white/30 outline-none backdrop-blur-sm"
+                        >
+                            {sessions.map(s => (
+                                <option key={s.id} value={s.id} className="text-gray-900">
+                                    {new Date(s.date).toLocaleDateString('es-ES')} - {s.session_type === 'match' ? 'Partido' : 'Entrenamiento'}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            {/* Gráficas - Parte Superior y más pequeñas */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Gráfica 1: HSR */}
+                <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                    <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-orange-500" />
+                        HSR (SAI)
+                    </h3>
+                    <div className="h-48">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis
+                                    dataKey="date"
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        borderRadius: '8px',
+                                        border: '1px solid hsl(var(--border))',
+                                        backgroundColor: 'hsl(var(--card))',
+                                        fontSize: '12px'
+                                    }}
+                                />
+                                <Line
+                                    type="monotone"
+                                    dataKey="hsr"
+                                    stroke="#f97316"
+                                    strokeWidth={2}
+                                    dot={{ r: 3 }}
+                                />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                {/* Gráfica 2: Distancia */}
+                <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                    <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-emerald-500" />
+                        Distancia Total
+                    </h3>
+                    <div className="h-48">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis
+                                    dataKey="date"
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        borderRadius: '8px',
+                                        border: '1px solid hsl(var(--border))',
+                                        backgroundColor: 'hsl(var(--card))',
+                                        fontSize: '12px'
+                                    }}
+                                />
+                                <Line
+                                    type="monotone"
+                                    dataKey="distance"
+                                    stroke="#10b981"
+                                    strokeWidth={2}
+                                    dot={{ r: 3 }}
+                                />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                {/* Gráfica 3: Aceleraciones vs Deceleraciones */}
+                <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                    <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-blue-500" />
+                        Acc/Dec
+                    </h3>
+                    <div className="h-48">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis
+                                    dataKey="date"
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        borderRadius: '8px',
+                                        border: '1px solid hsl(var(--border))',
+                                        backgroundColor: 'hsl(var(--card))',
+                                        fontSize: '12px'
+                                    }}
+                                />
+                                <Bar dataKey="accelerations" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="decelerations" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            </div>
+
+            {/* Tarjeta de Sesión - Estilo Readaptación con Categorías */}
+            <div className="card bg-gradient-to-br from-blue-600 to-blue-700 text-white p-8 rounded-3xl shadow-xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-40 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
+
+                <div className="relative">
+                    <div className="flex items-center justify-between mb-6">
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100/60 mb-1">
+                                Carga Externa (GPS)
+                            </p>
+                            <h2 className="text-2xl font-black tracking-tight">
+                                {new Date(selectedSession.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </h2>
+                        </div>
+                        <span className={`px-4 py-2 rounded-full text-sm font-black uppercase tracking-wider ${selectedSession.session_type === 'match'
+                            ? 'bg-red-500/20 text-red-100 border-2 border-red-300/50'
+                            : 'bg-white/20 text-white border-2 border-white/30'
+                            }`}>
+                            {selectedSession.session_type === 'match' ? '⚽ Partido' : '🏋️ Entrenamiento'}
+                        </span>
+                    </div>
+
+                    <div className="space-y-6">
+                        {/* Categoría 1: Intensidad y Velocidad */}
+                        <div>
+                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                <Activity className="w-4 h-4" />
+                                Intensidad y Velocidad
+                            </h3>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                {[
+                                    { label: 'Distancia', value: selectedSession.total_distance, unit: 'm', icon: Activity },
+                                    { label: 'Dist/min', value: selectedSession.total_distance_min, unit: 'm/min', icon: TrendingUp },
+                                    { label: 'Vmax', value: selectedSession.max_speed, unit: 'km/h', icon: Gauge },
+                                    { label: 'P. Load', value: selectedSession.player_load, unit: 'ua', icon: Target },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
+                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
+                                        <p className="text-xl font-black">
+                                            {Number(metric.value || 0).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Categoría 2: High Speed Running */}
+                        <div>
+                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                <Zap className="w-4 h-4" />
+                                High Speed Running
+                            </h3>
+                            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                {[
+                                    { label: 'HSR Total', value: selectedSession.hsr_total, unit: 'm', icon: Zap },
+                                    { label: 'HSR 21-24', value: selectedSession.hsr_21_24, unit: 'm', icon: Zap },
+                                    { label: 'HSR 24-28', value: selectedSession.hsr_24_28, unit: 'm', icon: Zap },
+                                    { label: 'HSR +28', value: selectedSession.hsr_plus_28, unit: 'm', icon: Zap },
+                                    { label: 'Esf. HSR', value: selectedSession.hsr_efforts, unit: '', icon: Zap },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
+                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
+                                        <p className="text-xl font-black">
+                                            {Number(metric.value || 0).toFixed(0)}
+                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Categoría 3: Neuromuscular */}
+                        <div>
+                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                <Target className="w-4 h-4" />
+                                Neuromuscular
+                            </h3>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {[
+                                    { label: 'HMLD', value: selectedSession.hmld, unit: 'm', icon: Target },
+                                    { label: 'Acc', value: selectedSession.accelerations, unit: '', icon: TrendingUp },
+                                    { label: 'Dec', value: selectedSession.decelerations, unit: '', icon: TrendingUp },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
+                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
+                                        <p className="text-xl font-black">
+                                            {Number(metric.value || 0).toFixed(0)}
+                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Categoría 4: Salud y Biomecánica */}
+                        <div>
+                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                <Activity className="w-4 h-4" />
+                                Salud y Biomecánica
+                            </h3>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                {[
+                                    { label: 'Z. Roja', value: selectedSession.red_zone, unit: 'min', icon: Activity },
+                                    { label: 'FC Max', value: selectedSession.hr_max, unit: 'bpm', icon: Activity },
+                                    { label: 'FC Max %', value: selectedSession.hr_max_percent, unit: '%', icon: Activity },
+                                    { label: 'R. Imbalance', value: selectedSession.running_imbalance, unit: '%', icon: Activity },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
+                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
+                                        <p className="text-xl font-black">
+                                            {Number(metric.value || 0).toFixed(metric.unit === '%' || metric.unit === 'min' ? 1 : 0)}
+                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Sección: Datos Semanales */}
+            {weeklyData && (
+                <div className="card bg-card p-8 rounded-3xl shadow-lg border border-border">
+                    <h2 className="text-2xl font-black text-foreground uppercase tracking-tight mb-6 flex items-center gap-2">
+                        <TrendingUp className="w-6 h-6 text-purple-500" />
+                        Datos Semanales (Últimos 7 días - {weeklyData.sessionCount} sesiones)
+                    </h2>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Acumulados */}
+                        <div>
+                            <h3 className="text-lg font-black text-foreground mb-4 uppercase tracking-tight text-blue-600">📊 Acumulados</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { label: 'Distancia Total', value: weeklyData.total_distance.sum, unit: 'm' },
+                                    { label: 'Dist/min', value: weeklyData.total_distance_min.sum, unit: 'm/min' },
+                                    { label: 'HSR Total', value: weeklyData.hsr_total.sum, unit: 'm' },
+                                    { label: 'HSR 21-24', value: weeklyData.hsr_21_24.sum, unit: 'm' },
+                                    { label: 'HSR 24-28', value: weeklyData.hsr_24_28.sum, unit: 'm' },
+                                    { label: 'HSR +28', value: weeklyData.hsr_plus_28.sum, unit: 'm' },
+                                    { label: 'Vmax', value: weeklyData.max_speed.sum, unit: 'km/h' },
+                                    { label: 'Player Load', value: weeklyData.player_load.sum, unit: 'ua' },
+                                    { label: 'HMLD', value: weeklyData.hmld.sum, unit: 'm' },
+                                    { label: 'Aceleraciones', value: weeklyData.accelerations.sum, unit: '' },
+                                    { label: 'Deceleraciones', value: weeklyData.decelerations.sum, unit: '' },
+                                    { label: 'Zona Roja', value: weeklyData.red_zone.sum, unit: 'min' },
+                                    { label: 'Esfuerzos HSR', value: weeklyData.hsr_efforts.sum, unit: '' },
+                                    { label: 'FC Max', value: weeklyData.hr_max.sum, unit: 'bpm' },
+                                    { label: 'FC Max %', value: weeklyData.hr_max_percent.sum, unit: '%' },
+                                    { label: 'R. Imbalance', value: weeklyData.running_imbalance.sum, unit: '%' },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30">
+                                        <p className="text-lg font-black text-foreground">
+                                            {metric.value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Medias */}
+                        <div>
+                            <h3 className="text-lg font-black text-foreground mb-4 uppercase tracking-tight text-emerald-600">📈 Medias</h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { label: 'Distancia Total', value: weeklyData.total_distance.avg, unit: 'm' },
+                                    { label: 'Dist/min', value: weeklyData.total_distance_min.avg, unit: 'm/min' },
+                                    { label: 'HSR Total', value: weeklyData.hsr_total.avg, unit: 'm' },
+                                    { label: 'HSR 21-24', value: weeklyData.hsr_21_24.avg, unit: 'm' },
+                                    { label: 'HSR 24-28', value: weeklyData.hsr_24_28.avg, unit: 'm' },
+                                    { label: 'HSR +28', value: weeklyData.hsr_plus_28.avg, unit: 'm' },
+                                    { label: 'Vmax', value: weeklyData.max_speed.avg, unit: 'km/h' },
+                                    { label: 'Player Load', value: weeklyData.player_load.avg, unit: 'ua' },
+                                    { label: 'HMLD', value: weeklyData.hmld.avg, unit: 'm' },
+                                    { label: 'Aceleraciones', value: weeklyData.accelerations.avg, unit: '' },
+                                    { label: 'Deceleraciones', value: weeklyData.decelerations.avg, unit: '' },
+                                    { label: 'Zona Roja', value: weeklyData.red_zone.avg, unit: 'min' },
+                                    { label: 'Esfuerzos HSR', value: weeklyData.hsr_efforts.avg, unit: '' },
+                                    { label: 'FC Max', value: weeklyData.hr_max.avg, unit: 'bpm' },
+                                    { label: 'FC Max %', value: weeklyData.hr_max_percent.avg, unit: '%' },
+                                    { label: 'R. Imbalance', value: weeklyData.running_imbalance.avg, unit: '%' },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-emerald-50/50 dark:bg-emerald-900/10 p-3 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
+                                        <p className="text-lg font-black text-foreground">
+                                            {metric.value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Sección: Valores Máximos Históricos - TODOS los parámetros */}
+            <div className="card bg-card p-8 rounded-3xl shadow-lg border border-border">
+                <h2 className="text-2xl font-black text-foreground uppercase tracking-tight mb-6 flex items-center gap-2">
+                    <Gauge className="w-6 h-6 text-red-500" />
+                    Valores Máximos Históricos
+                </h2>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Partido */}
+                    <div>
+                        <h3 className="text-lg font-black text-foreground mb-4 uppercase tracking-tight text-red-600 flex items-center gap-2">
+                            🏆 Partido
+                        </h3>
+                        <div className="space-y-2">
+                            {[
+                                { label: 'Distancia Total', key: 'total_distance', unit: 'm' },
+                                { label: 'Dist/min', key: 'total_distance_min', unit: 'm/min' },
+                                { label: 'HSR Total', key: 'hsr_total', unit: 'm' },
+                                { label: 'HSR 21-24', key: 'hsr_21_24', unit: 'm' },
+                                { label: 'HSR 24-28', key: 'hsr_24_28', unit: 'm' },
+                                { label: 'HSR +28', key: 'hsr_plus_28', unit: 'm' },
+                                { label: 'Velocidad Máxima', key: 'max_speed', unit: 'km/h' },
+                                { label: 'Player Load', key: 'player_load', unit: 'ua' },
+                                { label: 'HMLD', key: 'hmld', unit: 'm' },
+                                { label: 'Aceleraciones', key: 'accelerations', unit: '' },
+                                { label: 'Deceleraciones', key: 'decelerations', unit: '' },
+                                { label: 'Zona Roja', key: 'red_zone', unit: 'min' },
+                                { label: 'Esfuerzos HSR', key: 'hsr_efforts', unit: '' },
+                                { label: 'FC Max', key: 'hr_max', unit: 'bpm' },
+                                { label: 'FC Max %', key: 'hr_max_percent', unit: '%' },
+                                { label: 'R. Imbalance', key: 'running_imbalance', unit: '%' },
+                            ].map((metric, idx) => (
+                                <div key={idx} className="bg-red-50/50 dark:bg-red-900/10 p-3 rounded-xl border border-red-100 dark:border-red-800/30 flex justify-between items-center">
+                                    <div>
+                                        <p className="text-xs font-bold text-muted-foreground uppercase">{metric.label}</p>
+                                        <p className="text-xl font-black text-foreground">
+                                            {maxValues.match[metric.key].value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
+                                        </p>
+                                    </div>
+                                    {maxValues.match[metric.key].date && (
+                                        <p className="text-xs text-muted-foreground font-medium">
+                                            {new Date(maxValues.match[metric.key].date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Entrenamiento */}
+                    <div>
+                        <h3 className="text-lg font-black text-foreground mb-4 uppercase tracking-tight text-blue-600 flex items-center gap-2">
+                            🏋️ Entrenamiento
+                        </h3>
+                        <div className="space-y-2">
+                            {[
+                                { label: 'Distancia Total', key: 'total_distance', unit: 'm' },
+                                { label: 'Dist/min', key: 'total_distance_min', unit: 'm/min' },
+                                { label: 'HSR Total', key: 'hsr_total', unit: 'm' },
+                                { label: 'HSR 21-24', key: 'hsr_21_24', unit: 'm' },
+                                { label: 'HSR 24-28', key: 'hsr_24_28', unit: 'm' },
+                                { label: 'HSR +28', key: 'hsr_plus_28', unit: 'm' },
+                                { label: 'Velocidad Máxima', key: 'max_speed', unit: 'km/h' },
+                                { label: 'Player Load', key: 'player_load', unit: 'ua' },
+                                { label: 'HMLD', key: 'hmld', unit: 'm' },
+                                { label: 'Aceleraciones', key: 'accelerations', unit: '' },
+                                { label: 'Deceleraciones', key: 'decelerations', unit: '' },
+                                { label: 'Zona Roja', key: 'red_zone', unit: 'min' },
+                                { label: 'Esfuerzos HSR', key: 'hsr_efforts', unit: '' },
+                                { label: 'FC Max', key: 'hr_max', unit: 'bpm' },
+                                { label: 'FC Max %', key: 'hr_max_percent', unit: '%' },
+                                { label: 'R. Imbalance', key: 'running_imbalance', unit: '%' },
+                            ].map((metric, idx) => (
+                                <div key={idx} className="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30 flex justify-between items-center">
+                                    <div>
+                                        <p className="text-xs font-bold text-muted-foreground uppercase">{metric.label}</p>
+                                        <p className="text-xl font-black text-foreground">
+                                            {maxValues.training[metric.key].value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
+                                        </p>
+                                    </div>
+                                    {maxValues.training[metric.key].date && (
+                                        <p className="text-xs text-muted-foreground font-medium">
+                                            {new Date(maxValues.training[metric.key].date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                                        </p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}

@@ -1,0 +1,861 @@
+'use client'
+
+import { useState, useEffect, useMemo } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight } from 'lucide-react'
+import BodyMap from './BodyMap'
+import { usePermissions } from '@/hooks/usePermissions'
+import { PermissionGate } from '@/components/PermissionGate'
+
+interface InjuryDetailClientProps {
+    injury: any
+    userRole: string
+    sessions: any[]
+    treatments: any[]
+}
+
+export default function InjuryDetailClient({ injury, userRole, sessions, treatments }: InjuryDetailClientProps) {
+    const supabase = createClient()
+    const router = useRouter()
+    const [loading, setLoading] = useState(false)
+    const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
+    const { canUpdate, canDelete } = usePermissions()
+
+    // Determine if fields should be read-only
+    const readOnly = !canUpdate('injuries')
+
+    // --- ZONE OPTIONS CONSTANT ---
+    const ZONE_OPTIONS = [
+        {
+            group: 'Cabeza',
+            options: ['Cabeza - cráneo', 'Cabeza - Nariz', 'Cabeza - Boca', 'Cabeza - Ojos', 'Cabeza - otros']
+        },
+        {
+            group: 'Cuello',
+            options: ['Cuello - Muscular', 'Cuello - Articular', 'Cuello - Neural', 'Cuello - otros']
+        },
+        {
+            group: 'Tronco',
+            options: ['Tronco - lumbar', 'Tronco - Dorsal', 'Tronco - Pectoral', 'Tronco - Abdominal', 'Tronco - Diafragma', 'Tronco - Dorso-lumbar', 'Tronco - otros']
+        },
+        {
+            group: 'Miembro Superior (MS)',
+            options: ['MS - brazo', 'MS - Codo', 'MS - Antebrazo', 'MS - Mano', 'MS - Hombro', 'MS - Muñeca', 'MS - Otros']
+        },
+        {
+            group: 'Pelvis',
+            options: ['Pelvis - Psoas', 'Pelvis - pubalgia/SH', 'Pelvis - Cadera', 'Pelvis - Glúteos', 'Pelvis - otros']
+        },
+        {
+            group: 'Muslo (MuMI)',
+            options: ['MuMI - Cuádriceps', 'MuMI - Aductores', 'MuMI - Isquiotibiales', 'MuMI - Tríceps sural', 'MuMI - TFL', 'MuMI - Tibiales/peroneos', 'MuMI - cadena posterior', 'MuMI - otros']
+        },
+        {
+            group: 'Rodilla (Rod)',
+            options: ['Rod - LCM', 'Rod - LCL', 'Rod - LCA', 'Rod - LCP', 'Rod - Meniscos', 'Rod - Rotuliano', 'Rod - Condropatía', 'Rod - Otros']
+        },
+        {
+            group: 'Pierna (Pier)',
+            options: ['Pier - Tibia', 'Pier - Peroné', 'Pier - Otros']
+        },
+        {
+            group: 'Pie/Tobillo (PTob)',
+            options: ['PTob - aquiles', 'PTob - fascia plantar', 'PTob - LLIP', 'PTob - LLEP', 'PTob - empeine', 'PTob - Sindesmosis', 'PTob - Otros']
+        }
+    ]
+
+    // Form State
+    const [formData, setFormData] = useState<any>({
+        diagnosis: injury.diagnosis || '',
+        injury_date: injury.injury_date ? injury.injury_date.split('T')[0] : '',
+        expected_recovery_date: injury.expected_recovery_date ? injury.expected_recovery_date.split('T')[0] : '', // Keep for DB compatibility if needed, but UI uses prognosis
+        actual_recovery_date: injury.actual_recovery_date ? injury.actual_recovery_date.split('T')[0] : '',
+        medical_discharge_date: injury.medical_discharge_date ? injury.medical_discharge_date.split('T')[0] : '',
+        sport_discharge_date: injury.sport_discharge_date ? injury.sport_discharge_date.split('T')[0] : '',
+        competitive_discharge_date: injury.competitive_discharge_date ? injury.competitive_discharge_date.split('T')[0] : '',
+        severity: injury.severity || 'leve',
+        injury_type: injury.injury_type || 'muscular',
+        body_zone: injury.body_zone || '',
+        body_zone_point: injury.body_zone_point || null,
+        description: injury.description || '',
+        treatment_plan: injury.treatment_plan || '',
+        mechanism: injury.mechanism || '', // Now "Descripción del mecanismo"
+        recovery_criteria: injury.recovery_criteria || { medical: [], sport: [], competitive: [] },
+        video_analysis_url: injury.video_analysis_url || '',
+        diagnostic_files: injury.diagnostic_files || [],
+
+        // New Fields
+        mechanism_type: injury.mechanism_type || 'Contacto',
+        prognosis: injury.prognosis || '1-3 días',
+        activity_type: injury.activity_type || 'Entrenamiento',
+        surface: injury.surface || '',
+        recurrence: injury.recurrence || false
+    })
+
+    // Criteria State Local Manager
+    const [criteria, setCriteria] = useState<{
+        medical: { id: string, label: string, checked: boolean }[],
+        sport: { id: string, label: string, checked: boolean }[],
+        competitive: { id: string, label: string, checked: boolean }[]
+    }>(() => {
+        const raw = injury.recovery_criteria
+        const empty = { medical: [], sport: [], competitive: [] }
+        if (!raw) return empty
+
+        let parsed = raw
+        if (typeof raw === 'string') {
+            try {
+                parsed = JSON.parse(raw)
+            } catch {
+                return empty
+            }
+        }
+
+        return {
+            medical: Array.isArray(parsed?.medical) ? parsed.medical : [],
+            sport: Array.isArray(parsed?.sport) ? parsed.sport : [],
+            competitive: Array.isArray(parsed?.competitive) ? parsed.competitive : []
+        }
+    })
+
+    // UI States for Media & Criteria Input
+    const [newCriteria, setNewCriteria] = useState<{ mode: string | null, text: string }>({ mode: null, text: '' })
+    const [uploading, setUploading] = useState(false)
+    const [diagIndex, setDiagIndex] = useState(0)
+    const [modalContent, setModalContent] = useState<{ url: string, type: 'video' | 'image' } | null>(null)
+
+    // Ensure diagnostic index is valid
+    const currentDiag = formData.diagnostic_files[diagIndex]
+
+    // Sync Criteria to FormData
+    useEffect(() => {
+        setFormData((prev: any) => ({ ...prev, recovery_criteria: criteria }))
+    }, [criteria])
+
+    // Memoize progress calculation
+    const progress = useMemo(() => {
+        const med = Array.isArray(criteria.medical) ? criteria.medical : []
+        const spt = Array.isArray(criteria.sport) ? criteria.sport : []
+        const comp = Array.isArray(criteria.competitive) ? criteria.competitive : []
+        const all = [...med, ...spt, ...comp]
+        if (all.length === 0) return 0
+        const completed = all.filter(c => c.checked).length
+        return Math.round((completed / all.length) * 100)
+    }, [criteria])
+
+    // --- CRITERIA LOGIC ---
+    const addCriteria = (type: 'medical' | 'sport' | 'competitive') => {
+        if (!newCriteria.text.trim()) return
+        const newItem = { id: Date.now().toString(), label: newCriteria.text, checked: false }
+        setCriteria(prev => ({
+            ...prev,
+            [type]: [...(Array.isArray(prev[type]) ? prev[type] : []), newItem]
+        }))
+        setNewCriteria({ mode: null, text: '' })
+    }
+
+    const toggleCriteria = (type: 'medical' | 'sport' | 'competitive', id: string) => {
+        setCriteria(prev => ({
+            ...prev,
+            [type]: (prev[type] || []).map(c => c.id === id ? { ...c, checked: !c.checked } : c)
+        }))
+    }
+
+    const deleteCriteria = (type: 'medical' | 'sport' | 'competitive', id: string) => {
+        setCriteria(prev => ({
+            ...prev,
+            [type]: (prev[type] || []).filter(c => c.id !== id)
+        }))
+    }
+
+    // --- UPLOAD HANDLER ---
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'video_analysis' | 'diagnostic') => {
+        if (!e.target.files || e.target.files.length === 0) return
+
+        const file = e.target.files[0]
+        const fileExt = file.name.split('.').pop()
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+        const filePath = `${target}/${injury.id}/${fileName}`
+
+        setUploading(true)
+        try {
+            // Assume bucket 'injury-media' exists. Public bucket
+            const { error: uploadError } = await supabase.storage
+                .from('injury-media')
+                .upload(filePath, file)
+
+            if (uploadError) throw uploadError
+
+            // Get Public URL
+            const { data: { publicUrl } } = supabase.storage
+                .from('injury-media')
+                .getPublicUrl(filePath)
+
+            if (target === 'video_analysis') {
+                setFormData((prev: any) => ({ ...prev, video_analysis_url: publicUrl }))
+            } else {
+                const type = file.type.startsWith('image') ? 'image' : 'video'
+                const newFile = { url: publicUrl, type, name: file.name, date: new Date().toISOString() }
+                setFormData((prev: any) => ({
+                    ...prev,
+                    diagnostic_files: [...prev.diagnostic_files, newFile]
+                }))
+                setDiagIndex(formData.diagnostic_files.length) // Switch to new item
+            }
+        } catch (error: any) {
+            console.error('Upload error:', error)
+            alert(`Error al subir: ${error.message}. Asegúrate de que el bucket 'injury-media' exista en Supabase.`)
+        } finally {
+            setUploading(false)
+        }
+    }
+
+    // --- SAVE HANDLER ---
+    const handleSave = async () => {
+        setLoading(true)
+        try {
+            // Limpiar y preparar payload
+            const payload: any = {
+                diagnosis: formData.diagnosis,
+                injury_date: formData.injury_date || null,
+                severity: formData.severity,
+                injury_type: formData.injury_type,
+                body_zone: formData.body_zone,
+                body_zone_point: formData.body_zone_point,
+                description: formData.description,
+                treatment_plan: formData.treatment_plan,
+                mechanism: formData.mechanism,
+                recovery_criteria: criteria,
+                video_analysis_url: formData.video_analysis_url,
+                diagnostic_files: formData.diagnostic_files,
+                mechanism_type: formData.mechanism_type,
+                prognosis: formData.prognosis,
+                activity_type: formData.activity_type,
+                surface: formData.surface,
+                recurrence: formData.recurrence,
+                expected_recovery_date: formData.expected_recovery_date || null,
+                actual_recovery_date: formData.actual_recovery_date || null,
+                medical_discharge_date: formData.medical_discharge_date || null,
+                sport_discharge_date: formData.sport_discharge_date || null,
+                competitive_discharge_date: formData.competitive_discharge_date || null
+            }
+
+            // Lógica automática de recuperación
+            if (payload.competitive_discharge_date) {
+                if (!payload.actual_recovery_date) {
+                    payload.actual_recovery_date = payload.competitive_discharge_date
+                }
+                // Actualizar estado del jugador
+                if (injury.player_id) {
+                    const { error: pError } = await supabase
+                        .from('players')
+                        .update({ status: 'disponible' })
+                        .eq('id', injury.player_id)
+                    if (pError) console.error('Error updating player status:', pError)
+                }
+            }
+
+            const { error } = await supabase
+                .from('injuries')
+                .update(payload)
+                .eq('id', injury.id)
+
+            if (error) throw error
+
+            alert('Lesión actualizada correctamente')
+            router.refresh()
+        } catch (error: any) {
+            console.error('Detailed Error Saving:', error)
+            const errorMsg = error.message || (typeof error === 'object' ? JSON.stringify(error) : String(error))
+            alert(`Error al guardar: ${errorMsg}`)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleDelete = async () => {
+        if (!confirm('¿Estás seguro de eliminar este registro?')) return
+        try {
+            await supabase.from('injuries').update({ deleted_at: new Date().toISOString() }).eq('id', injury.id)
+            router.push('/injuries')
+            router.refresh()
+        } catch (error) {
+            alert('Error al eliminar')
+        }
+    }
+
+    // --- HELPERS ---
+    const getFormattedDate = (d: string) => {
+        if (!d) return '-'
+        return new Date(d).toLocaleDateString('es-ES')
+    }
+
+    const renderCriteriaSection = (
+        title: string,
+        type: 'medical' | 'sport' | 'competitive',
+        dateField: 'medical_discharge_date' | 'sport_discharge_date' | 'competitive_discharge_date',
+        color: string
+    ) => (
+        <div className="border-b border-gray-100 last:border-0 pb-6 mb-6 last:pb-0 last:mb-0">
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-4">
+                    <h4 className={`font-bold ${color} uppercase tracking-wider text-xs`}>{title}</h4>
+                    <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-lg border border-border">
+                        <Calendar className="w-3 h-3 text-muted-foreground" />
+                        <input
+                            type="date"
+                            className="bg-transparent text-xs font-bold text-gray-700 outline-none w-24"
+                            value={formData[dateField] || ''}
+                            onChange={(e) => setFormData({ ...formData, [dateField]: e.target.value })}
+                        />
+                    </div>
+                </div>
+                <button
+                    onClick={() => setNewCriteria({ mode: type, text: '' })}
+                    className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                >
+                    <Plus className="w-4 h-4" />
+                </button>
+            </div>
+            <div className="space-y-2">
+                {criteria[type] && criteria[type].length > 0 ? (
+                    criteria[type].map(item => (
+                        <div key={item.id} className="flex items-start gap-3 group">
+                            <div
+                                onClick={() => toggleCriteria(type, item.id)}
+                                className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer mt-0.5 flex-shrink-0 ${item.checked ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300'}`}
+                            >
+                                {item.checked && <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>}
+                            </div>
+                            <input
+                                type="text"
+                                className={`flex-1 bg-transparent text-sm outline-none border-b border-transparent focus:border-border transition-all ${item.checked ? 'text-muted-foreground line-through' : 'text-gray-700'}`}
+                                value={item.label}
+                                onChange={(e) => {
+                                    const newLabel = e.target.value;
+                                    setCriteria(prev => ({ ...prev, [type]: prev[type].map(c => c.id === item.id ? { ...c, label: newLabel } : c) }))
+                                }}
+                            />
+                            <button onClick={() => deleteCriteria(type, item.id)} className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 transition-opacity">
+                                <Trash2 className="w-3 h-3" />
+                            </button>
+                        </div>
+                    ))
+                ) : <p className="text-xs text-muted-foreground italic">Sin criterios definidos</p>}
+            </div>
+            {newCriteria.mode === type && (
+                <div className="mt-2 flex gap-2 animate-fade-in bg-muted p-2 rounded-lg">
+                    <input
+                        autoFocus
+                        type="text"
+                        placeholder="Nuevo criterio..."
+                        className="flex-1 text-sm border-b-2 border-blue-500 outline-none bg-transparent"
+                        value={newCriteria.text}
+                        onChange={(e) => setNewCriteria({ ...newCriteria, text: e.target.value })}
+                        onKeyDown={(e) => e.key === 'Enter' && addCriteria(type)}
+                        disabled={readOnly}
+                    />
+                    <button onClick={() => addCriteria(type)} className="text-blue-600 font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>Añadir</button>
+                    <button onClick={() => setNewCriteria({ mode: null, text: '' })} className="text-muted-foreground text-xs uppercase hover:bg-gray-200 px-2 rounded">Cancelar</button>
+                </div>
+            )}
+        </div>
+    )
+
+    return (
+        <div className="min-h-screen bg-muted/50 pb-20 space-y-6">
+
+            {/* Modal Overlay */}
+            {modalContent && (
+                <div className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4 animate-fade-in" onClick={() => setModalContent(null)}>
+                    <div className="relative max-w-5xl w-full max-h-[90vh] bg-black rounded-xl overflow-hidden shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+                        <div className="flex justify-end p-2 bg-black/50 absolute top-0 right-0 z-10 w-full">
+                            <button onClick={() => setModalContent(null)} className="text-white bg-black/50 hover:bg-white/20 p-2 rounded-full transition-colors">
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+                        <div className="flex-1 flex items-center justify-center bg-black">
+                            {modalContent.type === 'video' ? (
+                                <video src={modalContent.url} controls autoPlay className="max-w-full max-h-[85vh] outline-none" />
+                            ) : (
+                                <img src={modalContent.url} alt="Full view" className="max-w-full max-h-[85vh] object-contain" />
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* 1. HEADER CARD */}
+            <div className="injury-card p-6 justify-between items-center sm:flex shadow-sm rounded-xl border border-border">
+                <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-white shadow-sm bg-muted/50 flex-shrink-0 relative">
+                        {injury.player?.photo_url ? (
+                            <img src={injury.player.photo_url} alt={injury.player.name} className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gray-200 text-muted-foreground"><Activity className="w-8 h-8 opacity-50" /></div>
+                        )}
+                        <div className="absolute top-0 right-0 bg-muted/50 text-muted-foreground/70 text-[10px] px-1.5 py-0.5 rounded-full font-bold border border-white">#{injury.player?.number}</div>
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2 mb-0.5"><span className="bg-muted/50 text-muted-foreground/70 text-xs px-2 py-0.5 rounded font-bold">#{injury.player?.number}</span></div>
+                        <h1 className="text-xl md:text-2xl font-bold text-foreground leading-none">{injury.player?.name}</h1>
+                    </div>
+                </div>
+                <div className="mt-4 sm:mt-0 text-right w-full sm:w-auto">
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Lesión: {getFormattedDate(injury.injury_date)}</p>
+                    <input
+                        type="text"
+                        className="text-xl md:text-2xl font-bold text-blue-900 leading-tight mb-3 text-right bg-transparent border-b border-transparent hover:border-blue-200 focus:border-blue-500 outline-none transition-all w-full sm:w-[600px]"
+                        value={formData.diagnosis}
+                        onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
+                        placeholder="Diagnóstico..."
+                    />
+
+                    {/* Readaptation Progress Bar */}
+                    <div className="flex flex-col items-end gap-1">
+                        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground/70 mb-1">
+                            <span>Progreso Readaptación</span>
+                            <span className="text-blue-900">{progress}%</span>
+                        </div>
+                        <div className="w-48 h-2 bg-muted/50 rounded-full overflow-hidden">
+                            <div
+                                className={`h-full transition-all duration-500 ease-out rounded-full ${progress < 30 ? 'bg-gradient-to-r from-red-500 to-red-600' :
+                                    progress < 70 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
+                                        'bg-gradient-to-r from-blue-500 to-blue-600'
+                                    }`}
+                                style={{ width: `${progress}%` }}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* 2. MAIN CONTENT GRID */}
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {/* LEFT COL (2/3) */}
+                <div className="xl:col-span-2 injury-card p-8 shadow-sm rounded-xl border border-border">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                        {/* Row 1: Date & Activity */}
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Fecha de Lesión</label>
+                            <input type="date" className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" value={formData.injury_date} onChange={(e) => setFormData({ ...formData, injury_date: e.target.value })} disabled={readOnly} />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Actividad</label>
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    value={formData.activity_type}
+                                    onChange={(e) => setFormData({ ...formData, activity_type: e.target.value })}
+                                    disabled={readOnly}
+                                >
+                                    <option value="Entrenamiento">Entrenamiento</option>
+                                    <option value="Partido amistoso">Partido amistoso</option>
+                                    <option value="Partido oficial">Partido oficial</option>
+                                    <option value="Actividad diaria">Actividad diaria</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {/* Row 2: Mechanism Type & Description */}
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Mecanismo Lesional</label>
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    value={formData.mechanism_type}
+                                    onChange={(e) => setFormData({ ...formData, mechanism_type: e.target.value })}
+                                    disabled={readOnly}
+                                >
+                                    <option value="Contacto">Contacto</option>
+                                    <option value="No contacto">No contacto</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Descripción del Mecanismo</label>
+                            <input type="text" className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Sprint, Choque..." value={formData.mechanism} onChange={(e) => setFormData({ ...formData, mechanism: e.target.value })} disabled={readOnly} />
+                        </div>
+
+                        {/* Row 3: Injury Type & Prognosis */}
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Tipo Lesión</label>
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
+                                    value={formData.injury_type}
+                                    onChange={(e) => {
+                                        if (e.target.value === 'Otro') setFormData({ ...formData, injury_type: '' })
+                                        else setFormData({ ...formData, injury_type: e.target.value })
+                                    }}
+                                    disabled={readOnly}
+                                >
+                                    <option value="Muscular">Muscular</option>
+                                    <option value="Ligamentosa">Ligamentosa</option>
+                                    <option value="Tendinosa">Tendinosa</option>
+                                    <option value="Articular">Articular</option>
+                                    <option value="Ósea">Ósea</option>
+                                    <option value="Otro">Otro...</option>
+                                </select>
+                                {!['Ósea', 'Articular', 'Muscular', 'Tendinosa', 'Ligamentosa'].includes(formData.injury_type) && (
+                                    <input
+                                        type="text"
+                                        placeholder="Especificar otro..."
+                                        className="w-full text-sm border-b border-border py-1 text-gray-600 focus:border-blue-500 outline-none animate-fade-in"
+                                        value={formData.injury_type}
+                                        onChange={(e) => setFormData({ ...formData, injury_type: e.target.value })}
+                                        disabled={readOnly}
+                                    />
+                                )}
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Pronóstico</label>
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    value={formData.prognosis}
+                                    onChange={(e) => setFormData({ ...formData, prognosis: e.target.value })}
+                                    disabled={readOnly}
+                                >
+                                    <option value="0 días">0 días</option>
+                                    <option value="1-3 días">1-3 días</option>
+                                    <option value="4-7 días">4-7 días</option>
+                                    <option value="8-21 días">8-21 días</option>
+                                    <option value="21-60 días">21-60 días</option>
+                                    <option value="+ 60 días">+ 60 días</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {/* Row 4: Surface & Recurrence */}
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Superficie Terreno</label>
+                            <input type="text" className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Césped Natural" value={formData.surface} onChange={(e) => setFormData({ ...formData, surface: e.target.value })} disabled={readOnly} />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Recidiva</label>
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    value={formData.recurrence ? 'Sí' : 'No'}
+                                    onChange={(e) => setFormData({ ...formData, recurrence: e.target.value === 'Sí' })}
+                                    disabled={readOnly}
+                                >
+                                    <option value="No">No</option>
+                                    <option value="Sí">Sí</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Gravedad</label>
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
+                                    value={formData.severity}
+                                    onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
+                                    disabled={readOnly}
+                                >
+                                    <option value="leve">Leve</option>
+                                    <option value="moderada">Moderada</option>
+                                    <option value="grave">Grave</option>
+                                    <option value="muy grave">Muy Grave</option>
+                                </select>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div className="mt-8 space-y-2">
+                        <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Observaciones</label>
+                        <textarea className="w-full border border-border rounded-lg p-4 text-foreground font-medium md:h-24 resize-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-mono text-sm" placeholder="Sin observaciones adicionales." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} disabled={readOnly} />
+                    </div>
+                </div>
+
+                {/* RIGHT COL (1/3): BODY MAP */}
+                <div className="xl:col-span-1 injury-card shadow-sm rounded-xl border border-border flex flex-col">
+                    <div className="p-6 border-b border-border/50 flex justify-center"><h3 className="font-bold text-foreground">Localización Lesional</h3></div>
+                    <div className="flex-1 p-4 flex flex-col items-center justify-center relative min-h-[400px]">
+                        <div className="w-full h-full">
+                            <BodyMap
+                                selectedPoint={formData.body_zone_point}
+                                onPointSelect={(p) => setFormData({ ...formData, body_zone_point: p })}
+                                readOnly={readOnly}
+                            />
+                        </div>
+                    </div>
+                    <div className="p-6 border-t border-border/50 bg-muted/30">
+                        <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-2">Zona Específica</p>
+                        <div className="relative">
+                            <select value={formData.body_zone || ''} onChange={(e) => setFormData({ ...formData, body_zone: e.target.value })} className="w-full bg-card border border-border rounded-lg py-2 pl-3 pr-10 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary appearance-none shadow-sm cursor-pointer" disabled={readOnly}>
+                                <option value="">Seleccionar zona...</option>
+                                {ZONE_OPTIONS.map((group, idx) => (
+                                    <optgroup key={idx} label={group.group}>{group.options.map((opt) => (<option key={opt} value={opt}>{opt}</option>))}</optgroup>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3. NEW CRITERIA CARD */}
+            <div className="injury-card p-8 shadow-sm rounded-xl border border-border">
+                <h3 className="font-bold text-foreground mb-6 flex items-center gap-2">
+                    <Stethoscope className="w-5 h-5 text-blue-600" />
+                    Criterios de Alta y Readaptación
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {renderCriteriaSection('Alta Médica', 'medical', 'medical_discharge_date', 'text-yellow-600')}
+                    {renderCriteriaSection('Alta Deportiva', 'sport', 'sport_discharge_date', 'text-emerald-600')}
+                    {renderCriteriaSection('Alta Competitiva', 'competitive', 'competitive_discharge_date', 'text-blue-600')}
+                </div>
+            </div>
+
+            {/* 4. MEDIA & TESTS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                {/* VIDEO ANALYSIS CARD */}
+                <div className="injury-card p-6 shadow-sm rounded-xl border border-border space-y-4">
+                    <div className="flex justify-between items-center">
+                        <h3 className="font-bold text-blue-900">Video Análisis</h3>
+                        <label className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors cursor-pointer" title="Adjuntar video">
+                            <Plus className="w-5 h-5" />
+                            <input type="file" accept="video/*" className="hidden" onChange={(e) => handleFileUpload(e, 'video_analysis')} disabled={uploading || readOnly} />
+                        </label>
+                    </div>
+
+                    <div className="aspect-video bg-[#0f172a] rounded-lg overflow-hidden relative group">
+                        {formData.video_analysis_url ? (
+                            <>
+                                <video src={formData.video_analysis_url} className="w-full h-full object-cover" controls />
+                                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button
+                                        onClick={() => setModalContent({ url: formData.video_analysis_url, type: 'video' })}
+                                        className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-sm"
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/70">
+                                {uploading ? (
+                                    <span className="animate-pulse">Subiendo...</span>
+                                ) : (
+                                    <>
+                                        <svg className="w-8 h-8 mb-2 opacity-30" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                                        <span className="text-xs">Sin video asignado</span>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* DIAGNOSTIC TESTS CARD */}
+                <div className="injury-card p-6 shadow-sm rounded-xl border border-border space-y-4">
+                    <div className="flex justify-between items-center">
+                        <h3 className="font-bold text-blue-900">Pruebas Diagnósticas</h3>
+                        <label className="w-8 h-8 rounded-full bg-blue-900 text-white flex items-center justify-center hover:bg-blue-800 transition-colors shadow-sm cursor-pointer" title="Nueva prueba">
+                            <Plus className="w-5 h-5" />
+                            <input type="file" accept="image/*,video/*" className="hidden" onChange={(e) => handleFileUpload(e, 'diagnostic')} disabled={uploading || readOnly} />
+                        </label>
+                    </div>
+
+                    <div className="aspect-video bg-[#0f172a] rounded-lg relative overflow-hidden group">
+                        {currentDiag ? (
+                            <>
+                                {currentDiag.type === 'video' ? (
+                                    <video src={currentDiag.url} className="w-full h-full object-contain" controls />
+                                ) : (
+                                    <img src={currentDiag.url} alt="Diagnostic" className="w-full h-full object-contain" />
+                                )}
+
+                                {/* Controls Overlay */}
+                                <div className="absolute inset-0 flex items-center justify-between p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                    <button
+                                        className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full pointer-events-auto"
+                                        onClick={() => setDiagIndex(prev => Math.max(0, prev - 1))}
+                                        disabled={diagIndex === 0}
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path></svg>
+                                    </button>
+
+                                    <div className="absolute top-2 right-2 pointer-events-auto">
+                                        <button
+                                            onClick={() => setModalContent({ url: currentDiag.url, type: currentDiag.type })}
+                                            className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-sm"
+                                        >
+                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                                        </button>
+                                    </div>
+
+                                    <button
+                                        className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full pointer-events-auto"
+                                        onClick={() => setDiagIndex(prev => Math.min(formData.diagnostic_files.length - 1, prev + 1))}
+                                        disabled={diagIndex === formData.diagnostic_files.length - 1}
+                                    >
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
+                                    </button>
+                                </div>
+                                {/* Footer Info */}
+                                <div className="absolute bottom-0 w-full bg-black/60 p-2 text-white text-xs flex justify-between">
+                                    <span>{currentDiag.name}</span>
+                                    <span>{diagIndex + 1} / {formData.diagnostic_files.length}</span>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/70">
+                                {uploading ? (
+                                    <span className="animate-pulse">Subiendo...</span>
+                                ) : (
+                                    <>
+                                        <FileText className="w-8 h-8 mb-2 opacity-30" />
+                                        <span className="text-xs">Sin pruebas adjuntas</span>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* 5. LINKED SESSIONS & TREATMENTS TABS */}
+            <div className="injury-card p-8 shadow-sm rounded-xl border border-border">
+                <div className="flex items-center justify-between mb-6">
+                    <div className="flex p-1 bg-muted rounded-xl border border-border">
+                        <button
+                            onClick={() => setSessionTab('treatments')}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${sessionTab === 'treatments' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            <Stethoscope className="w-3.5 h-3.5" />
+                            Tratamientos ({treatments.length})
+                        </button>
+                        <button
+                            onClick={() => setSessionTab('readaptation')}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${sessionTab === 'readaptation' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            <Dumbbell className="w-3.5 h-3.5" />
+                            Readaptación ({sessions.length})
+                        </button>
+                    </div>
+                    <Link
+                        href={`/sessions/new?player_id=${injury.player_id}&injury_id=${injury.id}&type=${sessionTab === 'treatments' ? 'treatment' : 'readaptation'}`}
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm"
+                    >
+                        <Plus className="w-5 h-5" />
+                        Añadir {sessionTab === 'treatments' ? 'Tratamiento' : 'Sesión'}
+                    </Link>
+                </div>
+
+                <div className="overflow-x-auto">
+                    {sessionTab === 'treatments' ? (
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-gray-100">
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider whitespace-nowrap">Fecha</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Técnica/Zona</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Notas</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Staff</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                                {treatments.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={4} className="py-10 text-center text-muted-foreground italic">No hay tratamientos registrados para esta lesión</td>
+                                    </tr>
+                                ) : (
+                                    treatments.map((t) => (
+                                        <tr key={t.id} className="group hover:bg-muted/50 transition-colors">
+                                            <td className="py-4 px-4 font-bold text-blue-900 whitespace-nowrap">
+                                                {new Date(t.treatment_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                                            </td>
+                                            <td className="py-4 px-4">
+                                                <div className="flex flex-col">
+                                                    <span className="font-bold text-foreground">{t.technique}</span>
+                                                    <span className="text-[10px] text-blue-600 font-bold uppercase">{t.body_zone}</span>
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-4 text-muted-foreground/70 max-w-md truncate" title={t.notes}>
+                                                {t.notes || '-'}
+                                            </td>
+                                            <td className="py-4 px-4 text-muted-foreground text-xs font-semibold">
+                                                {t.staff ? `${t.staff.first_name || ''} ${t.staff.last_name || ''}`.trim() : 'Desconocido'}
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    ) : (
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-gray-100">
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider whitespace-nowrap"># Sesión</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Fecha / Fase</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Objetivo</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Responsable</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Carga</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-50">
+                                {sessions.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-10 text-center text-muted-foreground italic">No hay sesiones de readaptación registradas para esta lesión</td>
+                                    </tr>
+                                ) : (
+                                    sessions.map((s) => (
+                                        <tr key={s.id} className="group hover:bg-muted/50 transition-colors">
+                                            <td className="py-4 px-4 font-black text-blue-900 text-lg">
+                                                #{s.session_number || '-'}
+                                            </td>
+                                            <td className="py-4 px-4">
+                                                <div className="flex flex-col">
+                                                    <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString('es-ES')}</span>
+                                                    <span className="text-[10px] text-orange-600 font-bold uppercase">{s.phase || 'N/A'}</span>
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-4 text-foreground font-medium">
+                                                {s.objective || 'Sin objetivo'}
+                                            </td>
+                                            <td className="py-4 px-4 text-muted-foreground text-xs font-semibold">
+                                                {s.staff ? `${s.staff.first_name || ''} ${s.staff.last_name || ''}`.trim() : 'Desconocido'}
+                                            </td>
+                                            <td className="py-4 px-4">
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`font-black px-2 py-1 rounded text-[10px] ${s.rpe >= 7 ? 'bg-red-50 text-red-700' : s.rpe >= 4 ? 'bg-yellow-50 text-yellow-700' : 'bg-green-50 text-green-700'}`}>
+                                                        RPE: {s.rpe || 0}
+                                                    </span>
+                                                    <span className="bg-blue-50 text-blue-700 font-bold px-2 py-1 rounded text-[10px]">
+                                                        {s.duration_minutes}m
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="py-4 px-4 text-right">
+                                                <Link href={`/sessions/${s.id}`} className="text-blue-600 font-bold text-xs hover:underline flex items-center justify-end gap-1">
+                                                    Ver <ArrowRight className="w-3 h-3" strokeWidth={3} />
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </div>
+
+            {/* Floating Action Buttons */}
+            <div className="fixed bottom-6 right-6 flex gap-4 z-50">
+                <PermissionGate resource="injuries" action="delete">
+                    <button onClick={handleDelete} className="w-12 h-12 rounded-full bg-card text-destructive shadow-lg border border-destructive/20 flex items-center justify-center hover:bg-destructive/10 hover:scale-105 transition-all" title="Eliminar"><Trash2 className="w-5 h-5" /></button>
+                </PermissionGate>
+                <PermissionGate resource="injuries" action="update">
+                    <button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 hover:bg-blue-700 hover:scale-105 transition-all font-bold text-lg"><Save className="w-6 h-6" />{loading ? 'Guardando...' : 'Guardar Cambios'}</button>
+                </PermissionGate>
+            </div>
+        </div>
+    )
+}

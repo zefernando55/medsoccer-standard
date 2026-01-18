@@ -1,0 +1,389 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { ChevronLeft, Save, User, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react'
+import Link from 'next/link'
+import Image from 'next/image'
+
+export default function NewPlayerPage() {
+    const router = useRouter()
+    const supabase = createClient()
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const [success, setSuccess] = useState<string | null>(null)
+    const [showPassword, setShowPassword] = useState(false)
+    const [createAccount, setCreateAccount] = useState(false) // Por defecto NO crear cuenta para jugadores
+
+    const [formData, setFormData] = useState({
+        name: '',
+        number: '',
+        position: 'Defensa',
+        status: 'disponible',
+        date_of_birth: '',
+        height: '',
+        weight: '',
+        photo_url: '',
+        // Campos para cuenta de acceso
+        email: '',
+        password: ''
+    })
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value })
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setLoading(true)
+        setError(null)
+        setSuccess(null)
+
+        try {
+            if (createAccount) {
+                // ===== CREAR CON CUENTA DE ACCESO =====
+                if (!formData.email) {
+                    throw new Error('El email es requerido para crear una cuenta de acceso')
+                }
+                if (!formData.password || formData.password.length < 6) {
+                    throw new Error('La contraseña debe tener al menos 6 caracteres')
+                }
+
+                // Separar nombre en partes
+                const nameParts = formData.name.trim().split(' ')
+                const firstName = nameParts[0] || formData.name
+                const lastName = nameParts.slice(1).join(' ')
+
+                // Usar la API unificada para crear usuario + auth + profile + player
+                const response = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: formData.email,
+                        password: formData.password,
+                        userType: 'player',
+                        role: 'jugador',
+                        firstName,
+                        lastName,
+                        number: formData.number ? parseInt(formData.number) : null,
+                        position: formData.position,
+                        birthDate: formData.date_of_birth || null,
+                        photo_url: formData.photo_url || null
+                    })
+                })
+
+                const result = await response.json()
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Error al crear el usuario')
+                }
+
+                // Actualizar campos adicionales que la API no maneja
+                const { data: playerData } = await supabase
+                    .from('players')
+                    .select('id')
+                    .eq('user_id', result.userId)
+                    .maybeSingle()
+
+                if (playerData) {
+                    await supabase
+                        .from('players')
+                        .update({
+                            status: formData.status,
+                            height: formData.height ? parseFloat(formData.height) : null,
+                            weight: formData.weight ? parseFloat(formData.weight) : null
+                        })
+                        .eq('id', playerData.id)
+                }
+
+                setSuccess(`¡Jugador creado con cuenta! Email: ${formData.email}`)
+            } else {
+                // ===== CREAR SIN CUENTA (método anterior) =====
+                const { email, password, ...playerData } = formData
+
+                const { error: insertError } = await supabase
+                    .from('players')
+                    .insert([
+                        {
+                            name: playerData.name,
+                            number: playerData.number ? parseInt(playerData.number) : null,
+                            position: playerData.position,
+                            status: playerData.status,
+                            date_of_birth: playerData.date_of_birth || null,
+                            height: playerData.height ? parseFloat(playerData.height) : null,
+                            weight: playerData.weight ? parseFloat(playerData.weight) : null,
+                            photo_url: playerData.photo_url || null
+                        },
+                    ])
+
+                if (insertError) throw insertError
+                setSuccess('Jugador creado correctamente (sin cuenta de acceso)')
+            }
+
+            // Esperar un momento para mostrar el mensaje de éxito
+            setTimeout(() => {
+                router.push('/players')
+                router.refresh()
+            }, 2000)
+
+        } catch (err: any) {
+            setError(err.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const statusOptions = [
+        { value: 'disponible', label: '🟢 Disponible' },
+        { value: 'return_to_performance', label: '🟢 Return to Performance' },
+        { value: 'return_to_play', label: '🟢 Return to Play' },
+        { value: 'alta_competitiva', label: '🟢 Alta Competitiva' },
+        { value: 'return_to_training', label: '🟡 Return to Training' },
+        { value: 'on_field_recovery', label: '🟡 On Field Recovery' },
+        { value: 'rehabilitacion', label: '🔴 Rehabilitación' },
+        { value: 'lesionado', label: '🔴 Lesionado (Baja General)' },
+    ]
+
+    return (
+        <div className="max-w-2xl mx-auto space-y-6 animate-fade-in p-4">
+            {/* Header */}
+            <div className="flex items-center gap-4">
+                <Link href="/players" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <ChevronLeft className="w-5 h-5 text-text-secondary" />
+                </Link>
+                <div>
+                    <h1 className="text-2xl font-bold text-text-primary">Nuevo Jugador</h1>
+                    <p className="text-text-secondary text-sm">Registrar un nuevo miembro de la plantilla</p>
+                </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="card space-y-6">
+                {/* Mensajes de error/éxito */}
+                {error && (
+                    <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700">
+                        <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                        <span className="text-sm font-medium">{error}</span>
+                    </div>
+                )}
+                {success && (
+                    <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-green-700">
+                        <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                        <span className="text-sm font-medium">{success}</span>
+                    </div>
+                )}
+
+                {/* Photo URL Mock Input */}
+                <div className="flex items-center gap-6">
+                    <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden relative group">
+                        {formData.photo_url ? (
+                            <Image src={formData.photo_url} alt="Preview" width={96} height={96} className="object-cover w-full h-full" />
+                        ) : (
+                            <User className="w-8 h-8 text-gray-400" />
+                        )}
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-sm font-medium text-text-primary mb-1">URL de Foto</label>
+                        <div className="flex gap-2">
+                            <input
+                                type="url"
+                                name="photo_url"
+                                placeholder="https://ejemplo.com/foto.jpg"
+                                className="input flex-1"
+                                value={formData.photo_url}
+                                onChange={handleChange}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Name */}
+                    <div className="md:col-span-2">
+                        <label className="label">Nombre Completo *</label>
+                        <input
+                            required
+                            type="text"
+                            name="name"
+                            className="input"
+                            placeholder="Ej. Lionel Messi"
+                            value={formData.name}
+                            onChange={handleChange}
+                        />
+                    </div>
+
+                    {/* Number & Position */}
+                    <div>
+                        <label className="label">Dorsal</label>
+                        <input
+                            type="number"
+                            name="number"
+                            className="input"
+                            placeholder="10"
+                            value={formData.number}
+                            onChange={handleChange}
+                        />
+                    </div>
+                    <div>
+                        <label className="label">Posición</label>
+                        <select
+                            name="position"
+                            className="input"
+                            value={formData.position}
+                            onChange={handleChange}
+                        >
+                            <option>Portero</option>
+                            <option>Defensa</option>
+                            <option>Centrocampista</option>
+                            <option>Delantero</option>
+                        </select>
+                    </div>
+
+                    {/* Status */}
+                    <div className="md:col-span-2">
+                        <label className="label">Estado Actual *</label>
+                        <select
+                            name="status"
+                            className="input"
+                            value={formData.status}
+                            onChange={handleChange}
+                        >
+                            {statusOptions.map(opt => (
+                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Physical Stats */}
+                    <div>
+                        <label className="label">Altura (cm)</label>
+                        <input
+                            type="number"
+                            name="height"
+                            className="input"
+                            placeholder="180"
+                            value={formData.height}
+                            onChange={handleChange}
+                        />
+                    </div>
+                    <div>
+                        <label className="label">Peso (kg)</label>
+                        <input
+                            type="number"
+                            name="weight"
+                            className="input"
+                            placeholder="75"
+                            value={formData.weight}
+                            onChange={handleChange}
+                        />
+                    </div>
+                    <div>
+                        <label className="label">Fecha Nacimiento</label>
+                        <input
+                            type="date"
+                            name="date_of_birth"
+                            className="input"
+                            value={formData.date_of_birth}
+                            onChange={handleChange}
+                        />
+                    </div>
+                </div>
+
+                {/* Sección de Cuenta de Acceso */}
+                <div className="border-t border-border pt-6 mt-6">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-emerald-100 rounded-lg">
+                                <UserPlus className="w-5 h-5 text-emerald-600" />
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-foreground">Cuenta de Acceso (Opcional)</h3>
+                                <p className="text-xs text-muted-foreground">
+                                    Permite que el jugador acceda a la app móvil
+                                </p>
+                            </div>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={createAccount}
+                                onChange={e => setCreateAccount(e.target.checked)}
+                                className="sr-only peer"
+                            />
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+
+                    {createAccount && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl border border-emerald-100 dark:border-emerald-800 animate-fade-in">
+                            <div>
+                                <label className="label flex items-center gap-2">
+                                    <Mail className="w-4 h-4" />
+                                    Email de acceso *
+                                </label>
+                                <input
+                                    type="email"
+                                    name="email"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    className="input"
+                                    placeholder="jugador@club.com"
+                                    required={createAccount}
+                                />
+                            </div>
+                            <div>
+                                <label className="label flex items-center gap-2">
+                                    <Lock className="w-4 h-4" />
+                                    Contraseña temporal *
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type={showPassword ? 'text' : 'password'}
+                                        name="password"
+                                        value={formData.password}
+                                        onChange={handleChange}
+                                        className="input pr-10"
+                                        placeholder="Mínimo 6 caracteres"
+                                        minLength={6}
+                                        required={createAccount}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                    >
+                                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="md:col-span-2">
+                                <p className="text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 p-2 rounded-lg">
+                                    📱 Con una cuenta, el jugador podrá acceder a la app móvil para ver su calendario,
+                                    registrar su wellness diario y valorar el esfuerzo (RPE) de sus sesiones.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                    <Link href="/players" className="btn btn-ghost">
+                        Cancelar
+                    </Link>
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg flex items-center gap-2 disabled:opacity-50"
+                    >
+                        {loading ? 'Guardando...' : (
+                            <>
+                                <Save className="w-5 h-5" />
+                                {createAccount ? 'Crear con Cuenta' : 'Guardar Jugador'}
+                            </>
+                        )}
+                    </button>
+                </div>
+            </form>
+        </div>
+    )
+}

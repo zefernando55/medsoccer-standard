@@ -1,0 +1,222 @@
+export const dynamic = 'force-dynamic'
+
+import { createClient } from '@/lib/supabase/server'
+import { notFound, redirect } from 'next/navigation'
+import Image from 'next/image'
+import { User } from 'lucide-react'
+import PlayerDetailClient from '@/components/PlayerDetailClient'
+import PlayerHeaderActions from '@/components/PlayerHeaderActions'
+import PlayerMetricsCards from '@/components/PlayerMetricsCards'
+import PlayerActionButtons from '@/components/PlayerActionButtons'
+import PlayerWeeklyCalendar from '@/components/PlayerWeeklyCalendar'
+
+export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
+    const supabase = await createClient()
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) redirect('/login')
+
+    // 0. Get user role
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+
+    // 1. Fetch Player
+    const { data: player } = await supabase
+        .from('players')
+        .select('*')
+        .eq('id', id)
+        .is('deleted_at', null)
+        .single()
+
+    if (!player) notFound()
+
+    // Restriction: Player can only see their own profile
+    if (profile?.role === 'jugador' && player.user_id !== user.id) {
+        redirect('/players') // Or notFound()
+    }
+
+    // 2. Fetch Injuries
+    const { data: injuries } = await supabase
+        .from('injuries')
+        .select('*')
+        .eq('player_id', id)
+        .order('injury_date', { ascending: false })
+
+    // 3. Fetch Treatments (include staff info)
+    const { data: treatments } = await supabase
+        .from('treatments')
+        .select(`
+            *,
+            profiles(full_name),
+            staff(first_name, last_name)
+        `)
+        .eq('player_id', id)
+        .order('treatment_date', { ascending: false })
+
+    // 4. Fetch Sessions (include staff info)
+    const { data: sessions } = await supabase
+        .from('sessions')
+        .select(`
+            *,
+            staff(first_name, last_name)
+        `)
+        .eq('player_id', id)
+        .order('session_date', { ascending: false })
+
+    // 5. Fetch Wellness & RPE Logs for Load Metrics
+    const { data: wellnessLogs } = await supabase
+        .from('wellness_logs')
+        .select('*')
+        .eq('player_id', id)
+        .order('log_date', { ascending: false })
+        .limit(90) // Enough for chronic load
+
+    const { data: rpeLogs } = await supabase
+        .from('rpe_logs')
+        .select('*')
+        .eq('player_id', id)
+        .order('created_at', { ascending: false })
+        .limit(90)
+
+    // 6. Fetch External Load (GPS)
+    const { data: externalLoad } = await supabase
+        .from('external_load')
+        .select('*')
+        .eq('player_id', id)
+        .order('date', { ascending: false })
+        .limit(30)
+
+    // 7. Fetch Medical Consultations (Strict Access)
+    // Even though RLS protects this, we only fetch if role is medico or it's the player's own profile
+    let consultations: any[] = []
+    if (profile?.role === 'medico' || profile?.role === 'admin' || (profile?.role === 'jugador' && player.user_id === user.id)) {
+        const { data } = await supabase
+            .from('medical_consultations')
+            .select('*')
+            .eq('player_id', id)
+            .order('consultation_date', { ascending: false })
+        consultations = data || []
+    }
+
+    // --- Metrics Calculation ---
+    const latestLog = wellnessLogs?.[0]
+    const wellnessScore = latestLog
+        ? ((latestLog.sleep_quality + (6 - latestLog.stress_level) + (6 - latestLog.fatigue_level) + (6 - latestLog.pain_level)) / 4)
+        : 0
+
+    const now = new Date()
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+    const { count: sessionCount, data: monthlySessionsData } = await supabase
+        .from('sessions')
+        .select('*', { count: 'exact' })
+        .eq('player_id', id)
+        .gte('session_date', firstDay)
+
+    const totalGymVolume = monthlySessionsData?.reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0) || 0
+
+    const mockRatio = 0.8 + (player.id.charCodeAt(0) % 50) / 100
+
+    return (
+        <div className="space-y-6 animate-fade-in pb-12">
+            {/* Header / Profile Card */}
+            <div className="bg-white rounded-2xl p-6 shadow-soft flex flex-col md:flex-row gap-6 md:gap-8 items-start relative box-border">
+                {/* Actions (Absolute Top Right) */}
+                <div className="absolute top-4 right-4">
+                    <PlayerHeaderActions playerId={player.id} userId={player.user_id} userRole={profile?.role} />
+                </div>
+
+                {/* Avatar */}
+                <div className="w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden bg-gray-50 border-4 border-white shadow-md flex-shrink-0 flex items-center justify-center">
+                    {player.photo_url ? (
+                        <Image src={player.photo_url} alt={player.name} width={128} height={128} className="object-cover w-full h-full" />
+                    ) : (
+                        <User className="w-12 h-12 text-gray-300" />
+                    )}
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 space-y-4 pt-1">
+                    <div>
+                        <h1 className="text-3xl font-bold text-text-primary pr-20">{player.name}</h1>
+                        <div className="flex items-center gap-2 mt-1 text-text-secondary">
+                            <span className="font-semibold text-primary">#{player.number || '-'}</span>
+                            <span>•</span>
+                            <span className="capitalize">{player.position}</span>
+                        </div>
+                    </div>
+
+                    {/* Status Badge */}
+                    <div className="flex flex-wrap gap-3">
+                        <div className={`px-4 py-1.5 rounded-full text-sm font-semibold flex items-center gap-2
+                             ${['disponible', 'return_to_play', 'return_to_performance', 'alta_competitiva'].includes(player.status) ? 'bg-success/10 text-success' :
+                                ['lesionado', 'rehabilitacion'].includes(player.status) ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'}
+                        `}>
+                            <div className={`w-2 h-2 rounded-full 
+                                ${['disponible', 'return_to_play', 'return_to_performance', 'alta_competitiva'].includes(player.status) ? 'bg-success' :
+                                    ['lesionado', 'rehabilitacion'].includes(player.status) ? 'bg-danger' : 'bg-warning'}
+                            `} />
+                            {player.status.replace(/_/g, ' ').toUpperCase()}
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
+                        <div className="p-3 bg-surface rounded-xl">
+                            <p className="text-[10px] text-text-secondary uppercase tracking-wider font-bold">Altura</p>
+                            <p className="font-semibold text-sm">{player.height ? `${player.height} cm` : '-'}</p>
+                        </div>
+                        <div className="p-3 bg-surface rounded-xl">
+                            <p className="text-[10px] text-text-secondary uppercase tracking-wider font-bold">Peso</p>
+                            <p className="font-semibold text-sm">{player.weight ? `${player.weight} kg` : '-'}</p>
+                        </div>
+                        <div className="p-3 bg-surface rounded-xl">
+                            <p className="text-[10px] text-text-secondary uppercase tracking-wider font-bold">Edad</p>
+                            <p className="font-semibold text-sm">{player.date_of_birth ? `${new Date().getFullYear() - new Date(player.date_of_birth).getFullYear()} años` : '-'}</p>
+                        </div>
+                        <div className="p-3 bg-surface rounded-xl">
+                            <p className="text-[10px] text-text-secondary uppercase tracking-wider font-bold">Última baja</p>
+                            <p className="font-semibold text-sm">
+                                {injuries && injuries.length > 0 ? new Date(injuries[0].injury_date).toLocaleDateString() : '-'}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Metrics Cards */}
+            <PlayerMetricsCards
+                wellness={wellnessScore}
+                acuteChronicRatio={mockRatio}
+                monthlySessions={sessionCount || 0}
+                gymVolume={totalGymVolume}
+            />
+
+            {/* Quick Actions (Wellness, RPE, Incident) */}
+            <PlayerActionButtons playerId={player.id} />
+
+            {/* Weekly Calendar Agenda */}
+            <PlayerWeeklyCalendar
+                playerId={player.id}
+                sessions={sessions || []}
+                treatments={treatments || []}
+            />
+
+            {/* Client Side Tabs for History */}
+            <PlayerDetailClient
+                injuries={injuries || []}
+                treatments={treatments || []}
+                sessions={sessions || []}
+                wellnessLogs={wellnessLogs || []}
+                rpeLogs={rpeLogs || []}
+                externalLoad={externalLoad || []}
+                consultations={consultations}
+                userRole={profile?.role || 'jugador'}
+                currentUserId={user.id}
+                playerUserId={player.user_id}
+            />
+        </div>
+    )
+}

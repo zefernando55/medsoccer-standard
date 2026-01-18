@@ -1,0 +1,3 @@
+-- This file is deprecated. 
+-- Please use sync_calendar_and_treatments.sql instead.
+-- This file previously contained triggers that caused foreign key violations.

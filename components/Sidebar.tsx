@@ -1,0 +1,141 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import {
+    LayoutDashboard,
+    Users,
+    Activity,
+    Stethoscope,
+    Dumbbell,
+    Calendar,
+    LogOut,
+    Settings,
+    BookOpen,
+    UploadCloud,
+    ClipboardCheck,
+    TrendingUp,
+    Bell
+} from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import { useTheme } from 'next-themes'
+import { useState, useEffect } from 'react'
+import { Sun, Moon } from 'lucide-react'
+import { usePermissions } from '@/hooks/usePermissions'
+import type { Resource } from '@/lib/permissions'
+import { useI18n } from '@/lib/i18n/I18nContext'
+
+interface NavItem {
+    name: string
+    href: string
+    icon: any
+    resource: Resource
+}
+
+
+interface SidebarProps {
+    onItemClick?: () => void
+}
+
+export default function Sidebar({ onItemClick }: SidebarProps) {
+    const pathname = usePathname()
+    const router = useRouter()
+    const supabase = createClient()
+    const { canRead, loading } = usePermissions()
+    const { t } = useI18n()
+    const { theme, setTheme } = useTheme()
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    if (!mounted || loading) {
+        return null
+    }
+
+    const handleLogout = async () => {
+        await supabase.auth.signOut()
+        router.push('/login')
+    }
+
+    const navigation: NavItem[] = [
+        { name: t('nav.dashboard'), href: '/', icon: LayoutDashboard, resource: 'dashboard' },
+        { name: t('nav.players'), href: '/players', icon: Users, resource: 'players' },
+        { name: t('nav.injuries'), href: '/injuries', icon: Activity, resource: 'injuries' },
+        { name: t('nav.treatments'), href: '/treatments', icon: Stethoscope, resource: 'treatments' },
+        { name: t('nav.sessions'), href: '/sessions', icon: Dumbbell, resource: 'sessions_readaptation' },
+        { name: t('nav.load_control'), href: '/load', icon: TrendingUp, resource: 'load' },
+        { name: t('nav.assessments'), href: '/assessments', icon: ClipboardCheck, resource: 'assessments' },
+        { name: t('nav.exercises'), href: '/library', icon: BookOpen, resource: 'exercises' },
+        { name: t('nav.calendar'), href: '/calendar', icon: Calendar, resource: 'calendar' },
+        { name: t('nav.notifications'), href: '/notifications', icon: Bell, resource: 'dashboard' },
+        { name: t('nav.settings'), href: '/settings', icon: Settings, resource: 'settings' },
+    ]
+
+    return (
+        <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-sidebar border-r border-sidebar-border shadow-soft">
+            <div className="flex h-full flex-col">
+                {/* Logo */}
+                <div className="border-b border-sidebar-border p-5 flex flex-col items-center gap-4 relative">
+                    <img src="/logo.png" alt="MedSoccer Pro" className="h-[60px] w-auto object-contain mt-2" />
+                </div>
+
+                {/* Navigation */}
+                <nav className="flex-1 space-y-1 p-4 overflow-y-auto no-scrollbar">
+                    {navigation
+                        .filter(item => canRead(item.resource))
+                        .map((item) => {
+                            const isActive = item.href === '/'
+                                ? pathname === '/'
+                                : pathname?.startsWith(item.href) && (item.href !== '/' || pathname === '/')
+
+                            const isSettingsActive = item.href === '/settings' && pathname?.startsWith('/settings')
+
+                            const activeClass = isActive || isSettingsActive
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-hover:text-foreground'
+
+                            const Icon = item.icon
+
+                            return (
+                                <Link
+                                    key={item.href} // Changed to href for uniqueness if names change
+                                    href={item.href}
+                                    onClick={onItemClick}
+                                    className={`
+                                        group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all
+                                        ${activeClass}
+                                    `}
+                                >
+                                    <Icon className={`h-5 w-5 ${isActive || isSettingsActive ? 'text-white' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                                    {item.name}
+                                </Link>
+                            )
+                        })}
+                </nav>
+
+                {/* Footer Actions */}
+                <div className="border-t border-sidebar-border p-4 space-y-2 bg-sidebar-footer/50">
+                    <button
+                        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                        className="group flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground rounded-lg transition-all"
+                    >
+                        {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                        {theme === 'dark' ? t('nav.light_mode') : t('nav.dark_mode')}
+                    </button>
+
+                    <button
+                        onClick={handleLogout}
+                        className="group flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-sidebar-foreground/70 hover:bg-destructive/10 hover:text-destructive rounded-lg transition-all"
+                    >
+                        <LogOut className="h-5 w-5" />
+                        {t('nav.logout')}
+                    </button>
+                </div>
+            </div>
+        </aside>
+    )
+}
+

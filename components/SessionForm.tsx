@@ -1,0 +1,1184 @@
+'use client'
+
+import { useState, useRef, useEffect, useMemo } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
+import {
+    Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
+    Calendar, Clock, Target, Box, Activity, Eye, X, Users,
+    Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart
+} from 'lucide-react'
+import { useI18n } from '@/lib/i18n/I18nContext'
+import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
+import ExerciseImage from './ExerciseImage'
+
+const SESSION_PARTS = [
+    'Calentamiento',
+    'Parte Principal',
+    'Circuito',
+    'Complementario'
+]
+
+// --- Interfaces ---
+interface Exercise {
+    id: string
+    name: string
+    sets: number
+    reps: string
+    kg?: string
+    duration?: string
+    rest: string
+    type: string
+    category?: string // Para filtrado
+    session_part?: string
+}
+
+interface SessionFormProps {
+    type: 'readaptation' | 'prevention'
+    players: any[]
+    activeInjuries: any[]
+    exercises: any[] // From Library
+    staff?: any[]
+    onSuccess: () => void
+    initialData?: any
+    readOnly?: boolean
+}
+
+export default function SessionForm({
+    type,
+    players,
+    activeInjuries,
+    exercises: libraryExercises = [],
+    staff = [],
+    onSuccess,
+    initialData,
+    readOnly = false
+}: SessionFormProps) {
+    const { t } = useI18n()
+    const [loading, setLoading] = useState(false)
+    const [isNewExerciseModalOpen, setIsNewExerciseModalOpen] = useState(false)
+    const [localLibrary, setLocalLibrary] = useState(libraryExercises)
+    const [playerSearch, setPlayerSearch] = useState('')
+    const [playersRpeLogs, setPlayersRpeLogs] = useState<any[]>([])
+
+    // Exercises
+    const [gymExercises, setGymExercises] = useState<Exercise[]>([])
+    const [fieldExercises, setFieldExercises] = useState<Exercise[]>([])
+
+    // Selection
+    const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([])
+    const [selectedPlayerId, setSelectedPlayerId] = useState('') // For readaptation
+    const [selectedInjuryId, setSelectedInjuryId] = useState('') // For readaptation
+
+    // Form Data
+    const [formData, setFormData] = useState({
+        session_date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`,
+        session_time: '10:00',
+        session_number: 1,
+        microcycle: '',
+        objective: '',
+        work_type: 'mixed', // Restricted to: gym, field, mixed
+        phase: '',
+        facility: [] as string[],
+        material: [] as string[],
+        duration_minutes: 60,
+        rpe: null as number | null,
+        intensity: 'medium',
+        observations: '',
+        staff_id: ''
+    })
+
+    const supabase = createClient()
+    const router = useRouter()
+
+    // --- Load Initial Data ---
+    useEffect(() => {
+        if (initialData) {
+            if (type === 'readaptation') {
+                setSelectedPlayerId(initialData.player_id || '')
+                setSelectedInjuryId(initialData.injury_id || '')
+            } else {
+                // For prevention, if it's an existing session, it's for ONE player
+                setSelectedPlayerIds([initialData.player_id])
+            }
+
+            setFormData({
+                session_date: initialData.session_date?.split('T')[0] || new Date().toISOString().split('T')[0],
+                session_time: initialData.session_time || '10:00',
+                session_number: initialData.session_number || 1,
+                microcycle: initialData.microcycle || '',
+                objective: initialData.objective || '',
+                work_type: initialData.work_type || 'mixed',
+                phase: initialData.phase || '',
+                facility: initialData.facility ? initialData.facility.split(', ').filter(Boolean) : [],
+                material: initialData.material ? initialData.material.split(', ').filter(Boolean) : [],
+                duration_minutes: initialData.duration_minutes || 60,
+                rpe: initialData.rpe ?? null,
+                intensity: initialData.intensity || 'medium',
+                observations: initialData.observations || '',
+                staff_id: initialData.staff_id || ''
+            })
+
+            if (initialData.exercises) {
+                try {
+                    const parsed = typeof initialData.exercises === 'string'
+                        ? JSON.parse(initialData.exercises)
+                        : initialData.exercises
+
+                    if (Array.isArray(parsed)) {
+                        setGymExercises(parsed.filter((e: Exercise) => e.type === 'gym'))
+                        setFieldExercises(parsed.filter((e: Exercise) => e.type === 'field'))
+                    }
+                } catch (e) {
+                    console.error("Error parsing exercises", e)
+                }
+            }
+        }
+    }, [initialData])
+
+    useEffect(() => {
+        setLocalLibrary(libraryExercises)
+    }, [libraryExercises])
+
+
+    const [showFacList, setShowFacList] = useState(false)
+    const [showMatList, setShowMatList] = useState(false)
+
+    // --- Computed Values ---
+    const gymVolume = useMemo(() => {
+        return gymExercises.reduce((total, ex) => {
+            const sets = Number(ex.sets) || 0;
+            const repMatch = (String(ex.reps || '')).match(/\d+/);
+            const reps = repMatch ? Number(repMatch[0]) : 0;
+            const kg = Number(ex.kg) || 0;
+            return total + (sets * reps * kg);
+        }, 0);
+    }, [gymExercises]);
+
+    useEffect(() => {
+        const fetchRpeLogs = async () => {
+            if (type === 'prevention' && selectedPlayerIds.length > 0) {
+                // Fetch from rpe_logs
+                const { data: rpeLogs } = await supabase
+                    .from('rpe_logs')
+                    .select('player_id, rpe_value')
+                    .in('player_id', selectedPlayerIds)
+                    .gte('created_at', `${formData.session_date}T00:00:00`)
+                    .lte('created_at', `${formData.session_date}T23:59:59`)
+
+                // Fetch from sessions
+                const { data: sessionLogs } = await supabase
+                    .from('sessions')
+                    .select('player_id, rpe')
+                    .in('player_id', selectedPlayerIds)
+                    .eq('session_date', formData.session_date)
+                    .gt('rpe', 0)
+
+                const combined = [
+                    ...(rpeLogs || []).map(l => ({ player_id: l.player_id, rpe_value: l.rpe_value })),
+                    ...(sessionLogs?.map(s => ({ player_id: s.player_id, rpe_value: s.rpe })) || [])
+                ]
+
+                const unique = combined.reduce((acc: any[], curr) => {
+                    const exists = acc.find(a => a.player_id === curr.player_id)
+                    if (!exists) acc.push(curr)
+                    return acc
+                }, [])
+
+                setPlayersRpeLogs(unique)
+            } else if (type === 'readaptation' && selectedPlayerId) {
+                const { data } = await supabase
+                    .from('sessions')
+                    .select('rpe')
+                    .eq('player_id', selectedPlayerId)
+                    .eq('session_date', formData.session_date)
+                    .eq('session_type', 'readaptation')
+                    .maybeSingle()
+
+                if (data?.rpe) setPlayersRpeLogs([{ player_id: selectedPlayerId, rpe_value: data.rpe }])
+                else setPlayersRpeLogs([])
+            }
+        }
+        fetchRpeLogs()
+    }, [selectedPlayerIds, selectedPlayerId, formData.session_date, type])
+
+    // Average RPE
+    useEffect(() => {
+        if (type === 'prevention' && playersRpeLogs.length > 0) {
+            const sum = playersRpeLogs.reduce((acc, log) => acc + log.rpe_value, 0)
+            const avg = Math.round(sum / playersRpeLogs.length)
+            setFormData(prev => ({ ...prev, rpe: avg }))
+        }
+    }, [playersRpeLogs])
+
+    const canEditRpeManually = () => {
+        const today = new Date().toISOString().split('T')[0]
+        return formData.session_date < today
+    }
+
+    const hasPlayerLoggedRpe = (playerId: string) => {
+        return playersRpeLogs.some(log => log.player_id === playerId && log.rpe_value > 0)
+    }
+
+    // --- Helpers ---
+    const toggleFacility = (item: string) => {
+        setFormData(prev => ({
+            ...prev,
+            facility: prev.facility.includes(item)
+                ? prev.facility.filter(i => i !== item)
+                : [...prev.facility, item]
+        }))
+    }
+
+    const toggleMaterial = (item: string) => {
+        setFormData(prev => ({
+            ...prev,
+            material: prev.material.includes(item)
+                ? prev.material.filter(i => i !== item)
+                : [...prev.material, item]
+        }))
+    }
+
+    const handleDelete = async () => {
+        if (!initialData?.id) return
+        if (!confirm('¿Estás seguro de eliminar esta sesión?')) return
+
+        setLoading(true)
+        try {
+            const { error } = await supabase.from('sessions').delete().eq('id', initialData.id)
+            if (error) throw error
+            router.refresh()
+            onSuccess()
+        } catch (error: any) {
+            alert('Error al eliminar: ' + error.message)
+            setLoading(false)
+        }
+    }
+
+    const togglePlayerSelection = (playerId: string) => {
+        if (type === 'readaptation') {
+            setSelectedPlayerId(playerId)
+            setSelectedInjuryId('')
+        } else {
+            setSelectedPlayerIds(prev =>
+                prev.includes(playerId)
+                    ? prev.filter(id => id !== playerId)
+                    : [...prev, playerId]
+            )
+        }
+    }
+
+    const addExercise = (type: 'gym' | 'field') => {
+        const newEx: Exercise = {
+            id: Math.random().toString(36).substr(2, 9),
+            name: '',
+            sets: 3,
+            reps: '10',
+            rest: '60s',
+            type,
+            kg: type === 'gym' ? '' : undefined,
+            duration: type === 'field' ? '' : undefined,
+            category: '',
+            session_part: 'Parte Principal'
+        }
+        if (type === 'gym') setGymExercises([...gymExercises, newEx])
+        else setFieldExercises([...fieldExercises, newEx])
+    }
+
+    const removeExercise = (type: 'gym' | 'field', index: number) => {
+        if (type === 'gym') setGymExercises(gymExercises.filter((_, i) => i !== index))
+        else setFieldExercises(fieldExercises.filter((_, i) => i !== index))
+    }
+
+    const updateExercise = (type: 'gym' | 'field', index: number, field: keyof Exercise, value: any) => {
+        if (type === 'gym') {
+            const newExs = [...gymExercises]
+            newExs[index] = { ...newExs[index], [field]: value }
+            setGymExercises(newExs)
+        } else {
+            const newExs = [...fieldExercises]
+            newExs[index] = { ...newExs[index], [field]: value }
+            setFieldExercises(newExs)
+        }
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setLoading(true)
+
+        try {
+            if (type === 'readaptation' && !selectedPlayerId) throw new Error('Selecciona un jugador')
+            if (type === 'prevention' && selectedPlayerIds.length === 0) throw new Error('Selecciona al menos un jugador')
+
+            // Combine exercises
+            let finalExercises: Exercise[] = []
+            if (formData.work_type === 'gym') finalExercises = gymExercises
+            else if (formData.work_type === 'field') finalExercises = fieldExercises
+            else finalExercises = [...gymExercises, ...fieldExercises]
+
+            const commonData = {
+                session_type: type,
+                session_date: formData.session_date,
+                session_time: formData.session_time,
+                session_number: formData.session_number,
+                microcycle: formData.microcycle,
+                objective: formData.objective,
+                work_type: formData.work_type,
+                phase: formData.phase,
+                facility: formData.facility.join(', '),
+                material: formData.material.join(', '),
+                duration_minutes: formData.duration_minutes,
+                rpe: formData.rpe,
+                observations: formData.observations,
+                exercises: JSON.stringify(finalExercises),
+                gym_volume: gymVolume,
+                staff_id: formData.staff_id || null
+            }
+
+            if (initialData?.id) {
+                // UPDATE
+                const { error } = await supabase
+                    .from('sessions')
+                    .update({
+                        ...commonData,
+                        player_id: type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0],
+                        injury_id: type === 'readaptation' ? (selectedInjuryId || null) : null
+                    })
+                    .eq('id', initialData.id)
+                if (error) throw error
+            } else {
+                // INSERT - Validar sesiones duplicadas
+                if (type === 'prevention') {
+                    // Verificar si ya existen sesiones para estos jugadores en esta fecha y hora
+                    const { data: existingSessions } = await supabase
+                        .from('sessions')
+                        .select('player_id, session_time')
+                        .in('player_id', selectedPlayerIds)
+                        .eq('session_date', formData.session_date)
+                        .eq('session_time', formData.session_time)
+                        .eq('session_type', 'prevention')
+
+                    if (existingSessions && existingSessions.length > 0) {
+                        const duplicatePlayers = existingSessions.map(s => {
+                            const player = players.find(p => p.id === s.player_id)
+                            return player?.name || 'Desconocido'
+                        }).join(', ')
+
+                        throw new Error(`Ya existe una sesión registrada para ${duplicatePlayers} el ${formData.session_date} a las ${formData.session_time}`)
+                    }
+
+                    const records = selectedPlayerIds.map(pid => ({
+                        ...commonData,
+                        player_id: pid,
+                        injury_id: null
+                    }))
+                    const { error } = await supabase.from('sessions').insert(records)
+                    if (error) throw error
+                } else {
+                    // Readaptation - también validar duplicados
+                    const { data: existingSessions } = await supabase
+                        .from('sessions')
+                        .select('id')
+                        .eq('player_id', selectedPlayerId)
+                        .eq('session_date', formData.session_date)
+                        .eq('session_time', formData.session_time)
+                        .eq('session_type', 'readaptation')
+
+                    if (existingSessions && existingSessions.length > 0) {
+                        const player = players.find(p => p.id === selectedPlayerId)
+                        throw new Error(`Ya existe una sesión de readaptación para ${player?.name} el ${formData.session_date} a las ${formData.session_time}`)
+                    }
+
+                    const { error } = await supabase.from('sessions').insert({
+                        ...commonData,
+                        player_id: selectedPlayerId,
+                        injury_id: selectedInjuryId || null
+                    })
+                    if (error) throw error
+                }
+            }
+
+            router.refresh()
+            onSuccess()
+        } catch (error: any) {
+            alert('Error: ' + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const filteredPlayers = players.filter(p => p.name.toLowerCase().includes(playerSearch.toLowerCase()))
+    const showGym = formData.work_type === 'gym' || formData.work_type === 'mixed'
+    const showField = formData.work_type === 'field' || formData.work_type === 'mixed'
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-6">
+            <fieldset disabled={readOnly} className="space-y-6">
+                {/* --- SECCIÓN 1: SELECCIÓN DE PARTICIPANTES --- */}
+                <div className={`card ${type === 'prevention' ? 'bg-zinc-900 border-zinc-800' : 'bg-blue-900 border-blue-800'} p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden text-white`}>
+                    <div className="absolute top-0 right-0 p-32 bg-white/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+
+                    <div className="relative z-10">
+                        <div className="flex items-center gap-4 mb-6">
+                            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20">
+                                <Users className="w-6 h-6 text-white" />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-bold tracking-tight">Participantes</h3>
+                                <p className="text-sm opacity-60">Selecciona los jugadores para esta sesión.</p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {/* Buscador y Lista */}
+                            <div className="space-y-4">
+                                <div className="relative">
+                                    <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar jugador..."
+                                        className="w-full h-12 bg-white/10 border border-white/10 rounded-2xl pl-11 pr-4 text-sm focus:ring-2 focus:ring-white/20 transition-all"
+                                        value={playerSearch}
+                                        onChange={e => setPlayerSearch(e.target.value)}
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[160px] overflow-y-auto custom-scrollbar p-1">
+                                    {filteredPlayers.map(player => {
+                                        const isSelected = type === 'readaptation'
+                                            ? selectedPlayerId === player.id
+                                            : selectedPlayerIds.includes(player.id)
+                                        const missingRpe = type === 'prevention' && isSelected && !hasPlayerLoggedRpe(player.id)
+
+                                        return (
+                                            <div
+                                                key={player.id}
+                                                onClick={() => togglePlayerSelection(player.id)}
+                                                className={`
+                                                cursor-pointer rounded-xl border p-2 flex items-center gap-2 transition-all text-xs relative
+                                                ${isSelected
+                                                        ? 'bg-blue-600 text-white border-blue-500 shadow-lg scale-[1.02] font-bold'
+                                                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                                                    }
+                                            `}
+                                            >
+                                                <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-zinc-900' : 'bg-white/20'}`} />
+                                                <span className="truncate">{player.name}</span>
+                                                {missingRpe && (
+                                                    <div className="absolute -top-1 -right-1 bg-red-500 p-1 rounded-full animate-pulse border-2 border-white dark:border-zinc-900 shadow-sm z-20">
+                                                        <Bell className="w-2.5 h-2.5 text-white fill-white" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Selección y Extras */}
+                            <div className="bg-black/20 rounded-3xl p-6 flex flex-col justify-center border border-white/5">
+                                {type === 'readaptation' ? (
+                                    <div className="space-y-4">
+                                        <label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Lesión Asociada (Opcional)</label>
+                                        <select
+                                            value={selectedInjuryId}
+                                            onChange={e => setSelectedInjuryId(e.target.value)}
+                                            className="w-full h-12 bg-white/10 border border-white/10 rounded-2xl px-4 text-sm font-bold focus:ring-2 focus:ring-white/20"
+                                            disabled={!selectedPlayerId}
+                                        >
+                                            <option value="" className="text-foreground dark:bg-zinc-900">-- Sin lesión específica --</option>
+                                            {activeInjuries.filter(i => i.player_id === selectedPlayerId).map(i => (
+                                                <option key={i.id} value={i.id} className="text-foreground dark:bg-zinc-900">{i.diagnosis}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                ) : (
+                                    <div className="text-center">
+                                        <div className="text-4xl font-black mb-1">{selectedPlayerIds.length}</div>
+                                        <div className="text-[10px] uppercase font-bold tracking-widest opacity-60">Jugadores Seleccionados</div>
+                                        {selectedPlayerIds.length > 0 && playersRpeLogs.length < selectedPlayerIds.length && (
+                                            <p className="text-[10px] text-red-100 font-bold mt-2 animate-pulse flex items-center justify-center gap-1">
+                                                <Bell className="w-3 h-3 fill-red-400" />
+                                                {selectedPlayerIds.length - playersRpeLogs.length} JUGADORES SIN RPE
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* --- GRID DE 4 TARJETAS --- */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
+                    {/* TARJETA 1: Detalles Generales */}
+                    <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col gap-3 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
+                        <div className="flex items-center justify-between mb-1">
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Datos Generales</label>
+                            <Calendar className="w-3.5 h-3.5 text-primary opacity-50" />
+                        </div>
+
+                        <div className="space-y-3">
+                            <input type="date" value={formData.session_date} onChange={e => setFormData({ ...formData, session_date: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 text-xs font-bold h-9 px-3 rounded-xl" />
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="relative">
+                                    <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                                    <input type="time" value={formData.session_time} onChange={e => setFormData({ ...formData, session_time: e.target.value })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 pl-8 pr-2 rounded-xl" />
+                                </div>
+                                <div className="relative">
+                                    <Activity className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                                    <input type="number" value={formData.duration_minutes} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 pl-8 pr-2 rounded-xl font-bold" />
+                                </div>
+                            </div>
+
+                            {type === 'readaptation' && (
+                                <div className="grid grid-cols-2 gap-2">
+                                    <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl" placeholder="Micro" />
+                                    <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl text-center font-bold" placeholder="Sesión Nº" />
+                                </div>
+                            )}
+
+                            <div className="pt-2 border-t border-black/5 dark:border-white/5">
+                                <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">Responsable</label>
+                                <select
+                                    value={formData.staff_id}
+                                    onChange={e => setFormData({ ...formData, staff_id: e.target.value })}
+                                    className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-2 rounded-xl font-bold"
+                                >
+                                    <option value="">Seleccionar...</option>
+                                    {staff.map(s => <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>)}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* TARJETA 2: Objetivos y Carga */}
+                    <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">Objetivos e Intensidad</label>
+                        {type === 'prevention' ? (
+                            <select
+                                value={formData.objective}
+                                onChange={e => setFormData({ ...formData, objective: e.target.value })}
+                                className="input w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl px-3 h-10 text-sm font-bold mb-3"
+                            >
+                                <option value="">-- Seleccionar Objetivo --</option>
+                                <option value="Movilidad">Movilidad</option>
+                                <option value="CORE">CORE</option>
+                                <option value="T. Superior">T. Superior</option>
+                                <option value="Fuerza Estructural">Fuerza Estructural</option>
+                                <option value="Fuerza Funcional">Fuerza Funcional</option>
+                                <option value="Prevencion individual">Prevención Individual</option>
+                                <option value="Combinada">Combinada</option>
+                            </select>
+                        ) : (
+                            <textarea
+                                value={formData.objective}
+                                onChange={e => setFormData({ ...formData, objective: e.target.value })}
+                                className="input flex-1 w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs min-h-[80px] mb-3"
+                                placeholder="Objetivo principal..."
+                            />
+                        )}
+
+                        <div className="space-y-4">
+                            <div className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[9px] uppercase font-black text-muted-foreground ml-1 flex justify-between items-center">
+                                        <span>{t('session_form.rpe_label')} {type === 'prevention' && t('session_form.rpe_auto')}</span>
+                                        {formData.rpe !== null && formData.rpe > 0 && (
+                                            <span className={`px-2 py-0.5 rounded-full text-[8px] text-white font-bold ${formData.rpe <= 3 ? 'bg-emerald-500' :
+                                                formData.rpe <= 7 ? 'bg-amber-500' : 'bg-red-500'
+                                                }`}>
+                                                {formData.rpe <= 3 ? t('session_form.rpe_low') : formData.rpe <= 7 ? t('session_form.rpe_medium') : t('session_form.rpe_high')}
+                                            </span>
+                                        )}
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="10"
+                                        value={formData.rpe || 0}
+                                        onChange={e => setFormData({ ...formData, rpe: Math.min(10, Math.max(0, parseInt(e.target.value) || 0)) })}
+                                        className={`w-full h-16 text-3xl text-center rounded-2xl border-4 font-black transition-all ${!formData.rpe ? 'bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700' :
+                                            formData.rpe <= 3 ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-600' :
+                                                formData.rpe <= 7 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-600' :
+                                                    'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-600'
+                                            } ${type === 'prevention' && !canEditRpeManually() ? 'opacity-90 cursor-not-allowed' : ''}`}
+                                        readOnly={type === 'prevention' && !canEditRpeManually()}
+                                    />
+                                </div>
+
+                                <div className="bg-slate-200/50 dark:bg-zinc-800/50 rounded-2xl p-4 border border-black/5 dark:border-white/5 flex items-center justify-between">
+                                    <div className="flex flex-col">
+                                        <span className="text-[9px] font-black uppercase text-muted-foreground">{t('session_form.internal_load')}</span>
+                                        <span className="text-[8px] text-muted-foreground/60">(RPE x MIN)</span>
+                                    </div>
+                                    <div className="text-2xl font-black text-primary">
+                                        {(formData.rpe || 0) * formData.duration_minutes}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* TARJETA 3: Recursos (Instalación/Material) - REDISEÑADO */}
+                        <div className="lg:col-span-3 space-y-4 flex flex-col">
+                            <div className="card bg-slate-100 dark:bg-zinc-900 overflow-hidden flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
+                                <div className="bg-slate-200/50 dark:bg-zinc-800/50 p-3 border-b border-border/50 font-bold text-[10px] flex items-center justify-between uppercase tracking-wider">
+                                    <div className="flex items-center gap-2">
+                                        <Box className="w-3 h-3 text-primary" /> {t('session_form.resources')}
+                                    </div>
+                                    <div className="flex gap-1">
+                                        {formData.facility.length + formData.material.length > 0 && (
+                                            <span className="bg-primary/20 text-primary text-[8px] px-1.5 py-0.5 rounded-full">
+                                                {formData.facility.length + formData.material.length}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="p-4 space-y-4">
+                                    {/* Instalación */}
+                                    <div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowFacList(!showFacList)}
+                                            className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
+                                        >
+                                            <span>{t('session_form.facility')}</span>
+                                            {showFacList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                        </button>
+
+                                        {showFacList ? (
+                                            <div className="max-h-32 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                                {FACILITIES.map(fac => (
+                                                    <label key={fac} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-primary/5 rounded-lg transition-colors">
+                                                        <input type="checkbox" className="hidden" checked={formData.facility.includes(fac)} onChange={() => toggleFacility(fac)} />
+                                                        <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.facility.includes(fac) ? 'bg-primary border-primary text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
+                                                            {formData.facility.includes(fac) && <Check className="w-2 h-2" />}
+                                                        </div>
+                                                        <span className={`text-[10px] truncate ${formData.facility.includes(fac) ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{fac}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-wrap gap-1">
+                                                {formData.facility.length > 0 ? formData.facility.map(fac => (
+                                                    <span key={fac} className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-lg font-bold border border-primary/10">{fac}</span>
+                                                )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.no_facility')}</span>}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Material */}
+                                    <div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowMatList(!showMatList)}
+                                            className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
+                                        >
+                                            <span>{t('session_form.material')}</span>
+                                            {showMatList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                        </button>
+
+                                        {showMatList ? (
+                                            <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                                {MATERIALS.map(mat => (
+                                                    <label key={mat} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-orange-500/5 rounded-lg transition-colors">
+                                                        <input type="checkbox" className="hidden" checked={formData.material.includes(mat)} onChange={() => toggleMaterial(mat)} />
+                                                        <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.material.includes(mat) ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
+                                                            {formData.material.includes(mat) && <Check className="w-2 h-2" />}
+                                                        </div>
+                                                        <span className={`text-[10px] truncate ${formData.material.includes(mat) ? 'font-bold text-orange-600' : 'text-muted-foreground'}`}>{mat}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-wrap gap-1">
+                                                {formData.material.length > 0 ? formData.material.map(mat => (
+                                                    <span key={mat} className="text-[9px] bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-lg font-bold border border-orange-500/10">{mat}</span>
+                                                )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.no_material')}</span>}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* TARJETA INFERIOR: Volumen de Carga (Gimnasio) */}
+                            {gymExercises.length > 0 && (
+                                <div className="card bg-gradient-to-br from-blue-600 to-blue-700 p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
+                                    <div className="absolute top-0 right-0 p-12 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none group-hover:scale-125 transition-transform duration-500"></div>
+                                    <div className="relative z-10 flex flex-col h-full justify-between">
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center border border-white/30">
+                                                <Weight className="w-4 h-4 text-white" />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">{t('session_form.gym_volume')}</h4>
+                                                <p className="text-[8px] opacity-60 italic">{t('session_form.total_load')}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="text-4xl font-black">{gymVolume.toLocaleString()}</span>
+                                            <span className="text-xs font-bold opacity-60 uppercase tracking-widest">kg</span>
+                                        </div>
+                                        <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest opacity-80">
+                                            <span>{gymExercises.length} {t('session_form.exercises_count')}</span>
+                                            <span>{t('session_form.based_on')}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* TARJETA 4: Tipo de Trabajo y Fase */}
+                        <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">{t('session_form.critical_config')}</label>
+
+                            <div className="space-y-5">
+                                <div className="space-y-2">
+                                    <label className="text-[9px] uppercase font-bold text-primary ml-1 flex items-center gap-1">
+                                        <Activity className="w-3 h-3" /> {t('session_form.work_env')}
+                                    </label>
+                                    <select
+                                        value={formData.work_type}
+                                        onChange={e => setFormData({ ...formData, work_type: e.target.value })}
+                                        className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
+                                    >
+                                        <option value="gym">Gimnasio</option>
+                                        <option value="field">Campo</option>
+                                        <option value="mixed">Mixta</option>
+                                    </select>
+                                </div>
+
+                                {type === 'readaptation' && (
+                                    <div className="space-y-2">
+                                        <label className="text-[9px] uppercase font-bold text-emerald-600 ml-1 flex items-center gap-1">
+                                            <Target className="w-3 h-3" /> {t('session_form.session_phase')}
+                                        </label>
+                                        <select
+                                            value={formData.phase}
+                                            onChange={e => setFormData({ ...formData, phase: e.target.value })}
+                                            className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
+                                        >
+                                            <option value="">No definida</option>
+                                            <option value="Movilidad">Movilidad</option>
+                                            <option value="CORE">CORE</option>
+                                            <option value="Fuerza">Fuerza</option>
+                                            <option value="Preventivo">Preventivo</option>
+                                            <option value="Readaptación">Readaptación</option>
+                                            <option value="Competición">Competición</option>
+                                        </select>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="mt-auto pt-4 flex gap-2">
+                                <div className="flex-1 bg-primary/5 rounded-xl p-2 text-center border border-primary/10">
+                                    <span className="text-[9px] text-primary font-bold uppercase block">{t('session_form.type')}</span>
+                                    <span className="text-xs font-black">{formData.work_type.toUpperCase()}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* --- SECCIÓN DE EJERCICIOS --- */}
+                    <div className="lg:col-span-9 space-y-6">
+                        <div className="flex items-center justify-between px-2">
+                            <h3 className="text-base font-bold uppercase tracking-widest flex items-center gap-2">
+                                <Dumbbell className="w-5 h-5 text-primary" /> {t('session_form.work_plan')}
+                            </h3>
+                            <div className="flex gap-2">
+                                {showGym && (
+                                    <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                        {t('session_form.add_gym')}
+                                    </button>
+                                )}
+                                {showField && (
+                                    <button type="button" onClick={() => addExercise('field')} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                        {t('session_form.add_field')}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="space-y-3">
+                            {/* Ejercicios de Gimnasio */}
+                            {showGym && gymExercises.length > 0 && (
+                                <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-30">
+                                    <div className="p-3 bg-blue-50 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-blue-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                        <div className="w-2 h-2 rounded-full bg-blue-600" /> {t('session_form.gym_label')}
+                                    </div>
+                                    <div className="p-3 space-y-2">
+                                        {gymExercises.map((ex, idx) => (
+                                            <ExerciseRow
+                                                key={ex.id}
+                                                ex={ex}
+                                                onUpdate={(field: keyof Exercise, val: any) => updateExercise('gym', idx, field, val)}
+                                                onRemove={() => removeExercise('gym', idx)}
+                                                library={localLibrary}
+                                                onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                type="gym"
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Ejercicios de Campo */}
+                            {showField && fieldExercises.length > 0 && (
+                                <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-20">
+                                    <div className="p-3 bg-emerald-50 dark:bg-emerald-900/10 border-b border-emerald-100 dark:border-emerald-900/20 text-emerald-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                        <div className="w-2 h-2 rounded-full bg-emerald-600" /> {t('session_form.field_label')}
+                                    </div>
+                                    <div className="p-3 space-y-2">
+                                        {fieldExercises.map((ex, idx) => (
+                                            <ExerciseRow
+                                                key={ex.id}
+                                                ex={ex}
+                                                onUpdate={(field: keyof Exercise, val: any) => updateExercise('field', idx, field, val)}
+                                                onRemove={() => removeExercise('field', idx)}
+                                                library={localLibrary}
+                                                onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                type="field"
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {!gymExercises.length && !fieldExercises.length && (
+                                <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-zinc-800 rounded-[2rem] text-muted-foreground text-xs italic bg-slate-50/50">
+                                    {t('session_form.no_exercises')}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            {/* BOTÓN FINAL - Botones de Acción al final del formulario */}
+            {!readOnly && (
+                <div className="flex flex-col md:flex-row items-center justify-end gap-4 pt-12 border-t border-border mt-12 pb-24">
+                    {initialData?.id && (
+                        <button
+                            type="button"
+                            onClick={handleDelete}
+                            disabled={loading}
+                            className="w-full md:w-auto flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-xl font-black text-lg group hover:scale-[1.05] active:scale-95"
+                        >
+                            <Trash2 className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+                            <span>{t('session_form.delete_session')}</span>
+                        </button>
+                    )}
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
+                    >
+                        {loading ? (
+                            <>
+                                <Activity className="w-6 h-6 animate-spin" />
+                                <span>{t('session_form.saving')}</span>
+                            </>
+                        ) : (
+                            <>
+                                <Check className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                                <span>{initialData?.id ? t('session_form.save_changes') : (type === 'prevention' ? `${t('session_form.register_session')} (${selectedPlayerIds.length})` : t('session_form.finish_report'))}</span>
+                            </>
+                        )}
+                    </button>
+                </div>
+            )}
+
+            {/* Espaciador inferior para asegurar que el contenido no quede tapado por el botón en scroll final */}
+            <div className="h-32" />
+
+            <NewExerciseModal
+                isOpen={isNewExerciseModalOpen}
+                onClose={() => setIsNewExerciseModalOpen(false)}
+                onSave={(newEx: any) => setLocalLibrary((prev: any[]) => [...prev, newEx])}
+            />
+        </form>
+    )
+}
+
+// --- Sub-Components ---
+
+function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type }: {
+    ex: Exercise,
+    onUpdate: (field: keyof Exercise, val: any) => void,
+    onRemove: () => void,
+    library: any[],
+    onAddNew: () => void,
+    type: 'gym' | 'field'
+}) {
+    const { t } = useI18n()
+    return (
+        <div className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-slate-200 dark:border-zinc-700 group relative">
+            {/* Parte Sesion */}
+            <div className="col-span-12 lg:col-span-2">
+                <select
+                    value={ex.session_part || ''}
+                    onChange={e => onUpdate('session_part', e.target.value)}
+                    className="h-8 text-[9px] font-bold bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg px-2 w-full"
+                >
+                    <option value="">{t('session_form.part_placeholder')}</option>
+                    {SESSION_PARTS.map(p => <option key={p} value={p}>{t(`session_form.parts.${p}` as any) || p}</option>)}
+                </select>
+            </div>
+
+            {/* Tipo (Filtro) - NUEVO */}
+            <div className="col-span-12 lg:col-span-2">
+                <select
+                    value={ex.category || ''}
+                    onChange={e => onUpdate('category', e.target.value)}
+                    className="h-8 text-[9px] font-bold bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg px-2 w-full text-primary"
+                >
+                    <option value="">{t('session_form.any_type')}</option>
+                    {EXERCISE_TYPES.map((group: any) => (
+                        group.options ? (
+                            <optgroup key={group.label} label={group.label}>
+                                {group.options.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </optgroup>
+                        ) : (
+                            <option key={group.value} value={group.value}>{group.label}</option>
+                        )
+                    ))}
+                </select>
+            </div>
+
+            {/* Buscador de Ejercicio */}
+            <div className="col-span-12 lg:col-span-3">
+                <ExerciseInput
+                    value={ex.name}
+                    onChange={(val: string) => onUpdate('name', val)}
+                    library={library}
+                    category={ex.category}
+                    onAddNew={onAddNew}
+                />
+            </div>
+
+            {/* Parámetros */}
+            <div className="col-span-3 lg:col-span-1">
+                <input type="number" value={ex.sets} onChange={e => onUpdate('sets', parseInt(e.target.value) || 0)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="S" />
+            </div>
+            <div className="col-span-3 lg:col-span-1">
+                <input type="text" value={ex.reps} onChange={e => onUpdate('reps', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="R" />
+            </div>
+            <div className="col-span-3 lg:col-span-1">
+                <input type="text" value={type === 'gym' ? ex.kg : ex.duration} onChange={e => onUpdate(type === 'gym' ? ('kg' as any) : ('duration' as any), e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder={type === 'gym' ? 'Kg' : 'Dur'} />
+            </div>
+            <div className="col-span-2 lg:col-span-1">
+                <input type="text" value={ex.rest} onChange={e => onUpdate('rest', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="Rec" />
+            </div>
+
+            {/* Eliminar */}
+            <div className="col-span-1 flex justify-end">
+                <button type="button" onClick={onRemove} className="text-slate-400 hover:text-red-500 transition-colors">
+                    <Trash2 className="w-3.5 h-3.5" />
+                </button>
+            </div>
+        </div>
+    )
+}
+
+function ExerciseInput({ value, onChange, library, category, onAddNew }: any) {
+    const { t } = useI18n()
+    const [isOpen, setIsOpen] = useState(false)
+    const wrapperRef = useRef<HTMLDivElement>(null)
+
+    // Abrir automáticamente el menú al seleccionar una categoría para mostrar opciones filtradas
+    useEffect(() => {
+        if (category) {
+            setIsOpen(true)
+        }
+    }, [category])
+
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+                setIsOpen(false)
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside)
+        return () => document.removeEventListener("mousedown", handleClickOutside)
+    }, [wrapperRef])
+
+    const matchedEx = library.find((e: any) => e.name === value)
+
+    // Filtrar por categoría si existe, además del texto
+    const filteredLib = library.filter((e: any) => {
+        const matchesText = e.name.toLowerCase().includes(value.toLowerCase())
+        const matchesCategory = !category || e.type === category
+        return matchesText && matchesCategory
+    }).slice(0, 15)
+
+    return (
+        <div className="relative flex-1" ref={wrapperRef}>
+            <div className="relative">
+                <input
+                    type="text"
+                    value={value}
+                    onChange={e => { onChange(e.target.value); setIsOpen(true) }}
+                    onFocus={() => setIsOpen(true)}
+                    className="w-full h-8 bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 text-xs font-medium focus:ring-2 focus:ring-primary/20 transition-all pr-12"
+                    placeholder={t('session_form.choose_placeholder')}
+                />
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                    {matchedEx && matchedEx.media_url && (
+                        <div className="group/preview relative cursor-help p-1 hover:bg-slate-100 dark:hover:bg-zinc-700 rounded">
+                            <Eye className="w-3.5 h-3.5 text-blue-500" />
+                            <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-3 w-40 aspect-video rounded-xl overflow-hidden border-2 border-white shadow-2xl z-50">
+                                <ExerciseImage src={matchedEx.media_url} name={matchedEx.name} />
+                            </div>
+                        </div>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => setIsOpen(!isOpen)}
+                        className={`p-1 hover:bg-slate-100 dark:hover:bg-zinc-700 rounded transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    >
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                    </button>
+                </div>
+            </div>
+
+            {isOpen && (
+                <div className="absolute z-[100] w-full min-w-[200px] mt-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto left-0 top-full">
+                    <div className="p-1">
+                        {filteredLib.length > 0 ? (
+                            filteredLib.map((ex: any) => (
+                                <button
+                                    key={ex.id}
+                                    type="button"
+                                    onClick={() => { onChange(ex.name); setIsOpen(false) }}
+                                    className="w-full text-left px-3 py-2 text-[11px] hover:bg-slate-50 dark:hover:bg-zinc-800 flex justify-between items-center transition-colors rounded-lg mb-0.5"
+                                >
+                                    <span className="font-bold">{ex.name}</span>
+                                    <span className="text-[9px] opacity-40 uppercase">{ex.type}</span>
+                                </button>
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-[10px] text-muted-foreground italic">{t('common.no_results')}</div>
+                        )}
+                        <button
+                            type="button"
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onAddNew();
+                                setIsOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-3 text-xs text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 rounded-b-xl sticky bottom-0 backdrop-blur-sm transition-all"
+                        >
+                            <Plus className="w-3 h-3" /> {t('session_form.create_new_exercise')}
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}
+
+function NewExerciseModal({ isOpen, onClose, onSave }: any) {
+    const { t } = useI18n()
+    const [name, setName] = useState('')
+    const [type, setType] = useState('Movilidad')
+    const [mediaUrl, setMediaUrl] = useState('')
+    const [material, setMaterial] = useState('')
+    const [description, setDescription] = useState('')
+
+    const [loading, setLoading] = useState(false)
+    const supabase = createClient()
+
+    if (!isOpen) return null
+
+    const handleSave = async () => {
+        if (!name) return
+        setLoading(true)
+        try {
+            const payload = {
+                name,
+                type,
+                description: description || t('session_form.desc_default') || 'Creado desde sesión',
+                material: material,
+                media_url: mediaUrl || null
+            }
+            const { data, error } = await supabase.from('exercises').insert(payload).select().single()
+            if (error) throw error
+            onSave(data)
+            onClose()
+            // Reset form
+            setName('')
+            setMediaUrl('')
+            setMaterial('')
+            setDescription('')
+        } catch (e: any) {
+            alert(e.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    return (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+            <div className="bg-white dark:bg-zinc-900 w-full max-w-lg rounded-3xl shadow-2xl p-6 border border-white/20 max-h-[90vh] overflow-y-auto custom-scrollbar">
+                <h3 className="text-xl font-bold mb-6 flex items-center gap-2 border-b border-border/50 pb-4">
+                    <Dumbbell className="w-6 h-6 text-blue-500" /> {t('session_form.new_exercise_title')}
+                </h3>
+
+                <div className="space-y-5 text-foreground">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.exercise_name')} <span className="text-red-500">*</span></label>
+                            <input autoFocus value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder="Ej: Sentadilla Búlgara" />
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.category_label')}</label>
+                            <select value={type} onChange={e => setType(e.target.value)} className="w-full h-10 px-3 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl">
+                                {EXERCISE_TYPES.map((group: any, idx) => (
+                                    group.options ? (
+                                        <optgroup key={idx} label={group.label}>
+                                            {group.options.map((opt: any) => (
+                                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                            ))}
+                                        </optgroup>
+                                    ) : (
+                                        <option key={group.value} value={group.value}>{group.label}</option>
+                                    )
+                                ))}
+                                <option value="other">{t('session_form.other')}</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.material') || 'Material'}</label>
+                            <input value={material} onChange={e => setMaterial(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder="Ej: Mancuernas, Gomas" />
+                        </div>
+
+                        <div className="col-span-2">
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.url_label')}</label>
+                            <div className="relative">
+                                <Eye className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                                <input value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className="w-full h-10 pl-10 pr-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder="https://..." />
+                            </div>
+                        </div>
+
+                        <div className="col-span-2">
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.desc_label')}</label>
+                            <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full h-20 px-4 py-2 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl resize-none" placeholder="Detalles técnicos..." />
+                        </div>
+                    </div>
+
+                    <div className="flex gap-3 pt-4 border-t border-border/50">
+                        <button type="button" onClick={onClose} className="flex-1 h-12 rounded-2xl font-bold uppercase text-[11px] bg-slate-100 hover:bg-slate-200 transition-colors">{t('common.cancel')}</button>
+                        <button type="button" onClick={handleSave} disabled={loading || !name} className="flex-1 h-12 rounded-2xl font-bold uppercase text-[11px] bg-primary text-white shadow-lg hover:bg-primary/90 transition-colors">
+                            {loading ? t('session_form.saving') : t('session_form.create_btn')}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}

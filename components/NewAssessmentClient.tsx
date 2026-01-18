@@ -1,0 +1,580 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import Image from 'next/image'
+import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+
+interface NewAssessmentClientProps {
+    players: any[]
+}
+
+const ASSESSMENT_TYPES = [
+    { id: 'field', name: 'Pruebas de Campo', icon: Activity, color: 'blue', description: 'Velocidad, resistencia, RSA, COD' },
+    { id: 'strength', name: 'Fuerza General', icon: Target, color: 'purple', description: '1RM, fuerza isométrica' },
+    { id: 'sprint', name: 'Cinemática de Sprint', icon: Zap, color: 'orange', description: 'Parámetros biomecánicos' },
+    { id: 'jump', name: 'Pruebas de Salto', icon: TrendingUp, color: 'emerald', description: 'CMJ, SJ, DJ' },
+    { id: 'mobility', name: 'Movilidad', icon: Heart, color: 'pink', description: 'Cadera, tobillo, flexibilidad' },
+    { id: 'body', name: 'Composición Corporal', icon: Scale, color: 'cyan', description: 'Peso, grasa, masa muscular' },
+]
+
+const COLOR_CLASSES: Record<string, string> = {
+    blue: 'border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 text-blue-900 dark:text-blue-100',
+    purple: 'border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 text-purple-900 dark:text-purple-100',
+    orange: 'border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 text-orange-900 dark:text-orange-100',
+    emerald: 'border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 text-emerald-900 dark:text-emerald-100',
+    pink: 'border-pink-200 dark:border-pink-800 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950 dark:to-pink-900 text-pink-900 dark:text-pink-100',
+    cyan: 'border-cyan-200 dark:border-cyan-800 bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900 text-cyan-900 dark:text-cyan-100',
+}
+
+export default function NewAssessmentClient({ players }: NewAssessmentClientProps) {
+    const router = useRouter()
+    const supabase = createClient()
+
+    const [step, setStep] = useState(1) // 1: Selección, 2: Formulario
+    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
+    const [selectedPlayer, setSelectedPlayer] = useState('')
+    const [selectedType, setSelectedType] = useState('')
+    const [loading, setLoading] = useState(false)
+
+    // Form data states
+    const [fieldData, setFieldData] = useState({ sprint_10m: '', sprint_20m: '', sprint_30m: '', yo_yo_ir1_distance: '', yo_yo_ir2_distance: '', ift_30_15_speed: '', ift_30_15_vo2max: '', rsa_best_time: '', rsa_worst_time: '', rsa_mean_time: '', rsa_fatigue_index: '', cod_505_left: '', cod_505_right: '', cod_illinois: '', notes: '' })
+    const [strengthData, setStrengthData] = useState({ squat_1rm: '', bench_press_1rm: '', deadlift_1rm: '', hip_ext_left: '', hip_ext_right: '', knee_ext_left: '', knee_ext_right: '', ankle_ext_left: '', ankle_ext_right: '', bilateral_asymmetry: '', notes: '' })
+    const [sprintData, setSprintData] = useState({ butt_kicking_left: '', butt_kicking_right: '', hip_recovery_left: '', hip_recovery_right: '', trunk_inclination_left: '', trunk_inclination_right: '', alpha_tandem_left: '', alpha_tandem_right: '', foot_distance_left: '', foot_distance_right: '', alpha_knee_support_left: '', alpha_knee_support_right: '', alpha_ankle_support_left: '', alpha_ankle_support_right: '', heel_strike_left: 'NO', heel_strike_right: 'NO', notes: '' })
+    const [jumpData, setJumpData] = useState({ cmj_height: '', cmj_peak_power: '', cmj_peak_power_kg: '', cmj_rsi_mod: '', cmj_contraction_time: '', cmj_ft_ct_ratio: '', sj_height: '', sj_peak_power: '', sj_peak_power_kg: '', dj_height: '', dj_contact_time: '', dj_rsi: '', notes: '' })
+    const [mobilityData, setMobilityData] = useState({ hip_flexion_left: '', hip_flexion_right: '', hip_ri_90_left: '', hip_ri_90_right: '', hip_re_90_left: '', hip_re_90_right: '', hip_total_90_left: '', hip_total_90_right: '', ankle_dorsiflexion_left: '', ankle_dorsiflexion_right: '', lunge_test_left: '', lunge_test_right: '', ake_test_left: '', ake_test_right: '', sit_and_reach: '', toe_touch: '', notes: '' })
+
+    const [bodyData, setBodyData] = useState({
+        weight: '', height: '', race: 'Caucásico', bmi: '', ponderal_index: '', kg_to_lose: '0', mm_to_lose: '0',
+        tri_1: '', tri_2: '', tri_3: '', tri_mean: '',
+        sub_1: '', sub_2: '', sub_3: '', sub_mean: '',
+        sup_1: '', sup_2: '', sup_3: '', sup_mean: '',
+        abd_1: '', abd_2: '', abd_3: '', abd_mean: '',
+        thi_1: '', thi_2: '', thi_3: '', thi_mean: '',
+        calf_1: '', calf_2: '', calf_3: '', calf_mean: '',
+        iliac_1: '', iliac_2: '', iliac_3: '', iliac_mean: '',
+        sum_6_folds: '0.00',
+        diam_humerus: '', diam_wrist: '', diam_femur: '',
+        perim_arm_relaxed: '', perim_arm_flexed: '', perim_calf: '', perim_thigh: '',
+        carter_fat_kg: '0.00', carter_fat_percent: '0.00',
+        carter_muscle_kg: '0.00', carter_muscle_percent: '0.00',
+        carter_bone_kg: '0.00', carter_bone_percent: '0.00',
+        carter_residual_kg: '0.00', carter_residual_percent: '0.00',
+        faulkner_fat_kg: '0.00', faulkner_fat_percent: '0.00',
+        faulkner_muscle_kg: '0.00', faulkner_muscle_percent: '0.00',
+        faulkner_bone_kg: '0.00', faulkner_bone_percent: '0.00',
+        faulkner_residual_kg: '0.00', faulkner_residual_percent: '0.00',
+        lee_muscle_kg: '0.00', notes: ''
+    })
+
+    const calculateBodyStats = () => {
+        const w = parseFloat(bodyData.weight)
+        const h = parseFloat(bodyData.height)
+        if (!w || !h) return
+
+        const hM = h / 100
+        const bmiValue = (w / (hM * hM)).toFixed(2)
+        const piValue = (w / (hM ** 3)).toFixed(2)
+
+        const getMean = (a: string, b: string, c: string) => {
+            const vals = [parseFloat(a), parseFloat(b), parseFloat(c)].filter(v => !isNaN(v))
+            return vals.length > 0 ? (vals.reduce((s, v) => s + v, 0) / vals.length) : 0
+        }
+
+        const triM = getMean(bodyData.tri_1, bodyData.tri_2, bodyData.tri_3)
+        const subM = getMean(bodyData.sub_1, bodyData.sub_2, bodyData.sub_3)
+        const supM = getMean(bodyData.sup_1, bodyData.sup_2, bodyData.sup_3)
+        const abdM = getMean(bodyData.abd_1, bodyData.abd_2, bodyData.abd_3)
+        const thiM = getMean(bodyData.thi_1, bodyData.thi_2, bodyData.thi_3)
+        const calfM = getMean(bodyData.calf_1, bodyData.calf_2, bodyData.calf_3)
+        const iliacM = getMean(bodyData.iliac_1, bodyData.iliac_2, bodyData.iliac_3)
+
+        const sum6Val = triM + subM + supM + abdM + thiM + calfM
+
+        const fatPctCY = (sum6Val * 0.1051) + 2.585
+        const fatKgCY = w * (fatPctCY / 100)
+
+        // Target calculations (e.g., target 10% fat)
+        const targetPct = 10
+        const targetWeight = (w - fatKgCY) / (1 - (targetPct / 100))
+        const kgToLose = Math.max(0, w - targetWeight)
+        const mmToLose = Math.max(0, sum6Val - 40) // Target 40mm for sum of 6
+
+        const sum4 = triM + subM + supM + abdM
+        const fatPctF = (sum4 * 0.153) + 5.783
+        const fatKgF = w * (fatPctF / 100)
+
+        const dHum = parseFloat(bodyData.diam_humerus) / 100
+        const dFem = parseFloat(bodyData.diam_femur) / 100
+        let boneKgValue = 0
+        if (dHum && dFem) boneKgValue = 3.02 * Math.pow((hM * hM * dHum * dFem * 400), 0.712)
+        const bonePctValue = (boneKgValue / w) * 100
+
+        const resPctVal = 24.1
+        const resKgVal = w * (resPctVal / 100)
+        const musKgCYVal = w - fatKgCY - boneKgValue - resKgVal
+        const musPctCYVal = (musKgCYVal / w) * 100
+
+        setBodyData(prev => ({
+            ...prev, bmi: bmiValue, ponderal_index: piValue,
+            tri_mean: triM.toFixed(2), sub_mean: subM.toFixed(2), sup_mean: supM.toFixed(2),
+            abd_mean: abdM.toFixed(2), thi_mean: thiM.toFixed(2), calf_mean: calfM.toFixed(2),
+            iliac_mean: iliacM.toFixed(2), sum_6_folds: sum6Val.toFixed(2),
+            kg_to_lose: kgToLose.toFixed(2), mm_to_lose: mmToLose.toFixed(2),
+            carter_fat_percent: fatPctCY.toFixed(2), carter_fat_kg: fatKgCY.toFixed(2),
+            carter_bone_kg: boneKgValue.toFixed(2), carter_bone_percent: bonePctValue.toFixed(2),
+            carter_residual_kg: resKgVal.toFixed(2), carter_residual_percent: resPctVal.toFixed(2),
+            carter_muscle_kg: musKgCYVal.toFixed(2), carter_muscle_percent: musPctCYVal.toFixed(2),
+            faulkner_fat_percent: fatPctF.toFixed(2), faulkner_fat_kg: fatKgF.toFixed(2),
+            faulkner_bone_kg: boneKgValue.toFixed(2), faulkner_bone_percent: bonePctValue.toFixed(2),
+            faulkner_residual_kg: resKgVal.toFixed(2), faulkner_residual_percent: resPctVal.toFixed(2),
+            faulkner_muscle_kg: (w - fatKgF - boneKgValue - resKgVal).toFixed(2),
+            faulkner_muscle_percent: ((w - fatKgF - boneKgValue - resKgVal) / w * 100).toFixed(2),
+            lee_muscle_kg: (triM + subM + thiM).toFixed(2)
+        }))
+    }
+
+    const saveGeneric = async (table: string, data: any) => {
+        setLoading(true)
+        try {
+            const payload = {
+                player_id: selectedPlayer,
+                assessment_date: selectedDate,
+                ...Object.fromEntries(Object.entries(data).map(([k, v]) => [
+                    k, v === '' ? null : (k === 'notes' || k.includes('heel_strike') || k === 'toe_touch' ? v : parseFloat(v as string))
+                ]))
+            }
+            const { error } = await supabase.from(table).insert(payload)
+            if (error) throw error
+            alert('Valoración guardada correctamente')
+            router.push(`/assessments/player/${selectedPlayer}`)
+        } catch (error: any) {
+            alert('Error: ' + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleSaveBody = async () => {
+        setLoading(true)
+        try {
+            const payload = {
+                player_id: selectedPlayer,
+                assessment_date: selectedDate,
+                weight: parseFloat(bodyData.weight) || null,
+                height: parseFloat(bodyData.height) || null,
+                race: bodyData.race,
+                bmi: parseFloat(bodyData.bmi) || null,
+                ponderal_index: parseFloat(bodyData.ponderal_index) || null,
+                kg_to_lose: parseFloat(bodyData.kg_to_lose) || 0,
+                mm_to_lose: parseFloat(bodyData.mm_to_lose) || 0,
+                skinfold_triceps_1: parseFloat(bodyData.tri_1) || null,
+                skinfold_triceps_2: parseFloat(bodyData.tri_2) || null,
+                skinfold_triceps_3: parseFloat(bodyData.tri_3) || null,
+                skinfold_triceps_mean: parseFloat(bodyData.tri_mean) || null,
+                skinfold_subscapular_1: parseFloat(bodyData.sub_1) || null,
+                skinfold_subscapular_2: parseFloat(bodyData.sub_2) || null,
+                skinfold_subscapular_3: parseFloat(bodyData.sub_3) || null,
+                skinfold_subscapular_mean: parseFloat(bodyData.sub_mean) || null,
+                skinfold_suprailiac_1: parseFloat(bodyData.sup_1) || null,
+                skinfold_suprailiac_2: parseFloat(bodyData.sup_2) || null,
+                skinfold_suprailiac_3: parseFloat(bodyData.sup_3) || null,
+                skinfold_suprailiac_mean: parseFloat(bodyData.sup_mean) || null,
+                skinfold_abdominal_1: parseFloat(bodyData.abd_1) || null,
+                skinfold_abdominal_2: parseFloat(bodyData.abd_2) || null,
+                skinfold_abdominal_3: parseFloat(bodyData.abd_3) || null,
+                skinfold_abdominal_mean: parseFloat(bodyData.abd_mean) || null,
+                skinfold_thigh_anterior_1: parseFloat(bodyData.thi_1) || null,
+                skinfold_thigh_anterior_2: parseFloat(bodyData.thi_2) || null,
+                skinfold_thigh_anterior_3: parseFloat(bodyData.thi_3) || null,
+                skinfold_thigh_anterior_mean: parseFloat(bodyData.thi_mean) || null,
+                skinfold_medial_calf_1: parseFloat(bodyData.calf_1) || null,
+                skinfold_medial_calf_2: parseFloat(bodyData.calf_2) || null,
+                skinfold_medial_calf_3: parseFloat(bodyData.calf_3) || null,
+                skinfold_medial_calf_mean: parseFloat(bodyData.calf_mean) || null,
+                skinfold_iliac_crest_1: parseFloat(bodyData.iliac_1) || null,
+                skinfold_iliac_crest_2: parseFloat(bodyData.iliac_2) || null,
+                skinfold_iliac_crest_3: parseFloat(bodyData.iliac_3) || null,
+                skinfold_iliac_crest_mean: parseFloat(bodyData.iliac_mean) || null,
+                skinfold_sum: parseFloat(bodyData.sum_6_folds) || null,
+                diam_humerus: parseFloat(bodyData.diam_humerus) || null,
+                diam_wrist: parseFloat(bodyData.diam_wrist) || null,
+                diam_femur: parseFloat(bodyData.diam_femur) || null,
+                perim_arm_relaxed: parseFloat(bodyData.perim_arm_relaxed) || null,
+                perim_arm_flexed: parseFloat(bodyData.perim_arm_flexed) || null,
+                perim_calf: parseFloat(bodyData.perim_calf) || null,
+                perim_thigh_right: parseFloat(bodyData.perim_thigh) || null,
+                carter_fat_kg: parseFloat(bodyData.carter_fat_kg) || null,
+                carter_fat_percent: parseFloat(bodyData.carter_fat_percent) || null,
+                carter_muscle_kg: parseFloat(bodyData.carter_muscle_kg) || null,
+                carter_muscle_percent: parseFloat(bodyData.carter_muscle_percent) || null,
+                carter_bone_kg: parseFloat(bodyData.carter_bone_kg) || null,
+                carter_bone_percent: parseFloat(bodyData.carter_bone_percent) || null,
+                carter_residual_kg: parseFloat(bodyData.carter_residual_kg) || null,
+                carter_residual_percent: parseFloat(bodyData.carter_residual_percent) || null,
+                faulkner_fat_kg: parseFloat(bodyData.faulkner_fat_kg) || null,
+                faulkner_fat_percent: parseFloat(bodyData.faulkner_fat_percent) || null,
+                faulkner_muscle_kg: parseFloat(bodyData.faulkner_muscle_kg) || null,
+                faulkner_muscle_percent: parseFloat(bodyData.faulkner_muscle_percent) || null,
+                faulkner_bone_kg: parseFloat(bodyData.faulkner_bone_kg) || null,
+                faulkner_bone_percent: parseFloat(bodyData.faulkner_bone_percent) || null,
+                faulkner_residual_kg: parseFloat(bodyData.faulkner_residual_kg) || null,
+                faulkner_residual_percent: parseFloat(bodyData.faulkner_residual_percent) || null,
+                lee_muscle_kg: parseFloat(bodyData.lee_muscle_kg) || null,
+                notes: bodyData.notes
+            }
+            const { error } = await supabase.from('body_composition').insert(payload)
+            if (error) throw error
+            alert('Valoración guardada correctamente')
+            router.push(`/assessments/player/${selectedPlayer}`)
+        } catch (error: any) {
+            alert('Error: ' + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    if (step === 1) {
+        return (
+            <div className="space-y-6 pb-12 animate-fade-in">
+                <div><h1 className="text-3xl font-black text-foreground">Nueva Valoración</h1><p className="text-muted-foreground">Selecciona detalles de la prueba</p></div>
+                <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><Calendar size={16} />Fecha</label><input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none" /></div>
+                        <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><User size={16} />Jugador</label><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none"><option value="">Seleccionar...</option>{players.map(p => <option key={p.id} value={p.id}>#{p.number} - {p.name}</option>)}</select></div>
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {ASSESSMENT_TYPES.map(t => (
+                        <button key={t.id} onClick={() => { setSelectedType(t.id); setStep(2) }} disabled={!selectedPlayer || !selectedDate} className={`p-6 rounded-2xl border-2 transition-all text-left ${!selectedPlayer || !selectedDate ? 'opacity-30 grayscale cursor-not-allowed' : `${COLOR_CLASSES[t.color]}`}`}>
+                            <t.icon className="w-8 h-8 mb-3 opacity-80" /><h3 className="text-lg font-black mb-1">{t.name}</h3><p className="text-sm opacity-70">{t.description}</p>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        )
+    }
+
+    const currentPlayerName = players.find(p => p.id === selectedPlayer)?.name || 'Jugador'
+    const formattedDateString = new Date(selectedDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })
+
+    // Common Header for Step 2
+    const FormHeader = ({ title, color }: { title: string, color: string }) => (
+        <div className="flex items-center justify-between mb-8">
+            <div><h1 className="text-3xl font-black">{title}</h1><p className="text-muted-foreground font-bold">{currentPlayerName} • {formattedDateString}</p></div>
+            <button onClick={() => setStep(1)} className="px-4 py-2 rounded-xl bg-muted/50 hover:bg-muted font-bold transition-all flex items-center gap-2"><ArrowLeft size={16} />Volver</button>
+        </div>
+    )
+
+    if (selectedType === 'body') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
+                <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-20 py-4 border-b border-border/50">
+                    <div><h1 className="text-3xl font-black">Composición Corporal</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
+                    <div className="flex gap-4">
+                        <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">Cancelar</button>
+                        <button onClick={calculateBodyStats} className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center gap-2"><Calculator size={18} />Calcular</button>
+                        <button onClick={handleSaveBody} disabled={loading} className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-black shadow-lg flex items-center gap-2"><Save size={18} />Guardar</button>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-8 space-y-6">
+                        <div className="bg-card rounded-[2rem] border border-border p-8 shadow-xl">
+                            <h2 className="text-xl font-black mb-6 flex items-center gap-2 text-primary tracking-tight">Datos Antropométricos</h2>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">Peso (kg)</label><input type="number" step="0.1" value={bodyData.weight} onChange={e => setBodyData({ ...bodyData, weight: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-xl" /></div>
+                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">Talla (cm)</label><input type="number" value={bodyData.height} onChange={e => setBodyData({ ...bodyData, height: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-xl" /></div>
+                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">Raza</label><input type="text" value={bodyData.race} onChange={e => setBodyData({ ...bodyData, race: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold" /></div>
+                                <div className="bg-primary/5 p-3 rounded-xl border border-primary/10">
+                                    <p className="text-[10px] uppercase font-black text-primary/60">IMC</p>
+                                    <p className="text-2xl font-black text-primary">{bodyData.bmi || '--'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-card rounded-[2rem] border border-border overflow-hidden shadow-xl">
+                            <div className="p-6 border-b border-border bg-muted/30 flex justify-between items-center">
+                                <h2 className="text-xl font-black tracking-tight">Marcaje de Pliegues (mm)</h2>
+                                <span className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest shadow-lg">Suma: {bodyData.sum_6_folds}</span>
+                            </div>
+                            <table className="w-full text-left">
+                                <thead className="bg-muted/50 text-[10px] uppercase font-black text-muted-foreground border-b border-border">
+                                    <tr><th className="p-4">Pliegue</th><th className="p-4 text-center">Toma 1</th><th className="p-4 text-center">Toma 2</th><th className="p-4 text-center">Toma 3</th><th className="p-4 bg-primary/5 text-primary text-center">Media</th></tr>
+                                </thead>
+                                <tbody className="divide-y divide-border/50">
+                                    {[{ id: 'tri', name: 'Tricipital' }, { id: 'sub', name: 'Subescapular' }, { id: 'sup', name: 'Supraspinal' }, { id: 'abd', name: 'Abdominal' }, { id: 'thi', name: 'Muslo Anterior' }, { id: 'calf', name: 'Pierna Medial' }, { id: 'iliac', name: 'Cresta Iliaca' }].map(f => (
+                                        <tr key={f.id} className="hover:bg-muted/20 transition-colors">
+                                            <td className="p-4 font-bold text-sm text-foreground">{f.name}</td>
+                                            <td className="p-2"><input type="number" step="0.1" value={(bodyData as any)[`${f.id}_1`]} onChange={e => setBodyData({ ...bodyData, [`${f.id}_1`]: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-2.5 text-center font-bold" /></td>
+                                            <td className="p-2"><input type="number" step="0.1" value={(bodyData as any)[`${f.id}_2`]} onChange={e => setBodyData({ ...bodyData, [`${f.id}_2`]: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-2.5 text-center font-bold" /></td>
+                                            <td className="p-2"><input type="number" step="0.1" value={(bodyData as any)[`${f.id}_3`]} onChange={e => setBodyData({ ...bodyData, [`${f.id}_3`]: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-2.5 text-center font-bold" /></td>
+                                            <td className="p-4 bg-primary/5 text-center font-black text-primary">{(bodyData as any)[`${f.id}_mean`]}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div className="lg:col-span-4 space-y-6">
+                        <div className="bg-card rounded-[2rem] border border-border p-6 shadow-xl space-y-6">
+                            <div>
+                                <h3 className="text-[10px] font-black uppercase text-primary mb-4 tracking-widest">Diámetros (cm)</h3>
+                                <div className="grid grid-cols-3 gap-3">
+                                    <input placeholder="Húmero" type="number" step="0.01" value={bodyData.diam_humerus} onChange={e => setBodyData({ ...bodyData, diam_humerus: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
+                                    <input placeholder="Muñeca" type="number" step="0.01" value={bodyData.diam_wrist} onChange={e => setBodyData({ ...bodyData, diam_wrist: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
+                                    <input placeholder="Femur" type="number" step="0.01" value={bodyData.diam_femur} onChange={e => setBodyData({ ...bodyData, diam_femur: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
+                                </div>
+                            </div>
+                            <div>
+                                <h3 className="text-[10px] font-black uppercase text-primary mb-4 tracking-widest">Perímetros (cm)</h3>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <input placeholder="Brazo Rel." type="number" value={bodyData.perim_arm_relaxed} onChange={e => setBodyData({ ...bodyData, perim_arm_relaxed: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder="Brazo Con." type="number" value={bodyData.perim_arm_flexed} onChange={e => setBodyData({ ...bodyData, perim_arm_flexed: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder="Pierna" type="number" value={bodyData.perim_calf} onChange={e => setBodyData({ ...bodyData, perim_calf: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder="Muslo" type="number" value={bodyData.perim_thigh} onChange={e => setBodyData({ ...bodyData, perim_thigh: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Dual Results Panel */}
+                        <div className="bg-slate-950 text-white rounded-[2rem] p-8 shadow-2xl border border-white/5">
+                            <div className="grid grid-cols-2 gap-8">
+                                {/* Carter Column */}
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <div className="w-1 h-3 bg-blue-500 rounded-full"></div>
+                                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400">Carter-Yuhasz</h3>
+                                    </div>
+                                    <div className="space-y-4">
+                                        {[
+                                            { label: 'Masa Grasa', pct: bodyData.carter_fat_percent, kg: bodyData.carter_fat_kg },
+                                            { label: 'Masa Muscular', pct: bodyData.carter_muscle_percent, kg: bodyData.carter_muscle_kg },
+                                            { label: 'Masa Ósea', pct: bodyData.carter_bone_percent, kg: bodyData.carter_bone_kg },
+                                            { label: 'Residual', pct: bodyData.carter_residual_percent, kg: bodyData.carter_residual_kg }
+                                        ].map((r, idx) => (
+                                            <div key={idx} className="border-b border-white/5 pb-2">
+                                                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-tighter mb-1">{r.label}</p>
+                                                <div className="flex items-baseline gap-2">
+                                                    <span className="text-xl font-black">{r.pct}%</span>
+                                                    <span className="text-[10px] text-slate-400 font-medium">{r.kg}kg</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Faulkner Column */}
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <div className="w-1 h-3 bg-emerald-500 rounded-full"></div>
+                                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Faulkner</h3>
+                                    </div>
+                                    <div className="space-y-4">
+                                        {[
+                                            { label: 'Masa Grasa', pct: bodyData.faulkner_fat_percent, kg: bodyData.faulkner_fat_kg },
+                                            { label: 'Masa Muscular', pct: bodyData.faulkner_muscle_percent, kg: bodyData.faulkner_muscle_kg },
+                                            { label: 'Masa Ósea', pct: bodyData.faulkner_bone_percent, kg: bodyData.faulkner_bone_kg },
+                                            { label: 'Residual', pct: bodyData.faulkner_residual_percent, kg: bodyData.faulkner_residual_kg }
+                                        ].map((r, idx) => (
+                                            <div key={idx} className="border-b border-white/5 pb-2">
+                                                <p className="text-[9px] font-bold text-slate-500 uppercase tracking-tighter mb-1">{r.label}</p>
+                                                <div className="flex items-baseline gap-2">
+                                                    <span className="text-xl font-black">{r.pct}%</span>
+                                                    <span className="text-[10px] text-slate-400 font-medium">{r.kg}kg</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Health Alerts */}
+                        <div className="space-y-3">
+                            <div className="bg-primary/10 border border-primary/20 rounded-2xl p-5 flex justify-between items-center transition-all hover:bg-primary/15">
+                                <div><p className="text-[10px] font-black uppercase tracking-widest text-primary opacity-60 mb-1">Objetivo: KG a Perder</p><p className="text-2xl font-black text-primary">{bodyData.kg_to_lose} kg</p></div>
+                                <div className="w-10 h-10 bg-primary/20 rounded-xl flex items-center justify-center text-primary"><Target size={20} /></div>
+                            </div>
+                            <div className="bg-orange-500/10 border border-orange-500/20 rounded-2xl p-5 flex justify-between items-center transition-all hover:bg-orange-500/15">
+                                <div><p className="text-[10px] font-black uppercase tracking-widest text-orange-600 opacity-60 mb-1">Objetivo: MM a Perder</p><p className="text-2xl font-black text-orange-600">{bodyData.mm_to_lose} mm</p></div>
+                                <div className="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center text-orange-600"><Scale size={20} /></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-card rounded-[2rem] border border-border p-8 mt-6 shadow-lg"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">Observaciones</label><textarea value={bodyData.notes} onChange={e => setBodyData({ ...bodyData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder="Añade notas clínicas o de evolución..." /></div>
+            </div>
+        )
+    }
+
+    if (selectedType === 'field') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
+                <FormHeader title="Pruebas de Campo" color="blue" />
+                <div className="card bg-card p-10 rounded-[2.5rem] border border-border shadow-2xl space-y-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <div className="space-y-4">
+                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/60 p-2 bg-primary/5 rounded-lg inline-block">Velocidad (Sprint)</h3>
+                            <div className="grid grid-cols-3 gap-4">
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">10m</label><input type="number" step="0.01" value={fieldData.sprint_10m} onChange={e => setFieldData({ ...fieldData, sprint_10m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">20m</label><input type="number" step="0.01" value={fieldData.sprint_20m} onChange={e => setFieldData({ ...fieldData, sprint_20m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">30m</label><input type="number" step="0.01" value={fieldData.sprint_30m} onChange={e => setFieldData({ ...fieldData, sprint_30m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                            </div>
+                        </div>
+                        <div className="space-y-4">
+                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/60 p-2 bg-primary/5 rounded-lg inline-block">Resistencia Aeróbica</h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">Yo-Yo IR1 (m)</label><input type="number" value={fieldData.yo_yo_ir1_distance} onChange={e => setFieldData({ ...fieldData, yo_yo_ir1_distance: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">30-15 IFT (v)</label><input type="number" step="0.1" value={fieldData.ift_30_15_speed} onChange={e => setFieldData({ ...fieldData, ift_30_15_speed: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button onClick={() => saveGeneric('field_tests', fieldData)} disabled={loading} className="w-full bg-primary text-primary-foreground py-5 rounded-[2rem] font-black text-xl transition-all hover:scale-[1.01] shadow-2xl flex items-center justify-center gap-3">{loading ? 'Procesando...' : <><Save size={24} /> Registrar Valoración</>}</button>
+                </div>
+            </div>
+        )
+    }
+
+    if (selectedType === 'strength') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
+                <FormHeader title="Fuerza Máxima e Isométrica" color="purple" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl">
+                        <h3 className="text-xs font-black uppercase text-purple-600 mb-6 tracking-widest">1RM Directo/Estimado (kg)</h3>
+                        <div className="space-y-4">
+                            {['squat_1rm', 'bench_press_1rm', 'deadlift_1rm'].map(k => (
+                                <div key={k} className="flex items-center justify-between gap-4">
+                                    <label className="text-sm font-bold capitalize">{k.replace(/_/g, ' ')}</label>
+                                    <input type="number" value={(strengthData as any)[k]} onChange={e => setStrengthData({ ...strengthData, [k]: e.target.value })} className="bg-muted border-none rounded-xl p-3 w-32 font-black text-right" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl">
+                        <h3 className="text-xs font-black uppercase text-purple-600 mb-6 tracking-widest">Fuerza Isométrica (N)</h3>
+                        <div className="space-y-4">
+                            {['hip_ext', 'knee_ext'].map(k => (
+                                <div key={k} className="space-y-2">
+                                    <p className="text-[10px] font-black uppercase text-muted-foreground">{k.replace('_', ' ')} (Izq / Der)</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <input type="number" value={(strengthData as any)[`${k}_left`]} onChange={e => setStrengthData({ ...strengthData, [`${k}_left`]: e.target.value })} className="bg-muted border-none rounded-xl p-3 font-bold text-center" placeholder="L" />
+                                        <input type="number" value={(strengthData as any)[`${k}_right`]} onChange={e => setStrengthData({ ...strengthData, [`${k}_right`]: e.target.value })} className="bg-muted border-none rounded-xl p-3 font-bold text-center" placeholder="R" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+                <button onClick={() => saveGeneric('strength_assessments', strengthData)} disabled={loading} className="w-full bg-purple-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Fuerza'}</button>
+            </div>
+        )
+    }
+
+    if (selectedType === 'jump') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-5xl mx-auto">
+                <FormHeader title="Salto Vertical" color="emerald" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="bg-emerald-600 p-8 rounded-[2.5rem] text-white shadow-2xl">
+                        <h3 className="text-2xl font-black mb-6">CMJ (Countermovement)</h3>
+                        <div className="space-y-6">
+                            <div><label className="text-[10px] font-black uppercase opacity-60">Altura (cm)</label><input type="number" step="0.1" value={jumpData.cmj_height} onChange={e => setJumpData({ ...jumpData, cmj_height: e.target.value })} className="w-full bg-white/10 border-none rounded-2xl p-4 font-black text-2xl" /></div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="text-[10px] font-black uppercase opacity-60">Potencia (W)</label><input type="number" value={jumpData.cmj_peak_power} onChange={e => setJumpData({ ...jumpData, cmj_peak_power: e.target.value })} className="w-full bg-white/10 border-none rounded-xl p-3 font-bold" /></div>
+                                <div><label className="text-[10px] font-black uppercase opacity-60">RSI Mod</label><input type="number" step="0.01" value={jumpData.cmj_rsi_mod} onChange={e => setJumpData({ ...jumpData, cmj_rsi_mod: e.target.value })} className="w-full bg-white/10 border-none rounded-xl p-3 font-bold" /></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="space-y-6">
+                        <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl">
+                            <h3 className="text-xs font-black uppercase text-emerald-600 mb-4">SJ (Squat Jump)</h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">Altura (cm)</label><input type="number" step="0.1" value={jumpData.sj_height} onChange={e => setJumpData({ ...jumpData, sj_height: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">W/kg</label><input type="number" step="0.1" value={jumpData.sj_peak_power_kg} onChange={e => setJumpData({ ...jumpData, sj_peak_power_kg: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black" /></div>
+                            </div>
+                        </div>
+                        <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl">
+                            <h3 className="text-xs font-black uppercase text-emerald-600 mb-4">DJ (Drop Jump)</h3>
+                            <div className="grid grid-cols-3 gap-3">
+                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">H (cm)</label><input type="number" value={jumpData.dj_height} onChange={e => setJumpData({ ...jumpData, dj_height: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
+                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">CT (ms)</label><input type="number" value={jumpData.dj_contact_time} onChange={e => setJumpData({ ...jumpData, dj_contact_time: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
+                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">RSI</label><input type="number" value={jumpData.dj_rsi} onChange={e => setJumpData({ ...jumpData, dj_rsi: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button onClick={() => saveGeneric('jump_tests', jumpData)} disabled={loading} className="w-full bg-emerald-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Saltos'}</button>
+            </div>
+        )
+    }
+
+    if (selectedType === 'mobility') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
+                <FormHeader title="Movilidad y ROM" color="pink" />
+                <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 className="text-xs font-black uppercase text-pink-600 mb-4 border-b-2 border-pink-100 pb-2">Cadera (Flexión)</h3>
+                            <div className="flex gap-4">
+                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Izq (°)</label><input type="number" value={mobilityData.hip_flexion_left} onChange={e => setMobilityData({ ...mobilityData, hip_flexion_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
+                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Der (°)</label><input type="number" value={mobilityData.hip_flexion_right} onChange={e => setMobilityData({ ...mobilityData, hip_flexion_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 className="text-xs font-black uppercase text-pink-600 mb-4 border-b-2 border-pink-100 pb-2">Tobillo (Dorsiflexión)</h3>
+                            <div className="flex gap-4">
+                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Izq (°)</label><input type="number" value={mobilityData.ankle_dorsiflexion_left} onChange={e => setMobilityData({ ...mobilityData, ankle_dorsiflexion_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
+                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Der (°)</label><input type="number" value={mobilityData.ankle_dorsiflexion_right} onChange={e => setMobilityData({ ...mobilityData, ankle_dorsiflexion_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button onClick={() => saveGeneric('mobility_assessments', mobilityData)} disabled={loading} className="w-full bg-pink-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Movilidad'}</button>
+            </div>
+        )
+    }
+
+    if (selectedType === 'sprint') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
+                <FormHeader title="Cinemática de Sprint" color="orange" />
+                <div className="card bg-card p-4 md:p-8 rounded-[2.5rem] border border-border shadow-xl">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left min-w-[600px]">
+                            <thead className="bg-muted text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                <tr><th className="p-4 rounded-tl-2xl">Parámetro (°)</th><th className="p-4 text-center">Izquierda</th><th className="p-4 text-center">Derecha</th><th className="p-4 text-center rounded-tr-2xl">Asimetría</th></tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                                {['butt_kicking', 'hip_recovery', 'trunk_inclination', 'alpha_tandem', 'foot_distance', 'alpha_knee_support', 'alpha_ankle_support'].map(p => (
+                                    <tr key={p} className="hover:bg-muted/30">
+                                        <td className="p-4 font-bold capitalize text-sm">{p.replace(/_/g, ' ')}</td>
+                                        <td className="p-2"><input type="number" value={(sprintData as any)[`${p}_left`]} onChange={e => setSprintData({ ...sprintData, [`${p}_left`]: e.target.value })} className="w-full bg-orange-50 dark:bg-orange-900/10 border-none rounded-xl p-3 text-center font-black text-orange-600" /></td>
+                                        <td className="p-2"><input type="number" value={(sprintData as any)[`${p}_right`]} onChange={e => setSprintData({ ...sprintData, [`${p}_right`]: e.target.value })} className="w-full bg-orange-50 dark:bg-orange-900/10 border-none rounded-xl p-3 text-center font-black text-orange-600" /></td>
+                                        <td className="p-4 text-center font-mono text-xs text-muted-foreground">--</td>
+                                    </tr>
+                                ))}
+                                <tr>
+                                    <td className="p-4 font-bold text-sm">Heel Strike (Talón)</td>
+                                    <td className="p-2"><select value={sprintData.heel_strike_left} onChange={e => setSprintData({ ...sprintData, heel_strike_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold text-center"><option value="SÍ">SÍ</option><option value="NO">NO</option></select></td>
+                                    <td className="p-2"><select value={sprintData.heel_strike_right} onChange={e => setSprintData({ ...sprintData, heel_strike_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold text-center"><option value="SÍ">SÍ</option><option value="NO">NO</option></select></td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button onClick={() => saveGeneric('sprint_kinematics', sprintData)} disabled={loading} className="w-full bg-orange-500 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-8">{loading ? 'Procesando...' : 'Finalizar Biomecánica'}</button>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="text-center py-20 animate-fade-in"><h1 className="text-2xl font-black mb-4 opacity-20">Tipo de prueba no reconocido</h1><button onClick={() => setStep(1)} className="px-8 py-3 bg-primary text-white rounded-2xl font-black">Volver</button></div>
+    )
+}
