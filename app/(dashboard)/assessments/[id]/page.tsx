@@ -2,14 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import AssessmentDetailClient from '@/components/AssessmentDetailClient'
 import { notFound } from 'next/navigation'
 
-export default async function AssessmentDetailPage({
-    params,
-    searchParams,
-}: {
-    params: Promise<{ id: string }>;
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
-    const { id } = await params
+export default async function AssessmentDetailPage(props: any) {
+    const params = await props.params
+    const id = params?.id
     const supabase = await createClient()
 
     const { data: assessment } = await supabase
