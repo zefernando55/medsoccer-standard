@@ -41,6 +41,21 @@ export const en: Dictionary = {
         exercises: 'Exercises',
         calendar: 'Calendar',
         notifications: 'Notifications',
+        alerts: {
+            today_title: 'Today\'s Alerts',
+            history_title: 'Alerts History',
+            back_to_today: 'Back to Today',
+            no_today: 'No alerts for today',
+            no_history: 'Alert history empty',
+            view_full_history: 'View full history',
+            showing_last: 'Showing last alerts',
+        },
+        charts: {
+            wellness_label: 'Wellness',
+            load_label: 'Load',
+            wellness_avg: 'Wellness Average',
+            load_chronic: 'Chronic Load',
+        },
         light_mode: 'Light Mode',
         dark_mode: 'Dark Mode',
     },
@@ -118,7 +133,8 @@ export const en: Dictionary = {
             prevention: 'Prevention',
             consultations: 'Medical Consultations',
             internal_load: 'Internal Load',
-            external_load: 'External Load'
+            external_load: 'External Load',
+            rpe_post_training: 'RPE Post-Training'
         },
         detail: {
             no_injuries: 'No injury history',
@@ -211,10 +227,6 @@ export const en: Dictionary = {
         diagnosis_pending: 'Diagnosis Pending',
         progress: 'Progress',
         not_specified: 'Not specified',
-        phase_return_competition: 'Return to Competition',
-        phase_return_training: 'Return to Training',
-        phase_on_field: 'On Field Recovery',
-        phase_rehab: 'Rehabilitation',
         diagnosis: 'Diagnosis',
         date: 'Date',
         phase: 'Phase',
@@ -231,6 +243,10 @@ export const en: Dictionary = {
             evolution: 'Monthly Evolution',
         },
         phases: {
+            return_competition: 'Return to Competition',
+            return_training: 'Return to Training',
+            on_field: 'On Field Recovery',
+            rehab: 'Rehabilitation',
             acute: 'Acute Phase',
             subacute: 'Subacute Phase',
             readaptation: 'Readaptation',
@@ -438,6 +454,23 @@ export const en: Dictionary = {
             'Parte Principal': 'Main Part',
             Circuito: 'Circuit',
             Complementario: 'Complementary'
+        },
+        prevention_session: 'Prevention Session',
+        rpe_modal: {
+            borg_scale: 'Borg Scale',
+            rpe_effort: 'RPE (Effort)',
+            intensity_levels: {
+                very_light: 'Very Light',
+                moderate: 'Light/Moderate',
+                hard: 'Hard',
+                max_effort: 'Max Effort'
+            },
+            link_to_session: 'Link to Session?',
+            generic_session: '-- Generic Session / Group --',
+            duration: 'Duration',
+            time: 'Time',
+            optional_notes: 'Optional notes...',
+            observations_detail: 'Observation details'
         }
     },
     report: {
@@ -446,12 +479,15 @@ export const en: Dictionary = {
         not_defined: 'Not defined',
         not_assigned: 'Not assigned',
         current_phase: 'Current Phase',
+        rehab: 'Rehabilitation',
         days_off: 'Days Off',
         general_data: 'General Data',
         session: 'Session',
         micro: 'Micro',
         responsible: 'Responsible',
         objectives_phase: 'Objectives & Phase',
+        objective: 'Objective',
+        observations: 'Observations',
         no_objective: 'No objective described.',
         resources: 'Resources',
         facility: 'Facility',
@@ -471,6 +507,7 @@ export const en: Dictionary = {
         hsr: 'High Speed Running',
         neuromuscular: 'Neuromuscular',
         health: 'Health',
+        imbalance: 'Imbalance',
         imbalance_desc: 'Significant imbalance between legs',
         evaluation: 'Evaluation'
     },

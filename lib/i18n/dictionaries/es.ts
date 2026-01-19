@@ -48,6 +48,12 @@ export const es = {
             view_full_history: 'Ver historial completo',
             showing_last: 'Mostrando últimas alertas',
         },
+        charts: {
+            wellness_label: 'Bienestar',
+            load_label: 'Carga',
+            wellness_avg: 'Media Bienestar',
+            load_chronic: 'Carga Crónica',
+        },
         light_mode: 'Modo Claro',
         dark_mode: 'Modo Oscuro',
     },
