@@ -10,9 +10,9 @@ const nextConfig: NextConfig = {
             },
         ],
     },
-    webpack: (config) => {
+    webpack: (config, { webpack }) => {
         config.plugins.push(
-            new (require('webpack')).DefinePlugin({
+            new webpack.DefinePlugin({
                 'process.version': JSON.stringify('v20.0.0'),
                 'process.versions': JSON.stringify({ node: '20.0.0' }),
             })
