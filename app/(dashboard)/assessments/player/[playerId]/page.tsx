@@ -2,8 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import PlayerAssessmentsDashboard from '@/components/PlayerAssessmentsDashboard'
 
-export default async function PlayerAssessmentsPage({ params }: { params: Promise<{ playerId: string }> }) {
-    const { playerId } = await params
+export default async function PlayerAssessmentsPage(props: any) {
+    const params = await props.params
+    const playerId = params.playerId
     const supabase = await createClient()
 
     const {
