@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+    transpilePackages: ['@supabase/supabase-js', '@supabase/ssr'],
     images: {
         remotePatterns: [
             {
@@ -8,6 +9,15 @@ const nextConfig: NextConfig = {
                 hostname: '*',
             },
         ],
+    },
+    webpack: (config) => {
+        config.plugins.push(
+            new (require('webpack')).DefinePlugin({
+                'process.version': JSON.stringify('v20.0.0'),
+                'process.versions': JSON.stringify({ node: '20.0.0' }),
+            })
+        );
+        return config;
     },
 };
 

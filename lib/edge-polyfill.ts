@@ -2,11 +2,13 @@
 if (typeof process === 'undefined') {
     (globalThis as any).process = {
         env: {},
-        version: 'v16.0.0',
+        version: 'v20.0.0',
+        versions: { node: '20.0.0' },
         nextTick: (cb: any) => setTimeout(cb, 0),
     };
-} else if (!process.version) {
-    (process as any).version = 'v16.0.0';
+} else {
+    if (!(process as any).version) (process as any).version = 'v20.0.0';
+    if (!(process as any).versions) (process as any).versions = { node: '20.0.0' };
 }
 
 export { };
