@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import PlayerCalendar from '@/components/PlayerCalendar'
 
-export default async function PlayerCalendarPage({ params }: { params: { id: string } }) {
+export default async function PlayerCalendarPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
     const supabase = await createClient()
 
     const {
@@ -17,7 +18,7 @@ export default async function PlayerCalendarPage({ params }: { params: { id: str
     const { data: player } = await supabase
         .from('players')
         .select('id, name, number, position, photo_url')
-        .eq('id', params.id)
+        .eq('id', id)
         .single()
 
     if (!player) {

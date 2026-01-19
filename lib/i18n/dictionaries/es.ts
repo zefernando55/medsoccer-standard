@@ -437,7 +437,8 @@ export const es = {
             'Parte Principal': 'Parte Principal',
             Circuito: 'Circuito',
             Complementario: 'Complementario'
-        }
+        },
+        prevention_session: 'Sesión de Prevención'
     },
     report: {
         diagnosis: 'Diagnóstico',
@@ -445,12 +446,15 @@ export const es = {
         not_defined: 'No definida',
         not_assigned: 'No asignado',
         current_phase: 'Fase Actual',
+        rehab: 'Rehabilitación',
         days_off: 'Días Baja',
         general_data: 'Datos Generales',
         session: 'Sesión',
         micro: 'Micro',
         responsible: 'Responsable',
         objectives_phase: 'Objetivos y Fase',
+        objective: 'Objetivo',
+        observations: 'Observaciones',
         no_objective: 'Sin objetivo descrito.',
         resources: 'Recursos',
         facility: 'Instalación',
@@ -470,6 +474,7 @@ export const es = {
         hsr: 'High Speed Running',
         neuromuscular: 'Neuromuscular',
         health: 'Salud',
+        imbalance: 'Desequilibrio',
         imbalance_desc: 'Desequilibrio significativo entre piernas',
         evaluation: 'Evaluación'
     },

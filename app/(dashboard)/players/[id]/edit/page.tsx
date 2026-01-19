@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ChevronLeft, Save, User } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
+import ImageUploader from '@/components/shared/ImageUploader'
 
 export default function EditPlayerPage() {
     const params = useParams()
@@ -124,28 +125,20 @@ export default function EditPlayerPage() {
 
             <form onSubmit={handleSubmit} className="card space-y-6">
 
-                {/* Photo URL Mock Input */}
-                <div className="flex items-center gap-6">
-                    <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden relative group">
-                        {formData.photo_url ? (
-                            <Image src={formData.photo_url} alt="Preview" width={96} height={96} className="object-cover w-full h-full" />
-                        ) : (
-                            <User className="w-8 h-8 text-gray-400" />
-                        )}
-                    </div>
-                    <div className="flex-1">
-                        <label className="block text-sm font-medium text-text-primary mb-1">URL de Foto</label>
-                        <div className="flex gap-2">
-                            <input
-                                type="url"
-                                name="photo_url"
-                                placeholder="https://ejemplo.com/foto.jpg"
-                                className="input flex-1"
-                                value={formData.photo_url}
-                                onChange={handleChange}
-                            />
-                        </div>
-                        <p className="text-xs text-text-secondary mt-1">Usa una URL pública (ej. de Google Images, Imgur, etc.)</p>
+                {/* Photo Upload Section */}
+                <div className="flex flex-col md:flex-row items-center gap-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                    <ImageUploader
+                        currentImage={formData.photo_url}
+                        onUploadComplete={(url) => setFormData({ ...formData, photo_url: url })}
+                        bucket="images"
+                        path="players"
+                        label="Subir Foto"
+                    />
+                    <div className="flex-1 text-center md:text-left">
+                        <h3 className="text-sm font-bold text-text-primary">Foto del Jugador</h3>
+                        <p className="text-xs text-text-secondary mt-1">
+                            Sube una imagen clara del jugador. Se comprimirá automáticamente para ahorrar espacio.
+                        </p>
                     </div>
                 </div>
 

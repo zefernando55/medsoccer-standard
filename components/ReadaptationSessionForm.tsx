@@ -3,7 +3,12 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
-import { Plus, Trash2, Search, Check, User, Dumbbell, Tractor, ChevronDown, Calendar, Clock, Target, Box, Activity, Eye, X, Bell, TrendingUp, Flame, Scale, Heart, Zap, Gauge, BarChart3, FileText, Printer, Weight, ChevronUp } from 'lucide-react'
+import {
+    Plus, Trash2, Search, Check, User, Dumbbell, Tractor, ChevronDown, ChevronUp,
+    Calendar, Clock, Target, Box, Activity, Eye, X, Bell, TrendingUp, Flame,
+    Scale, Heart, Zap, Gauge, BarChart3, FileText, Printer, Weight, Users,
+    Link as LinkIcon, Image as ImageIcon
+} from 'lucide-react'
 import Image from 'next/image'
 import SessionReport from './SessionReport'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
@@ -11,6 +16,7 @@ import ExerciseImage from './ExerciseImage'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import ImageUploader from '@/components/shared/ImageUploader'
 
 // --- Interfaces ---
 interface Exercise {
@@ -23,14 +29,16 @@ interface Exercise {
     rest: string
     type: string // Dynamic types now
     session_part?: string
+    photo_url?: string
+    media_url?: string
 }
 
 // Dynamic session parts - will be translated
 const SESSION_PARTS = [
-    'warmup',
-    'main_part',
-    'circuit',
-    'complementary'
+    'Calentamiento',
+    'Parte Principal',
+    'Circuito',
+    'Complementario'
 ]
 
 interface ReadaptationSessionFormProps {
@@ -63,7 +71,7 @@ export default function ReadaptationSessionForm({
     const [isNewExerciseModalOpen, setIsNewExerciseModalOpen] = useState(false)
     const [showReportPreview, setShowReportPreview] = useState(false)
     const [localLibrary, setLocalLibrary] = useState(libraryExercises) // Local Copy for immediate updates
-    const [clubSettings, setClubSettings] = useState<{ name: string, logo: string | null }>({ name: 'MedSoccer', logo: null })
+    const [clubSettings, setClubSettings] = useState<{ name: string, logo: string | null }>({ name: '', logo: null })
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
@@ -97,6 +105,7 @@ export default function ReadaptationSessionForm({
         rpe: null as number | null, // Default to null so player/staff can fill it
         intensity: 'medium',
         observations: '',
+        photo_url: initialData?.photo_url || '',
         staff_id: '',
         session_type: 'readaptation'
     })
@@ -107,7 +116,8 @@ export default function ReadaptationSessionForm({
             setSelectedPlayerId(initialData.player_id || '')
             setSelectedInjuryId(initialData.injury_id || '')
 
-            setFormData({
+            setFormData(prev => ({
+                ...prev,
                 session_date: initialData.session_date?.split('T')[0] || new Date().toISOString().split('T')[0],
                 session_time: initialData.session_time || '10:00',
                 session_number: initialData.session_number || 1,
@@ -122,8 +132,9 @@ export default function ReadaptationSessionForm({
                 intensity: initialData.intensity || 'medium',
                 observations: initialData.observations || '',
                 staff_id: initialData.staff_id || '',
-                session_type: initialData.session_type || 'readaptation'
-            })
+                session_type: initialData.session_type || 'readaptation',
+                photo_url: initialData.photo_url || ''
+            }))
 
             if (initialData.exercises) {
                 try {
@@ -138,6 +149,9 @@ export default function ReadaptationSessionForm({
                 } catch (e) {
                     console.error("Error parsing exercises", e)
                 }
+            }
+            if (initialData.photo_url) {
+                setFormData(prev => ({ ...prev, photo_url: initialData.photo_url }))
             }
         }
     }, [initialData])
@@ -260,7 +274,7 @@ export default function ReadaptationSessionForm({
 
     const addExercise = (type: 'gym' | 'field') => {
         const newEx: Exercise = {
-            id: Math.random().toString(36).substr(2, 9),
+            id: Math.random().toString(36).substring(2, 11),
             name: '',
             sets: 3,
             reps: '10',
@@ -268,7 +282,9 @@ export default function ReadaptationSessionForm({
             type,
             kg: type === 'gym' ? '' : undefined,
             duration: type === 'field' ? '' : undefined,
-            session_part: 'Parte Principal'
+            session_part: 'main_part',
+            photo_url: '',
+            media_url: ''
         }
         if (type === 'gym') setGymExercises([...gymExercises, newEx])
         else setFieldExercises([...fieldExercises, newEx])
@@ -281,13 +297,17 @@ export default function ReadaptationSessionForm({
 
     const updateExercise = (type: 'gym' | 'field', index: number, field: keyof Exercise, value: any) => {
         if (type === 'gym') {
-            const newExs = [...gymExercises]
-            newExs[index] = { ...newExs[index], [field]: value }
-            setGymExercises(newExs)
+            setGymExercises(prev => {
+                const newExs = [...prev]
+                newExs[index] = { ...newExs[index], [field]: value }
+                return newExs
+            })
         } else {
-            const newExs = [...fieldExercises]
-            newExs[index] = { ...newExs[index], [field]: value }
-            setFieldExercises(newExs)
+            setFieldExercises(prev => {
+                const newExs = [...prev]
+                newExs[index] = { ...newExs[index], [field]: value }
+                return newExs
+            })
         }
     }
 
@@ -620,18 +640,22 @@ export default function ReadaptationSessionForm({
                                     </div>
                                 </div>
 
-                                <div className="mt-auto pt-2 border-t border-black/5 dark:border-white/5">
-                                    <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">{t('session_form.responsible')}</label>
-                                    <select
-                                        value={formData.staff_id}
-                                        onChange={e => setFormData({ ...formData, staff_id: e.target.value })}
-                                        className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 text-foreground h-9 px-2 rounded-xl font-bold"
-                                    >
-                                        <option value="">{t('session_form.select')}...</option>
-                                        {staff.map(s => (
-                                            <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
-                                        ))}
-                                    </select>
+                                <div className="mt-auto pt-2 border-t border-black/5 dark:border-white/5 space-y-3">
+                                    <div>
+                                        <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">{t('session_form.responsible')}</label>
+                                        <select
+                                            value={formData.staff_id}
+                                            onChange={e => setFormData({ ...formData, staff_id: e.target.value })}
+                                            className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 text-foreground h-9 px-2 rounded-xl font-bold"
+                                        >
+                                            <option value="">{t('session_form.select')}...</option>
+                                            {staff.map(s => (
+                                                <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+
                                 </div>
                             </div>
 
@@ -639,14 +663,22 @@ export default function ReadaptationSessionForm({
                             <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full flex flex-col">
                                 <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">{t('session_form.objectives_phase')}</label>
 
-                                <textarea
-                                    value={formData.objective}
-                                    onChange={e => setFormData({ ...formData, objective: e.target.value })}
-                                    className="input flex-1 w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug mb-3 overflow-y-auto custom-scrollbar min-h-[80px]"
-                                    placeholder={t('session_form.session_objective')}
-                                />
+                                <div className="space-y-3 flex-1 flex flex-col">
+                                    <textarea
+                                        value={formData.objective}
+                                        onChange={e => setFormData({ ...formData, objective: e.target.value })}
+                                        className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug min-h-[80px] overflow-y-auto custom-scrollbar"
+                                        placeholder={t('session_form.session_objective')}
+                                    />
+                                    <textarea
+                                        value={formData.observations}
+                                        onChange={e => setFormData({ ...formData, observations: e.target.value })}
+                                        className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug flex-1 min-h-[80px] overflow-y-auto custom-scrollbar"
+                                        placeholder="Observaciones de la sesión..."
+                                    />
+                                </div>
 
-                                <div className="space-y-2 mt-auto">
+                                <div className="space-y-2 mt-3">
                                     <select value={formData.work_type} onChange={e => setFormData({ ...formData, work_type: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 h-8 text-[11px] font-medium rounded-lg">
                                         <option value="gym">{t('session_form.work_gym')}</option>
                                         <option value="field">{t('session_form.work_field')}</option>
@@ -790,7 +822,7 @@ export default function ReadaptationSessionForm({
                                             <span className="text-[10px] font-bold text-muted-foreground">RPE Percibido</span>
                                             <div className={`
                                             px-2 py-0.5 rounded-full text-[10px] font-black
-                                            {!formData.rpe ? 'bg-slate-100 text-slate-400' :
+                                            ${!formData.rpe ? 'bg-slate-100 text-slate-400' :
                                                     formData.rpe <= 3 ? 'bg-green-100 text-green-700' :
                                                         formData.rpe <= 6 ? 'bg-yellow-100 text-yellow-700' :
                                                             'bg-red-100 text-red-700'}
@@ -1012,6 +1044,13 @@ export default function ReadaptationSessionForm({
                                                         placeholder="Nombre del ejercicio"
                                                         library={localLibrary}
                                                         onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                        photoUrl={ex.photo_url}
+                                                        mediaUrl={ex.media_url}
+                                                        onSelect={(selected: any) => {
+                                                            updateExercise('gym', idx, 'name', selected.name)
+                                                            if (selected.photo_url) updateExercise('gym', idx, 'photo_url', selected.photo_url)
+                                                            if (selected.media_url) updateExercise('gym', idx, 'media_url', selected.media_url)
+                                                        }}
                                                     />
                                                 </div>
                                                 <div className="col-span-3 lg:col-span-1"><input type="number" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Series" value={ex.sets} onChange={(e) => updateExercise('gym', idx, 'sets', e.target.value)} /></div>
@@ -1059,6 +1098,13 @@ export default function ReadaptationSessionForm({
                                                         placeholder="Nombre del ejercicio"
                                                         library={localLibrary}
                                                         onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                        photoUrl={ex.photo_url}
+                                                        mediaUrl={ex.media_url}
+                                                        onSelect={(selected: any) => {
+                                                            updateExercise('field', idx, 'name', selected.name)
+                                                            if (selected.photo_url) updateExercise('field', idx, 'photo_url', selected.photo_url)
+                                                            if (selected.media_url) updateExercise('field', idx, 'media_url', selected.media_url)
+                                                        }}
                                                     />
                                                 </div>
                                                 <div className="col-span-3 lg:col-span-1"><input type="number" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Series" value={ex.sets} onChange={(e) => updateExercise('field', idx, 'sets', e.target.value)} /></div>
@@ -1073,6 +1119,8 @@ export default function ReadaptationSessionForm({
                                 </div>
                             )}
                         </div>
+
+
 
 
                         {/* --- ACTION BUTTONS --- */}
@@ -1169,6 +1217,7 @@ export default function ReadaptationSessionForm({
                         <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center pb-12">
                             <div className="shadow-[0_0_100px_rgba(0,0,0,0.5)]">
                                 <SessionReport
+                                    type="readaptation"
                                     session={formData}
                                     player={selectedPlayer}
                                     injury={selectedInjury}
@@ -1200,10 +1249,12 @@ export default function ReadaptationSessionForm({
 // --- Quick Exercise Modal ---
 // --- Quick Exercise Modal ---
 function NewExerciseModal({ isOpen, onClose, onSave }: any) {
+    const { t } = useI18n()
     const [name, setName] = useState('')
     const [type, setType] = useState('Movilidad')
     // Additional fields
     const [mediaUrl, setMediaUrl] = useState('')
+    const [photoUrl, setPhotoUrl] = useState('')
     const [material, setMaterial] = useState('')
     const [description, setDescription] = useState('')
 
@@ -1219,9 +1270,10 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
             const payload = {
                 name,
                 type,
-                description: description || 'Creado desde sesión',
+                description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
-                media_url: mediaUrl || null
+                media_url: mediaUrl || null,
+                photo_url: photoUrl || null
             }
 
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
@@ -1232,6 +1284,7 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
             // Reset form
             setName('')
             setMediaUrl('')
+            setPhotoUrl('')
             setMaterial('')
             setDescription('')
         } catch (e: any) {
@@ -1279,14 +1332,36 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
                         </div>
 
                         <div className="col-span-2">
-                            <label className="label text-xs font-bold mb-1.5 block">URL Multimedia (Imagen/Video)</label>
-                            <div className="relative">
-                                <Eye className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                                <input value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className="input w-full pl-10 bg-slate-50 dark:bg-zinc-800 border-border" placeholder="https://..." />
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">Foto/Vídeo (Archivo)</label>
+                            <div className="flex flex-col md:flex-row items-center gap-4 p-4 bg-slate-50 dark:bg-zinc-800 rounded-2xl border border-border">
+                                <ImageUploader
+                                    currentImage={photoUrl}
+                                    onUploadComplete={setPhotoUrl}
+                                    bucket="images"
+                                    path="exercises"
+                                    label="Subir Media"
+                                />
+                                <div className="flex-1">
+                                    <div className="mb-3">
+                                        <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1 block">{t('session_form.url_label')} (Externo)</label>
+                                        <div className="relative">
+                                            <LinkIcon className="absolute left-3 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+                                            <input
+                                                value={mediaUrl}
+                                                onChange={e => setMediaUrl(e.target.value)}
+                                                className="input w-full h-9 pl-9 text-xs bg-white dark:bg-zinc-900 border-border"
+                                                placeholder="https://youtube.com/..."
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20">
+                                        <p className="text-[9px] leading-relaxed text-blue-700 dark:text-blue-300">
+                                            Sube una imagen o proporciona un enlace externo.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
-                            <p className="text-[10px] text-muted-foreground mt-1">Pega enlace de imagen para vista previa.</p>
                         </div>
-
                         <div className="col-span-2">
                             <label className="label text-xs font-bold mb-1.5 block">Descripción / Notas</label>
                             <textarea value={description} onChange={e => setDescription(e.target.value)} className="input w-full h-20 resize-none bg-slate-50 dark:bg-zinc-800 border-border" placeholder="Detalles técnicos..." />
@@ -1306,7 +1381,8 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
 }
 
 // --- Components ---
-const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew }: any) => {
+const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoUrl, mediaUrl, onSelect }: any) => {
+    const { t } = useI18n()
     const [isOpen, setIsOpen] = useState(false)
     const [filterType, setFilterType] = useState('') // New Type Filter
     const wrapperRef = useRef<HTMLDivElement>(null)
@@ -1380,15 +1456,15 @@ const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew }: any)
                         )}
 
                         {/* Hover Preview Icon */}
-                        {matchedEx && (
+                        {(photoUrl || mediaUrl || matchedEx) && (
                             <div className="group/preview cursor-help z-20">
-                                <Eye className={`w-3 h-3 ${matchedEx.media_url ? 'text-blue-500' : 'text-slate-400'}`} />
+                                <Eye className={`w-3 h-3 ${(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) ? 'text-blue-500' : 'text-slate-400'}`} />
 
-                                {matchedEx.media_url ? (
+                                {(photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)) ? (
                                     <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 w-48 aspect-video bg-black rounded-lg shadow-xl overflow-hidden border border-white/20 z-[99] animate-in fade-in zoom-in-95 duration-200 pointer-events-none flex items-center justify-center">
-                                        <ExerciseImage src={matchedEx.media_url} name={matchedEx.name} />
+                                        <ExerciseImage src={photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)} name={value} />
                                         <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-2 text-[10px] text-white font-medium truncate">
-                                            {matchedEx.name}
+                                            {value}
                                         </div>
                                     </div>
                                 ) : (
@@ -1403,12 +1479,25 @@ const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew }: any)
 
                 {isOpen && (
                     <div className="absolute z-50 w-full mt-1 bg-white dark:bg-zinc-800 border border-slate-100 dark:border-zinc-700 rounded-lg shadow-xl max-h-60 overflow-y-auto">
-                        {filteredLib.map((ex: any) => (
-                            <button key={ex.id} type="button" onClick={() => { onChange(ex.name); setIsOpen(false) }} className="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-blue-900/20 text-foreground flex justify-between group">
+                        {filteredLib.length > 0 ? filteredLib.map((ex: any) => (
+                            <button
+                                key={ex.id}
+                                type="button"
+                                onClick={() => {
+                                    if (onSelect) onSelect(ex)
+                                    else onChange(ex.name)
+                                    setIsOpen(false)
+                                }}
+                                className="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-blue-900/20 text-foreground flex justify-between group"
+                            >
                                 <span>{ex.name}</span>
                                 <span className="text-[10px] text-muted-foreground capitalize bg-muted px-1.5 py-0.5 rounded group-hover:bg-white">{ex.type}</span>
                             </button>
-                        ))}
+                        )) : (
+                            <div className="px-3 py-4 text-center text-muted-foreground italic text-[10px]">
+                                {t('library.no_results') || 'Sin resultados'}
+                            </div>
+                        )}
                         <button
                             type="button"
                             onMouseDown={(e) => {

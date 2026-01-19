@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Camera, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react'
+import ImageUploader from '@/components/shared/ImageUploader'
 
 interface StaffFormProps {
     onSuccess: () => void
@@ -158,16 +159,20 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                 </div>
             )}
 
-            {/* Foto */}
-            <div className="flex justify-center mb-6">
-                <div className="relative group cursor-pointer">
-                    <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden">
-                        {formData.photo_url ? (
-                            <img src={formData.photo_url} alt="Profile" className="w-full h-full object-cover" />
-                        ) : (
-                            <Camera className="w-8 h-8 text-gray-400" />
-                        )}
-                    </div>
+            {/* Photo Upload Section */}
+            <div className="flex flex-col items-center gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-100 mb-6">
+                <ImageUploader
+                    currentImage={formData.photo_url}
+                    onUploadComplete={(url) => setFormData({ ...formData, photo_url: url })}
+                    bucket="images"
+                    path="staff"
+                    label="Subir Foto Staff"
+                />
+                <div className="text-center">
+                    <h3 className="text-sm font-bold text-text-primary">Foto de Perfil</h3>
+                    <p className="text-[10px] text-text-secondary mt-1">
+                        Se comprimirá automáticamente.
+                    </p>
                 </div>
             </div>
 
@@ -217,16 +222,7 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                     />
                 </div>
 
-                <div>
-                    <label className="label">URL Foto (Opcional)</label>
-                    <input
-                        type="text"
-                        value={formData.photo_url}
-                        onChange={e => setFormData({ ...formData, photo_url: e.target.value })}
-                        className="input"
-                        placeholder="https://..."
-                    />
-                </div>
+
             </div>
 
             {/* Sección de Cuenta de Acceso - Solo para nuevos */}

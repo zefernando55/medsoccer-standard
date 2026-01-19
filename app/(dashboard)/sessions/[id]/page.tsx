@@ -2,14 +2,15 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import EditSessionClient from './EditSessionClient'
 
-export default async function SessionDetailPage({ params }: { params: { id: string } }) {
+export default async function SessionDetailPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
     const supabase = await createClient()
 
     // Fetch Session
     const { data: session } = await supabase
         .from('sessions')
         .select('*')
-        .eq('id', params.id)
+        .eq('id', id)
         .single()
 
     if (!session) {

@@ -8,6 +8,7 @@ import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell
 import BodyMap from './BodyMap'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
+import { compressImage } from '@/lib/utils/image-compression'
 
 interface InjuryDetailClientProps {
     injury: any
@@ -175,16 +176,23 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         if (!e.target.files || e.target.files.length === 0) return
 
         const file = e.target.files[0]
+        const isImage = file.type.startsWith('image')
         const fileExt = file.name.split('.').pop()
         const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
         const filePath = `${target}/${injury.id}/${fileName}`
 
         setUploading(true)
         try {
-            // Assume bucket 'injury-media' exists. Public bucket
+            let fileToUpload = file
+
+            // Apply compression if it's an image
+            if (isImage) {
+                fileToUpload = await compressImage(file) as File
+            }
+
             const { error: uploadError } = await supabase.storage
                 .from('injury-media')
-                .upload(filePath, file)
+                .upload(filePath, fileToUpload)
 
             if (uploadError) throw uploadError
 
@@ -196,7 +204,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             if (target === 'video_analysis') {
                 setFormData((prev: any) => ({ ...prev, video_analysis_url: publicUrl }))
             } else {
-                const type = file.type.startsWith('image') ? 'image' : 'video'
+                const type = isImage ? 'image' : 'video'
                 const newFile = { url: publicUrl, type, name: file.name, date: new Date().toISOString() }
                 setFormData((prev: any) => ({
                     ...prev,

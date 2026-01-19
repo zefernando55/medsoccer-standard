@@ -151,12 +151,6 @@ export default function HomeScreen() {
                             <Text style={styles.dateText}>HOY, {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }).toUpperCase()}</Text>
                             <Text style={styles.welcomeText}>Hola, {playerName}</Text>
                         </View>
-                        <TouchableOpacity
-                            onPress={() => supabase.auth.signOut()}
-                            style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: 8, borderRadius: 12 }}
-                        >
-                            <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold' }}>Salir</Text>
-                        </TouchableOpacity>
                     </View>
                 </SafeAreaView>
             </View>

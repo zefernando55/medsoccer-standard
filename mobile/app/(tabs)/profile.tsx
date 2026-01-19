@@ -38,7 +38,7 @@ import {
 
 export default function ProfileScreen() {
     const { signOut, user, profile } = useAuth();
-    const { language, setLanguage } = useI18n();
+    const { t, language, setLanguage } = useI18n();
     const [loading, setLoading] = useState(false);
     const [activeModal, setActiveModal] = useState<string | null>(null);
 

@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import PlayerAssessmentsDashboard from '@/components/PlayerAssessmentsDashboard'
 
-export default async function PlayerAssessmentsPage({ params }: { params: { playerId: string } }) {
+export default async function PlayerAssessmentsPage({ params }: { params: Promise<{ playerId: string }> }) {
+    const { playerId } = await params
     const supabase = await createClient()
 
     const {
@@ -17,7 +18,7 @@ export default async function PlayerAssessmentsPage({ params }: { params: { play
     const { data: player } = await supabase
         .from('players')
         .select('id, name, number, position, photo_url')
-        .eq('id', params.playerId)
+        .eq('id', playerId)
         .single()
 
     if (!player) {
@@ -28,37 +29,37 @@ export default async function PlayerAssessmentsPage({ params }: { params: { play
     const { data: fieldTests } = await supabase
         .from('field_tests')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
     const { data: strengthTests } = await supabase
         .from('strength_assessments')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
     const { data: sprintKinematics } = await supabase
         .from('sprint_kinematics')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
     const { data: jumpTests } = await supabase
         .from('jump_tests')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
     const { data: mobilityTests } = await supabase
         .from('mobility_assessments')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
     const { data: bodyComposition } = await supabase
         .from('body_composition')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
     return (

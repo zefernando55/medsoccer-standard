@@ -33,7 +33,7 @@ export default async function InjuryDetailPage({ params }: { params: Promise<{ i
         .single()
 
     // Fetch linked sessions
-    const { data: sessions, error: sessionsError } = await supabase
+    let { data: sessions, error: sessionsError } = await supabase
         .from('sessions')
         .select(`
             *,
@@ -57,7 +57,7 @@ export default async function InjuryDetailPage({ params }: { params: Promise<{ i
     }
 
     // Fetch linked treatments
-    const { data: treatments, error: treatmentsError } = await supabase
+    let { data: treatments, error: treatmentsError } = await supabase
         .from('treatments')
         .select(`
             *,

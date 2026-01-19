@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
 import { EXERCISE_TYPES } from '@/lib/constants'
+import ImageUploader from '@/components/shared/ImageUploader'
 
 interface ExerciseFormProps {
     onSuccess: () => void
@@ -119,23 +120,34 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
             </div>
 
             <div>
-                <label className="label">URL de Imagen / Video</label>
-                <div className="relative">
-                    <LinkIcon className="absolute left-3 top-2.5 text-muted-foreground w-4 h-4" />
-                    <input
-                        type="url"
-                        value={formData.media_url}
-                        onChange={e => setFormData({ ...formData, media_url: e.target.value })}
-                        className="input pl-9"
-                        placeholder="https://..."
-                        disabled={readOnly}
+                <label className="label">Imagen / Video del Ejercicio</label>
+                <div className="mt-2">
+                    <ImageUploader
+                        currentImage={formData.media_url}
+                        onUploadComplete={(url) => setFormData({ ...formData, media_url: url })}
+                        bucket="images"
+                        path="exercises"
+                        label="Subir Media"
                     />
                 </div>
-                {formData.media_url && (
-                    <div className="mt-2 text-xs text-primary flex items-center gap-1">
-                        <ImageIcon className="w-3 h-3" /> Vista previa disponible en la tarjeta
+                <p className="text-[10px] text-muted-foreground mt-2">
+                    Puedes subir una imagen (se comprimirá) o pegar una URL de video.
+                </p>
+
+                <div className="mt-4">
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block">O pegar URL externa</label>
+                    <div className="relative">
+                        <LinkIcon className="absolute left-3 top-2.5 text-muted-foreground w-4 h-4" />
+                        <input
+                            type="url"
+                            value={formData.media_url}
+                            onChange={e => setFormData({ ...formData, media_url: e.target.value })}
+                            className="input pl-9 h-10 text-xs"
+                            placeholder="https://youtube.com/..."
+                            disabled={readOnly}
+                        />
                     </div>
-                )}
+                </div>
             </div>
 
             <div>

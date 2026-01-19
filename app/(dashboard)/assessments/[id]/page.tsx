@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import AssessmentDetailClient from '@/components/AssessmentDetailClient'
 import { notFound } from 'next/navigation'
 
-export default async function AssessmentDetailPage({ params }: { params: { id: string } }) {
+export default async function AssessmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
     const supabase = await createClient()
 
     const { data: assessment } = await supabase
@@ -15,7 +16,7 @@ export default async function AssessmentDetailPage({ params }: { params: { id: s
                 photo_url
             )
         `)
-        .eq('id', params.id)
+        .eq('id', id)
         .single()
 
     if (!assessment) {

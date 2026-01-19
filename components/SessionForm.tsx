@@ -6,11 +6,17 @@ import { useRouter } from 'next/navigation'
 import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
     Calendar, Clock, Target, Box, Activity, Eye, X, Users,
-    Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart
+    Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
+    Link as LinkIcon, Image as ImageIcon
 } from 'lucide-react'
+import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
+import html2canvas from 'html2canvas'
+import jsPDF from 'jspdf'
+import SessionReport from './SessionReport'
 import ExerciseImage from './ExerciseImage'
+import ImageUploader from '@/components/shared/ImageUploader'
 
 const SESSION_PARTS = [
     'Calentamiento',
@@ -31,6 +37,8 @@ interface Exercise {
     type: string
     category?: string // Para filtrado
     session_part?: string
+    photo_url?: string
+    media_url?: string
 }
 
 interface SessionFormProps {
@@ -85,11 +93,81 @@ export default function SessionForm({
         rpe: null as number | null,
         intensity: 'medium',
         observations: '',
-        staff_id: ''
+        staff_id: '',
+        photo_url: initialData?.photo_url || '',
+        session_type: type
     })
+
+    const [showReportPreview, setShowReportPreview] = useState(false)
+    const [clubSettings, setClubSettings] = useState<{ name: string, logo: string | null }>({ name: '', logo: null })
 
     const supabase = createClient()
     const router = useRouter()
+
+    useEffect(() => {
+        const fetchClub = async () => {
+            const { data } = await supabase.from('club_settings').select('*').limit(1).maybeSingle()
+            if (data) setClubSettings({ name: data.club_name, logo: data.club_logo_url })
+        }
+        fetchClub()
+    }, [])
+
+    const handleDownloadPDF = async () => {
+        const input = document.getElementById('session-report-print')
+        if (!input) return
+
+        try {
+            const canvas = await html2canvas(input, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#ffffff',
+                onclone: (clonedDoc) => {
+                    const style = clonedDoc.createElement('style');
+                    style.innerHTML = `
+                        :root {
+                            --background: #ffffff !important;
+                            --foreground: #000000 !important;
+                            --card: #ffffff !important;
+                            --card-foreground: #000000 !important;
+                            --popover: #ffffff !important;
+                            --popover-foreground: #000000 !important;
+                            --primary: #0f172a !important;
+                            --primary-foreground: #ffffff !important;
+                            --secondary: #f1f5f9 !important;
+                            --secondary-foreground: #0f172a !important;
+                            --muted: #f1f5f9 !important;
+                            --muted-foreground: #64748b !important;
+                            --accent: #f1f5f9 !important;
+                            --accent-foreground: #0f172a !important;
+                            --destructive: #ef4444 !important;
+                            --destructive-foreground: #ffffff !important;
+                            --border: #e2e8f0 !important;
+                            --input: #e2e8f0 !important;
+                            --ring: #94a3b8 !important;
+                            --radius: 0.5rem !important;
+                        }
+                        * {
+                            color-scheme: light !important; 
+                        }
+                    `;
+                    clonedDoc.head.appendChild(style);
+                }
+            })
+            const imgData = canvas.toDataURL('image/png')
+            const pdf = new jsPDF('p', 'mm', 'a4')
+            const pdfWidth = pdf.internal.pageSize.getWidth()
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
+            pdf.save(`Sesion_${formData.session_date}_${playerSearch || 'Report'}.pdf`)
+        } catch (error) {
+            console.error('Error generating PDF:', error)
+        }
+    }
+
+    const handlePrint = () => {
+        window.print()
+    }
 
     // --- Load Initial Data ---
     useEffect(() => {
@@ -116,7 +194,9 @@ export default function SessionForm({
                 rpe: initialData.rpe ?? null,
                 intensity: initialData.intensity || 'medium',
                 observations: initialData.observations || '',
-                staff_id: initialData.staff_id || ''
+                staff_id: initialData.staff_id || '',
+                photo_url: initialData.photo_url || '',
+                session_type: type
             })
 
             if (initialData.exercises) {
@@ -270,7 +350,7 @@ export default function SessionForm({
 
     const addExercise = (type: 'gym' | 'field') => {
         const newEx: Exercise = {
-            id: Math.random().toString(36).substr(2, 9),
+            id: Math.random().toString(36).substring(2, 11),
             name: '',
             sets: 3,
             reps: '10',
@@ -279,7 +359,9 @@ export default function SessionForm({
             kg: type === 'gym' ? '' : undefined,
             duration: type === 'field' ? '' : undefined,
             category: '',
-            session_part: 'Parte Principal'
+            session_part: 'Parte Principal',
+            photo_url: '',
+            media_url: ''
         }
         if (type === 'gym') setGymExercises([...gymExercises, newEx])
         else setFieldExercises([...fieldExercises, newEx])
@@ -292,13 +374,17 @@ export default function SessionForm({
 
     const updateExercise = (type: 'gym' | 'field', index: number, field: keyof Exercise, value: any) => {
         if (type === 'gym') {
-            const newExs = [...gymExercises]
-            newExs[index] = { ...newExs[index], [field]: value }
-            setGymExercises(newExs)
+            setGymExercises(prev => {
+                const newExs = [...prev]
+                newExs[index] = { ...newExs[index], [field]: value }
+                return newExs
+            })
         } else {
-            const newExs = [...fieldExercises]
-            newExs[index] = { ...newExs[index], [field]: value }
-            setFieldExercises(newExs)
+            setFieldExercises(prev => {
+                const newExs = [...prev]
+                newExs[index] = { ...newExs[index], [field]: value }
+                return newExs
+            })
         }
     }
 
@@ -413,6 +499,16 @@ export default function SessionForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="flex items-center gap-4 px-2 mb-8">
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
+                    <Activity className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                    <h2 className="text-3xl font-black tracking-tight">{initialData?.id ? 'Editar Sesión' : 'Nueva Sesión'}</h2>
+                    <p className="text-sm text-muted-foreground">Configura los detalles generales y carga de la sesión de prevención.</p>
+                </div>
+            </div>
+
             <fieldset disabled={readOnly} className="space-y-6">
                 {/* --- SECCIÓN 1: SELECCIÓN DE PARTICIPANTES --- */}
                 <div className={`card ${type === 'prevention' ? 'bg-zinc-900 border-zinc-800' : 'bg-blue-900 border-blue-800'} p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden text-white`}>
@@ -555,29 +651,45 @@ export default function SessionForm({
 
                     {/* TARJETA 2: Objetivos y Carga */}
                     <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">Objetivos e Intensidad</label>
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">Objetivos y Observaciones</label>
                         {type === 'prevention' ? (
-                            <select
-                                value={formData.objective}
-                                onChange={e => setFormData({ ...formData, objective: e.target.value })}
-                                className="input w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl px-3 h-10 text-sm font-bold mb-3"
-                            >
-                                <option value="">-- Seleccionar Objetivo --</option>
-                                <option value="Movilidad">Movilidad</option>
-                                <option value="CORE">CORE</option>
-                                <option value="T. Superior">T. Superior</option>
-                                <option value="Fuerza Estructural">Fuerza Estructural</option>
-                                <option value="Fuerza Funcional">Fuerza Funcional</option>
-                                <option value="Prevencion individual">Prevención Individual</option>
-                                <option value="Combinada">Combinada</option>
-                            </select>
+                            <div className="space-y-3">
+                                <select
+                                    value={formData.objective}
+                                    onChange={e => setFormData({ ...formData, objective: e.target.value })}
+                                    className="input w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl px-3 h-10 text-sm font-bold"
+                                >
+                                    <option value="">-- Seleccionar Objetivo --</option>
+                                    <option value="Movilidad">Movilidad</option>
+                                    <option value="CORE">CORE</option>
+                                    <option value="T. Superior">T. Superior</option>
+                                    <option value="Fuerza Estructural">Fuerza Estructural</option>
+                                    <option value="Fuerza Funcional">Fuerza Funcional</option>
+                                    <option value="Prevencion individual">Prevención Individual</option>
+                                    <option value="Combinada">Combinada</option>
+                                </select>
+                                <textarea
+                                    value={formData.observations}
+                                    onChange={e => setFormData({ ...formData, observations: e.target.value })}
+                                    className="w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs min-h-[60px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
+                                    placeholder="Observaciones de la sesión..."
+                                />
+                            </div>
                         ) : (
-                            <textarea
-                                value={formData.objective}
-                                onChange={e => setFormData({ ...formData, objective: e.target.value })}
-                                className="input flex-1 w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs min-h-[80px] mb-3"
-                                placeholder="Objetivo principal..."
-                            />
+                            <div className="space-y-3 flex-1 flex flex-col">
+                                <textarea
+                                    value={formData.objective}
+                                    onChange={e => setFormData({ ...formData, objective: e.target.value })}
+                                    className="w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs min-h-[60px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
+                                    placeholder="Objetivo principal..."
+                                />
+                                <textarea
+                                    value={formData.observations}
+                                    onChange={e => setFormData({ ...formData, observations: e.target.value })}
+                                    className="w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs flex-1 min-h-[60px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
+                                    placeholder="Observaciones técnicas..."
+                                />
+                            </div>
                         )}
 
                         <div className="space-y-4">
@@ -619,274 +731,346 @@ export default function SessionForm({
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        {/* TARJETA 3: Recursos (Instalación/Material) - REDISEÑADO */}
-                        <div className="lg:col-span-3 space-y-4 flex flex-col">
-                            <div className="card bg-slate-100 dark:bg-zinc-900 overflow-hidden flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
-                                <div className="bg-slate-200/50 dark:bg-zinc-800/50 p-3 border-b border-border/50 font-bold text-[10px] flex items-center justify-between uppercase tracking-wider">
-                                    <div className="flex items-center gap-2">
-                                        <Box className="w-3 h-3 text-primary" /> {t('session_form.resources')}
-                                    </div>
-                                    <div className="flex gap-1">
-                                        {formData.facility.length + formData.material.length > 0 && (
-                                            <span className="bg-primary/20 text-primary text-[8px] px-1.5 py-0.5 rounded-full">
-                                                {formData.facility.length + formData.material.length}
-                                            </span>
-                                        )}
-                                    </div>
+                    {/* TARJETA 3: Recursos (Instalación/Material) - REDISEÑADO */}
+                    <div className="lg:col-span-3 space-y-4 flex flex-col">
+                        <div className="card bg-slate-100 dark:bg-zinc-900 overflow-hidden flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
+                            <div className="bg-slate-200/50 dark:bg-zinc-800/50 p-3 border-b border-border/50 font-bold text-[10px] flex items-center justify-between uppercase tracking-wider">
+                                <div className="flex items-center gap-2">
+                                    <Box className="w-3 h-3 text-primary" /> {t('session_form.resources')}
                                 </div>
-
-                                <div className="p-4 space-y-4">
-                                    {/* Instalación */}
-                                    <div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowFacList(!showFacList)}
-                                            className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
-                                        >
-                                            <span>{t('session_form.facility')}</span>
-                                            {showFacList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
-                                        </button>
-
-                                        {showFacList ? (
-                                            <div className="max-h-32 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
-                                                {FACILITIES.map(fac => (
-                                                    <label key={fac} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-primary/5 rounded-lg transition-colors">
-                                                        <input type="checkbox" className="hidden" checked={formData.facility.includes(fac)} onChange={() => toggleFacility(fac)} />
-                                                        <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.facility.includes(fac) ? 'bg-primary border-primary text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
-                                                            {formData.facility.includes(fac) && <Check className="w-2 h-2" />}
-                                                        </div>
-                                                        <span className={`text-[10px] truncate ${formData.facility.includes(fac) ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{fac}</span>
-                                                    </label>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <div className="flex flex-wrap gap-1">
-                                                {formData.facility.length > 0 ? formData.facility.map(fac => (
-                                                    <span key={fac} className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-lg font-bold border border-primary/10">{fac}</span>
-                                                )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.no_facility')}</span>}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Material */}
-                                    <div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowMatList(!showMatList)}
-                                            className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
-                                        >
-                                            <span>{t('session_form.material')}</span>
-                                            {showMatList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
-                                        </button>
-
-                                        {showMatList ? (
-                                            <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
-                                                {MATERIALS.map(mat => (
-                                                    <label key={mat} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-orange-500/5 rounded-lg transition-colors">
-                                                        <input type="checkbox" className="hidden" checked={formData.material.includes(mat)} onChange={() => toggleMaterial(mat)} />
-                                                        <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.material.includes(mat) ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
-                                                            {formData.material.includes(mat) && <Check className="w-2 h-2" />}
-                                                        </div>
-                                                        <span className={`text-[10px] truncate ${formData.material.includes(mat) ? 'font-bold text-orange-600' : 'text-muted-foreground'}`}>{mat}</span>
-                                                    </label>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <div className="flex flex-wrap gap-1">
-                                                {formData.material.length > 0 ? formData.material.map(mat => (
-                                                    <span key={mat} className="text-[9px] bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-lg font-bold border border-orange-500/10">{mat}</span>
-                                                )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.no_material')}</span>}
-                                            </div>
-                                        )}
-                                    </div>
+                                <div className="flex gap-1">
+                                    {formData.facility.length + formData.material.length > 0 && (
+                                        <span className="bg-primary/20 text-primary text-[8px] px-1.5 py-0.5 rounded-full">
+                                            {formData.facility.length + formData.material.length}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
 
-                            {/* TARJETA INFERIOR: Volumen de Carga (Gimnasio) */}
-                            {gymExercises.length > 0 && (
-                                <div className="card bg-gradient-to-br from-blue-600 to-blue-700 p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
-                                    <div className="absolute top-0 right-0 p-12 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none group-hover:scale-125 transition-transform duration-500"></div>
-                                    <div className="relative z-10 flex flex-col h-full justify-between">
-                                        <div className="flex items-center gap-2 mb-4">
-                                            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center border border-white/30">
-                                                <Weight className="w-4 h-4 text-white" />
-                                            </div>
-                                            <div>
-                                                <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">{t('session_form.gym_volume')}</h4>
-                                                <p className="text-[8px] opacity-60 italic">{t('session_form.total_load')}</p>
-                                            </div>
+                            <div className="p-4 space-y-4">
+                                {/* Instalación */}
+                                <div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowFacList(!showFacList)}
+                                        className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
+                                    >
+                                        <span>{t('session_form.facility')}</span>
+                                        {showFacList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                    </button>
+
+                                    {showFacList ? (
+                                        <div className="max-h-32 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                            {FACILITIES.map(fac => (
+                                                <label key={fac} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-primary/5 rounded-lg transition-colors">
+                                                    <input type="checkbox" className="hidden" checked={formData.facility.includes(fac)} onChange={() => toggleFacility(fac)} />
+                                                    <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.facility.includes(fac) ? 'bg-primary border-primary text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
+                                                        {formData.facility.includes(fac) && <Check className="w-2 h-2" />}
+                                                    </div>
+                                                    <span className={`text-[10px] truncate ${formData.facility.includes(fac) ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{fac}</span>
+                                                </label>
+                                            ))}
                                         </div>
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-4xl font-black">{gymVolume.toLocaleString()}</span>
-                                            <span className="text-xs font-bold opacity-60 uppercase tracking-widest">kg</span>
+                                    ) : (
+                                        <div className="flex flex-wrap gap-1">
+                                            {formData.facility.length > 0 ? formData.facility.map(fac => (
+                                                <span key={fac} className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-lg font-bold border border-primary/10">{fac}</span>
+                                            )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.no_facility')}</span>}
                                         </div>
-                                        <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest opacity-80">
-                                            <span>{gymExercises.length} {t('session_form.exercises_count')}</span>
-                                            <span>{t('session_form.based_on')}</span>
+                                    )}
+                                </div>
+
+                                {/* Material */}
+                                <div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowMatList(!showMatList)}
+                                        className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
+                                    >
+                                        <span>{t('session_form.material')}</span>
+                                        {showMatList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                    </button>
+
+                                    {showMatList ? (
+                                        <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                            {MATERIALS.map(mat => (
+                                                <label key={mat} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-orange-500/5 rounded-lg transition-colors">
+                                                    <input type="checkbox" className="hidden" checked={formData.material.includes(mat)} onChange={() => toggleMaterial(mat)} />
+                                                    <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.material.includes(mat) ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
+                                                        {formData.material.includes(mat) && <Check className="w-2 h-2" />}
+                                                    </div>
+                                                    <span className={`text-[10px] truncate ${formData.material.includes(mat) ? 'font-bold text-orange-600' : 'text-muted-foreground'}`}>{mat}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-wrap gap-1">
+                                            {formData.material.length > 0 ? formData.material.map(mat => (
+                                                <span key={mat} className="text-[9px] bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-lg font-bold border border-orange-500/10">{mat}</span>
+                                            )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.no_material')}</span>}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* TARJETA INFERIOR: Volumen de Carga (Gimnasio) */}
+                        {gymExercises.length > 0 && (
+                            <div className="card bg-gradient-to-br from-blue-600 to-blue-700 p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
+                                <div className="absolute top-0 right-0 p-12 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none group-hover:scale-125 transition-transform duration-500"></div>
+                                <div className="relative z-10 flex flex-col h-full justify-between">
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center border border-white/30">
+                                            <Weight className="w-4 h-4 text-white" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">{t('session_form.gym_volume')}</h4>
+                                            <p className="text-[8px] opacity-60 italic">{t('session_form.total_load')}</p>
                                         </div>
                                     </div>
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="text-4xl font-black">{gymVolume.toLocaleString()}</span>
+                                        <span className="text-xs font-bold opacity-60 uppercase tracking-widest">kg</span>
+                                    </div>
+                                    <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest opacity-80">
+                                        <span>{gymExercises.length} {t('session_form.exercises_count')}</span>
+                                        <span>{t('session_form.based_on')}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* TARJETA 4: Tipo de Trabajo y Fase */}
+                    <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">{t('session_form.critical_config')}</label>
+
+                        <div className="space-y-5">
+                            <div className="space-y-2">
+                                <label className="text-[9px] uppercase font-bold text-primary ml-1 flex items-center gap-1">
+                                    <Activity className="w-3 h-3" /> {t('session_form.work_env')}
+                                </label>
+                                <select
+                                    value={formData.work_type}
+                                    onChange={e => setFormData({ ...formData, work_type: e.target.value })}
+                                    className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
+                                >
+                                    <option value="gym">Gimnasio</option>
+                                    <option value="field">Campo</option>
+                                    <option value="mixed">Mixta</option>
+                                </select>
+                            </div>
+
+                            {type === 'readaptation' && (
+                                <div className="space-y-2">
+                                    <label className="text-[9px] uppercase font-bold text-emerald-600 ml-1 flex items-center gap-1">
+                                        <Target className="w-3 h-3" /> {t('session_form.session_phase')}
+                                    </label>
+                                    <select
+                                        value={formData.phase}
+                                        onChange={e => setFormData({ ...formData, phase: e.target.value })}
+                                        className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
+                                    >
+                                        <option value="">No definida</option>
+                                        <option value="Movilidad">Movilidad</option>
+                                        <option value="CORE">CORE</option>
+                                        <option value="Fuerza">Fuerza</option>
+                                        <option value="Preventivo">Preventivo</option>
+                                        <option value="Readaptación">Readaptación</option>
+                                        <option value="Competición">Competición</option>
+                                    </select>
                                 </div>
                             )}
                         </div>
 
-                        {/* TARJETA 4: Tipo de Trabajo y Fase */}
-                        <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
-                            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">{t('session_form.critical_config')}</label>
-
-                            <div className="space-y-5">
-                                <div className="space-y-2">
-                                    <label className="text-[9px] uppercase font-bold text-primary ml-1 flex items-center gap-1">
-                                        <Activity className="w-3 h-3" /> {t('session_form.work_env')}
-                                    </label>
-                                    <select
-                                        value={formData.work_type}
-                                        onChange={e => setFormData({ ...formData, work_type: e.target.value })}
-                                        className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
-                                    >
-                                        <option value="gym">Gimnasio</option>
-                                        <option value="field">Campo</option>
-                                        <option value="mixed">Mixta</option>
-                                    </select>
-                                </div>
-
-                                {type === 'readaptation' && (
-                                    <div className="space-y-2">
-                                        <label className="text-[9px] uppercase font-bold text-emerald-600 ml-1 flex items-center gap-1">
-                                            <Target className="w-3 h-3" /> {t('session_form.session_phase')}
-                                        </label>
-                                        <select
-                                            value={formData.phase}
-                                            onChange={e => setFormData({ ...formData, phase: e.target.value })}
-                                            className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
-                                        >
-                                            <option value="">No definida</option>
-                                            <option value="Movilidad">Movilidad</option>
-                                            <option value="CORE">CORE</option>
-                                            <option value="Fuerza">Fuerza</option>
-                                            <option value="Preventivo">Preventivo</option>
-                                            <option value="Readaptación">Readaptación</option>
-                                            <option value="Competición">Competición</option>
-                                        </select>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="mt-auto pt-4 flex gap-2">
-                                <div className="flex-1 bg-primary/5 rounded-xl p-2 text-center border border-primary/10">
-                                    <span className="text-[9px] text-primary font-bold uppercase block">{t('session_form.type')}</span>
-                                    <span className="text-xs font-black">{formData.work_type.toUpperCase()}</span>
-                                </div>
+                        <div className="mt-auto pt-4 flex gap-2">
+                            <div className="flex-1 bg-primary/5 rounded-xl p-2 text-center border border-primary/10">
+                                <span className="text-[9px] text-primary font-bold uppercase block">{t('session_form.type')}</span>
+                                <span className="text-xs font-black">{formData.work_type.toUpperCase()}</span>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    {/* --- SECCIÓN DE EJERCICIOS --- */}
-                    <div className="lg:col-span-9 space-y-6">
-                        <div className="flex items-center justify-between px-2">
-                            <h3 className="text-base font-bold uppercase tracking-widest flex items-center gap-2">
-                                <Dumbbell className="w-5 h-5 text-primary" /> {t('session_form.work_plan')}
-                            </h3>
-                            <div className="flex gap-2">
-                                {showGym && (
-                                    <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
-                                        {t('session_form.add_gym')}
-                                    </button>
-                                )}
-                                {showField && (
-                                    <button type="button" onClick={() => addExercise('field')} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
-                                        {t('session_form.add_field')}
-                                    </button>
-                                )}
+                {/* --- SECCIÓN DE EJERCICIOS --- */}
+                <div className="lg:col-span-9 space-y-6">
+                    <div className="flex items-center justify-between px-2">
+                        <h3 className="text-base font-bold uppercase tracking-widest flex items-center gap-2">
+                            <Dumbbell className="w-5 h-5 text-primary" /> {t('session_form.work_plan')}
+                        </h3>
+                        <div className="flex gap-2">
+                            {showGym && (
+                                <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                    {t('session_form.add_gym')}
+                                </button>
+                            )}
+                            {showField && (
+                                <button type="button" onClick={() => addExercise('field')} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                    {t('session_form.add_field')}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="space-y-3">
+                        {/* Ejercicios de Gimnasio */}
+                        {showGym && gymExercises.length > 0 && (
+                            <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-30">
+                                <div className="p-3 bg-blue-50 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-blue-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                    <div className="w-2 h-2 rounded-full bg-blue-600" /> {t('session_form.gym_label')}
+                                </div>
+                                <div className="p-3 space-y-2">
+                                    {gymExercises.map((ex, idx) => (
+                                        <ExerciseRow
+                                            key={ex.id}
+                                            ex={ex}
+                                            onUpdate={(field: keyof Exercise, val: any) => updateExercise('gym', idx, field, val)}
+                                            onRemove={() => removeExercise('gym', idx)}
+                                            library={localLibrary}
+                                            onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                            type="gym"
+                                        />
+                                    ))}
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                        <div className="space-y-3">
-                            {/* Ejercicios de Gimnasio */}
-                            {showGym && gymExercises.length > 0 && (
-                                <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-30">
-                                    <div className="p-3 bg-blue-50 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-blue-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
-                                        <div className="w-2 h-2 rounded-full bg-blue-600" /> {t('session_form.gym_label')}
-                                    </div>
-                                    <div className="p-3 space-y-2">
-                                        {gymExercises.map((ex, idx) => (
-                                            <ExerciseRow
-                                                key={ex.id}
-                                                ex={ex}
-                                                onUpdate={(field: keyof Exercise, val: any) => updateExercise('gym', idx, field, val)}
-                                                onRemove={() => removeExercise('gym', idx)}
-                                                library={localLibrary}
-                                                onAddNew={() => setIsNewExerciseModalOpen(true)}
-                                                type="gym"
-                                            />
-                                        ))}
-                                    </div>
+                        {/* Ejercicios de Campo */}
+                        {showField && fieldExercises.length > 0 && (
+                            <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-20">
+                                <div className="p-3 bg-emerald-50 dark:bg-emerald-900/10 border-b border-emerald-100 dark:border-emerald-900/20 text-emerald-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                    <div className="w-2 h-2 rounded-full bg-emerald-600" /> {t('session_form.field_label')}
                                 </div>
-                            )}
+                                <div className="p-3 space-y-2">
+                                    {fieldExercises.map((ex, idx) => (
+                                        <ExerciseRow
+                                            key={ex.id}
+                                            ex={ex}
+                                            onUpdate={(field: keyof Exercise, val: any) => updateExercise('field', idx, field, val)}
+                                            onRemove={() => removeExercise('field', idx)}
+                                            library={localLibrary}
+                                            onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                            type="field"
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
-                            {/* Ejercicios de Campo */}
-                            {showField && fieldExercises.length > 0 && (
-                                <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-20">
-                                    <div className="p-3 bg-emerald-50 dark:bg-emerald-900/10 border-b border-emerald-100 dark:border-emerald-900/20 text-emerald-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
-                                        <div className="w-2 h-2 rounded-full bg-emerald-600" /> {t('session_form.field_label')}
-                                    </div>
-                                    <div className="p-3 space-y-2">
-                                        {fieldExercises.map((ex, idx) => (
-                                            <ExerciseRow
-                                                key={ex.id}
-                                                ex={ex}
-                                                onUpdate={(field: keyof Exercise, val: any) => updateExercise('field', idx, field, val)}
-                                                onRemove={() => removeExercise('field', idx)}
-                                                library={localLibrary}
-                                                onAddNew={() => setIsNewExerciseModalOpen(true)}
-                                                type="field"
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {!gymExercises.length && !fieldExercises.length && (
-                                <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-zinc-800 rounded-[2rem] text-muted-foreground text-xs italic bg-slate-50/50">
-                                    {t('session_form.no_exercises')}
-                                </div>
-                            )}
-                        </div>
+                        {!gymExercises.length && !fieldExercises.length && (
+                            <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-zinc-800 rounded-[2rem] text-muted-foreground text-xs italic bg-slate-50/50">
+                                {t('session_form.no_exercises')}
+                            </div>
+                        )}
                     </div>
                 </div>
             </fieldset>
 
             {/* BOTÓN FINAL - Botones de Acción al final del formulario */}
-            {!readOnly && (
-                <div className="flex flex-col md:flex-row items-center justify-end gap-4 pt-12 border-t border-border mt-12 pb-24">
-                    {initialData?.id && (
+            {
+                !readOnly && (
+                    <div className="flex flex-col md:flex-row items-center justify-end gap-4 pt-12 border-t border-border mt-12 pb-24">
                         <button
                             type="button"
-                            onClick={handleDelete}
-                            disabled={loading}
-                            className="w-full md:w-auto flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-xl font-black text-lg group hover:scale-[1.05] active:scale-95"
+                            onClick={() => setShowReportPreview(true)}
+                            className="w-full md:w-auto flex items-center justify-center gap-3 bg-slate-100 hover:bg-slate-200 text-slate-700 px-8 py-5 h-16 rounded-2xl transition-all border border-slate-200 font-black text-lg group hover:scale-[1.05] active:scale-95"
                         >
-                            <Trash2 className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-                            <span>{t('session_form.delete_session')}</span>
+                            <FileText className="w-6 h-6 text-blue-500" />
+                            <span>{t('sessions.preview_title') || 'VISTA PREVIA'}</span>
                         </button>
-                    )}
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
-                    >
-                        {loading ? (
-                            <>
-                                <Activity className="w-6 h-6 animate-spin" />
-                                <span>{t('session_form.saving')}</span>
-                            </>
-                        ) : (
-                            <>
-                                <Check className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                                <span>{initialData?.id ? t('session_form.save_changes') : (type === 'prevention' ? `${t('session_form.register_session')} (${selectedPlayerIds.length})` : t('session_form.finish_report'))}</span>
-                            </>
-                        )}
-                    </button>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
+                        >
+                            {loading ? (
+                                <>
+                                    <Activity className="w-6 h-6 animate-spin" />
+                                    <span>{t('session_form.saving')}</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Check className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                                    <span>{initialData?.id ? t('session_form.save_changes') : (type === 'prevention' ? `${t('session_form.register_session')} (${selectedPlayerIds.length})` : t('session_form.finish_report'))}</span>
+                                </>
+                            )}
+                        </button>
+                    </div>
+                )
+            }
+
+            {/* --- PDF REPORT PREVIEW MODAL --- */}
+            {showReportPreview && (
+                <div className="fixed inset-0 z-[150] flex flex-col bg-slate-900/90 backdrop-blur-md animate-fade-in p-4 md:p-8">
+                    {/* Toolbar */}
+                    <div className="max-w-4xl mx-auto w-full flex justify-between items-center mb-6 bg-white/10 p-4 rounded-3xl backdrop-blur-xl border border-white/10 shadow-2xl">
+                        <div className="flex items-center gap-3">
+                            <div className="p-3 bg-primary/20 text-primary rounded-2xl">
+                                <FileText className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h3 className="text-white font-bold">{t('sessions.preview_title') || 'Vista Previa del Informe'}</h3>
+                                <p className="text-white/50 text-xs uppercase tracking-widest font-bold">Formato A4 Profesional</p>
+                            </div>
+                        </div>
+                        <div className="flex gap-3">
+                            <button
+                                type="button"
+                                onClick={handlePrint}
+                                className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl transition-all text-sm font-bold border border-white/5"
+                            >
+                                <Printer className="w-4 h-4" />
+                                Imprimir
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowReportPreview(false)}
+                                className="p-3 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white rounded-2xl transition-all"
+                            >
+                                <X className="w-6 h-6" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="max-w-4xl mx-auto w-full flex flex-col items-center gap-6 overflow-hidden flex-1 no-scrollbar">
+                        {/* Summary Button (Mobile Sticky Style) */}
+                        <div className="w-full flex justify-center sticky top-0 z-10 px-4">
+                            <div className="bg-white/90 backdrop-blur shadow-2xl rounded-2xl p-2 flex gap-2 border border-slate-200">
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadPDF}
+                                    className="flex items-center gap-2 px-8 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-black/20"
+                                >
+                                    <FileText className="w-4 h-4" />
+                                    Descargar PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Report Content Wrapper */}
+                        <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center pb-12">
+                            <div className="shadow-[0_0_100px_rgba(0,0,0,0.5)] scale-[0.8] origin-top md:scale-100">
+                                <SessionReport
+                                    type={type}
+                                    session={{
+                                        ...formData,
+                                        player_id: type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]
+                                    }}
+                                    player={players.find(p => p.id === (type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]))}
+                                    players={players.filter(p => selectedPlayerIds.includes(p.id))}
+                                    injury={null}
+                                    staff={staff.find(s => s.id === formData.staff_id)}
+                                    gymExercises={gymExercises}
+                                    fieldExercises={fieldExercises}
+                                    library={localLibrary}
+                                    clubSettings={clubSettings}
+                                />
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -898,7 +1082,7 @@ export default function SessionForm({
                 onClose={() => setIsNewExerciseModalOpen(false)}
                 onSave={(newEx: any) => setLocalLibrary((prev: any[]) => [...prev, newEx])}
             />
-        </form>
+        </form >
     )
 }
 
@@ -955,6 +1139,13 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type }: {
                     library={library}
                     category={ex.category}
                     onAddNew={onAddNew}
+                    photoUrl={ex.photo_url}
+                    mediaUrl={ex.media_url}
+                    onSelect={(selected: any) => {
+                        onUpdate('name', selected.name)
+                        if (selected.photo_url) onUpdate('photo_url', selected.photo_url)
+                        if (selected.media_url) onUpdate('media_url', selected.media_url)
+                    }}
                 />
             </div>
 
@@ -982,7 +1173,7 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type }: {
     )
 }
 
-function ExerciseInput({ value, onChange, library, category, onAddNew }: any) {
+function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl, mediaUrl, onSelect }: any) {
     const { t } = useI18n()
     const [isOpen, setIsOpen] = useState(false)
     const wrapperRef = useRef<HTMLDivElement>(null)
@@ -1025,11 +1216,11 @@ function ExerciseInput({ value, onChange, library, category, onAddNew }: any) {
                     placeholder={t('session_form.choose_placeholder')}
                 />
                 <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
-                    {matchedEx && matchedEx.media_url && (
+                    {(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) && (
                         <div className="group/preview relative cursor-help p-1 hover:bg-slate-100 dark:hover:bg-zinc-700 rounded">
                             <Eye className="w-3.5 h-3.5 text-blue-500" />
                             <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-3 w-40 aspect-video rounded-xl overflow-hidden border-2 border-white shadow-2xl z-50">
-                                <ExerciseImage src={matchedEx.media_url} name={matchedEx.name} />
+                                <ExerciseImage src={photoUrl || matchedEx?.photo_url || mediaUrl || matchedEx?.media_url} name={value} />
                             </div>
                         </div>
                     )}
@@ -1051,7 +1242,11 @@ function ExerciseInput({ value, onChange, library, category, onAddNew }: any) {
                                 <button
                                     key={ex.id}
                                     type="button"
-                                    onClick={() => { onChange(ex.name); setIsOpen(false) }}
+                                    onClick={() => {
+                                        if (onSelect) onSelect(ex)
+                                        else onChange(ex.name)
+                                        setIsOpen(false)
+                                    }}
                                     className="w-full text-left px-3 py-2 text-[11px] hover:bg-slate-50 dark:hover:bg-zinc-800 flex justify-between items-center transition-colors rounded-lg mb-0.5"
                                 >
                                     <span className="font-bold">{ex.name}</span>
@@ -1059,7 +1254,7 @@ function ExerciseInput({ value, onChange, library, category, onAddNew }: any) {
                                 </button>
                             ))
                         ) : (
-                            <div className="px-3 py-2 text-[10px] text-muted-foreground italic">{t('common.no_results')}</div>
+                            <div className="px-3 py-2 text-[10px] text-muted-foreground italic">{t('library.no_results')}</div>
                         )}
                         <button
                             type="button"
@@ -1085,6 +1280,7 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
     const [name, setName] = useState('')
     const [type, setType] = useState('Movilidad')
     const [mediaUrl, setMediaUrl] = useState('')
+    const [photoUrl, setPhotoUrl] = useState('')
     const [material, setMaterial] = useState('')
     const [description, setDescription] = useState('')
 
@@ -1102,7 +1298,8 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
                 type,
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
-                media_url: mediaUrl || null
+                media_url: mediaUrl || null,
+                photo_url: photoUrl || null
             }
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
             if (error) throw error
@@ -1111,6 +1308,7 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
             // Reset form
             setName('')
             setMediaUrl('')
+            setPhotoUrl('')
             setMaterial('')
             setDescription('')
         } catch (e: any) {
@@ -1158,10 +1356,40 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
                         </div>
 
                         <div className="col-span-2">
-                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.url_label')}</label>
-                            <div className="relative">
-                                <Eye className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                                <input value={mediaUrl} onChange={e => setMediaUrl(e.target.value)} className="w-full h-10 pl-10 pr-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder="https://..." />
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-xs font-bold mb-1.5 block opacity-60">Foto/Vídeo (Archivo)</label>
+                                    <ImageUploader
+                                        currentImage={photoUrl}
+                                        onUploadComplete={setPhotoUrl}
+                                        bucket="images"
+                                        path="exercises"
+                                    />
+                                </div>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.url_label')} (Externo)</label>
+                                        <div className="relative">
+                                            <LinkIcon className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                                            <input
+                                                value={mediaUrl}
+                                                onChange={e => setMediaUrl(e.target.value)}
+                                                className="w-full h-10 pl-10 pr-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl"
+                                                placeholder="https://..."
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20">
+                                        <div className="flex gap-3">
+                                            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0">
+                                                <ImageIcon className="w-4 h-4 text-blue-500" />
+                                            </div>
+                                            <p className="text-[10px] leading-relaxed text-blue-700 dark:text-blue-300">
+                                                Puedes subir una imagen directamente o proporcionar un enlace a un vídeo externo (YouTube, Drive).
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

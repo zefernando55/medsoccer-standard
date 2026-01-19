@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LoadPlayerDashboard from '@/components/LoadPlayerDashboard'
 
-export default async function LoadPlayerPage({ params }: { params: { playerId: string } }) {
+export default async function LoadPlayerPage({ params }: { params: Promise<{ playerId: string }> }) {
+    const { playerId } = await params
     const supabase = await createClient()
 
     const {
@@ -17,7 +18,7 @@ export default async function LoadPlayerPage({ params }: { params: { playerId: s
     const { data: player } = await supabase
         .from('players')
         .select('id, name, number, position, photo_url')
-        .eq('id', params.playerId)
+        .eq('id', playerId)
         .single()
 
     if (!player) {
@@ -28,7 +29,7 @@ export default async function LoadPlayerPage({ params }: { params: { playerId: s
     const { data: sessions } = await supabase
         .from('external_load')
         .select('*')
-        .eq('player_id', params.playerId)
+        .eq('player_id', playerId)
         .order('date', { ascending: false })
 
     return <LoadPlayerDashboard player={player} sessions={sessions || []} />

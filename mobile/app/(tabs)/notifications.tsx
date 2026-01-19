@@ -150,26 +150,16 @@ export default function NotificationsScreen() {
         }
 
         // Navegar según el tipo de acción
-        switch (notification.action_type) {
-            case 'rpe':
-                router.push('/(tabs)/home');
-                break;
-            case 'wellness':
-                router.push('/(tabs)/home');
-                break;
-            case 'calendar':
-                router.push('/(tabs)/calendar');
-                break;
-            case 'event':
-                if (notification.action_id) {
-                    router.push(`/event/${notification.action_id}`);
-                }
-                break;
-            default:
-                if (notification.type === 'message') {
-                    setReplyModal(notification);
-                    setReplyText('');
-                }
+        if (notification.action_type === 'rpe' || notification.action_type === 'wellness') {
+            router.push('/(tabs)/home');
+        } else if (notification.action_type === 'calendar') {
+            router.push('/(tabs)/calendar');
+        } else if (notification.action_type === 'event' && notification.action_id) {
+            router.push(`/event/${notification.action_id}`);
+        } else {
+            // Por defecto, mostrar el contenido en el modal
+            setReplyModal(notification);
+            setReplyText('');
         }
     };
 
@@ -493,7 +483,7 @@ export default function NotificationsScreen() {
                 </View>
             </Modal>
 
-            {/* Reply Modal */}
+            {/* View/Reply Modal */}
             <Modal
                 visible={!!replyModal}
                 animationType="slide"
@@ -503,7 +493,7 @@ export default function NotificationsScreen() {
                 <View style={styles.modalOverlay}>
                     <View style={styles.modalContent}>
                         <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Responder</Text>
+                            <Text style={styles.modalTitle}>Detalle del Aviso</Text>
                             <TouchableOpacity onPress={() => setReplyModal(null)}>
                                 <X size={24} color="#64748B" />
                             </TouchableOpacity>
@@ -511,28 +501,45 @@ export default function NotificationsScreen() {
 
                         {replyModal && (
                             <View style={styles.originalMessage}>
-                                <Text style={styles.originalLabel}>De: {replyModal.sender?.full_name}</Text>
-                                <Text style={styles.originalText}>{replyModal.message || replyModal.title}</Text>
+                                <Text style={styles.originalLabel}>
+                                    {activeTab === 'received'
+                                        ? `De: ${replyModal.sender?.full_name || 'Staff'}`
+                                        : `Para: ${replyModal.recipient?.full_name || 'Staff'}`}
+                                </Text>
+                                <Text style={styles.notificationTitleDetail}>{replyModal.title}</Text>
+                                <Text style={styles.originalText}>{replyModal.message}</Text>
                             </View>
                         )}
 
-                        <TextInput
-                            style={styles.replyInput}
-                            placeholder="Escribe tu respuesta..."
-                            placeholderTextColor="#94A3B8"
-                            multiline
-                            value={replyText}
-                            onChangeText={setReplyText}
-                            autoFocus
-                        />
+                        {activeTab === 'received' && replyModal?.type === 'message' && (
+                            <>
+                                <TextInput
+                                    style={styles.replyInput}
+                                    placeholder="Escribe tu respuesta..."
+                                    placeholderTextColor="#94A3B8"
+                                    multiline
+                                    value={replyText}
+                                    onChangeText={setReplyText}
+                                />
 
-                        <TouchableOpacity
-                            style={[styles.sendButton, (!replyText.trim() || sending) && styles.sendButtonDisabled]}
-                            onPress={sendReply}
-                            disabled={!replyText.trim() || sending}
-                        >
-                            {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Respuesta</Text>}
-                        </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={[styles.sendButton, (!replyText.trim() || sending) && styles.sendButtonDisabled]}
+                                    onPress={sendReply}
+                                    disabled={!replyText.trim() || sending}
+                                >
+                                    {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Respuesta</Text>}
+                                </TouchableOpacity>
+                            </>
+                        )}
+
+                        {(!replyModal?.type || replyModal?.type !== 'message') && (
+                            <TouchableOpacity
+                                style={[styles.sendButton, { backgroundColor: '#F1F5F9' }]}
+                                onPress={() => setReplyModal(null)}
+                            >
+                                <Text style={[styles.sendButtonText, { color: '#0F172A' }]}>Cerrar</Text>
+                            </TouchableOpacity>
+                        )}
                     </View>
                 </View>
             </Modal>
@@ -609,6 +616,7 @@ const styles = StyleSheet.create({
     contentContainer: { flex: 1 },
     typeBadgeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
     typeBadgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+    notificationTitleDetail: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 8 },
     notificationTitle: { fontSize: 15, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 },
     timeText: { fontSize: 11, color: '#94A3B8', fontWeight: '500' },
     messageText: { fontSize: 13, color: '#64748B', lineHeight: 18, marginBottom: 6 },

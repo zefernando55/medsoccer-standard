@@ -2,13 +2,14 @@ import { createClient } from '@/lib/supabase/server'
 import AssessmentForm from '@/components/AssessmentForm'
 import { notFound } from 'next/navigation'
 
-export default async function EditAssessmentPage({ params }: { params: { id: string } }) {
+export default async function EditAssessmentPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
     const supabase = await createClient()
 
     const { data: assessment } = await supabase
         .from('assessments')
         .select('*')
-        .eq('id', params.id)
+        .eq('id', id)
         .single()
 
     if (!assessment) {
