@@ -10,8 +10,8 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.8.0",
-    "@supabase/supabase-js": "^2.90.1",
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.45.7",
     "@types/pg": "^8.16.0",
     "browser-image-compression": "^2.0.2",
     "clsx": "^2.1.1",
