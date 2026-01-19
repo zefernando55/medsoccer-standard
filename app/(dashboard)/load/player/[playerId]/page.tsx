@@ -2,9 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LoadPlayerDashboard from '@/components/LoadPlayerDashboard'
 
-export default async function LoadPlayerPage(props: any) {
-    const params = await props.params
-    const playerId = params?.playerId
+export default async function LoadPlayerPage({ params }: { params: Promise<{ playerId: string }> }) {
+    const { playerId } = await params
     const supabase = await createClient()
 
     const {
