@@ -1,6 +1,16 @@
-import './lib/edge-polyfill'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+
+// Polyfill process.version for Edge Runtime (Supabase realtime-js check)
+// This is done without types to avoid SyntaxError in Edge
+if (typeof process === 'undefined') {
+    (globalThis as any).process = { env: {}, version: 'v20.0.0', versions: { node: '20.0.0' }, nextTick: (cb: any) => setTimeout(cb, 0) };
+} else {
+    try {
+        if (!(process as any).version) (process as any).version = 'v20.0.0';
+        if (!(process as any).versions) (process as any).versions = { node: '20.0.0' };
+    } catch (e) { }
+}
 
 
 export async function middleware(request: NextRequest) {

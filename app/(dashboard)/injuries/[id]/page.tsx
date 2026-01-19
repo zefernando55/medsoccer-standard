@@ -3,12 +3,9 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
 import InjuryDetailClient from '@/components/InjuryDetailClient'
 
-export default async function InjuryDetailPage(props: {
-    params: Promise<{ id: string }>;
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+export default async function InjuryDetailPage(props: any) {
     const params = await props.params
-    const { id } = params
+    const id = params?.id
     const supabase = await createClient()
 
     const {
