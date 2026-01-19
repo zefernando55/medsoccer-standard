@@ -282,8 +282,8 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                     <Dumbbell className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-purple-100/60 mb-0.5">Escala de Borg</p>
-                                    <h3 className="text-xl font-black tracking-tight">RPE (Esfuerzo)</h3>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-purple-100/60 mb-0.5">{t('session_form.rpe_modal.borg_scale' as any)}</p>
+                                    <h3 className="text-xl font-black tracking-tight">{t('session_form.rpe_modal.rpe_effort' as any)}</h3>
                                 </div>
                             </div>
                             <button onClick={closeModal} className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full transition-all relative">
@@ -299,9 +299,9 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                     {rpeData.value}
                                 </div>
                                 <p className="text-xs font-black text-purple-400 uppercase tracking-widest mt-2 px-6">
-                                    {rpeData.value <= 2 ? 'Muy Suave' :
-                                        rpeData.value <= 4 ? 'Suave/Moderado' :
-                                            rpeData.value <= 7 ? 'Duro' : 'Máximo Esfuerzo'}
+                                    {rpeData.value <= 2 ? t('session_form.rpe_modal.intensity_levels.very_light' as any) :
+                                        rpeData.value <= 4 ? t('session_form.rpe_modal.intensity_levels.moderate' as any) :
+                                            rpeData.value <= 7 ? t('session_form.rpe_modal.intensity_levels.hard' as any) : t('session_form.rpe_modal.intensity_levels.max_effort' as any)}
                                 </p>
                             </div>
 
@@ -317,7 +317,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                             <div className="space-y-4">
                                 {todaySessions.length > 0 && (
                                     <div className="space-y-2">
-                                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">¿Vincular a Sesión?</label>
+                                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.link_to_session' as any)}</label>
                                         <select
                                             className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 text-sm font-bold p-4 rounded-2xl outline-none focus:ring-4 focus:ring-purple-500/10 transition-all appearance-none cursor-pointer"
                                             value={rpeData.sessionId}
@@ -331,7 +331,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                                 });
                                             }}
                                         >
-                                            <option value="">-- Sesión Genérica / Grupo --</option>
+                                            <option value="">{t('session_form.rpe_modal.generic_session' as any)}</option>
                                             {todaySessions.map(s => (
                                                 <option key={s.id} value={s.id}>
                                                     {s.rpe ? '✓ ' : ''}{s.session_time || '??:??'} - {s.objective || (s.session_type === 'readaptation' ? 'Readaptación' : 'Prevención')}
@@ -344,7 +344,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                 {!rpeData.sessionId && (
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="block text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest ml-2">Duración</label>
+                                            <label className="block text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.duration' as any)}</label>
                                             <input
                                                 type="number"
                                                 className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 p-4 rounded-2xl text-center font-black"
@@ -353,7 +353,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest ml-2">Hora</label>
+                                            <label className="block text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.time' as any)}</label>
                                             <input
                                                 type="time"
                                                 className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 p-4 rounded-2xl text-center font-black"
@@ -366,7 +366,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
 
                                 <textarea
                                     className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 p-4 rounded-2xl h-24 resize-none text-sm font-medium outline-none"
-                                    placeholder="Notas opcionales..."
+                                    placeholder={t('session_form.rpe_modal.optional_notes' as any)}
                                     value={rpeData.notes}
                                     onChange={(e) => setRpeData({ ...rpeData, notes: e.target.value })}
                                 />

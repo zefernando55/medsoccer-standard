@@ -39,6 +39,15 @@ export const es = {
         exercises: 'Ejercicios',
         calendar: 'Calendario',
         notifications: 'Avisos',
+        alerts: {
+            today_title: 'Alertas de Hoy',
+            history_title: 'Historial de Alertas',
+            back_to_today: 'Volver a Hoy',
+            no_today: 'No hay alertas para hoy',
+            no_history: 'Historial de alertas vacío',
+            view_full_history: 'Ver historial completo',
+            showing_last: 'Mostrando últimas alertas',
+        },
         light_mode: 'Modo Claro',
         dark_mode: 'Modo Oscuro',
     },
@@ -116,7 +125,8 @@ export const es = {
             prevention: 'Prevención',
             consultations: 'Consultas Médicas',
             internal_load: 'Carga Interna',
-            external_load: 'Carga Externa'
+            external_load: 'Carga Externa',
+            rpe_post_training: 'RPE Post-Entreno'
         },
         detail: {
             no_injuries: 'No hay historial de lesiones',
@@ -210,10 +220,16 @@ export const es = {
         diagnosis_pending: 'Diagnóstico Pendiente',
         progress: 'Progreso',
         not_specified: 'No especificado',
-        phase_return_competition: 'Alta Competitiva',
-        phase_return_training: 'Alta Deportiva',
-        phase_on_field: 'Readaptación en Campo',
-        phase_rehab: 'Rehabilitación',
+        phases: {
+            return_competition: 'Alta Competitiva',
+            return_training: 'Alta Deportiva',
+            on_field: 'Readaptación en Campo',
+            rehab: 'Rehabilitación',
+            acute: 'Fase Aguda',
+            subacute: 'Fase Subaguda',
+            readaptation: 'Readaptación',
+            prevention: 'Prevención'
+        },
         diagnosis: 'Diagnóstico',
         date: 'Fecha',
         phase: 'Fase',
@@ -228,12 +244,6 @@ export const es = {
             treatments_chart: 'Tratamientos por Tipo',
             body_parts_chart: 'Zonas Corporales Tratadas',
             evolution: 'Evolución Mensual',
-        },
-        phases: {
-            acute: 'Fase Aguda',
-            subacute: 'Fase Subaguda',
-            readaptation: 'Readaptación',
-            prevention: 'Prevención'
         },
         form: {
             diagnosis_label: 'Diagnóstico Médico',
@@ -438,7 +448,23 @@ export const es = {
             Circuito: 'Circuito',
             Complementario: 'Complementario'
         },
-        prevention_session: 'Sesión de Prevención'
+        prevention_session: 'Sesión de Prevención',
+        rpe_modal: {
+            borg_scale: 'Escala de Borg',
+            rpe_effort: 'RPE (Esfuerzo)',
+            intensity_levels: {
+                very_light: 'Muy Suave',
+                moderate: 'Suave/Moderado',
+                hard: 'Duro',
+                max_effort: 'Máximo Esfuerzo'
+            },
+            link_to_session: '¿Vincular a Sesión?',
+            generic_session: '-- Sesión Genérica / Grupo --',
+            duration: 'Duración',
+            time: 'Hora',
+            optional_notes: 'Notas opcionales...',
+            observations_detail: 'Detalle de observaciones'
+        }
     },
     report: {
         diagnosis: 'Diagnóstico',
