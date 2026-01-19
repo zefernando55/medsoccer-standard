@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
             },
         ],
     },
-    webpack: (config, { webpack }) => {
+    webpack: (config, { webpack, isServer }) => {
         config.plugins.push(
             new webpack.DefinePlugin({
                 'process.version': JSON.stringify('v20.0.0'),
