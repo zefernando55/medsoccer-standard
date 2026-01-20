@@ -214,3 +214,5 @@ Para soporte y consultas:
 ---
 
 Desarrollado con ❤️ para profesionales del fútbol
+
+**Status**: ✅ Production Ready | 🚀 Deployed on Vercel | 📦 Next.js 16.1.4
