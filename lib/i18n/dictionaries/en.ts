@@ -266,7 +266,20 @@ export const en: Dictionary = {
             estimated_time: 'Est. Time',
             surgery: 'Surgery Required?',
             notes: 'Additional Notes',
-            save: 'Save Injury'
+            save: 'Save Injury',
+            back_to_list: 'Back to list',
+            new_title: 'Register New Injury',
+            new_subtitle: 'Complete the initial data to start tracking the player.',
+            select_player: 'Select Player',
+            choose_player: '-- Choose Player --',
+            creating: 'Creating...',
+            start_record: 'Start Record',
+            error_select_player: 'Select a player',
+            error_select_date: 'Select a date',
+            error_creating: 'Error creating record: ',
+            default_diagnosis: 'New Injury',
+            default_type: 'Muscular',
+            default_zone: 'General'
         }
     },
     treatments: {

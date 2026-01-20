@@ -266,7 +266,20 @@ export const fr: Dictionary = {
             estimated_time: 'Temps Estimé',
             surgery: 'Chirurgie Nécessaire?',
             notes: 'Notes Supplémentaires',
-            save: 'Enregistrer la Blessure'
+            save: 'Enregistrer la Blessure',
+            back_to_list: 'Retour à la liste',
+            new_title: 'Enregistrer une Nouvelle Blessure',
+            new_subtitle: 'Complétez les données initiales pour commencer le suivi du joueur.',
+            select_player: 'Sélectionner un Joueur',
+            choose_player: '-- Choisir un Joueur --',
+            creating: 'Création...',
+            start_record: 'Commencer l\'Enregistrement',
+            error_select_player: 'Sélectionnez un joueur',
+            error_select_date: 'Sélectionnez une date',
+            error_creating: 'Erreur lors de la création de l\'enregistrement: ',
+            default_diagnosis: 'Nouvelle Blessure',
+            default_type: 'Musculaire',
+            default_zone: 'Général'
         }
     },
     treatments: {

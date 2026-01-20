@@ -266,7 +266,20 @@ export const ru: Dictionary = {
             estimated_time: 'Ориентировочное Время',
             surgery: 'Требуется Операция?',
             notes: 'Дополнительные Заметки',
-            save: 'Сохранить Травму'
+            save: 'Сохранить Травму',
+            back_to_list: 'Вернуться к списку',
+            new_title: 'Зарегистрировать Новую Травму',
+            new_subtitle: 'Заполните начальные данные чтобы начать отслеживание игрока.',
+            select_player: 'Выбрать Игрока',
+            choose_player: '-- Выберите Игрока --',
+            creating: 'Создание...',
+            start_record: 'Начать Запись',
+            error_select_player: 'Выберите игрока',
+            error_select_date: 'Выберите дату',
+            error_creating: 'Ошибка создания записи: ',
+            default_diagnosis: 'Новая Травма',
+            default_type: 'Мышечная',
+            default_zone: 'Общая'
         }
     },
     treatments: {

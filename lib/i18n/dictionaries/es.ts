@@ -266,7 +266,20 @@ export const es = {
             estimated_time: 'Tiempo Estimado',
             surgery: '¿Requiere Cirugía?',
             notes: 'Notas Adicionales',
-            save: 'Guardar Lesión'
+            save: 'Guardar Lesión',
+            back_to_list: 'Volver al listado',
+            new_title: 'Registrar Nueva Lesión',
+            new_subtitle: 'Completa los datos iniciales para comenzar el seguimiento del jugador.',
+            select_player: 'Seleccionar Jugador',
+            choose_player: '-- Elegir Jugador --',
+            creating: 'Creando...',
+            start_record: 'Comenzar Registro',
+            error_select_player: 'Selecciona un jugador',
+            error_select_date: 'Selecciona una fecha',
+            error_creating: 'Error al crear el registro: ',
+            default_diagnosis: 'Nueva Lesión',
+            default_type: 'Muscular',
+            default_zone: 'General'
         }
     },
     treatments: {
