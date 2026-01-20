@@ -301,12 +301,25 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                         .p-5 { padding: 0.875rem !important; }
                         .p-4 { padding: 0.75rem !important; }
                         
-                        /* Fix charts - Allow rendering but constrain size */
+                        /* Fix charts - Force rendering and constrain */
                         .recharts-wrapper {
                             max-width: 100% !important;
+                            position: relative !important;
                         }
                         
                         .recharts-responsive-container {
+                            max-width: 100% !important;
+                            position: relative !important;
+                        }
+                        
+                        .recharts-surface {
+                            max-width: 100% !important;
+                        }
+                        
+                        /* Specific fixes for print rendering */
+                        svg.recharts-surface {
+                            width: 100% !important;
+                            height: 100% !important;
                             max-width: 100% !important;
                         }
                         
@@ -450,7 +463,7 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     </div>
 
                     {/* Visuals Row 1 */}
-                    <div className="grid grid-cols-3 gap-8 mb-10 h-80 print:h-72 print:gap-6 print:mb-8 avoid-break">
+                    <div className="grid grid-cols-3 gap-8 mb-10 h-80 print:h-64 print:gap-6 print:mb-8 avoid-break">
                         <div className="col-span-2 bg-white rounded-2xl border border-slate-100 p-6 shadow-sm print:shadow-none print:border print:p-4 print:border-slate-200">
                             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-6 flex items-center gap-2">
                                 <MapPin size={14} className="text-blue-500" /> Distribución por Zonas
@@ -474,13 +487,15 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                                         </div>
                                     ))}
                                 </div>
-                                <div className="w-2/3 h-full">
+                                <div className="w-2/3 h-full print:h-[220px]">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
                                             <Pie
                                                 data={topZones}
-                                                innerRadius={60}
-                                                outerRadius={100}
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius="35%"
+                                                outerRadius="65%"
                                                 paddingAngle={4}
                                                 dataKey="value"
                                             >
