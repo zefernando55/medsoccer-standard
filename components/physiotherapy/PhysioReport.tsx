@@ -301,19 +301,13 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                         .p-5 { padding: 0.875rem !important; }
                         .p-4 { padding: 0.75rem !important; }
                         
-                        /* Fix charts - CRITICAL */
-                        .recharts-wrapper,
-                        .recharts-surface,
-                        .recharts-responsive-container {
+                        /* Fix charts - Allow rendering but constrain size */
+                        .recharts-wrapper {
                             max-width: 100% !important;
-                            width: 100% !important;
-                            overflow: hidden !important;
-                            transform: none !important;
                         }
                         
-                        .recharts-pie {
+                        .recharts-responsive-container {
                             max-width: 100% !important;
-                            transform: none !important;
                         }
                         
                         /* Height constraints */
@@ -395,15 +389,15 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     {/* Header */}
                     <div className="flex justify-between items-start mb-10 border-b border-gray-100 pb-6 print:mb-6 print:pb-4">
                         <div className="flex items-center gap-5">
-                            <img src="/logo.png" alt="Logo" className="h-12 w-auto object-contain" onError={(e) => e.currentTarget.style.display = 'none'} />
+                            <img src="/logo.png" alt="Logo" className="h-12 w-auto object-contain print:h-10" onError={(e) => e.currentTarget.style.display = 'none'} />
                             <div>
-                                <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none">Reporte de Fisioterapia</h1>
-                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-2">Departamento Médico • MedSoccer Pro</p>
+                                <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none print:text-xl">Reporte de Fisioterapia</h1>
+                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-2 print:text-[9px]">Departamento Médico • MedSoccer Pro</p>
                             </div>
                         </div>
                         <div className="flex flex-col items-end">
-                            <div className="flex items-center gap-2 mb-2">
-                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{clubInfo.name}</span>
+                            <div className="flex items-center gap-2 mb-3 print:mb-2">
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest print:text-[10px]">{clubInfo.name}</span>
                                 {clubInfo.logo ? (
                                     <img src={clubInfo.logo} alt="Club Logo" className="h-8 w-8 object-contain" />
                                 ) : (
