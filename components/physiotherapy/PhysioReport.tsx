@@ -144,7 +144,10 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
         <div className="report-portal-root fixed inset-0 z-[9999] bg-white/95 backdrop-blur-sm overflow-y-auto flex justify-center">
             <style jsx global>{`
                 @media print {
-                    @page { size: A4; margin: 10mm; }
+                    @page { 
+                        size: A4 portrait; 
+                        margin: 12mm 10mm 12mm 10mm;
+                    }
                     
                     /* Force color printing for all browsers */
                     * {
@@ -259,30 +262,68 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     
                     /* ===== SAFARI-SPECIFIC LAYOUT FIXES ===== */
                     @supports (-webkit-appearance:none) {
-                        /* Constrain card content properly */
+                        /* Fix page container width */
+                        .report-container {
+                            max-width: 190mm !important;
+                            width: 190mm !important;
+                            margin: 0 auto !important;
+                            padding: 6mm !important;
+                        }
+                        
+                        /* Constrain all grids */
+                        .grid {
+                            max-width: 100% !important;
+                            width: 100% !important;
+                        }
+                        
                         .grid > div {
                             box-sizing: border-box !important;
                             overflow: hidden !important;
-                        }
-                        
-                        /* Prevent flex items from growing beyond bounds */
-                        .flex {
                             max-width: 100% !important;
                         }
                         
-                        /* Fix number sizing in cards */
-                        .text-5xl {
-                            font-size: 2.5rem !important;
-                            line-height: 1 !important;
+                        .flex {
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
                         }
                         
-                        .text-xl {
-                            font-size: 1.1rem !important;
+                        /* Reduce font sizes globally */
+                        .text-5xl { font-size: 2rem !important; line-height: 1 !important; }
+                        .text-3xl { font-size: 1.4rem !important; }
+                        .text-2xl { font-size: 1.1rem !important; }
+                        .text-xl { font-size: 0.95rem !important; }
+                        .text-base { font-size: 0.85rem !important; }
+                        .text-sm { font-size: 0.75rem !important; }
+                        .text-xs { font-size: 0.65rem !important; }
+                        
+                        /* Reduce padding */
+                        .p-6 { padding: 1rem !important; }
+                        .p-5 { padding: 0.875rem !important; }
+                        .p-4 { padding: 0.75rem !important; }
+                        
+                        /* Fix charts - CRITICAL */
+                        .recharts-wrapper,
+                        .recharts-surface,
+                        .recharts-responsive-container {
+                            max-width: 100% !important;
+                            width: 100% !important;
+                            overflow: hidden !important;
+                            transform: none !important;
                         }
                         
-                        .text-2xl {
-                            font-size: 1.3rem !important;
+                        .recharts-pie {
+                            max-width: 100% !important;
+                            transform: none !important;
                         }
+                        
+                        /* Height constraints */
+                        .h-80 { height: 250px !important; max-height: 250px !important; }
+                        
+                        /* Spacing */
+                        .gap-8 { gap: 1rem !important; }
+                        .gap-6 { gap: 0.75rem !important; }
+                        .mb-10 { margin-bottom: 1.5rem !important; }
+                        .mb-6 { margin-bottom: 1rem !important; }
                     }
                     
                     /* ===== COLOR INDICATORS & BACKGROUNDS ===== */
