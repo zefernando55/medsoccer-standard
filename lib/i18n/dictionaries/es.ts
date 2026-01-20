@@ -23,6 +23,11 @@ export const es = {
         high: 'Alta',
         medium: 'Media',
         low: 'Baja',
+        completed: 'Completado',
+        player: 'Jugador',
+        details: 'Detalles',
+        understood: 'Entendido',
+        unknown: 'Desconocido',
     },
     nav: {
         dashboard: 'Inicio',

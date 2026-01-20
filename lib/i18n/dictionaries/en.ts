@@ -25,6 +25,11 @@ export const en: Dictionary = {
         high: 'High',
         medium: 'Medium',
         low: 'Low',
+        completed: 'Completed',
+        player: 'Player',
+        details: 'Details',
+        understood: 'Understood',
+        unknown: 'Unknown',
     },
     nav: {
         dashboard: 'Home',
@@ -73,7 +78,6 @@ export const en: Dictionary = {
         position: 'Position',
         status: 'Status',
         view_profile: 'View Profile',
-        // metrics string removed
         subtitle: 'Main Squad • {count} players',
         available: 'Available',
         injured: 'Injured',
@@ -106,7 +110,7 @@ export const en: Dictionary = {
         card: {
             available: 'AVAILABLE',
             injured: 'INJURED',
-            doubt: 'DOUBT',
+            doubt: 'QUESTIONABLE',
             wellness_today: 'Wellness Today',
             active_incidents: 'Active Incidents',
             high_pain: 'High pain reported',
@@ -163,14 +167,14 @@ export const en: Dictionary = {
             intensity_avg_7d: 'Intensity (Avg 7d)',
             hsr_profile: 'High Velocity Profile (HSR Split)',
             mech_phys_load: 'Mechanical & Physiological Load',
-            detailed_history: 'Detailed Internal & External Load History (GPS + Gym)',
+            detailed_history: 'Detailed External Load History (GPS + Gym)',
             red_zone: 'Red Zone',
             efforts: 'eff.',
             max: 'Max',
             title: 'External Load Dashboard',
             subtitle: 'External Load (GPS)',
             no_data: 'No load sessions recorded for this player',
-            load_dashboard: 'Return to Dashboard',
+            load_dashboard: 'Back to Dashboard',
             select_session: 'Select Session',
             intensity_velocity: 'Intensity & Velocity',
             hsr_section: 'High Speed Running',
@@ -227,6 +231,16 @@ export const en: Dictionary = {
         diagnosis_pending: 'Diagnosis Pending',
         progress: 'Progress',
         not_specified: 'Not specified',
+        phases: {
+            return_competition: 'Return to Competition',
+            return_training: 'Return to Training',
+            on_field: 'On Field Recovery',
+            rehab: 'Rehabilitation',
+            acute: 'Acute Phase',
+            subacute: 'Subacute Phase',
+            readaptation: 'Readaptation',
+            prevention: 'Prevention'
+        },
         diagnosis: 'Diagnosis',
         date: 'Date',
         phase: 'Phase',
@@ -241,16 +255,6 @@ export const en: Dictionary = {
             treatments_chart: 'Treatments by Type',
             body_parts_chart: 'Treated Body Zones',
             evolution: 'Monthly Evolution',
-        },
-        phases: {
-            return_competition: 'Return to Competition',
-            return_training: 'Return to Training',
-            on_field: 'On Field Recovery',
-            rehab: 'Rehabilitation',
-            acute: 'Acute Phase',
-            subacute: 'Subacute Phase',
-            readaptation: 'Readaptation',
-            prevention: 'Prevention'
         },
         form: {
             diagnosis_label: 'Medical Diagnosis',
@@ -356,8 +360,8 @@ export const en: Dictionary = {
         delete_text: 'This action will permanently remove the session from history. It cannot be undone.',
         delete_button: 'Delete Session',
         deleting: 'Deleting...',
-        unknown_player: 'Unknown Player',
-        no_objective: 'No objective defined...',
+        no_objective: 'No objective defined',
+        unknown_player: 'Unknown player',
         delete_confirm_readapt: 'Are you sure you want to delete this session?',
         error_no_player: 'Select a player',
         readapt_select_player: 'Select a Player',
@@ -365,7 +369,7 @@ export const en: Dictionary = {
         choose_player: 'Choose Player',
         days_out: 'Days Out',
         readapt_current_phase: 'Current Phase',
-        phase_undefined: 'Not defined'
+        phase_undefined: 'Not defined',
     },
     session_form: {
         participants_title: 'Participants',
@@ -407,7 +411,6 @@ export const en: Dictionary = {
         error_select_player: 'Select a player',
         error_select_players: 'Select at least one player',
         error_duplicate: 'A session already exists...',
-        // Sub-components
         gym_label: 'Gym',
         field_label: 'Field',
         no_exercises: 'Add exercises to start planning',
@@ -415,23 +418,19 @@ export const en: Dictionary = {
         saving: 'SAVING...',
         save_changes: 'SAVE CHANGES',
         register_session: 'REGISTER SESSION',
-        // Work types
         work_gym: 'Gym',
         work_field: 'Field',
         work_mixed: 'Mixed',
-        // Phases
         phase_select: 'Phase...',
         phase_rehabilitation: 'Rehabilitation',
         phase_field_recovery: 'On Field Rec.',
         phase_return_training: 'R. to Training',
         phase_return_competition: 'R. to Comp.',
-        // Resources section
         resources_title: 'Resources',
         facility_label: 'Facility',
         facility_select: 'Select facility...',
         material_label: 'Material',
         material_none: 'No material registered',
-        // Volume card
         volume_readaptation: 'Readaptation Volume',
         volume_mechanical: 'Total mechanical stress',
         volume_formula: 'V = Σ (sets * reps * kg)',
@@ -440,7 +439,6 @@ export const en: Dictionary = {
         any_type: 'Any Type',
         choose_placeholder: 'Choose...',
         create_new_exercise: 'Create New Exercise...',
-        // Modal
         new_exercise_title: 'New Exercise',
         exercise_name: 'Exercise Name',
         category_label: 'Category',
@@ -520,18 +518,6 @@ export const en: Dictionary = {
         strength_tests: 'Strength Tests',
         jump_tests: 'Jump Tests',
         body_comp: 'Body Composition',
-        last_month: 'Last month',
-        chart_speed: 'Avg Speed (s)',
-        chart_strength: 'Avg Strength (kg)',
-        chart_jump: 'Jump Height (cm)',
-        form: {
-            date_label: 'Date',
-            evaluator: 'Evaluator',
-            type_label: 'Assessment Type',
-            notes_label: 'Notes',
-            save_btn: 'Save Assessment'
-        },
-        // New keys
         physical_assessments: 'Physical Assessments',
         new_assessment: 'New Assessment',
         general_strength: 'General Strength',
@@ -550,7 +536,18 @@ export const en: Dictionary = {
         hip_flexion: 'Hip Flexion',
         dorsiflexion: 'Dorsiflexion',
         left: 'Left',
-        right: 'Right'
+        right: 'Right',
+        last_month: 'Last month',
+        chart_speed: 'Avg Speed (s)',
+        chart_strength: 'Avg Strength (kg)',
+        chart_jump: 'Jump Height (cm)',
+        form: {
+            date_label: 'Date',
+            evaluator: 'Evaluator',
+            type_label: 'Assessment Type',
+            notes_label: 'Notes',
+            save_btn: 'Save Assessment'
+        }
     },
     library: {
         title: 'Exercise Library',
@@ -613,7 +610,7 @@ export const en: Dictionary = {
             event_created: 'Event created',
             save_error: 'Error saving event',
             confirm_delete: 'Are you sure you want to delete this event?',
-            delete_error: 'Error deleting event',
+            delete_error: 'Error deleting',
         }
     },
     notifications: {
