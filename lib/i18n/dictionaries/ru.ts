@@ -279,7 +279,28 @@ export const ru: Dictionary = {
             error_creating: 'Ошибка создания записи: ',
             default_diagnosis: 'Новая Травма',
             default_type: 'Мышечная',
-            default_zone: 'Общая'
+            default_zone: 'Общая',
+            // Detail page
+            save_changes: 'Сохранить Изменения',
+            saving: 'Сохранение...',
+            updated_success: 'Травма успешно обновлена',
+            delete_error: 'Ошибка удаления',
+            // Activity types
+            activity_training: 'Тренировка',
+            activity_friendly: 'Товарищеский Матч',
+            activity_official: 'Официальный Матч',
+            activity_daily: 'Ежедневная Активность',
+            // Injury types
+            type_bone: 'Костная',
+            type_joint: 'Суставная',
+            type_muscle: 'Мышечная',
+            type_tendon: 'Сухожильная',
+            type_ligament: 'Связочная',
+            type_other: 'Другое',
+            // Contact
+            contact_none: 'Без контакта',
+            contact_direct: 'Прямой контакт',
+            contact_indirect: 'Косвенный контакт'
         }
     },
     treatments: {

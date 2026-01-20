@@ -279,7 +279,28 @@ export const es = {
             error_creating: 'Error al crear el registro: ',
             default_diagnosis: 'Nueva Lesión',
             default_type: 'Muscular',
-            default_zone: 'General'
+            default_zone: 'General',
+            // Detail page
+            save_changes: 'Guardar Cambios',
+            saving: 'Guardando...',
+            updated_success: 'Lesión actualizada correctamente',
+            delete_error: 'Error al eliminar',
+            // Activity types
+            activity_training: 'Entrenamiento',
+            activity_friendly: 'Partido amistoso',
+            activity_official: 'Partido oficial',
+            activity_daily: 'Actividad diaria',
+            // Injury types
+            type_bone: 'Ósea',
+            type_joint: 'Articular',
+            type_muscle: 'Muscular',
+            type_tendon: 'Tendinosa',
+            type_ligament: 'Ligamentosa',
+            type_other: 'Otro',
+            // Contact
+            contact_none: 'No contacto',
+            contact_direct: 'Contacto directo',
+            contact_indirect: 'Contacto indirecto'
         }
     },
     treatments: {

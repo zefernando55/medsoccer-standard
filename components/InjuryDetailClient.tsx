@@ -9,6 +9,7 @@ import BodyMap from './BodyMap'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { compressImage } from '@/lib/utils/image-compression'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface InjuryDetailClientProps {
     injury: any
@@ -20,6 +21,7 @@ interface InjuryDetailClientProps {
 export default function InjuryDetailClient({ injury, userRole, sessions, treatments }: InjuryDetailClientProps) {
     const supabase = createClient()
     const router = useRouter()
+    const { t } = useI18n()
     const [loading, setLoading] = useState(false)
     const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
     const { canUpdate, canDelete } = usePermissions()
@@ -272,7 +274,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             if (error) throw error
 
-            alert('Lesión actualizada correctamente')
+            alert(t('injuries.form.updated_success'))
             router.refresh()
         } catch (error: any) {
             console.error('Detailed Error Saving:', error)
@@ -290,7 +292,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             router.push('/injuries')
             router.refresh()
         } catch (error) {
-            alert('Error al eliminar')
+            alert(t('injuries.form.delete_error'))
         }
     }
 
@@ -459,10 +461,10 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, activity_type: e.target.value })}
                                     disabled={readOnly}
                                 >
-                                    <option value="Entrenamiento">Entrenamiento</option>
-                                    <option value="Partido amistoso">Partido amistoso</option>
-                                    <option value="Partido oficial">Partido oficial</option>
-                                    <option value="Actividad diaria">Actividad diaria</option>
+                                    <option value="Entrenamiento">{t('injuries.form.activity_training')}</option>
+                                    <option value="Partido amistoso">{t('injuries.form.activity_friendly')}</option>
+                                    <option value="Partido oficial">{t('injuries.form.activity_official')}</option>
+                                    <option value="Actividad diaria">{t('injuries.form.activity_daily')}</option>
                                 </select>
                             </div>
                         </div>
@@ -477,8 +479,8 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, mechanism_type: e.target.value })}
                                     disabled={readOnly}
                                 >
-                                    <option value="Contacto">Contacto</option>
-                                    <option value="No contacto">No contacto</option>
+                                    <option value="Contacto">{t('injuries.form.contact_direct')}</option>
+                                    <option value="No contacto">{t('injuries.form.contact_none')}</option>
                                 </select>
                             </div>
                         </div>
@@ -500,12 +502,12 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     }}
                                     disabled={readOnly}
                                 >
-                                    <option value="Muscular">Muscular</option>
-                                    <option value="Ligamentosa">Ligamentosa</option>
-                                    <option value="Tendinosa">Tendinosa</option>
-                                    <option value="Articular">Articular</option>
-                                    <option value="Ósea">Ósea</option>
-                                    <option value="Otro">Otro...</option>
+                                    <option value="Muscular">{t('injuries.form.type_muscle')}</option>
+                                    <option value="Ligamentosa">{t('injuries.form.type_ligament')}</option>
+                                    <option value="Tendinosa">{t('injuries.form.type_tendon')}</option>
+                                    <option value="Articular">{t('injuries.form.type_joint')}</option>
+                                    <option value="Ósea">{t('injuries.form.type_bone')}</option>
+                                    <option value="Otro">{t('injuries.form.type_other')}...</option>
                                 </select>
                                 {!['Ósea', 'Articular', 'Muscular', 'Tendinosa', 'Ligamentosa'].includes(formData.injury_type) && (
                                     <input

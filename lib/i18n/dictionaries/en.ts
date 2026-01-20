@@ -279,7 +279,28 @@ export const en: Dictionary = {
             error_creating: 'Error creating record: ',
             default_diagnosis: 'New Injury',
             default_type: 'Muscular',
-            default_zone: 'General'
+            default_zone: 'General',
+            // Detail page
+            save_changes: 'Save Changes',
+            saving: 'Saving...',
+            updated_success: 'Injury updated successfully',
+            delete_error: 'Error deleting',
+            // Activity types
+            activity_training: 'Training',
+            activity_friendly: 'Friendly Match',
+            activity_official: 'Official Match',
+            activity_daily: 'Daily Activity',
+            // Injury types
+            type_bone: 'Bone',
+            type_joint: 'Joint',
+            type_muscle: 'Muscular',
+            type_tendon: 'Tendon',
+            type_ligament: 'Ligament',
+            type_other: 'Other',
+            // Contact
+            contact_none: 'No contact',
+            contact_direct: 'Direct contact',
+            contact_indirect: 'Indirect contact'
         }
     },
     treatments: {

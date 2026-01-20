@@ -279,7 +279,28 @@ export const fr: Dictionary = {
             error_creating: 'Erreur lors de la création de l\'enregistrement: ',
             default_diagnosis: 'Nouvelle Blessure',
             default_type: 'Musculaire',
-            default_zone: 'Général'
+            default_zone: 'Général',
+            // Detail page
+            save_changes: 'Enregistrer les Modifications',
+            saving: 'Enregistrement...',
+            updated_success: 'Blessure mise à jour avec succès',
+            delete_error: 'Erreur lors de la suppression',
+            // Activity types
+            activity_training: 'Entraînement',
+            activity_friendly: 'Match Amical',
+            activity_official: 'Match Officiel',
+            activity_daily: 'Activité Quotidienne',
+            // Injury types
+            type_bone: 'Osseuse',
+            type_joint: 'Articulaire',
+            type_muscle: 'Musculaire',
+            type_tendon: 'Tendineuse',
+            type_ligament: 'Ligamentaire',
+            type_other: 'Autre',
+            // Contact
+            contact_none: 'Sans contact',
+            contact_direct: 'Contact direct',
+            contact_indirect: 'Contact indirect'
         }
     },
     treatments: {
