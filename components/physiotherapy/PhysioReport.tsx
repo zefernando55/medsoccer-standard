@@ -260,6 +260,36 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                         display: none !important;
                     }
                     
+                    /* ===== CHROME-SPECIFIC SVG RENDERING FIXES ===== */
+                    
+                    /* Force SVG visibility in Chrome print */
+                    svg {
+                        display: block !important;
+                        visibility: visible !important;
+                        opacity: 1 !important;
+                    }
+                    
+                    .recharts-surface {
+                        display: block !important;
+                        visibility: visible !important;
+                        opacity: 1 !important;
+                    }
+                    
+                    /* Force all chart paths/shapes to render */
+                    .recharts-pie-sector,
+                    .recharts-sector,
+                    path[class*="recharts"] {
+                        display: block !important;
+                        visibility: visible !important;
+                        opacity: 1 !important;
+                    }
+                    
+                    /* Explicit display for all recharts elements */
+                    [class*="recharts"] {
+                        visibility: visible !important;
+                    }
+                    
+                    
                     /* ===== SAFARI-SPECIFIC LAYOUT FIXES ===== */
                     @supports (-webkit-appearance:none) {
                         /* Fix page container width */
