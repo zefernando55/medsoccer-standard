@@ -10,8 +10,9 @@ import PlayerMetricsCards from '@/components/PlayerMetricsCards'
 import PlayerActionButtons from '@/components/PlayerActionButtons'
 import PlayerWeeklyCalendar from '@/components/PlayerWeeklyCalendar'
 
-export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = await params
+export default async function PlayerPage(props: any) {
+    const params = await props.params
+    const { id } = params
     const supabase = await createClient()
 
     const { data: { user } } = await supabase.auth.getUser()
