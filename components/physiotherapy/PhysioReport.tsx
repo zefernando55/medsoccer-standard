@@ -145,6 +145,14 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
             <style jsx global>{`
                 @media print {
                     @page { size: A4; margin: 10mm; }
+                    
+                    /* Force color printing for all browsers */
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                        color-adjust: exact !important;
+                    }
+                    
                     /* Hide everything that is NOT the report portal */
                     body > *:not(.report-portal-root) {
                         display: none !important;
@@ -173,6 +181,134 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     .print-only { display: block !important; }
                     .page-break { page-break-before: always; }
                     .avoid-break { page-break-inside: avoid; }
+                    
+                    /* ===== RECHARTS PRINT FIXES ===== */
+                    
+                    /* Force all SVG elements to render with colors */
+                    svg, svg * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                        color-adjust: exact !important;
+                    }
+                    
+                    /* Ensure chart text labels are visible and properly sized */
+                    .recharts-text, .recharts-label, .recharts-legend-item-text {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                        fill: #334155 !important; /* slate-700 */
+                        font-weight: 600 !important;
+                    }
+                    
+                    /* Fix chart legend text colors */
+                    .recharts-legend-item text,
+                    .recharts-legend-item-text {
+                        fill: #334155 !important;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    
+                    /* Safari-specific fixes for chart containers */
+                    .recharts-wrapper {
+                        max-width: 100% !important;
+                        overflow: visible !important;
+                    }
+                    
+                    .recharts-surface {
+                        overflow: visible !important;
+                    }
+                    
+                    /* Safari: Prevent chart overflow from cards */
+                    .recharts-responsive-container {
+                        max-width: 100% !important;
+                        overflow: hidden !important;
+                    }
+                    
+                    /* Safari: Fix font sizes in charts */
+                    @supports (-webkit-appearance:none) {
+                        /* Safari-only */
+                        .recharts-text {
+                            font-size: 11px !important;
+                        }
+                        
+                        .recharts-label {
+                            font-size: 10px !important;
+                        }
+                        
+                        /* Reduce padding in legend items for Safari */
+                        .recharts-legend-wrapper {
+                            padding: 0 !important;
+                        }
+                    }
+                    
+                    /* Force colored pie chart segments */
+                    .recharts-pie-sector {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    
+                    /* Force colored bar chart bars */
+                    .recharts-bar-rectangle {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    
+                    /* Ensure tooltip doesn't show during print */
+                    .recharts-tooltip-wrapper {
+                        display: none !important;
+                    }
+                    
+                    /* ===== SAFARI-SPECIFIC LAYOUT FIXES ===== */
+                    @supports (-webkit-appearance:none) {
+                        /* Constrain card content properly */
+                        .grid > div {
+                            box-sizing: border-box !important;
+                            overflow: hidden !important;
+                        }
+                        
+                        /* Prevent flex items from growing beyond bounds */
+                        .flex {
+                            max-width: 100% !important;
+                        }
+                        
+                        /* Fix number sizing in cards */
+                        .text-5xl {
+                            font-size: 2.5rem !important;
+                            line-height: 1 !important;
+                        }
+                        
+                        .text-xl {
+                            font-size: 1.1rem !important;
+                        }
+                        
+                        .text-2xl {
+                            font-size: 1.3rem !important;
+                        }
+                    }
+                    
+                    /* ===== COLOR INDICATORS & BACKGROUNDS ===== */
+                    
+                    /* Force background colors on all elements with inline styles */
+                    [style*="background-color"],
+                    [style*="backgroundColor"] {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                        color-adjust: exact !important;
+                    }
+                    
+                    /* Specific utility classes that use colors */
+                    .bg-blue-50, .bg-blue-100, .bg-blue-600, .bg-indigo-700,
+                    .bg-emerald-50, .bg-emerald-100, .bg-amber-50, .bg-amber-100,
+                    .bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-white,
+                    .text-blue-600, .text-blue-700, .text-emerald-500, .text-amber-700, .text-amber-900,
+                    .text-red-600, .text-slate-500, .text-slate-600, .text-slate-700, .text-slate-900,
+                    .border-blue-100, .border-blue-200, .border-emerald-100, .border-amber-100,
+                    .border-slate-100, .border-slate-200,
+                    .shadow-sm, .rounded-full {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                        color-adjust: exact !important;
+                    }
+                    
                 }
             `}</style>
 
@@ -289,7 +425,14 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                                     {topZones.map((z, i) => (
                                         <div key={i} className="flex justify-between items-center text-sm">
                                             <div className="flex items-center gap-2">
-                                                <span className="w-3 h-3 rounded-full shadow-sm" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                                                <span
+                                                    className="w-3 h-3 rounded-full shadow-sm"
+                                                    style={{
+                                                        backgroundColor: COLORS[i % COLORS.length],
+                                                        WebkitPrintColorAdjust: 'exact',
+                                                        printColorAdjust: 'exact'
+                                                    }}
+                                                />
                                                 <span className="text-slate-600 font-medium truncate w-32">{z.name}</span>
                                             </div>
                                             <span className="font-bold text-slate-900">{z.value}</span>
