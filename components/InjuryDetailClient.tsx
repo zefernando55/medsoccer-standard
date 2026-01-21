@@ -4,12 +4,13 @@ import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight } from 'lucide-react'
+import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer } from 'lucide-react'
 import BodyMap from './BodyMap'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { compressImage } from '@/lib/utils/image-compression'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import InjuryReport from './injuries/InjuryReport'
 
 interface InjuryDetailClientProps {
     injury: any
@@ -24,10 +25,29 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     const { t } = useI18n()
     const [loading, setLoading] = useState(false)
     const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
+    const [showReport, setShowReport] = useState(false)
+    const [assessments, setAssessments] = useState<any[]>([])
     const { canUpdate, canDelete } = usePermissions()
 
     // Determine if fields should be read-only
     const readOnly = !canUpdate('injuries')
+
+    // Fetch assessments for this player period
+    useEffect(() => {
+        const fetchAssessments = async () => {
+            if (!injury.player_id) return
+            const { data } = await supabase
+                .from('assessments')
+                .select('*')
+                .eq('player_id', injury.player_id)
+                .gte('date', injury.injury_date)
+                .lte('date', injury.actual_recovery_date || new Date().toISOString())
+                .order('date', { ascending: false })
+
+            if (data) setAssessments(data)
+        }
+        fetchAssessments()
+    }, [injury.player_id, injury.injury_date, injury.actual_recovery_date])
 
     // --- ZONE OPTIONS CONSTANT ---
     const ZONE_OPTIONS = [
@@ -859,13 +879,34 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             {/* Floating Action Buttons */}
             <div className="fixed bottom-6 right-6 flex gap-4 z-50">
+                <button
+                    onClick={() => setShowReport(true)}
+                    className="h-14 px-6 rounded-2xl bg-white text-slate-900 border-2 border-slate-200 shadow-xl flex items-center justify-center gap-2 hover:bg-slate-50 transition-all font-bold"
+                >
+                    <Printer className="w-6 h-6 text-blue-600" />
+                    Generar Reporte
+                </button>
                 <PermissionGate resource="injuries" action="delete">
-                    <button onClick={handleDelete} className="w-12 h-12 rounded-full bg-card text-destructive shadow-lg border border-destructive/20 flex items-center justify-center hover:bg-destructive/10 hover:scale-105 transition-all" title="Eliminar"><Trash2 className="w-5 h-5" /></button>
+                    <button onClick={handleDelete} className="w-14 h-14 rounded-2xl bg-white text-destructive shadow-xl border-2 border-slate-200 flex items-center justify-center hover:bg-destructive/5 hover:scale-105 transition-all" title="Eliminar"><Trash2 className="w-5 h-5" /></button>
                 </PermissionGate>
                 <PermissionGate resource="injuries" action="update">
-                    <button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 hover:bg-blue-700 hover:scale-105 transition-all font-bold text-lg"><Save className="w-6 h-6" />{loading ? 'Guardando...' : 'Guardar Cambios'}</button>
+                    <button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl bg-blue-600 text-white shadow-xl shadow-blue-900/40 flex items-center justify-center gap-2 hover:bg-blue-700 hover:scale-105 transition-all font-black text-lg">
+                        <Save className="w-6 h-6" />
+                        {loading ? 'Guardando...' : 'Guardar Cambios'}
+                    </button>
                 </PermissionGate>
             </div>
+
+            {/* Injury Report Modal */}
+            {showReport && (
+                <InjuryReport
+                    injury={injury}
+                    treatments={treatments}
+                    sessions={sessions}
+                    assessments={assessments}
+                    onClose={() => setShowReport(false)}
+                />
+            )}
         </div>
     )
 }
