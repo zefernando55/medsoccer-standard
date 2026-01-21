@@ -181,9 +181,10 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     }
 
     const toggleCriteria = (type: 'medical' | 'sport' | 'competitive', id: string) => {
+        const now = new Date().toISOString()
         setCriteria(prev => ({
             ...prev,
-            [type]: (prev[type] || []).map(c => c.id === id ? { ...c, checked: !c.checked } : c)
+            [type]: (prev[type] || []).map(c => c.id === id ? { ...c, checked: !c.checked, updated_at: now } : c)
         }))
     }
 
@@ -427,7 +428,6 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         ) : (
                             <div className="w-full h-full flex items-center justify-center bg-gray-200 text-muted-foreground"><Activity className="w-8 h-8 opacity-50" /></div>
                         )}
-                        <div className="absolute top-0 right-0 bg-muted/50 text-muted-foreground/70 text-[10px] px-1.5 py-0.5 rounded-full font-bold border border-white">#{injury.player?.number}</div>
                     </div>
                     <div>
                         <div className="flex items-center gap-2 mb-0.5"><span className="bg-muted/50 text-muted-foreground/70 text-xs px-2 py-0.5 rounded font-bold">#{injury.player?.number}</span></div>

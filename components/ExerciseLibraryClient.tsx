@@ -7,16 +7,16 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import ExerciseImage from './ExerciseImage'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { usePermissions } from '@/hooks/usePermissions'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface ExerciseLibraryClientProps {
     exercises: any[]
 }
 
-import { EXERCISE_TYPES } from '@/lib/constants'
-import { usePermissions } from '@/hooks/usePermissions'
-
 export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClientProps) {
     const { t } = useI18n()
+    const { exerciseTypes, getTranslatedName } = useMethodology()
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [editingExercise, setEditingExercise] = useState<any>(null)
     const [search, setSearch] = useState('')
@@ -74,15 +74,11 @@ export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClie
     }
 
     const getTypeLabel = (type: string) => {
-        // Try to find in groups
-        for (const group of EXERCISE_TYPES) {
-            if (group.value === type) return group.label;
-            if (group.options) {
-                const found = group.options.find(opt => opt.value === type);
-                if (found) return found.label;
-            }
+        const found = exerciseTypes.find(et => et.type_es === type)
+        if (found) {
+            return getTranslatedName(found, 'type') + (found.subtype_es ? ` - ${getTranslatedName(found, 'subtype')}` : '')
         }
-        return type;
+        return type
     }
 
     const getTypeColor = (type: string) => {
@@ -141,21 +137,15 @@ export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClie
 
                 <div className="flex gap-2 w-full md:w-2/3 overflow-x-auto pb-1 md:pb-0">
                     <select
-                        className="input w-auto min-w-[140px] bg-background/50"
+                        className="input w-auto min-w-[200px] bg-background/50 font-bold"
                         value={typeFilter}
                         onChange={e => setTypeFilter(e.target.value)}
                     >
                         <option value="">{t('library.all_types')}</option>
-                        {EXERCISE_TYPES.map((group, idx) => (
-                            group.options ? (
-                                <optgroup key={idx} label={group.label}>
-                                    {group.options.map(opt => (
-                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                    ))}
-                                </optgroup>
-                            ) : (
-                                <option key={group.value} value={group.value}>{group.label}</option>
-                            )
+                        {exerciseTypes.map(et => (
+                            <option key={et.id} value={et.type_es}>
+                                {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
+                            </option>
                         ))}
                     </select>
 

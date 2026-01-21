@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
-import { EXERCISE_TYPES } from '@/lib/constants'
 import ImageUploader from '@/components/shared/ImageUploader'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface ExerciseFormProps {
     onSuccess: () => void
@@ -16,9 +16,10 @@ interface ExerciseFormProps {
 
 export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnly = false }: ExerciseFormProps) {
     const [loading, setLoading] = useState(false)
+    const { exerciseTypes, getTranslatedName } = useMethodology()
     const [formData, setFormData] = useState({
         name: '',
-        type: 'Movilidad',
+        type: '', // Will be set in useEffect or on first available type
         media_url: '',
         material: '',
         description: ''
@@ -31,13 +32,15 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
         if (initialData) {
             setFormData({
                 name: initialData.name || '',
-                type: initialData.type || 'Movilidad',
+                type: initialData.type || '',
                 media_url: initialData.media_url || '',
                 material: initialData.material || '',
                 description: initialData.description || ''
             })
+        } else if (exerciseTypes.length > 0 && !formData.type) {
+            setFormData(prev => ({ ...prev, type: exerciseTypes[0].type_es }))
         }
-    }, [initialData])
+    }, [initialData, exerciseTypes])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -92,16 +95,10 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                         className="input"
                         disabled={readOnly}
                     >
-                        {EXERCISE_TYPES.map((group, idx) => (
-                            group.options ? (
-                                <optgroup key={idx} label={group.label}>
-                                    {group.options.map(opt => (
-                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                    ))}
-                                </optgroup>
-                            ) : (
-                                <option key={group.value} value={group.value}>{group.label}</option>
-                            )
+                        {exerciseTypes.map((et) => (
+                            <option key={et.id} value={et.type_es}>
+                                {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
+                            </option>
                         ))}
                         <option value="other">Otro</option>
                     </select>

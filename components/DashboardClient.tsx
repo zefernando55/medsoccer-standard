@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { Activity, Users, TrendingUp, Dumbbell } from 'lucide-react'
+import { useMethodology } from '@/hooks/useMethodology'
 import InjuryChart from '@/components/InjuryChart'
 import WellnessChart from '@/components/WellnessChart'
 import DashboardAlerts from '@/components/DashboardAlerts'
@@ -24,6 +25,7 @@ interface DashboardClientProps {
     statusData: any[]
     wellnessChartData: any[]
     activeInjuries: any[]
+    recentSessions: any[]
     todayAlerts: any[]
     historyAlerts: any[]
 }
@@ -38,10 +40,12 @@ export default function DashboardClient({
     statusData,
     wellnessChartData,
     activeInjuries,
+    recentSessions,
     todayAlerts,
     historyAlerts
 }: DashboardClientProps) {
     const { t } = useI18n()
+    const { phases, getTranslatedName, getPhaseColor } = useMethodology()
 
     return (
         <div className="space-y-6 animate-fade-in pb-10">
@@ -143,15 +147,50 @@ export default function DashboardClient({
                                 }
                                 const getPhaseConfig = (injury: any) => {
                                     if (injury.competitive_discharge_date) {
-                                        return { color: 'bg-green-500', lighter: 'bg-green-50', text: 'text-green-700', border: 'border-green-200', label: t('injuries.phases.return_competition' as any) }
+                                        return {
+                                            color: '#10B981',
+                                            lighter: '#10B98133',
+                                            text: 'text-foreground',
+                                            border: 'border-[#10B981]',
+                                            label: (t('injuries.status_available' as any) || 'DISPONIBLE').toUpperCase()
+                                        }
                                     }
-                                    if (injury.sport_discharge_date) {
-                                        return { color: 'bg-yellow-500', lighter: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', label: t('injuries.phases.return_training' as any) }
+
+                                    let phaseSortOrder = 1;
+                                    if (injury.medical_discharge_date) phaseSortOrder = 2;
+                                    if (injury.sport_discharge_date) phaseSortOrder = 3;
+
+                                    // Check sessions for latest or Phase 4
+                                    const injurySessions = recentSessions.filter(s => s.injury_id === injury.id);
+                                    if (injurySessions.length > 0) {
+                                        const latest = [...injurySessions].sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime())[0];
+                                        const sPhaseName = latest.phase || latest.readaptation_phase;
+                                        const sPhase = phases.find(p =>
+                                            p.name_es === sPhaseName ||
+                                            p.name_en === sPhaseName ||
+                                            getTranslatedName(p) === sPhaseName
+                                        );
+
+                                        if (sPhase) {
+                                            if (sPhase.sort_order >= phaseSortOrder || sPhase.sort_order === 4) {
+                                                phaseSortOrder = sPhase.sort_order;
+                                            }
+                                        }
                                     }
-                                    if (injury.medical_discharge_date) {
-                                        return { color: 'bg-orange-500', lighter: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200', label: t('injuries.phases.on_field' as any) }
+
+                                    const targetPhase = phases.find(p => p.sort_order === phaseSortOrder) || phases[0];
+
+                                    if (targetPhase) {
+                                        return {
+                                            color: targetPhase.color || '#3B82F6',
+                                            lighter: `${targetPhase.color}33` || '#3B82F633',
+                                            text: 'text-foreground',
+                                            border: `border-[${targetPhase.color}]`,
+                                            label: getTranslatedName(targetPhase).toUpperCase()
+                                        }
                                     }
-                                    return { color: 'bg-red-500', lighter: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', label: t('injuries.phases.rehab' as any) }
+
+                                    return { color: '#EF4444', lighter: '#EF444433', text: 'text-red-700', border: 'border-red-500/30', label: 'FASE 1' }
                                 }
 
                                 const phase = getPhaseConfig(injury)
@@ -180,23 +219,23 @@ export default function DashboardClient({
                                             relative bg-white dark:bg-zinc-900 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden
                                             border ${phase.border} border-opacity-30 hover:border-opacity-100
                                         `}>
-                                            <div className="p-4 flex gap-4">
+                                            <div className="p-4 flex gap-6">
                                                 {/* Player Column */}
-                                                <div className="flex flex-col items-center justify-center min-w-[70px] gap-1">
-                                                    <div className="w-12 h-12 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden border-2 border-white dark:border-zinc-700 shadow-sm relative">
+                                                <div className="flex flex-col items-center justify-center min-w-[90px] gap-2">
+                                                    <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden border-2 border-white dark:border-zinc-700 shadow-md relative transition-transform group-hover:scale-110 duration-300">
                                                         {injury.player?.photo_url ? (
                                                             <Image src={injury.player.photo_url} alt={injury.player.name} fill className="object-cover" />
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center text-gray-500 font-bold text-xs">
+                                                            <div className="w-full h-full flex items-center justify-center text-gray-400 font-black text-xl">
                                                                 {injury.player?.name?.charAt(0)}
                                                             </div>
                                                         )}
                                                     </div>
                                                     <div className="text-center">
-                                                        <span className="block font-bold text-gray-900 dark:text-gray-100 text-xs truncate max-w-[80px]">
+                                                        <span className="block font-black text-gray-900 dark:text-gray-100 text-sm truncate max-w-[100px] leading-tight">
                                                             {injury.player?.name?.split(' ')[0]}
                                                         </span>
-                                                        <span className="text-[10px] font-bold text-gray-400">#{injury.player?.number || '-'}</span>
+                                                        <span className="text-[10px] font-black text-gray-400 opacity-60 uppercase tracking-widest">#{injury.player?.number || '-'}</span>
                                                     </div>
                                                 </div>
 
@@ -241,8 +280,14 @@ export default function DashboardClient({
                                             </div>
 
                                             {/* Phase Footer */}
-                                            <div className={`w-full py-1.5 px-4 flex items-center justify-center gap-2 ${phase.lighter} dark:bg-opacity-10 ${phase.text} border-t ${phase.border.replace('border-', 'border-opacity-30 border-')} dark:border-opacity-20`}>
-                                                <span className="text-[9px] font-bold uppercase tracking-[0.15em]">
+                                            <div
+                                                className="w-full py-1.5 px-4 flex items-center justify-center gap-2 border-t border-opacity-30"
+                                                style={{
+                                                    backgroundColor: phase.lighter.startsWith('#') ? phase.lighter : undefined,
+                                                    borderColor: phase.color
+                                                }}
+                                            >
+                                                <span className="text-[9px] font-bold uppercase tracking-[0.15em]" style={{ color: phase.color }}>
                                                     {phase.label}
                                                 </span>
                                             </div>

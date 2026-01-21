@@ -4,6 +4,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { Printer, X, Calendar, Activity, TrendingUp, MapPin, Dumbbell, Stethoscope, Award, User, FileText } from 'lucide-react'
 import { format, differenceInDays } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { useMethodology } from '@/hooks/useMethodology'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface InjuryReportProps {
     injury: any
@@ -22,16 +24,12 @@ const INJURY_TYPE_COLORS: Record<string, string> = {
     'Ósea': '#64748B',          // Slate
 }
 
-const PHASE_COLORS: Record<string, string> = {
-    'rehab': '#EF4444',           // Red
-    'on_field': '#F59E0B',        // Orange/Amber
-    'return_training': '#3B82F6', // Blue
-    'return_competition': '#10B981' // Green
-}
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
 
 export default function InjuryReport({ injury, treatments, sessions, externalLoad, assessments, onClose }: InjuryReportProps) {
+    const { phases, getTranslatedName, getPhaseColor } = useMethodology()
+    const { t, language } = useI18n()
     const [isDetailed, setIsDetailed] = useState(false)
     const [mounted, setMounted] = useState(false)
     const [clubInfo, setClubInfo] = useState<{ name: string, logo: string | null }>({ name: 'Tu Club', logo: null })
@@ -67,12 +65,23 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
             : new Date()
         const totalDays = injuryDate ? differenceInDays(recoveryDate, injuryDate) : 0
 
-        // Phase breakdown
-        const phaseBreakdown = sessions.reduce((acc, s) => {
-            const phase = s.readaptation_phase || (s.session_type === 'prevention' ? 'prevention' : 'rehab')
-            acc[phase] = (acc[phase] || 0) + 1
-            return acc
-        }, {} as Record<string, number>)
+        // Total sessions count
+        const totalSessions = sessions.length
+
+        // Phase breakdown (Iterate through ALL methodology phases to ensure colors and order)
+        const phaseItems = phases.sort((a, b) => a.sort_order - b.sort_order).map(p => {
+            const pName = getTranslatedName(p)
+            const count = sessions.filter(s => {
+                const sPhaseName = s.phase || s.readaptation_phase || (s.session_type === 'prevention' ? 'Prevention' : 'Sin fase');
+                return sPhaseName === p.name_es || sPhaseName === p.name_en || sPhaseName === pName;
+            }).length;
+
+            return {
+                name: pName,
+                count,
+                color: p.color || '#3B82F6'
+            }
+        })
 
         // Treatment zones
         const treatmentZones = treatments.reduce((acc, t) => {
@@ -86,9 +95,9 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
             .slice(0, 5)
             .map(([name, value]) => ({ name, value: value as number }))
 
-        // Gym volume
+        // Gym volume (Only from readaptation sessions associated with the injury)
         const gymVolume = sessions.reduce((total, s) => {
-            return total + (s.total_volume || 0)
+            return total + (Number(s.gym_volume) || 0)
         }, 0)
 
         // GPS averages (total period - priority to external_load, then sessions)
@@ -144,29 +153,69 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         const completedCriteria = allCriteria.filter((c: any) => c.checked).length
         const progressPercent = allCriteria.length > 0 ? Math.round((completedCriteria / allCriteria.length) * 100) : 0
 
-        // Current phase
-        const currentPhase = injury.competitive_discharge_date
-            ? 'return_competition'
-            : injury.sport_discharge_date
-                ? 'return_training'
-                : injury.medical_discharge_date
-                    ? 'on_field'
-                    : 'rehab'
+        // Daily Evolution (Step-wise logic requested)
+        const daysToShow = Math.max(7, totalDays)
+        const dailyEvolution = Array.from({ length: daysToShow }, (_, i) => {
+            const currentDayDate = new Date(injuryDate || new Date())
+            currentDayDate.setDate(currentDayDate.getDate() + i)
+
+            // Progress At Day: sum of criteria checked BEFORE OR ON this day
+            const completedCount = allCriteria.filter(c => {
+                if (!c.checked) return false
+                // If it has a timestamp, check if it's past
+                if (c.updated_at) return new Date(c.updated_at) <= currentDayDate
+                // Fallback for old data: assume everything checked was checked at the very end
+                // unless i is the last day
+                return i === daysToShow - 1
+            }).length
+
+            const progressAtDay = allCriteria.length > 0 ? Math.round((completedCount / allCriteria.length) * 100) : 0
+            return { day: i, progress: progressAtDay }
+        })
+
+        // Current phase logic based on user rules:
+        const currentPhaseObj = (() => {
+            if (injury.competitive_discharge_date) return null; // Player available
+
+            let sortOrder = 1; // Default: Phase 1
+            if (injury.medical_discharge_date) sortOrder = 2;
+            if (injury.sport_discharge_date) sortOrder = 3;
+
+            if (sessions.length > 0) {
+                const latest = [...sessions].sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime())[0];
+                const sPhaseName = latest.phase || latest.readaptation_phase;
+                const sPhase = phases.find(p =>
+                    p.name_es === sPhaseName ||
+                    p.name_en === sPhaseName ||
+                    getTranslatedName(p) === sPhaseName
+                );
+
+                if (sPhase) {
+                    // Logic: If session selected a phase, and it's >= current baseline, OR it's a specific phase 4 override.
+                    if (sPhase.sort_order >= sortOrder || sPhase.sort_order === 4) {
+                        sortOrder = sPhase.sort_order;
+                    }
+                }
+            }
+
+            return phases.find(p => p.sort_order === sortOrder) || phases[0];
+        })();
 
         return {
             totalDays,
-            totalSessions: sessions.length,
+            totalSessions,
             totalTreatments: treatments.length,
-            phaseBreakdown,
+            phaseItems,
             topZones,
             gymVolume,
             gpsAverages,
             lastWeekGPS,
             acuteChronicRatio,
             progressPercent,
-            currentPhase
+            dailyEvolution,
+            currentPhase: currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'available'
         }
-    }, [injury, treatments, sessions, externalLoad])
+    }, [injury, treatments, sessions, externalLoad, phases, language, t, getTranslatedName])
 
     const handlePrint = () => {
         window.print()
@@ -177,13 +226,13 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
     }
 
     const getCurrentPhaseName = (phase: string) => {
-        const names: Record<string, string> = {
-            'rehab': 'Rehabilitación',
-            'on_field': 'On-Field Recovery',
-            'return_training': 'Retorno Entrenamiento',
-            'return_competition': 'Retorno Competición'
-        }
-        return names[phase] || 'Proceso Readaptación'
+        if (!phase || phase === 'available') return (t('players.available' as any) || 'Disponible').toUpperCase()
+
+        // Find if this phase is one of the custom ones
+        const found = phases.find(p => p.name_es === phase || p.name_en === phase || getTranslatedName(p) === phase)
+        if (found) return getTranslatedName(found).toUpperCase()
+
+        return (phase || 'Proceso Readaptación').toUpperCase()
     }
 
     if (!mounted) return null
@@ -327,22 +376,19 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                             {/* Left: Photo + Info */}
                             <div className="flex items-center gap-5">
                                 <div className="relative">
-                                    <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-white shadow-md print:w-16 print:h-16">
+                                    <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-lg print:w-20 print:h-20 transition-transform hover:scale-105 duration-300">
                                         {injury.player?.photo_url ? (
                                             <img src={injury.player.photo_url} alt={injury.player.name} className="w-full h-full object-cover" />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center bg-slate-200 text-slate-400">
-                                                <User className="w-10 h-10" />
+                                                <User className="w-14 h-14" />
                                             </div>
                                         )}
                                     </div>
-                                    <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs border-2 border-white print:w-6 print:h-6 print:text-[10px]">
-                                        #{injury.player?.number || '0'}
-                                    </div>
                                 </div>
                                 <div>
-                                    <h1 className="text-2xl font-black text-slate-900 leading-none mb-1 print:text-xl">{injury.player?.name || 'Jugador'}</h1>
-                                    <p className="text-base font-bold text-slate-700 mb-2 print:text-sm">{injury.diagnosis || 'Sin diagnóstico'}</p>
+                                    <h1 className="text-4xl font-black text-slate-900 leading-none mb-2 print:text-2xl tracking-tighter">{injury.player?.name || 'Jugador'}</h1>
+                                    <p className="text-xl font-bold text-slate-700 mb-3 print:text-base">{injury.diagnosis || 'Sin diagnóstico'}</p>
                                     <div className="flex items-center gap-2">
                                         <span
                                             className="px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wide print:px-2 print:py-0.5 print:text-[10px]"
@@ -381,10 +427,13 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         {/* Bottom Stripe - Current Phase */}
                         <div
                             className="px-5 py-2 flex items-center justify-center gap-2 print:py-1.5"
-                            style={{ backgroundColor: PHASE_COLORS[stats.currentPhase] || '#64748B' }}
+                            style={{
+                                backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase),
+                                color: 'white'
+                            }}
                         >
-                            <Activity className="w-4 h-4 text-white print:w-3 print:h-3" />
-                            <span className="text-sm font-bold text-white uppercase tracking-wide print:text-xs">
+                            {stats.currentPhase === 'available' ? <Award className="w-4 h-4" /> : <Activity className="w-4 h-4" />}
+                            <span className="text-sm font-bold uppercase tracking-wide print:text-xs">
                                 {getCurrentPhaseName(stats.currentPhase)}
                             </span>
                         </div>
@@ -493,38 +542,45 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                     <div className="mb-6 avoid-break print:mb-4">
                         <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
                             <Activity size={14} className="text-blue-500" />
-                            Distribución de Carga por Fase
+                            Sesiones x Fase
                         </h3>
                         <div className="flex h-10 w-full rounded-2xl overflow-hidden shadow-sm border border-slate-100 print:h-8">
-                            {['rehab', 'on_field', 'return_training', 'return_competition'].map((phase, i) => {
-                                const count = stats.phaseBreakdown[phase] || 0
-                                const weight = stats.totalSessions > 0 ? (count / stats.totalSessions) * 100 : 0
-                                if (weight === 0) return null
+                            {stats.phaseItems.map((phase, i, arr) => {
+                                // Calculate relative width based on count, but give at least some width if they want to see all phases?
+                                // User said: "5 sesiones... 4 sesiones... 9... 5... el grafico deberia ser una barra..."
+                                // This implies segments should be proportional to session counts.
+                                // If 0 sessions, maybe skip or show tiny? Usually skipped or fixed width.
+                                // The user wants to see the counts inside.
+                                const total = stats.totalSessions || 1;
+                                const width = stats.totalSessions > 0 ? (phase.count / total) * 100 : 100 / arr.length;
+
+                                if (stats.totalSessions > 0 && phase.count === 0) return null;
+
                                 return (
                                     <div
-                                        key={phase}
-                                        className="h-full flex items-center justify-center text-white font-black text-xs print:text-[10px]"
+                                        key={phase.name}
+                                        className="h-full flex items-center justify-center text-white font-black text-sm print:text-xs"
                                         style={{
-                                            width: `${weight}%`,
-                                            backgroundColor: PHASE_COLORS[phase],
-                                            borderRight: i < 3 ? '2px solid white' : 'none'
+                                            width: `${width}%`,
+                                            backgroundColor: phase.color,
+                                            borderRight: i < arr.length - 1 ? '2px solid white' : 'none'
                                         }}
                                     >
-                                        {count}
+                                        {phase.count > 0 ? phase.count : ''}
                                     </div>
                                 )
                             })}
                             {stats.totalSessions === 0 && (
                                 <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400 italic text-xs">
-                                    Sin sesiones registradas
+                                    0 sesiones registradas
                                 </div>
                             )}
                         </div>
-                        <div className="flex justify-between mt-3 print:mt-2">
-                            {['rehab', 'on_field', 'return_training', 'return_competition'].map(p => (
-                                <div key={p} className="flex items-center gap-1.5">
-                                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PHASE_COLORS[p] }} />
-                                    <span className="text-[9px] font-bold text-slate-500 uppercase whitespace-nowrap">{getCurrentPhaseName(p)}</span>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3 print:mt-2">
+                            {stats.phaseItems.map(p => (
+                                <div key={p.name} className="flex items-center gap-1.5">
+                                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+                                    <span className="text-[9px] font-bold text-slate-500 uppercase whitespace-nowrap">{p.name}</span>
                                 </div>
                             ))}
                         </div>
@@ -562,8 +618,9 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                 outerRadius="80%"
                                                 paddingAngle={4}
                                                 dataKey="value"
-                                                label={({ name, percent }) => `${name.split(' - ')[0]} ${(percent * 100).toFixed(0)}%`}
-                                                labelLine={true}
+                                                label={({ name, percent }) => `${name.substring(0, 5)} ${(percent * 100).toFixed(0)}%`}
+                                                labelLine={false}
+                                                style={{ fontSize: '9px', fontWeight: 'bold' }}
                                                 stroke="none"
                                             >
                                                 {stats.topZones.map((_, index) => (
@@ -585,7 +642,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                 <Dumbbell className="text-amber-500" size={16} />
                             </div>
                             <div className="text-4xl font-black text-slate-900 leading-none mb-1 print:text-3xl">
-                                {Math.round(stats.gymVolume / 1000 * 10) / 10}k
+                                {(stats.gymVolume / 1000).toFixed(1)}k
                             </div>
                             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Kg movidos totales</p>
                             <div className="mt-4 flex items-center gap-2">
@@ -609,11 +666,11 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">SAI (HSR)</p>
-                                    <p className="text-sm font-black text-slate-800">{stats.lastWeekGPS.totalSAI} m</p>
+                                    <p className="text-sm font-black text-slate-800">{stats.lastWeekGPS.totalSAI.toFixed(1)} m</p>
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Vel. Máx</p>
-                                    <p className="text-sm font-black text-slate-800">{stats.gpsAverages.maxSpeed} km/h</p>
+                                    <p className="text-sm font-black text-slate-800">{stats.gpsAverages.maxSpeed.toFixed(1)} km/h</p>
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Hist. Prom</p>
@@ -637,17 +694,24 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
 
                         {/* KPI 6: Timeline Días */}
                         <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
-                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Evolución Días</h3>
-                            <div className="h-20 w-full flex items-end gap-1.5 pb-2">
-                                {[20, 35, 45, 65, 85, 100].map((h, i) => (
-                                    <div key={i} className="flex-1 rounded-t bg-blue-100 relative group" style={{ height: `${h}%` }}>
-                                        <div className="absolute inset-0 bg-blue-500 opacity-0 group-last:opacity-100 transition-opacity rounded-t" />
+                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Evolución Recuperación</h3>
+                            <div className="h-20 w-full flex items-end gap-[1px] pb-2">
+                                {stats.dailyEvolution.map((item, i) => (
+                                    <div
+                                        key={i}
+                                        className="flex-1 rounded-t bg-blue-100/50 relative group min-w-[1px]"
+                                        style={{ height: `${item.progress}%` }}
+                                    >
+                                        <div className={`absolute inset-0 bg-blue-500 transition-opacity rounded-t ${i === stats.dailyEvolution.length - 1 ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`} />
+                                        {stats.dailyEvolution.length < 31 && item.progress > 0 && (i === 0 || stats.dailyEvolution[i].progress !== stats.dailyEvolution[i - 1].progress) && (
+                                            <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[8px] font-bold text-blue-600 opacity-0 group-hover:opacity-100">{item.progress}%</span>
+                                        )}
                                     </div>
                                 ))}
                             </div>
                             <div className="flex justify-between text-[8px] font-bold text-slate-400 uppercase">
-                                <span>Inicio</span>
-                                <span>Actual</span>
+                                <span>Lesión</span>
+                                <span>Hoy</span>
                             </div>
                         </div>
                     </div>
@@ -721,12 +785,28 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                     {format(new Date(s.session_date), "dd MMM, HH:mm", { locale: es })}
                                                 </td>
                                                 <td className="py-4 px-6">
-                                                    <span className="px-3 py-1 rounded-full bg-slate-100 text-[10px] font-black uppercase text-slate-600">
-                                                        {s.readaptation_phase || 'Rehab'}
-                                                    </span>
+                                                    {(() => {
+                                                        const sPhaseName = s.phase || s.readaptation_phase || (s.session_type === 'prevention' ? 'Prevention' : 'Sin fase');
+                                                        const mPhase = phases.find(p =>
+                                                            p.name_es === sPhaseName ||
+                                                            p.name_en === sPhaseName ||
+                                                            getTranslatedName(p) === sPhaseName
+                                                        );
+                                                        const color = mPhase?.color || '#94a3b8';
+                                                        const label = mPhase ? getTranslatedName(mPhase) : sPhaseName;
+
+                                                        return (
+                                                            <span
+                                                                className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm"
+                                                                style={{ backgroundColor: color }}
+                                                            >
+                                                                {label}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </td>
                                                 <td className="py-4 px-6 font-black text-blue-600">{s.total_distance || 0} m</td>
-                                                <td className="py-4 px-6 font-black text-amber-600">{s.total_volume || 0} kg</td>
+                                                <td className="py-4 px-6 font-black text-amber-600">{s.gym_volume || 0} kg</td>
                                             </tr>
                                         ))}
                                     </tbody>

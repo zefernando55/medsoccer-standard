@@ -17,6 +17,7 @@ import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import ImageUploader from '@/components/shared/ImageUploader'
+import { useMethodology } from '@/hooks/useMethodology'
 
 // --- Interfaces ---
 interface Exercise {
@@ -75,6 +76,7 @@ export default function ReadaptationSessionForm({
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
+    const { phases, exerciseTypes, loading: methodologyLoading, getTranslatedName } = useMethodology()
 
     // --- State ---
     const [selectedPlayerId, setSelectedPlayerId] = useState('')
@@ -480,15 +482,7 @@ export default function ReadaptationSessionForm({
 
 
 
-    // Phase Color Logic
-    const getPhaseColor = () => {
-        const p = (formData.phase || '').toLowerCase()
-        if (p.includes('rehabilitacion') || p.includes('rehabilitación')) return 'bg-gradient-to-r from-red-600 to-red-500 shadow-red-900/20'
-        if (p.includes('field') || p.includes('campo')) return 'bg-gradient-to-r from-yellow-500 to-yellow-400 shadow-yellow-900/20'
-        if (p.includes('training') || p.includes('entrenamiento')) return 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-900/20'
-        if (p.includes('competition') || p.includes('competición')) return 'bg-gradient-to-r from-blue-700 to-blue-600 shadow-blue-900/20'
-        return 'bg-gradient-to-r from-slate-700 to-slate-600' // Default neutral
-    }
+    // Calculate days since injury
 
     // Calculate days since injury
     const daysSinceInjury = selectedInjury ? Math.floor((new Date().getTime() - new Date(selectedInjury.injury_date).getTime()) / (1000 * 3600 * 24)) : 0
@@ -542,7 +536,10 @@ export default function ReadaptationSessionForm({
                 {selectedPlayerId && (
                     <>
                         {/* --- TOP HEADER CARD --- */}
-                        <div className={`rounded-3xl shadow-lg text-white overflow-hidden relative ${getPhaseColor()}`}>
+                        <div
+                            className="rounded-3xl shadow-lg text-white overflow-hidden relative transition-colors duration-500"
+                            style={{ backgroundColor: phases.find(p => getTranslatedName(p) === formData.phase || p.name_es === formData.phase)?.color || '#3B82F6' }}
+                        >
                             <div className="absolute inset-0 bg-black/10"></div> {/* Overlay */}
                             <div className="relative p-6 flex flex-col md:flex-row items-center gap-6 justify-between">
 
@@ -686,10 +683,11 @@ export default function ReadaptationSessionForm({
                                     </select>
                                     <select value={formData.phase} onChange={e => setFormData({ ...formData, phase: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 h-8 text-[11px] font-medium rounded-lg">
                                         <option value="">{t('session_form.phase_select')}</option>
-                                        <option value="Rehabilitacion">{t('session_form.phase_rehabilitation')}</option>
-                                        <option value="On field Recovery">{t('session_form.phase_field_recovery')}</option>
-                                        <option value="Return to training">{t('session_form.phase_return_training')}</option>
-                                        <option value="Return to Competition">{t('session_form.phase_return_competition')}</option>
+                                        {phases.map(p => (
+                                            <option key={p.id} value={getTranslatedName(p)} className="text-foreground dark:bg-zinc-900">
+                                                {getTranslatedName(p)}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
@@ -1046,6 +1044,8 @@ export default function ReadaptationSessionForm({
                                                         onAddNew={() => setIsNewExerciseModalOpen(true)}
                                                         photoUrl={ex.photo_url}
                                                         mediaUrl={ex.media_url}
+                                                        exerciseTypes={exerciseTypes}
+                                                        getTranslatedName={getTranslatedName}
                                                         onSelect={(selected: any) => {
                                                             updateExercise('gym', idx, 'name', selected.name)
                                                             if (selected.photo_url) updateExercise('gym', idx, 'photo_url', selected.photo_url)
@@ -1100,6 +1100,8 @@ export default function ReadaptationSessionForm({
                                                         onAddNew={() => setIsNewExerciseModalOpen(true)}
                                                         photoUrl={ex.photo_url}
                                                         mediaUrl={ex.media_url}
+                                                        exerciseTypes={exerciseTypes}
+                                                        getTranslatedName={getTranslatedName}
                                                         onSelect={(selected: any) => {
                                                             updateExercise('field', idx, 'name', selected.name)
                                                             if (selected.photo_url) updateExercise('field', idx, 'photo_url', selected.photo_url)
@@ -1241,6 +1243,8 @@ export default function ReadaptationSessionForm({
                 onSave={(newEx: any) => {
                     setLocalLibrary([...localLibrary, newEx])
                 }}
+                exerciseTypes={exerciseTypes}
+                getTranslatedName={getTranslatedName}
             />
         </form >
     )
@@ -1248,10 +1252,10 @@ export default function ReadaptationSessionForm({
 
 // --- Quick Exercise Modal ---
 // --- Quick Exercise Modal ---
-function NewExerciseModal({ isOpen, onClose, onSave }: any) {
+function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '' }: any) {
     const { t } = useI18n()
     const [name, setName] = useState('')
-    const [type, setType] = useState('Movilidad')
+    const [type, setType] = useState('')
     // Additional fields
     const [mediaUrl, setMediaUrl] = useState('')
     const [photoUrl, setPhotoUrl] = useState('')
@@ -1262,6 +1266,12 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
     const supabase = createClient()
 
     if (!isOpen) return null
+
+    useEffect(() => {
+        if (isOpen && exerciseTypes.length > 0 && !type) {
+            setType(exerciseTypes[0].type_es)
+        }
+    }, [isOpen, exerciseTypes, type])
 
     const handleSave = async () => {
         if (!name) return
@@ -1311,16 +1321,10 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
                         <div>
                             <label className="label text-xs font-bold mb-1.5 block">Tipo</label>
                             <select value={type} onChange={e => setType(e.target.value)} className="input w-full bg-slate-50 dark:bg-zinc-800 border-border">
-                                {EXERCISE_TYPES.map((group, idx) => (
-                                    group.options ? (
-                                        <optgroup key={idx} label={group.label}>
-                                            {group.options.map(opt => (
-                                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                            ))}
-                                        </optgroup>
-                                    ) : (
-                                        <option key={group.value} value={group.value}>{group.label}</option>
-                                    )
+                                {exerciseTypes.map((et) => (
+                                    <option key={et.id} value={et.type_es}>
+                                        {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
+                                    </option>
                                 ))}
                                 <option value="other">Otro</option>
                             </select>
@@ -1381,7 +1385,7 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
 }
 
 // --- Components ---
-const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoUrl, mediaUrl, onSelect }: any) => {
+const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoUrl, mediaUrl, onSelect, exerciseTypes = [], getTranslatedName = () => '' }: any) => {
     const { t } = useI18n()
     const [isOpen, setIsOpen] = useState(false)
     const [filterType, setFilterType] = useState('') // New Type Filter
@@ -1418,16 +1422,8 @@ const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoU
                 title="Filtrar por tipo"
             >
                 <option value="">Todos</option>
-                {EXERCISE_TYPES.map((group, idx) => (
-                    group.options ? (
-                        <optgroup key={idx} label={group.label}>
-                            {group.options.map(opt => (
-                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                            ))}
-                        </optgroup>
-                    ) : (
-                        <option key={group.value} value={group.value}>{group.label}</option>
-                    )
+                {exerciseTypes.map((et) => (
+                    <option key={et.id} value={et.type_es}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
                 ))}
             </select>
 

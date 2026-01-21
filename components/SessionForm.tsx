@@ -17,6 +17,7 @@ import jsPDF from 'jspdf'
 import SessionReport from './SessionReport'
 import ExerciseImage from './ExerciseImage'
 import ImageUploader from '@/components/shared/ImageUploader'
+import { useMethodology } from '@/hooks/useMethodology'
 
 const SESSION_PARTS = [
     'Calentamiento',
@@ -63,6 +64,7 @@ export default function SessionForm({
     readOnly = false
 }: SessionFormProps) {
     const { t } = useI18n()
+    const { phases, exerciseTypes, getTranslatedName } = useMethodology()
     const [loading, setLoading] = useState(false)
     const [isNewExerciseModalOpen, setIsNewExerciseModalOpen] = useState(false)
     const [localLibrary, setLocalLibrary] = useState(libraryExercises)
@@ -873,13 +875,12 @@ export default function SessionForm({
                                         onChange={e => setFormData({ ...formData, phase: e.target.value })}
                                         className="input w-full h-10 text-xs font-bold bg-white dark:bg-zinc-800 border-slate-200 rounded-xl shadow-sm"
                                     >
-                                        <option value="">No definida</option>
-                                        <option value="Movilidad">Movilidad</option>
-                                        <option value="CORE">CORE</option>
-                                        <option value="Fuerza">Fuerza</option>
-                                        <option value="Preventivo">Preventivo</option>
-                                        <option value="Readaptación">Readaptación</option>
-                                        <option value="Competición">Competición</option>
+                                        <option value="">{t('session_form.phase_select') || 'No definida'}</option>
+                                        {phases.map(p => (
+                                            <option key={p.id} value={getTranslatedName(p)} className="text-foreground dark:bg-zinc-900">
+                                                {getTranslatedName(p)}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             )}
@@ -931,6 +932,8 @@ export default function SessionForm({
                                             library={localLibrary}
                                             onAddNew={() => setIsNewExerciseModalOpen(true)}
                                             type="gym"
+                                            exerciseTypes={exerciseTypes}
+                                            getTranslatedName={getTranslatedName}
                                         />
                                     ))}
                                 </div>
@@ -953,6 +956,8 @@ export default function SessionForm({
                                             library={localLibrary}
                                             onAddNew={() => setIsNewExerciseModalOpen(true)}
                                             type="field"
+                                            exerciseTypes={exerciseTypes}
+                                            getTranslatedName={getTranslatedName}
                                         />
                                     ))}
                                 </div>
@@ -1081,6 +1086,8 @@ export default function SessionForm({
                 isOpen={isNewExerciseModalOpen}
                 onClose={() => setIsNewExerciseModalOpen(false)}
                 onSave={(newEx: any) => setLocalLibrary((prev: any[]) => [...prev, newEx])}
+                exerciseTypes={exerciseTypes}
+                getTranslatedName={getTranslatedName}
             />
         </form >
     )
@@ -1088,13 +1095,15 @@ export default function SessionForm({
 
 // --- Sub-Components ---
 
-function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type }: {
+function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exerciseTypes = [], getTranslatedName = () => '' }: {
     ex: Exercise,
     onUpdate: (field: keyof Exercise, val: any) => void,
     onRemove: () => void,
     library: any[],
     onAddNew: () => void,
-    type: 'gym' | 'field'
+    type: 'gym' | 'field',
+    exerciseTypes?: any[],
+    getTranslatedName?: (item: any, field?: string) => string
 }) {
     const { t } = useI18n()
     return (
@@ -1119,14 +1128,8 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type }: {
                     className="h-8 text-[9px] font-bold bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg px-2 w-full text-primary"
                 >
                     <option value="">{t('session_form.any_type')}</option>
-                    {EXERCISE_TYPES.map((group: any) => (
-                        group.options ? (
-                            <optgroup key={group.label} label={group.label}>
-                                {group.options.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                            </optgroup>
-                        ) : (
-                            <option key={group.value} value={group.value}>{group.label}</option>
-                        )
+                    {exerciseTypes.map((et) => (
+                        <option key={et.id} value={et.type_es}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
                     ))}
                 </select>
             </div>
@@ -1275,10 +1278,10 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
     )
 }
 
-function NewExerciseModal({ isOpen, onClose, onSave }: any) {
+function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '' }: any) {
     const { t } = useI18n()
     const [name, setName] = useState('')
-    const [type, setType] = useState('Movilidad')
+    const [type, setType] = useState('')
     const [mediaUrl, setMediaUrl] = useState('')
     const [photoUrl, setPhotoUrl] = useState('')
     const [material, setMaterial] = useState('')
@@ -1288,6 +1291,12 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
     const supabase = createClient()
 
     if (!isOpen) return null
+
+    useEffect(() => {
+        if (isOpen && exerciseTypes.length > 0 && !type) {
+            setType(exerciseTypes[0].type_es)
+        }
+    }, [isOpen, exerciseTypes, type])
 
     const handleSave = async () => {
         if (!name) return
@@ -1335,16 +1344,8 @@ function NewExerciseModal({ isOpen, onClose, onSave }: any) {
                         <div>
                             <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.category_label')}</label>
                             <select value={type} onChange={e => setType(e.target.value)} className="w-full h-10 px-3 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl">
-                                {EXERCISE_TYPES.map((group: any, idx) => (
-                                    group.options ? (
-                                        <optgroup key={idx} label={group.label}>
-                                            {group.options.map((opt: any) => (
-                                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                            ))}
-                                        </optgroup>
-                                    ) : (
-                                        <option key={group.value} value={group.value}>{group.label}</option>
-                                    )
+                                {exerciseTypes.map((et) => (
+                                    <option key={et.id} value={et.type_es}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
                                 ))}
                                 <option value="other">{t('session_form.other')}</option>
                             </select>

@@ -43,10 +43,17 @@ export default async function TreatmentsPage() {
         .is('actual_recovery_date', null)
         .order('injury_date', { ascending: false })
 
+    const { data: players } = await supabase
+        .from('players')
+        .select('id, name, number, photo_url')
+        .is('deleted_at', null)
+        .order('name')
+
     return (
         <TreatmentsPageClient
             treatments={treatments || []}
             activeInjuries={activeInjuries || []}
+            players={players || []}
         />
     )
 }

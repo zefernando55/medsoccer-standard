@@ -42,6 +42,14 @@ export default async function DashboardPage() {
         .is('deleted_at', null)
         .order('injury_date', { ascending: false })
 
+    // Fetch recent sessions for phase overrides
+    const { data: recentSessions } = await supabase
+        .from('sessions')
+        .select('*')
+        .is('deleted_at', null)
+        .order('session_date', { ascending: false })
+        .limit(500)
+
     const injuredPlayerIds = new Set(activeInjuries?.map(i => i.player_id) || [])
 
     // --- Stats Calculations ---
@@ -184,6 +192,7 @@ export default async function DashboardPage() {
             statusData={statusData}
             wellnessChartData={wellnessChartData}
             activeInjuries={activeInjuries || []}
+            recentSessions={recentSessions || []}
             todayAlerts={todayAlertsFormatted}
             historyAlerts={historyAlertsFormatted}
         />

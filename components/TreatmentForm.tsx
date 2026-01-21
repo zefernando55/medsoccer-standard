@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface TreatmentFormProps {
     activeInjuries?: any[]
@@ -20,15 +21,9 @@ const BODY_ZONES = [
     'Rodilla', 'Gemelo', 'Tobillo', 'Pie'
 ]
 
-const TECHNIQUES = [
-    'Masaje deportivo', 'Masaje transverso profundo', 'Drenaje linfático manual',
-    'Electroterapia TENS', 'Electroterapia EMS', 'Ultrasonido terapéutico',
-    'Crioterapia', 'Termoterapia', 'Movilizaciones pasivas', 'Movilizaciones activas',
-    'Estiramientos asistidos', 'Vendaje funcional', 'Kinesiotaping', 'Punción seca',
-    'Terapia manual'
-]
 
 export default function TreatmentForm({ activeInjuries = [], staffList = [], onSuccess, initialDate, initialData, readOnly = false }: TreatmentFormProps) {
+    const { treatments, getTranslatedName } = useMethodology()
     const [players, setPlayers] = useState<any[]>([])
     const [loading, setLoading] = useState(false)
     const [formData, setFormData] = useState({
@@ -246,8 +241,8 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                             required
                         >
                             <option value="">Seleccionar técnica</option>
-                            {TECHNIQUES.map((tech) => (
-                                <option key={tech} value={tech}>{tech}</option>
+                            {treatments.map((tech) => (
+                                <option key={tech.id} value={getTranslatedName(tech)}>{getTranslatedName(tech)}</option>
                             ))}
                         </select>
                     </div>

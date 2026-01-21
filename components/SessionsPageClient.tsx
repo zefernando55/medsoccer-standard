@@ -39,6 +39,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
     const canCreate = can('sessions_readaptation', 'create') || can('sessions_prevention', 'create')
 
     const [filter, setFilter] = useState('all') // 'all', 'readaptation', 'prevention'
+    const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
     const [previewSession, setPreviewSession] = useState<any>(null)
     const [sessionToDelete, setSessionToDelete] = useState<any>(null)
     const [isDeleting, setIsDeleting] = useState(false)
@@ -131,10 +132,13 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
     }, [])
 
     const filteredSessions = sessions.filter(session => {
-        if (filter === 'all') return true
-        if (filter === 'readaptation') return session.session_type === 'readaptation'
-        if (filter === 'prevention') return session.session_type !== 'readaptation'
-        return true
+        const matchesType = filter === 'all' ||
+            (filter === 'readaptation' && session.session_type === 'readaptation') ||
+            (filter === 'prevention' && session.session_type !== 'readaptation');
+
+        const matchesPlayer = !selectedPlayerId || session.player_id === selectedPlayerId;
+
+        return matchesType && matchesPlayer;
     })
 
     // --- Analytics Data ---
@@ -248,10 +252,47 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                 </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-8 bg-card border border-border p-1.5 rounded-2xl max-w-fit shadow-sm">
-                <button onClick={() => setFilter('all')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_all')}</button>
-                <button onClick={() => setFilter('readaptation')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'readaptation' ? 'bg-orange-500 text-white shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_readaptation')}</button>
-                <button onClick={() => setFilter('prevention')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'prevention' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_prevention')}</button>
+            <div className="flex flex-col gap-6 mb-8">
+                <div className="flex flex-wrap gap-2 bg-card border border-border p-1.5 rounded-2xl max-w-fit shadow-sm">
+                    <button onClick={() => setFilter('all')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_all')}</button>
+                    <button onClick={() => setFilter('readaptation')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'readaptation' ? 'bg-orange-500 text-white shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_readaptation')}</button>
+                    <button onClick={() => setFilter('prevention')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'prevention' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_prevention')}</button>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-2">{t('players.filter_by_player' as any) || 'Filtrar por Jugador'}</p>
+                    <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
+                        <button
+                            onClick={() => setSelectedPlayerId(null)}
+                            className={`flex flex-col items-center gap-2 min-w-[80px] p-2 rounded-2xl transition-all border-2 ${!selectedPlayerId ? 'bg-primary/5 border-primary shadow-sm' : 'bg-card border-transparent hover:bg-muted'}`}
+                        >
+                            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+                                <Users className="w-6 h-6" />
+                            </div>
+                            <span className="text-[10px] font-bold uppercase truncate w-full text-center">{t('common.all' as any) || 'Todos'}</span>
+                        </button>
+                        {players.map(player => (
+                            <button
+                                key={player.id}
+                                onClick={() => setSelectedPlayerId(player.id === selectedPlayerId ? null : player.id)}
+                                className={`flex flex-col items-center gap-2 min-w-[80px] p-2 rounded-2xl transition-all border-2 ${selectedPlayerId === player.id ? 'bg-primary/5 border-primary shadow-sm' : 'bg-card border-transparent hover:bg-muted'}`}
+                            >
+                                <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-border shadow-sm bg-muted relative">
+                                    {player.photo_url ? (
+                                        <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-muted-foreground font-bold text-sm">
+                                            {player.name.charAt(0)}
+                                        </div>
+                                    )}
+                                </div>
+                                <span className="text-[10px] font-bold uppercase truncate w-full text-center leading-tight">
+                                    {player.name.split(' ')[0]}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
             <div className="flex flex-col gap-4 max-h-[800px] overflow-y-auto pr-2">
@@ -315,6 +356,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                         <div className="shadow-2xl">
                             <SessionReport
                                 session={previewSession}
+                                type={previewSession.session_type}
                                 player={previewSession.player}
                                 injury={previewSession.injury}
                                 staff={null}

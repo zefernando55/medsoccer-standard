@@ -28,7 +28,7 @@ export default async function InjuryDetailPage(props: any) {
         .from('injuries')
         .select(`
             *,
-            player:players(id, name, number)
+            player:players(id, name, number, photo_url)
         `)
         .eq('id', id)
         .single()
@@ -37,7 +37,7 @@ export default async function InjuryDetailPage(props: any) {
     const startDate = injury.injury_date
     const endDate = injury.actual_recovery_date || new Date().toISOString()
 
-    // Fetch ALL sessions of the player in this period (Readaptation + Prevention)
+    // Fetch SESSIONS of the player associated with THIS specific injury (Readaptation)
     let { data: sessions } = await supabase
         .from('sessions')
         .select(`
@@ -45,11 +45,11 @@ export default async function InjuryDetailPage(props: any) {
             staff:staff_id(first_name, last_name)
         `)
         .eq('player_id', injury.player_id)
-        .gte('session_date', startDate)
-        .lte('session_date', endDate)
+        .eq('injury_id', id)
+        .eq('session_type', 'readaptation')
         .order('session_date', { ascending: false })
 
-    // Fetch ALL treatments of the player in this period
+    // Fetch ALL treatments of the player in this period (Keep as is since they might not be linked to injury_id manually)
     let { data: treatments } = await supabase
         .from('treatments')
         .select(`

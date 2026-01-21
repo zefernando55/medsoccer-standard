@@ -11,6 +11,7 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveCo
 import { PermissionGate } from '@/components/PermissionGate'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface InjuriesPageClientProps {
     injuries: any[]
@@ -20,7 +21,8 @@ interface InjuriesPageClientProps {
 
 export default function InjuriesPageClient({ injuries, treatments, sessions }: InjuriesPageClientProps) {
     const { t, language } = useI18n()
-    const { canCreate, canUpdate, role: userRole } = usePermissions() // Preserving permissions logic if needed, though this file uses PermissionGate
+    const { phases, getTranslatedName, loading: methodologyLoading } = useMethodology()
+    const { canCreate, canUpdate, role: userRole } = usePermissions()
 
     const [filter, setFilter] = useState<'all' | 'active' | 'recovered'>('all')
     const [showHistory, setShowHistory] = useState(false)
@@ -220,7 +222,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                         </div>
                     ) : (
                         activeSorted.map(injury => (
-                            <InjuryCard key={injury.id} injury={injury} t={t} />
+                            <InjuryCard key={injury.id} injury={injury} t={t} phases={phases} getTranslatedName={getTranslatedName} sessions={sessions} />
                         ))
                     )}
                 </div>
@@ -256,7 +258,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
 
                         <div className="space-y-4">
                             {recoveredSorted.map(injury => (
-                                <InjuryCard key={injury.id} injury={injury} t={t} />
+                                <InjuryCard key={injury.id} injury={injury} t={t} phases={phases} getTranslatedName={getTranslatedName} sessions={sessions} />
                             ))}
                         </div>
                     </div>
@@ -313,7 +315,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
     )
 }
 
-function InjuryCard({ injury, t }: { injury: any, t: any }) {
+function InjuryCard({ injury, t, phases, getTranslatedName, sessions }: { injury: any, t: any, phases: any[], getTranslatedName: any, sessions: any[] }) {
     const days = Math.floor((new Date().getTime() - new Date(injury.injury_date).getTime()) / (1000 * 60 * 60 * 24))
 
     const getTypeColor = (type: string) => {
@@ -328,19 +330,48 @@ function InjuryCard({ injury, t }: { injury: any, t: any }) {
 
     const getPhaseConfig = (injury: any) => {
         if (injury.competitive_discharge_date) {
-            // Return to Competition - Azul
-            return { color: 'bg-blue-600', lighter: 'bg-blue-600/30', text: 'text-blue-600', border: 'border-blue-600/40', label: t('injuries.phase_return_competition') }
+            return {
+                color: '#10B981', // Verde esmeralda para disponible/recuperado
+                lighter: '#10B98133',
+                text: 'text-foreground',
+                border: 'border-[#10B981]',
+                label: t('injuries.status_available' as any) || 'DISPONIBLE'
+            }
         }
-        if (injury.sport_discharge_date) {
-            // Return to Training - Verde
-            return { color: 'bg-emerald-500', lighter: 'bg-emerald-500/30', text: 'text-emerald-600', border: 'border-emerald-500/40', label: t('injuries.phase_return_training') }
+
+        let phaseSortOrder = 1 // Default: Rehab
+        if (injury.medical_discharge_date) phaseSortOrder = 2
+        if (injury.sport_discharge_date) phaseSortOrder = 3
+
+        // Check sessions for Phase 4 or latest
+        const injurySessions = (sessions || []).filter((s: any) => s.injury_id === injury.id)
+        if (injurySessions.length > 0) {
+            const latestSession = [...injurySessions].sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime())[0]
+            const sessionPhase = phases.find(p =>
+                p.name_es === latestSession.phase ||
+                p.name_en === latestSession.phase ||
+                getTranslatedName(p) === latestSession.phase
+            )
+            if (sessionPhase) {
+                if (sessionPhase.sort_order >= phaseSortOrder || sessionPhase.sort_order === 4) {
+                    phaseSortOrder = sessionPhase.sort_order
+                }
+            }
         }
-        if (injury.medical_discharge_date) {
-            // On Field Recovery - Amarillo
-            return { color: 'bg-yellow-500', lighter: 'bg-yellow-500/30', text: 'text-yellow-600', border: 'border-yellow-500/40', label: t('injuries.phase_on_field') }
+
+        const targetPhase = phases.find(p => p.sort_order === phaseSortOrder) || phases[0]
+
+        if (targetPhase) {
+            return {
+                color: targetPhase.color || '#3B82F6',
+                lighter: `${targetPhase.color}33` || '#3B82F633',
+                text: 'text-foreground',
+                border: `border-[${targetPhase.color}]`,
+                label: getTranslatedName(targetPhase)
+            }
         }
-        // Rehabilitación - Rojo
-        return { color: 'bg-red-500', lighter: 'bg-red-500/30', text: 'text-red-600', border: 'border-red-500/40', label: t('injuries.phase_rehab') }
+
+        return { color: '#EF4444', lighter: '#EF444433', text: 'text-red-600', border: 'border-red-500/40', label: 'FASE 1' }
     }
 
     const phase = getPhaseConfig(injury)
@@ -366,27 +397,27 @@ function InjuryCard({ injury, t }: { injury: any, t: any }) {
 
     return (
         <Link href={`/injuries/${injury.id}`} className="block group">
-            <div className={`
-                relative bg-card text-card-foreground rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden
-                border ${phase.border} border-opacity-50 hover:border-opacity-100
-            `}>
-                <div className="p-5 flex flex-col md:flex-row gap-6">
+            <div
+                className="relative bg-card text-card-foreground rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden border border-opacity-50 hover:border-opacity-100"
+                style={{ borderColor: phase.color }}
+            >
+                <div className="flex flex-col md:flex-row gap-8">
                     {/* 1. Left: Photo + Name */}
-                    <div className="flex flex-col items-center justify-center min-w-[100px] gap-2">
-                        <div className="w-16 h-16 rounded-full bg-muted overflow-hidden border-2 border-border shadow-sm relative">
+                    <div className="flex flex-col items-center justify-center min-w-[120px] gap-3">
+                        <div className="w-24 h-24 rounded-full bg-muted overflow-hidden border-4 border-white shadow-xl relative transition-transform group-hover:scale-105 duration-300">
                             {injury.player?.photo_url ? (
                                 <img src={injury.player.photo_url} alt={injury.player.name} className="w-full h-full object-cover" />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground font-bold text-xl">
+                                <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground font-bold text-2xl">
                                     {injury.player?.name?.charAt(0)}
                                 </div>
                             )}
                         </div>
                         <div className="text-center">
-                            <span className="block font-bold text-foreground text-lg leading-none">
+                            <h4 className="block font-black text-foreground text-2xl leading-none tracking-tight">
                                 {injury.player?.name?.split(' ')[0]}
-                            </span>
-                            <span className="text-xs font-bold text-muted-foreground">#{injury.player?.number || '-'}</span>
+                            </h4>
+                            <span className="text-sm font-black text-muted-foreground/60 uppercase tracking-widest">#{injury.player?.number || '-'}</span>
                         </div>
                     </div>
 
@@ -431,8 +462,11 @@ function InjuryCard({ injury, t }: { injury: any, t: any }) {
                         </div>
                     </div>
                 </div>
-                <div className={`w-full py-2 px-5 flex items-center justify-center gap-2 ${phase.lighter} ${phase.text} border-t ${phase.border.replace('border-', 'border-opacity-30 border-')}`}>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-90">
+                <div
+                    className="w-full py-2 px-5 flex items-center justify-center gap-2 border-t"
+                    style={{ backgroundColor: phase.lighter, color: phase.color, borderColor: `${phase.color}4D` }}
+                >
+                    <span className="text-[10px] font-black uppercase tracking-[0.15em] opacity-90">
                         {phase.label}
                     </span>
                 </div>

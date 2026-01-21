@@ -14,11 +14,13 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 interface TreatmentsPageClientProps {
     treatments: any[]
     activeInjuries: any[]
+    players: any[]
 }
 
-export default function TreatmentsPageClient({ treatments, activeInjuries }: TreatmentsPageClientProps) {
+export default function TreatmentsPageClient({ treatments, activeInjuries, players }: TreatmentsPageClientProps) {
     const { t } = useI18n()
     const [filter, setFilter] = useState<'day' | 'week' | 'month' | 'all'>('week')
+    const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [isReportOpen, setIsReportOpen] = useState(false)
     const [editingTreatment, setEditingTreatment] = useState<any>(null)
@@ -46,11 +48,13 @@ export default function TreatmentsPageClient({ treatments, activeInjuries }: Tre
         const todayStr = now.toISOString().split('T')[0]
 
         return treatments.filter(t => {
+            const matchesPlayer = !selectedPlayerId || t.player_id === selectedPlayerId;
+            if (!matchesPlayer) return false;
+
             const tDate = new Date(t.treatment_date)
             const tDateStr = t.treatment_date.split('T')[0] // Assuming YYYY-MM-DD
 
             if (filter === 'day') {
-                // Check if same day (local approx)
                 return tDateStr === todayStr
             }
             if (filter === 'week') {
@@ -159,6 +163,42 @@ export default function TreatmentsPageClient({ treatments, activeInjuries }: Tre
                             </button>
                         ))}
                     </div>
+                </div>
+            </div>
+
+            {/* Player Filter Bar */}
+            <div className="flex flex-col gap-3">
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-2">{t('players.filter_by_player' as any) || 'Filtrar por Jugador'}</p>
+                <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
+                    <button
+                        onClick={() => setSelectedPlayerId(null)}
+                        className={`flex flex-col items-center gap-2 min-w-[80px] p-2 rounded-2xl transition-all border-2 ${!selectedPlayerId ? 'bg-primary/5 border-primary shadow-sm' : 'bg-card border-transparent hover:bg-muted'}`}
+                    >
+                        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+                            <Activity className="w-6 h-6 rotate-45" />
+                        </div>
+                        <span className="text-[10px] font-bold uppercase truncate w-full text-center">{t('common.all' as any) || 'Todos'}</span>
+                    </button>
+                    {players.map(player => (
+                        <button
+                            key={player.id}
+                            onClick={() => setSelectedPlayerId(player.id === selectedPlayerId ? null : player.id)}
+                            className={`flex flex-col items-center gap-2 min-w-[80px] p-2 rounded-2xl transition-all border-2 ${selectedPlayerId === player.id ? 'bg-primary/5 border-primary shadow-sm' : 'bg-card border-transparent hover:bg-muted'}`}
+                        >
+                            <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-border shadow-sm bg-muted relative">
+                                {player.photo_url ? (
+                                    <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground font-bold text-sm">
+                                        {player.name.charAt(0)}
+                                    </div>
+                                )}
+                            </div>
+                            <span className="text-[10px] font-bold uppercase truncate w-full text-center leading-tight">
+                                {player.name.split(' ')[0]}
+                            </span>
+                        </button>
+                    ))}
                 </div>
             </div>
 
