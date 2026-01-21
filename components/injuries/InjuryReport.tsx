@@ -9,6 +9,7 @@ interface InjuryReportProps {
     injury: any
     treatments: any[]
     sessions: any[]
+    externalLoad: any[]
     assessments: any[]
     onClose: () => void
 }
@@ -30,7 +31,7 @@ const PHASE_COLORS: Record<string, string> = {
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
 
-export default function InjuryReport({ injury, treatments, sessions, assessments, onClose }: InjuryReportProps) {
+export default function InjuryReport({ injury, treatments, sessions, externalLoad, assessments, onClose }: InjuryReportProps) {
     const [isDetailed, setIsDetailed] = useState(false)
     const [mounted, setMounted] = useState(false)
     const [clubInfo, setClubInfo] = useState<{ name: string, logo: string | null }>({ name: 'Tu Club', logo: null })
@@ -68,7 +69,7 @@ export default function InjuryReport({ injury, treatments, sessions, assessments
 
         // Phase breakdown
         const phaseBreakdown = sessions.reduce((acc, s) => {
-            const phase = s.readaptation_phase || 'rehab'
+            const phase = s.readaptation_phase || (s.session_type === 'prevention' ? 'prevention' : 'rehab')
             acc[phase] = (acc[phase] || 0) + 1
             return acc
         }, {} as Record<string, number>)
@@ -90,25 +91,48 @@ export default function InjuryReport({ injury, treatments, sessions, assessments
             return total + (s.total_volume || 0)
         }, 0)
 
-        // GPS averages (only from sessions with GPS data)
-        const sessionsWithGPS = sessions.filter(s => s.total_distance || s.high_speed_running)
+        // GPS averages (total period - priority to external_load, then sessions)
+        const allGPSItems = [
+            ...externalLoad.map(g => ({ ...g, session_date: g.date })),
+            ...sessions.filter(s => s.total_distance || s.hsr_total || s.high_speed_running)
+        ]
+
         const gpsAverages = {
-            distance: sessionsWithGPS.length > 0
-                ? Math.round(sessionsWithGPS.reduce((sum, s) => sum + (s.total_distance || 0), 0) / sessionsWithGPS.length)
+            distance: allGPSItems.length > 0
+                ? Math.round(allGPSItems.reduce((sum, s) => sum + (Number(s.total_distance) || 0), 0) / allGPSItems.length)
                 : 0,
-            hsr: sessionsWithGPS.length > 0
-                ? Math.round(sessionsWithGPS.reduce((sum, s) => sum + (s.high_speed_running || 0), 0) / sessionsWithGPS.length)
+            hsr: allGPSItems.length > 0
+                ? Math.round(allGPSItems.reduce((sum, s) => sum + (Number(s.hsr_total || s.high_speed_running) || 0), 0) / allGPSItems.length)
                 : 0,
-            maxSpeed: sessionsWithGPS.length > 0
-                ? Math.round(sessionsWithGPS.reduce((sum, s) => sum + (s.max_speed || 0), 0) / sessionsWithGPS.length * 10) / 10
+            maxSpeed: allGPSItems.length > 0
+                ? Math.max(...allGPSItems.map(s => Number(s.max_speed) || 0))
                 : 0,
-            accelerations: sessionsWithGPS.length > 0
-                ? Math.round(sessionsWithGPS.reduce((sum, s) => sum + ((s.accelerations || 0) + (s.decelerations || 0)), 0) / sessionsWithGPS.length)
+            accelerations: allGPSItems.length > 0
+                ? Math.round(allGPSItems.reduce((sum, s) => sum + ((Number(s.accelerations) || 0) + (Number(s.decelerations) || 0)), 0) / allGPSItems.length)
                 : 0
         }
 
-        // Acute/Chronic ratio (simple calculation - last 7 days / last 28 days)
-        const acuteChronicRatio = 1.15 // Placeholder - would need more complex calculation
+        // GPS Last Week (Priority to externalLoad)
+        const oneWeekAgo = new Date()
+        oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
+        const lastWeekGPSItems = allGPSItems.filter(s => new Date(s.session_date || s.date) >= oneWeekAgo)
+
+        const lastWeekGPS = {
+            totalDistance: lastWeekGPSItems.reduce((sum, s) => sum + (Number(s.total_distance) || 0), 0),
+            totalSAI: lastWeekGPSItems.reduce((sum, s) => sum + (Number(s.hsr_total || s.high_speed_running) || 0), 0)
+        }
+
+        // Acute/Chronic ratio (actual calculation based on sessions RPE + GPS volume if available)
+        const calculateLoad = (periodSessions: any[]) => periodSessions.reduce((sum, s) => sum + ((s.rpe || 0) * (s.duration_minutes || 90)), 0)
+        const acuteLoad = calculateLoad(sessions.filter(s => new Date(s.session_date) >= oneWeekAgo))
+        const chronicSessions = sessions.filter(s => {
+            const date = new Date(s.session_date)
+            const fourWeeksAgo = new Date()
+            fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28)
+            return date >= fourWeeksAgo
+        })
+        const chronicLoad = calculateLoad(chronicSessions) / 4
+        const acuteChronicRatio = chronicLoad > 0 ? (acuteLoad / chronicLoad) : 1.0
 
         // Progress percentage
         const criteria = injury.recovery_criteria || { medical: [], sport: [], competitive: [] }
@@ -137,11 +161,12 @@ export default function InjuryReport({ injury, treatments, sessions, assessments
             topZones,
             gymVolume,
             gpsAverages,
+            lastWeekGPS,
             acuteChronicRatio,
             progressPercent,
             currentPhase
         }
-    }, [injury, treatments, sessions])
+    }, [injury, treatments, sessions, externalLoad])
 
     const handlePrint = () => {
         window.print()
@@ -221,6 +246,28 @@ export default function InjuryReport({ injury, treatments, sessions, assessments
                     
                     [class*="recharts"] {
                         visibility: visible !important;
+                    }
+
+                    .report-container {
+                        height: auto !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        box-shadow: none !important;
+                        overflow: visible !important;
+                    }
+
+                    /* Fix for blank second page and unwanted breaks */
+                    html, body {
+                        height: auto !important;
+                        overflow: visible !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                    }
+
+                    section, .card, .avoid-break {
+                        page-break-inside: avoid !important;
+                        break-inside: avoid !important;
+                        margin-bottom: 10px !important;
                     }
                 }
             `}</style>
@@ -515,6 +562,9 @@ export default function InjuryReport({ injury, treatments, sessions, assessments
                                                 outerRadius="80%"
                                                 paddingAngle={4}
                                                 dataKey="value"
+                                                label={({ name, percent }) => `${name.split(' - ')[0]} ${(percent * 100).toFixed(0)}%`}
+                                                labelLine={true}
+                                                stroke="none"
                                             >
                                                 {stats.topZones.map((_, index) => (
                                                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -548,23 +598,26 @@ export default function InjuryReport({ injury, treatments, sessions, assessments
 
                         {/* Row 2: GPS Promedios */}
                         <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
-                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">GPS Promedios</h3>
+                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center justify-between">
+                                GPS Última Semana
+                                <Activity size={12} className="text-blue-500" />
+                            </h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Distancia</p>
-                                    <p className="text-sm font-black text-slate-800">{(stats.gpsAverages.distance / 1000).toFixed(1)} km</p>
+                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Dist. Total</p>
+                                    <p className="text-sm font-black text-slate-800">{(stats.lastWeekGPS.totalDistance / 1000).toFixed(1)} km</p>
                                 </div>
                                 <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">HSR (+21km/h)</p>
-                                    <p className="text-sm font-black text-slate-800">{stats.gpsAverages.hsr} m</p>
+                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">SAI (HSR)</p>
+                                    <p className="text-sm font-black text-slate-800">{stats.lastWeekGPS.totalSAI} m</p>
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Vel. Máx</p>
                                     <p className="text-sm font-black text-slate-800">{stats.gpsAverages.maxSpeed} km/h</p>
                                 </div>
                                 <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Total Acc/Dcc</p>
-                                    <p className="text-sm font-black text-slate-800">{stats.gpsAverages.accelerations}</p>
+                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Hist. Prom</p>
+                                    <p className="text-sm font-black text-slate-400">{(stats.gpsAverages.distance / 1000).toFixed(1)} km</p>
                                 </div>
                             </div>
                         </div>

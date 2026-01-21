@@ -17,9 +17,10 @@ interface InjuryDetailClientProps {
     userRole: string
     sessions: any[]
     treatments: any[]
+    externalLoad: any[]
 }
 
-export default function InjuryDetailClient({ injury, userRole, sessions, treatments }: InjuryDetailClientProps) {
+export default function InjuryDetailClient({ injury, userRole, sessions, treatments, externalLoad }: InjuryDetailClientProps) {
     const supabase = createClient()
     const router = useRouter()
     const { t } = useI18n()
@@ -903,6 +904,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     injury={injury}
                     treatments={treatments}
                     sessions={sessions}
+                    externalLoad={externalLoad}
                     assessments={assessments}
                     onClose={() => setShowReport(false)}
                 />

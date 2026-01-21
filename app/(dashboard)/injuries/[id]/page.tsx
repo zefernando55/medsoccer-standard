@@ -33,53 +33,42 @@ export default async function InjuryDetailPage(props: any) {
         .eq('id', id)
         .single()
 
-    // Fetch linked sessions
-    let { data: sessions, error: sessionsError } = await supabase
+    // Period for fetching sessions/treatments: From injury_date until now (or recovery)
+    const startDate = injury.injury_date
+    const endDate = injury.actual_recovery_date || new Date().toISOString()
+
+    // Fetch ALL sessions of the player in this period (Readaptation + Prevention)
+    let { data: sessions } = await supabase
         .from('sessions')
         .select(`
             *,
             staff:staff_id(first_name, last_name)
         `)
-        .eq('injury_id', id)
+        .eq('player_id', injury.player_id)
+        .gte('session_date', startDate)
+        .lte('session_date', endDate)
         .order('session_date', { ascending: false })
 
-    if (sessionsError) {
-        console.error('Error fetching sessions:', sessionsError)
-        // Fallback to simple select if join fails
-        const { data: simpleSessions } = await supabase
-            .from('sessions')
-            .select('*')
-            .eq('injury_id', id)
-            .order('session_date', { ascending: false })
-        if (simpleSessions) {
-            // @ts-ignore
-            sessions = simpleSessions
-        }
-    }
-
-    // Fetch linked treatments
-    let { data: treatments, error: treatmentsError } = await supabase
+    // Fetch ALL treatments of the player in this period
+    let { data: treatments } = await supabase
         .from('treatments')
         .select(`
             *,
             staff:staff_id(first_name, last_name)
         `)
-        .eq('injury_id', id)
+        .eq('player_id', injury.player_id)
+        .gte('treatment_date', startDate)
+        .lte('treatment_date', endDate)
         .order('treatment_date', { ascending: false })
 
-    if (treatmentsError) {
-        console.error('Error fetching treatments:', treatmentsError)
-        // Fallback
-        const { data: simpleTreatments } = await supabase
-            .from('treatments')
-            .select('*')
-            .eq('injury_id', id)
-            .order('treatment_date', { ascending: false })
-        if (simpleTreatments) {
-            // @ts-ignore
-            treatments = simpleTreatments
-        }
-    }
+    // Fetch GPS Data (External Load)
+    const { data: externalLoad } = await supabase
+        .from('external_load')
+        .select('*')
+        .eq('player_id', injury.player_id)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('date', { ascending: false })
 
     return (
         <InjuryDetailClient
@@ -87,6 +76,7 @@ export default async function InjuryDetailPage(props: any) {
             userRole={profile?.role || 'staff'}
             sessions={sessions || []}
             treatments={treatments || []}
+            externalLoad={externalLoad || []}
         />
     )
 }
