@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import AssessmentsTeamDashboard from '@/components/AssessmentsTeamDashboard'
 
+export const dynamic = 'force-dynamic'
+
 export default async function AssessmentsPage() {
     const supabase = await createClient()
 

@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import NewAssessmentClient from '@/components/NewAssessmentClient'
 
+export const dynamic = 'force-dynamic'
+
 export default async function NewAssessmentPage() {
     const supabase = await createClient()
 

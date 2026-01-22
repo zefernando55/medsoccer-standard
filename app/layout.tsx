@@ -11,17 +11,18 @@ export const metadata: Metadata = {
     title: "MedSoccer Pro - Gestión de Lesiones",
     description: "Plataforma profesional para la gestión médica y rendimiento en el fútbol",
     manifest: "/manifest.json",
-    themeColor: "#0055FF",
-    viewport: {
-        width: "device-width",
-        initialScale: 1,
-        maximumScale: 1,
-    },
     appleWebApp: {
         capable: true,
         statusBarStyle: "default",
         title: "MedSoccer",
     },
+};
+
+export const viewport = {
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 1,
+    themeColor: "#0055FF",
 };
 
 export default function RootLayout({
