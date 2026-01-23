@@ -52,10 +52,22 @@ export async function POST(request: NextRequest) {
             )
         }
 
+        // Validaciones de entorno
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+        if (!supabaseUrl || !supabaseServiceKey) {
+            console.error('Faltan variables de entorno de Supabase (URL o SERVICE_ROLE_KEY)')
+            return NextResponse.json(
+                { error: 'Error de configuración del servidor: faltan las claves de Supabase. Revisa el archivo .env.local' },
+                { status: 500 }
+            )
+        }
+
         // Crear cliente con service_role (tiene permisos de admin)
         const supabaseAdmin = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.SUPABASE_SERVICE_ROLE_KEY!,
+            supabaseUrl,
+            supabaseServiceKey,
             {
                 auth: {
                     autoRefreshToken: false,

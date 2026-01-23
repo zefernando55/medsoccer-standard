@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Activity, TrendingUp, Zap, Gauge, Target, Calendar } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface LoadPlayerDashboardProps {
     player: any
@@ -12,7 +13,13 @@ interface LoadPlayerDashboardProps {
 }
 
 export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDashboardProps) {
+    const { t } = useI18n()
+    const [mounted, setMounted] = useState(false)
     const [selectedSessionId, setSelectedSessionId] = useState(sessions[0]?.id || null)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const selectedSession = useMemo(() => {
         return sessions.find(s => s.id === selectedSessionId) || sessions[0]
@@ -82,7 +89,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
     const chartData = useMemo(() => {
         const last10 = sessions.slice(0, 10).reverse()
         return last10.map(s => ({
-            date: new Date(s.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+            date: mounted ? new Date(s.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }) : s.date,
             hsr: Number(s.hsr_total) || 0,
             distance: Number(s.total_distance) || 0,
             accelerations: Number(s.accelerations) || 0,
@@ -118,7 +125,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                         </Link>
 
                         <div className="w-16 h-16 rounded-full bg-white/10 overflow-hidden relative shadow-lg">
-                            {player.photo_url ? (
+                            {player.photo_url && player.photo_url.length > 0 ? (
                                 <Image src={player.photo_url} alt={player.name} fill className="object-cover" />
                             ) : (
                                 <div className="flex items-center justify-center h-full text-2xl font-bold">
@@ -149,7 +156,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                         >
                             {sessions.map(s => (
                                 <option key={s.id} value={s.id} className="text-gray-900">
-                                    {new Date(s.date).toLocaleDateString('es-ES')} - {s.session_type === 'match' ? 'Partido' : 'Entrenamiento'}
+                                    {mounted ? new Date(s.date).toLocaleDateString() : s.date} - {s.session_type === 'match' ? 'Partido' : 'Entrenamiento'}
                                 </option>
                             ))}
                         </select>
@@ -289,7 +296,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 Carga Externa (GPS)
                             </p>
                             <h2 className="text-2xl font-black tracking-tight">
-                                {new Date(selectedSession.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                                {mounted ? new Date(selectedSession.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : selectedSession.date}
                             </h2>
                         </div>
                         <span className={`px-4 py-2 rounded-full text-sm font-black uppercase tracking-wider ${selectedSession.session_type === 'match'

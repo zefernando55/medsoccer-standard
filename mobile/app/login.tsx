@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Dimensions, Image } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { Mail, Lock, ArrowRight } from 'lucide-react-native';
+import { Mail, Lock, ArrowRight, ScanFace } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBiometrics } from '../hooks/useBiometrics';
 
 const { width } = Dimensions.get('window');
 
@@ -11,12 +12,49 @@ export default function Login() {
     const [password, setPassword] = useState('Jugador123!');
     const [loading, setLoading] = useState(false);
 
+    // Biometrics Hook
+    const { isCompatible, getStoredCredentials, authenticateWithBiometrics } = useBiometrics();
+    const [canUseBiometrics, setCanUseBiometrics] = useState(false);
+
+    useEffect(() => {
+        checkBiometricsAvailability();
+    }, []);
+
+    const checkBiometricsAvailability = async () => {
+        if (await getStoredCredentials()) {
+            setCanUseBiometrics(true);
+        }
+    };
+
+    const handleBiometricLogin = async () => {
+        if (loading) return;
+
+        const credentials = await authenticateWithBiometrics();
+        if (credentials) {
+            setLoading(true);
+            try {
+                const { error } = await supabase.auth.signInWithPassword({
+                    email: credentials.email,
+                    password: credentials.password
+                });
+
+                if (error) {
+                    Alert.alert('Error', 'Las credenciales guardadas ya no son válidas. Por favor inicia sesión manualmente.');
+                    setCanUseBiometrics(false); // Disable until re-enabled
+                }
+            } catch (e: any) {
+                Alert.alert('Error', e.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+    };
+
     async function signInWithEmail() {
         if (loading) return;
         setLoading(true);
         try {
             console.log('Intentando login con:', email);
-            console.log('Supabase URL:', supabase.auth.getSession ? 'Initialized' : 'Not Initialized');
 
             const loginPromise = supabase.auth.signInWithPassword({
                 email,
@@ -105,6 +143,18 @@ export default function Login() {
                             </>
                         )}
                     </TouchableOpacity>
+
+                    {/* Biometric Button */}
+                    {canUseBiometrics && (
+                        <TouchableOpacity
+                            onPress={handleBiometricLogin}
+                            disabled={loading}
+                            style={styles.biometricButton}
+                        >
+                            <ScanFace color="#0033CC" size={24} />
+                            <Text style={styles.biometricText}>Ingresar con FaceID</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {/* Simple test button to ensure JS is running */}
@@ -228,5 +278,22 @@ const styles = StyleSheet.create({
         fontWeight: '800',
         marginTop: 8,
         fontSize: 14,
+    },
+    biometricButton: {
+        marginTop: 16,
+        padding: 12,
+        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+        borderRadius: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: '#0033CC',
+    },
+    biometricText: {
+        color: '#0033CC',
+        fontWeight: '700',
+        marginLeft: 10,
+        fontSize: 16,
     },
 });

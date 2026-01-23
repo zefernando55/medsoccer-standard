@@ -91,7 +91,15 @@ export default async function PlayerPage(props: any) {
         .order('date', { ascending: false })
         .limit(30)
 
-    // 7. Fetch Medical Consultations (Strict Access)
+    // 7. Fetch VALD Tests (ForceFrame, DynaMo)
+    const { data: valdTests } = await supabase
+        .from('vald_tests')
+        .select('*')
+        .eq('player_id', id)
+        .order('test_date', { ascending: false })
+        .limit(50)
+
+    // 8. Fetch Medical Consultations (Strict Access)
     // Even though RLS protects this, we only fetch if role is medico or it's the player's own profile
     let consultations: any[] = []
     if (profile?.role === 'medico' || profile?.role === 'admin' || (profile?.role === 'jugador' && player.user_id === user.id)) {
@@ -213,6 +221,7 @@ export default async function PlayerPage(props: any) {
                 wellnessLogs={wellnessLogs || []}
                 rpeLogs={rpeLogs || []}
                 externalLoad={externalLoad || []}
+                valdTests={valdTests || []}
                 consultations={consultations}
                 userRole={profile?.role || 'jugador'}
                 currentUserId={user.id}

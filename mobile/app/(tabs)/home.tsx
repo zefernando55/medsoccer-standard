@@ -3,27 +3,40 @@ import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActivityIndic
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
-import { Activity, Thermometer, AlertCircle, Calendar, ChevronRight, Clock, MapPin } from 'lucide-react-native';
+import { Activity, Thermometer, AlertCircle, Calendar, ChevronRight, Clock, MapPin, WifiOff } from 'lucide-react-native';
 import { WellnessModal, RpeModal, IncidentModal } from '../../components/QuickActionModals';
 import { useRouter } from 'expo-router';
+import { getData, saveData, STORAGE_KEYS } from '../../utils/storage';
 
 export default function HomeScreen() {
-    const { user, profile } = useAuth();
+    const { user, profile, player } = useAuth();
     const router = useRouter();
     const [sessions, setSessions] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [playerName, setPlayerName] = useState('Jugador');
-    const [playerId, setPlayerId] = useState<string | null>(null);
     const [activeModal, setActiveModal] = useState<'wellness' | 'rpe' | 'incident' | null>(null);
+    const [isOfflineMode, setIsOfflineMode] = useState(false);
 
     const fetchData = async () => {
         if (!user) return;
+
+        // Intentar cargar caché primero si no estamos refrescando manualmente
+        if (!refreshing) {
+            const cachedEvents = await getData(STORAGE_KEYS.TODAY_EVENTS);
+            if (cachedEvents) {
+                console.log('Loaded events from cache');
+                setSessions(cachedEvents as any[]);
+            }
+        }
+
         try {
             setLoading(true);
             const isStaff = profile?.role === 'admin' || profile?.role === 'physiotherapist' || profile?.role === 'fisio' || profile?.role === 'readaptation' || profile?.role === 'readaptador' || profile?.role === 'doctor' || profile?.role === 'medico';
             const now = new Date();
             const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            let eventsToSave = [];
 
             if (isStaff) {
                 setPlayerName('Staff');
@@ -35,67 +48,67 @@ export default function HomeScreen() {
                     .is('parent_event_id', null)
                     .order('event_time', { ascending: true });
 
-                if (error) console.error('Error fetching staff events:', error);
-                setSessions(events || []);
-            } else {
-                // Dual lookup: check user_id or direct id (for Jugador Test scenarios)
-                const { data: player } = await supabase
-                    .from('players')
-                    .select('id, name')
-                    .or(`user_id.eq.${user.id},id.eq.${user.id}`)
+                if (error) throw error;
+                eventsToSave = events || [];
+            } else if (player) {
+                setPlayerName(player.name.split(' ')[0]);
+
+                // Obtener eventos del jugador
+                const { data: events, error } = await supabase
+                    .from('calendar_events')
+                    .select('*, staff:staff(first_name, last_name), treatment_id')
+                    .eq('player_id', player.id)
+                    .eq('event_date', today)
                     .is('deleted_at', null)
-                    .maybeSingle();
+                    .order('event_time', { ascending: true });
 
-                if (player) {
-                    setPlayerId(player.id);
-                    setPlayerName(player.name.split(' ')[0]);
+                if (error) throw error;
 
-                    // Obtener eventos del jugador (incluyendo entrenamientos de equipo)
-                    const { data: events, error } = await supabase
-                        .from('calendar_events')
-                        .select('*, staff:staff(first_name, last_name), treatment_id')
-                        .eq('player_id', player.id)
-                        .eq('event_date', today)
-                        .is('deleted_at', null)
-                        .order('event_time', { ascending: true });
+                // Para tratamientos, obtener el fisio desde la tabla treatments
+                if (events) {
+                    for (let event of events) {
+                        if (event.treatment_id && !event.staff) {
+                            const { data: treatment } = await supabase
+                                .from('treatments')
+                                .select('fisio_id')
+                                .eq('id', event.treatment_id)
+                                .maybeSingle();
 
-                    if (error) console.error('Error fetching player events:', error);
-
-                    // Para tratamientos, obtener el fisio desde la tabla treatments
-                    if (events) {
-                        for (let event of events) {
-                            if (event.treatment_id && !event.staff) {
-                                const { data: treatment } = await supabase
-                                    .from('treatments')
-                                    .select('fisio_id')
-                                    .eq('id', event.treatment_id)
+                            if (treatment?.fisio_id) {
+                                // Buscar nombre del fisio en profiles
+                                const { data: fisioProfile } = await supabase
+                                    .from('profiles')
+                                    .select('full_name')
+                                    .eq('id', treatment.fisio_id)
                                     .maybeSingle();
 
-                                if (treatment?.fisio_id) {
-                                    // Buscar nombre del fisio en profiles
-                                    const { data: fisioProfile } = await supabase
-                                        .from('profiles')
-                                        .select('full_name')
-                                        .eq('id', treatment.fisio_id)
-                                        .maybeSingle();
-
-                                    if (fisioProfile) {
-                                        const nameParts = (fisioProfile.full_name || '').split(' ');
-                                        event.staff = {
-                                            first_name: nameParts[0] || 'Fisio',
-                                            last_name: nameParts.slice(1).join(' ') || ''
-                                        };
-                                    }
+                                if (fisioProfile) {
+                                    const nameParts = (fisioProfile.full_name || '').split(' ');
+                                    event.staff = {
+                                        first_name: nameParts[0] || 'Fisio',
+                                        last_name: nameParts.slice(1).join(' ') || ''
+                                    };
                                 }
                             }
                         }
                     }
-
-                    setSessions(events || []);
                 }
+                eventsToSave = events || [];
             }
+
+            // Si todo fue bien, guardamos en caché y actualizamos estado
+            setSessions(eventsToSave);
+            saveData(STORAGE_KEYS.TODAY_EVENTS, eventsToSave);
+            setIsOfflineMode(false);
+
         } catch (e) {
-            console.error('FetchData Exception:', e);
+            console.error('FetchData Exception (Offline Mode active):', e);
+            setIsOfflineMode(true);
+            // Si falló y no habíamos cargado caché (ej. refresco manual que falla), intentamos recuperar última caché conocida
+            if (refreshing) {
+                const cachedEvents = await getData(STORAGE_KEYS.TODAY_EVENTS);
+                if (cachedEvents) setSessions(cachedEvents as any[]);
+            }
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -106,7 +119,7 @@ export default function HomeScreen() {
         if (profile) {
             fetchData();
         }
-    }, [user, profile]);
+    }, [user, profile, player]);
 
     const onRefresh = React.useCallback(() => {
         setRefreshing(true);
@@ -163,6 +176,14 @@ export default function HomeScreen() {
                 {/* Spacer for fixed header */}
                 <View style={styles.headerSpacer} />
 
+                {/* Offline Indicator */}
+                {isOfflineMode && (
+                    <View style={{ backgroundColor: '#F97316', paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 16, marginHorizontal: 20, borderRadius: 8 }}>
+                        <WifiOff size={16} color="white" />
+                        <Text style={{ color: 'white', fontSize: 12, fontWeight: 'bold', marginLeft: 8 }}>Modo Offline - Datos guardados</Text>
+                    </View>
+                )}
+
                 {/* Quick Actions */}
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Reporte del Día</Text>
@@ -182,7 +203,7 @@ export default function HomeScreen() {
 
                         <TouchableOpacity
                             onPress={() => setActiveModal('rpe')}
-                            style={[styles.actionCard, { backgroundColor: '#8B5CF6' }]}
+                            style={[styles.actionCard, { backgroundColor: '#EF4444' }]}
                         >
                             <View style={styles.iconCircle}>
                                 <Activity color="white" size={22} />
@@ -261,7 +282,10 @@ export default function HomeScreen() {
                                             )}
                                             <TouchableOpacity
                                                 style={styles.detailsBtn}
-                                                onPress={() => router.push(`/event/${session.id}`)}
+                                                onPress={() => router.push({
+                                                    pathname: `/event/${session.id}`,
+                                                    params: { from: 'home' }
+                                                })}
                                             >
                                                 <Text style={styles.detailsText}>Ver</Text>
                                                 <ChevronRight size={14} color="#0033CC" />
@@ -278,17 +302,17 @@ export default function HomeScreen() {
             <WellnessModal
                 visible={activeModal === 'wellness'}
                 onClose={() => setActiveModal(null)}
-                playerId={playerId || ''}
+                playerId={player?.id || ''}
             />
             <RpeModal
                 visible={activeModal === 'rpe'}
                 onClose={() => setActiveModal(null)}
-                playerId={playerId || ''}
+                playerId={player?.id || ''}
             />
             <IncidentModal
                 visible={activeModal === 'incident'}
                 onClose={() => setActiveModal(null)}
-                playerId={playerId || ''}
+                playerId={player?.id || ''}
             />
         </View>
     );

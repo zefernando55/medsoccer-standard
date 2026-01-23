@@ -28,6 +28,10 @@ export const es = {
         details: 'Detalles',
         understood: 'Entendido',
         unknown: 'Desconocido',
+        all: 'Todos',
+        date: 'Fecha',
+        type: 'Tipo',
+        sort_by: 'Ordenar por',
     },
     nav: {
         dashboard: 'Inicio',
@@ -71,6 +75,7 @@ export const es = {
         wellness_status: 'Estado de Bienestar',
     },
     players: {
+        filter_by_player: 'Filtrar por Jugador',
         list_title: 'Plantilla',
         new_player: 'Nuevo Jugador',
         position: 'Posición',
@@ -99,6 +104,9 @@ export const es = {
         see_all: 'Ver todos',
         empty_state_title: 'No hay jugadores en esta categoría',
         empty_state_action: 'Ver todos los jugadores',
+        sort_number: 'Dorsal',
+        sort_position: 'Posición',
+        sort_alphabetical: 'A-Z',
         training_availability: 'Disponibilidad para el entrenamiento',
         availability_report_uc: 'INFORME DE DISPONIBILIDAD',
         no_observations_placeholder: 'Sin observaciones adicionales...',
@@ -203,7 +211,33 @@ export const es = {
             hr_max_percent: 'FC Max %',
             r_imbalance: 'R. Imbalance',
             acc_label: 'Acc',
-            dec_label: 'Dec'
+            dec_label: 'Dec',
+            no_gps_data: 'No hay datos GPS registrados',
+            sessions_title: 'Sesiones (Hora y RPE)',
+            acwr_ratio: 'Ratio A/C',
+            wellness: 'Bienestar / Wellness'
+        },
+        consultations: {
+            title: 'Consultas Médicas',
+            evaluation: 'Diagnóstico / Evaluación',
+            medication: 'Medicación',
+        },
+        vald: {
+            title: 'VALD Hub',
+            no_data: 'No hay datos de VALD registrados',
+            evolution: 'Evolución',
+            left: 'Izquierda',
+            right: 'Derecha',
+            asymmetry: 'Asimetría',
+            rfd_left: 'RFD Izq',
+            rfd_right: 'RFD Der',
+            notes: 'Notas',
+            device: 'Dispositivo',
+            strength: 'Fuerza',
+            movement: 'Movimiento',
+            test_type: 'Tipo de Test',
+            position: 'Posición',
+            direction: 'Dirección'
         }
     },
     // assessments block moved/merged below
@@ -582,6 +616,17 @@ export const es = {
         chart_speed: 'Velocidad Media (s)',
         chart_strength: 'Fuerza Media (kg)',
         chart_jump: 'Altura Saltos (cm)',
+        vald_performance: 'VALD Performance',
+        vald_hub: 'VALD Hub',
+        evolution_vald: 'Evolución VALD Performance',
+        empty: {
+            title: 'No hay valoraciones registradas',
+            subtitle: 'Crea la primera valoración para este jugador',
+        },
+        modal: {
+            history_title: 'Historial de Valoraciones',
+            close: 'Cerrar',
+        },
         form: {
             date_label: 'Fecha',
             evaluator: 'Evaluador',
@@ -609,6 +654,17 @@ export const es = {
     calendar: {
         title: 'Calendario',
         subtitle: 'Calendario de eventos y entrenamientos',
+        title_injuries: 'Calendario de Lesiones',
+        title_sessions: 'Calendario de Sesiones',
+        week: 'Semana',
+        month: 'Mes',
+        year: 'Año',
+        player: 'Jugador',
+        rehab_legend: 'Rehabilitación',
+        on_field_legend: 'Readaptación en Campo (On Field)',
+        training_legend: 'Vuelta al Entrenamiento',
+        competition_legend: 'Vuelta a la Competición',
+        prevention_legend: 'Prevención',
         filters: 'Filtros',
         types: {
             physiotherapy: 'Fisioterapia',
@@ -616,15 +672,6 @@ export const es = {
             readaptation: 'Readaptación',
             team_training: 'Entrenamiento Equipo',
             event: 'Eventos',
-        },
-        days: {
-            mon: 'Lun',
-            tue: 'Mar',
-            wed: 'Mié',
-            thu: 'Jue',
-            fri: 'Vie',
-            sat: 'Sáb',
-            sun: 'Dom',
         },
         more_events: '+{count} más',
         modal: {
@@ -652,6 +699,36 @@ export const es = {
             save_error: 'Error al guardar evento',
             confirm_delete: '¿Estás seguro de que quieres eliminar este evento?',
             delete_error: 'Error al eliminar',
+        },
+        weekdays: {
+            mon: 'Lun',
+            tue: 'Mar',
+            wed: 'Mié',
+            thu: 'Jue',
+            vie: 'Vie',
+            sat: 'Sáb',
+            sun: 'Dom',
+            monday: 'Lunes',
+            tuesday: 'Martes',
+            wednesday: 'Miércoles',
+            thursday: 'Jueves',
+            friday: 'Viernes',
+            saturday: 'Sábado',
+            sunday: 'Domingo'
+        },
+        months: {
+            jan: 'Enero',
+            feb: 'Febrero',
+            mar: 'Marzo',
+            apr: 'Abril',
+            may: 'Mayo',
+            jun: 'Junio',
+            jul: 'Julio',
+            aug: 'Agosto',
+            sep: 'Septiembre',
+            oct: 'Octubre',
+            nov: 'Noviembre',
+            dec: 'Diciembre'
         }
     },
     notifications: {
@@ -725,6 +802,52 @@ export const es = {
             title: 'General',
             dark_mode: 'Modo Oscuro',
             language: 'Idioma'
+        },
+        integrations: {
+            title: 'Integraciones',
+            subtitle: 'Conecta Medsoccer Pro con tus herramientas de rendimiento',
+            player_mapping: 'Mapeo de Jugadores',
+            player_mapping_desc: 'Víncula los IDs específicos de cada plataforma con tus jugadores',
+            api_connections: {
+                title: 'Conexiones API',
+                vald_title: 'VALD Performance',
+                vald_desc: 'OAuth2 Integration',
+                catapult_title: 'Catapult OpenField',
+                catapult_desc: 'Bearer Token API',
+                client_id: 'Client ID',
+                client_secret: 'Client Secret',
+                region: 'Región (Hub)',
+                api_token: 'API Token',
+                prefix: 'Prefix / Región',
+                save_vald: 'Guardar VALD',
+                save_catapult: 'Guardar Catapult',
+                autosync_active: 'AUTOSYNC ACTIVO',
+                autosync_schedule: 'La sincronización automática se ejecutará cada día a las 02:00 AM para traer nuevos datos de las plataformas configuradas.',
+                pending: 'Pendiente',
+                loading: 'Cargando módulos de API...',
+                success: '{platform} configurado correctamente',
+                tenant_id: 'Tenant ID',
+                sync_centralized: 'Sincronización Centralizada',
+                sync_desc: 'Ejecuta la importación de datos desde los hubs oficiales',
+                sync_results: 'Resultados de última descarga:',
+                sync_failed: 'Fallo en la sincronización'
+            },
+            mapping: {
+                title: 'Vincular Jugadores con VALD / GPS',
+                desc: 'Asocia los identificadores únicos de plataformas externas con tus jugadores de Medsoccer Pro. Esto permitirá la importación automática de datos de rendimiento sin errores.',
+                player_label: 'Jugador',
+                platform_label: 'Plataforma',
+                external_id_label: 'ID Externo',
+                bind_btn: 'Vincular',
+                active_links: 'Vínculos Activos',
+                search_placeholder: 'Buscar vínculo...',
+                table_player: 'Jugador',
+                table_platform: 'Plataforma',
+                table_external_id: 'ID Externo',
+                table_actions: 'Acciones',
+                empty: 'No hay jugadores vinculados todavía.',
+                delete_confirm: '¿Estás seguro de eliminar esta vinculación?'
+            }
         }
     }
 }

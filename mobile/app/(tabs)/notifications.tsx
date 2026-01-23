@@ -10,7 +10,10 @@ import {
     TextInput,
     Modal,
     Alert,
-    Platform
+    Platform,
+    KeyboardAvoidingView,
+    Keyboard,
+    TouchableWithoutFeedback
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bell, CheckCircle, MessageCircle, Clock, Send, X, Calendar, Activity, ChevronRight, PlusCircle, User } from 'lucide-react-native';
@@ -155,7 +158,10 @@ export default function NotificationsScreen() {
         } else if (notification.action_type === 'calendar') {
             router.push('/(tabs)/calendar');
         } else if (notification.action_type === 'event' && notification.action_id) {
-            router.push(`/event/${notification.action_id}`);
+            router.push({
+                pathname: `/event/${notification.action_id}`,
+                params: { from: 'notifications' }
+            });
         } else {
             // Por defecto, mostrar el contenido en el modal
             setReplyModal(notification);
@@ -430,57 +436,62 @@ export default function NotificationsScreen() {
                 transparent
                 onRequestClose={() => setComposeModal(false)}
             >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Nuevo Mensaje</Text>
-                            <TouchableOpacity onPress={() => setComposeModal(false)}>
-                                <X size={24} color="#64748B" />
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={styles.modalOverlay}
+                >
+                    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                        <View style={styles.modalContentTop}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Nuevo Mensaje</Text>
+                                <TouchableOpacity onPress={() => setComposeModal(false)}>
+                                    <X size={24} color="#64748B" />
+                                </TouchableOpacity>
+                            </View>
+
+                            <Text style={styles.inputLabel}>Enviar a:</Text>
+                            <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                style={styles.staffPicker}
+                                contentContainerStyle={styles.staffPickerContent}
+                            >
+                                {staffList.map(staff => (
+                                    <TouchableOpacity
+                                        key={staff.id}
+                                        style={[styles.staffCard, selectedStaff === staff.id && styles.selectedStaffCard]}
+                                        onPress={() => setSelectedStaff(staff.id)}
+                                    >
+                                        <View style={[styles.staffIcon, selectedStaff === staff.id && styles.selectedStaffIcon]}>
+                                            <User size={20} color={selectedStaff === staff.id ? '#FFF' : '#64748B'} />
+                                        </View>
+                                        <Text style={[styles.staffName, selectedStaff === staff.id && styles.selectedStaffName]}>
+                                            {staff.full_name.split(' ')[0]}
+                                        </Text>
+                                        <Text style={styles.staffRole}>{staff.role}</Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </ScrollView>
+
+                            <TextInput
+                                style={styles.replyInput}
+                                placeholder="Escribe tu mensaje aquí..."
+                                placeholderTextColor="#94A3B8"
+                                multiline
+                                value={replyText}
+                                onChangeText={setReplyText}
+                            />
+
+                            <TouchableOpacity
+                                style={[styles.sendButton, (!replyText.trim() || !selectedStaff || sending) && styles.sendButtonDisabled]}
+                                onPress={sendNewMessage}
+                                disabled={!replyText.trim() || !selectedStaff || sending}
+                            >
+                                {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Mensaje</Text>}
                             </TouchableOpacity>
                         </View>
-
-                        <Text style={styles.inputLabel}>Enviar a:</Text>
-                        <ScrollView
-                            horizontal
-                            showsHorizontalScrollIndicator={false}
-                            style={styles.staffPicker}
-                            contentContainerStyle={styles.staffPickerContent}
-                        >
-                            {staffList.map(staff => (
-                                <TouchableOpacity
-                                    key={staff.id}
-                                    style={[styles.staffCard, selectedStaff === staff.id && styles.selectedStaffCard]}
-                                    onPress={() => setSelectedStaff(staff.id)}
-                                >
-                                    <View style={[styles.staffIcon, selectedStaff === staff.id && styles.selectedStaffIcon]}>
-                                        <User size={20} color={selectedStaff === staff.id ? '#FFF' : '#64748B'} />
-                                    </View>
-                                    <Text style={[styles.staffName, selectedStaff === staff.id && styles.selectedStaffName]}>
-                                        {staff.full_name.split(' ')[0]}
-                                    </Text>
-                                    <Text style={styles.staffRole}>{staff.role}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </ScrollView>
-
-                        <TextInput
-                            style={styles.replyInput}
-                            placeholder="Escribe tu mensaje aquí..."
-                            placeholderTextColor="#94A3B8"
-                            multiline
-                            value={replyText}
-                            onChangeText={setReplyText}
-                        />
-
-                        <TouchableOpacity
-                            style={[styles.sendButton, (!replyText.trim() || !selectedStaff || sending) && styles.sendButtonDisabled]}
-                            onPress={sendNewMessage}
-                            disabled={!replyText.trim() || !selectedStaff || sending}
-                        >
-                            {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Mensaje</Text>}
-                        </TouchableOpacity>
-                    </View>
-                </View>
+                    </TouchableWithoutFeedback>
+                </KeyboardAvoidingView>
             </Modal>
 
             {/* View/Reply Modal */}
@@ -490,60 +501,65 @@ export default function NotificationsScreen() {
                 transparent
                 onRequestClose={() => setReplyModal(null)}
             >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Detalle del Aviso</Text>
-                            <TouchableOpacity onPress={() => setReplyModal(null)}>
-                                <X size={24} color="#64748B" />
-                            </TouchableOpacity>
-                        </View>
-
-                        {replyModal && (
-                            <View style={styles.originalMessage}>
-                                <Text style={styles.originalLabel}>
-                                    {activeTab === 'received'
-                                        ? `De: ${replyModal.sender?.full_name || 'Staff'}`
-                                        : `Para: ${replyModal.recipient?.full_name || 'Staff'}`}
-                                </Text>
-                                <Text style={styles.notificationTitleDetail}>{replyModal.title}</Text>
-                                <Text style={styles.originalText}>{replyModal.message}</Text>
-                            </View>
-                        )}
-
-                        {activeTab === 'received' && replyModal?.type === 'message' && (
-                            <>
-                                <TextInput
-                                    style={styles.replyInput}
-                                    placeholder="Escribe tu respuesta..."
-                                    placeholderTextColor="#94A3B8"
-                                    multiline
-                                    value={replyText}
-                                    onChangeText={setReplyText}
-                                />
-
-                                <TouchableOpacity
-                                    style={[styles.sendButton, (!replyText.trim() || sending) && styles.sendButtonDisabled]}
-                                    onPress={sendReply}
-                                    disabled={!replyText.trim() || sending}
-                                >
-                                    {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Respuesta</Text>}
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={styles.modalOverlay}
+                >
+                    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                        <View style={styles.modalContentTop}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Detalle del Aviso</Text>
+                                <TouchableOpacity onPress={() => setReplyModal(null)}>
+                                    <X size={24} color="#64748B" />
                                 </TouchableOpacity>
-                            </>
-                        )}
+                            </View>
 
-                        {(!replyModal?.type || replyModal?.type !== 'message') && (
-                            <TouchableOpacity
-                                style={[styles.sendButton, { backgroundColor: '#F1F5F9' }]}
-                                onPress={() => setReplyModal(null)}
-                            >
-                                <Text style={[styles.sendButtonText, { color: '#0F172A' }]}>Cerrar</Text>
-                            </TouchableOpacity>
-                        )}
-                    </View>
-                </View>
+                            {replyModal && (
+                                <View style={styles.originalMessage}>
+                                    <Text style={styles.originalLabel}>
+                                        {activeTab === 'received'
+                                            ? `De: ${replyModal.sender?.full_name || 'Staff'}`
+                                            : `Para: ${replyModal.recipient?.full_name || 'Staff'}`}
+                                    </Text>
+                                    <Text style={styles.notificationTitleDetail}>{replyModal.title}</Text>
+                                    <Text style={styles.originalText}>{replyModal.message}</Text>
+                                </View>
+                            )}
+
+                            {activeTab === 'received' && replyModal?.type === 'message' && (
+                                <>
+                                    <TextInput
+                                        style={styles.replyInput}
+                                        placeholder="Escribe tu respuesta..."
+                                        placeholderTextColor="#94A3B8"
+                                        multiline
+                                        value={replyText}
+                                        onChangeText={setReplyText}
+                                    />
+
+                                    <TouchableOpacity
+                                        style={[styles.sendButton, (!replyText.trim() || sending) && styles.sendButtonDisabled]}
+                                        onPress={sendReply}
+                                        disabled={!replyText.trim() || sending}
+                                    >
+                                        {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Respuesta</Text>}
+                                    </TouchableOpacity>
+                                </>
+                            )}
+
+                            {(!replyModal?.type || replyModal?.type !== 'message') && (
+                                <TouchableOpacity
+                                    style={[styles.sendButton, { backgroundColor: '#F1F5F9' }]}
+                                    onPress={() => setReplyModal(null)}
+                                >
+                                    <Text style={[styles.sendButtonText, { color: '#0F172A' }]}>Cerrar</Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
+                    </TouchableWithoutFeedback>
+                </KeyboardAvoidingView>
             </Modal>
-        </SafeAreaView>
+        </SafeAreaView >
     );
 }
 
@@ -639,8 +655,20 @@ const styles = StyleSheet.create({
     actionHint: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 4 },
     actionHintText: { fontSize: 12, color: '#0033CC', fontWeight: '600' },
     unreadDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#0033CC', position: 'absolute', top: 16, right: 16 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-    modalContent: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: Platform.OS === 'ios' ? 40 : 24 },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-start' },
+    modalContentTop: {
+        backgroundColor: '#FFFFFF',
+        borderBottomLeftRadius: 32,
+        borderBottomRightRadius: 32,
+        padding: 24,
+        paddingTop: Platform.OS === 'ios' ? 60 : 24,
+        width: '100%',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.1,
+        shadowRadius: 20,
+        elevation: 10,
+    },
     modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
     modalTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
     inputLabel: { fontSize: 14, fontWeight: '700', color: '#334155', marginBottom: 12 },

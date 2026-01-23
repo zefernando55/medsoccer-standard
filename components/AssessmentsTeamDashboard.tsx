@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Activity, TrendingUp, Zap, Target, Users, Plus } from 'lucide-react'
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface Player {
@@ -20,6 +20,7 @@ interface AssessmentsTeamDashboardProps {
     strengthTests: any[]
     jumpTests: any[]
     bodyComposition: any[]
+    valdTests: any[]
 }
 
 export default function AssessmentsTeamDashboard({
@@ -27,30 +28,43 @@ export default function AssessmentsTeamDashboard({
     fieldTests,
     strengthTests,
     jumpTests,
-    bodyComposition
+    bodyComposition,
+    valdTests
 }: AssessmentsTeamDashboardProps) {
     const { t } = useI18n()
-    const [selectedView, setSelectedView] = useState<'overview' | 'field' | 'strength' | 'jump' | 'body'>('overview')
+    const [selectedView, setSelectedView] = useState<'overview' | 'field' | 'strength' | 'jump' | 'body' | 'vald'>('overview')
 
     // Calcular medias del equipo para pruebas de campo
+    const field10 = fieldTests.filter(t => t.sprint_10m)
+    const field20 = fieldTests.filter(t => t.sprint_20m)
+    const field30 = fieldTests.filter(t => t.sprint_30m)
+
     const fieldTestsAvg = {
-        sprint10m: fieldTests.length > 0 ? fieldTests.reduce((acc, t) => acc + (Number(t.sprint_10m) || 0), 0) / fieldTests.filter(t => t.sprint_10m).length : 0,
-        sprint20m: fieldTests.length > 0 ? fieldTests.reduce((acc, t) => acc + (Number(t.sprint_20m) || 0), 0) / fieldTests.filter(t => t.sprint_20m).length : 0,
-        sprint30m: fieldTests.length > 0 ? fieldTests.reduce((acc, t) => acc + (Number(t.sprint_30m) || 0), 0) / fieldTests.filter(t => t.sprint_30m).length : 0,
+        sprint10m: field10.length > 0 ? field10.reduce((acc, t) => acc + (Number(t.sprint_10m) || 0), 0) / field10.length : 0,
+        sprint20m: field20.length > 0 ? field20.reduce((acc, t) => acc + (Number(t.sprint_20m) || 0), 0) / field20.length : 0,
+        sprint30m: field30.length > 0 ? field30.reduce((acc, t) => acc + (Number(t.sprint_30m) || 0), 0) / field30.length : 0,
     }
 
     // Calcular medias del equipo para fuerza
+    const sSquat = strengthTests.filter(t => t.squat_1rm)
+    const sBench = strengthTests.filter(t => t.bench_press_1rm)
+    const sDead = strengthTests.filter(t => t.deadlift_1rm)
+
     const strengthAvg = {
-        squat: strengthTests.length > 0 ? strengthTests.reduce((acc, t) => acc + (Number(t.squat_1rm) || 0), 0) / strengthTests.filter(t => t.squat_1rm).length : 0,
-        bench: strengthTests.length > 0 ? strengthTests.reduce((acc, t) => acc + (Number(t.bench_press_1rm) || 0), 0) / strengthTests.filter(t => t.bench_press_1rm).length : 0,
-        deadlift: strengthTests.length > 0 ? strengthTests.reduce((acc, t) => acc + (Number(t.deadlift_1rm) || 0), 0) / strengthTests.filter(t => t.deadlift_1rm).length : 0,
+        squat: sSquat.length > 0 ? sSquat.reduce((acc, t) => acc + (Number(t.squat_1rm) || 0), 0) / sSquat.length : 0,
+        bench: sBench.length > 0 ? sBench.reduce((acc, t) => acc + (Number(t.bench_press_1rm) || 0), 0) / sBench.length : 0,
+        deadlift: sDead.length > 0 ? sDead.reduce((acc, t) => acc + (Number(t.deadlift_1rm) || 0), 0) / sDead.length : 0,
     }
 
     // Calcular medias del equipo para saltos
+    const jCMJ = jumpTests.filter(t => t.cmj_height)
+    const jSJ = jumpTests.filter(t => t.sj_height)
+    const jDJ = jumpTests.filter(t => t.dj_height)
+
     const jumpAvg = {
-        cmj: jumpTests.length > 0 ? jumpTests.reduce((acc, t) => acc + (Number(t.cmj_height) || 0), 0) / jumpTests.filter(t => t.cmj_height).length : 0,
-        sj: jumpTests.length > 0 ? jumpTests.reduce((acc, t) => acc + (Number(t.sj_height) || 0), 0) / jumpTests.filter(t => t.sj_height).length : 0,
-        dj: jumpTests.length > 0 ? jumpTests.reduce((acc, t) => acc + (Number(t.dj_height) || 0), 0) / jumpTests.filter(t => t.dj_height).length : 0,
+        cmj: jCMJ.length > 0 ? jCMJ.reduce((acc, t) => acc + (Number(t.cmj_height) || 0), 0) / jCMJ.length : 0,
+        sj: jSJ.length > 0 ? jSJ.reduce((acc, t) => acc + (Number(t.sj_height) || 0), 0) / jSJ.length : 0,
+        dj: jDJ.length > 0 ? jDJ.reduce((acc, t) => acc + (Number(t.dj_height) || 0), 0) / jDJ.length : 0,
     }
 
     // Datos para gráfica de velocidad
@@ -73,6 +87,20 @@ export default function AssessmentsTeamDashboard({
         { name: 'SJ', value: jumpAvg.sj },
         { name: 'DJ', value: jumpAvg.dj },
     ]
+
+    // Datos VALD: Top 5 jugadores con mayor asimetría en la última prueba
+    const valdAsymmetryData = valdTests
+        .filter(t => t.imbalance_pct)
+        .sort((a, b) => Math.abs(b.imbalance_pct) - Math.abs(a.imbalance_pct))
+        .slice(0, 8)
+        .map(t => {
+            const player = players.find(p => p.id === t.player_id)
+            return {
+                name: player ? player.name.split(' ')[0] : '???',
+                asymmetry: Math.abs(Number(t.imbalance_pct) || 0),
+                test: t.movement || t.test_type
+            }
+        })
 
     return (
         <div className="space-y-6 pb-12 animate-fade-in">
@@ -160,6 +188,15 @@ export default function AssessmentsTeamDashboard({
                     </div>
                     <p className="text-sm font-bold opacity-90">{t('assessments.body_comp')}</p>
                     <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
+                </div>
+
+                <div className="card bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
+                    <div className="flex items-center justify-between mb-4">
+                        <Activity className="w-8 h-8 opacity-80" />
+                        <span className="text-3xl font-black">{valdTests.length}</span>
+                    </div>
+                    <p className="text-sm font-bold opacity-90">VALD Performance</p>
+                    <p className="text-xs opacity-70 mt-1">Tests vinculados este mes</p>
                 </div>
             </div>
 
@@ -265,6 +302,43 @@ export default function AssessmentsTeamDashboard({
                                     }}
                                 />
                                 <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                {/* Nueva Gráfica: Asimetría Crítica VALD */}
+                <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border lg:col-span-3">
+                    <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-indigo-500" />
+                        Asimetrías Críticas Detectadas (VALD)
+                    </h3>
+                    <div className="h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={valdAsymmetryData} layout="vertical">
+                                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" />
+                                <XAxis type="number" hide />
+                                <YAxis
+                                    dataKey="name"
+                                    type="category"
+                                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11, fontWeight: 'bold' }}
+                                    width={100}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip
+                                    formatter={(val: any) => [`${Number(val).toFixed(2)}%`, 'Asimetría']}
+                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))' }}
+                                />
+                                <Bar
+                                    dataKey="asymmetry"
+                                    radius={[0, 8, 8, 0]}
+                                    fill="#6366f1"
+                                >
+                                    {valdAsymmetryData.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.asymmetry > 15 ? '#ef4444' : entry.asymmetry > 10 ? '#f59e0b' : '#6366f1'} />
+                                    ))}
+                                </Bar>
                             </BarChart>
                         </ResponsiveContainer>
                     </div>

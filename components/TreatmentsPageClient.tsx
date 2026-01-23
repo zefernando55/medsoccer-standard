@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Plus, Filter, X, Activity, Calendar } from 'lucide-react'
+import Image from 'next/image'
 import TreatmentForm from './TreatmentForm'
 import TreatmentCalendar from './TreatmentCalendar'
 import { formatTime } from '@/lib/utils'
@@ -168,7 +169,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
 
             {/* Player Filter Bar */}
             <div className="flex flex-col gap-3">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-2">{t('players.filter_by_player' as any) || 'Filtrar por Jugador'}</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-2">{t('players.filter_by_player')}</p>
                 <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
                     <button
                         onClick={() => setSelectedPlayerId(null)}
@@ -177,7 +178,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                         <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
                             <Activity className="w-6 h-6 rotate-45" />
                         </div>
-                        <span className="text-[10px] font-bold uppercase truncate w-full text-center">{t('common.all' as any) || 'Todos'}</span>
+                        <span className="text-[10px] font-bold uppercase truncate w-full text-center">{t('common.all')}</span>
                     </button>
                     {players.map(player => (
                         <button
@@ -187,7 +188,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                         >
                             <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-border shadow-sm bg-muted relative">
                                 {player.photo_url ? (
-                                    <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                                    <Image src={player.photo_url} alt={player.name} fill className="object-cover" />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-muted-foreground font-bold text-sm">
                                         {player.name.charAt(0)}
@@ -260,6 +261,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                 view={filter} // Pass filter directly
                 onDateClick={(date) => handleAdd(date)}
                 onEventClick={(t) => handleEdit(t)}
+                onViewChange={(newView) => setFilter(newView)}
             />
 
             {/* Latest Treatments List */}

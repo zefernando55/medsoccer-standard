@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { ChevronLeft, ChevronRight, Plus, Heart, Shield, Activity, Users, Calendar as CalendarIcon } from 'lucide-react'
 import CalendarEventModal from '@/components/CalendarEventModal'
@@ -25,7 +25,7 @@ interface CalendarEvent {
 
 const EVENT_TYPES = {
     physiotherapy: {
-        name: 'Fisioterapia',
+        name: 'physiotherapy',
         color: '#ef4444',
         bgColor: 'bg-red-500',
         textColor: 'text-red-500',
@@ -34,7 +34,7 @@ const EVENT_TYPES = {
         icon: Heart,
     },
     prevention: {
-        name: 'Prevención',
+        name: 'prevention',
         color: '#3b82f6',
         bgColor: 'bg-blue-500',
         textColor: 'text-blue-500',
@@ -43,7 +43,7 @@ const EVENT_TYPES = {
         icon: Shield,
     },
     readaptation: {
-        name: 'Readaptación',
+        name: 'readaptation',
         color: '#f97316',
         bgColor: 'bg-orange-500',
         textColor: 'text-orange-500',
@@ -52,7 +52,7 @@ const EVENT_TYPES = {
         icon: Activity,
     },
     team_training: {
-        name: 'Entrenamiento Equipo',
+        name: 'team_training',
         color: '#10b981',
         bgColor: 'bg-emerald-500',
         textColor: 'text-emerald-500',
@@ -61,7 +61,7 @@ const EVENT_TYPES = {
         icon: Users,
     },
     event: {
-        name: 'Eventos',
+        name: 'event',
         color: '#8b5cf6',
         bgColor: 'bg-violet-500',
         textColor: 'text-violet-500',
@@ -80,13 +80,14 @@ export default function CalendarPage() {
     const [selectedDate, setSelectedDate] = useState<Date>(new Date())
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
     const [activeFilters, setActiveFilters] = useState<string[]>(Object.keys(EVENT_TYPES))
+    const [view, setView] = useState<'day' | 'week' | 'month'>('month')
     const [userRole, setUserRole] = useState<string>('player')
     const supabase = createClient()
 
     useEffect(() => {
         loadUserRole()
         loadEvents()
-    }, [currentDate, activeFilters])
+    }, [currentDate, activeFilters, view])
 
     const loadUserRole = async () => {
         const { data: { user } } = await supabase.auth.getUser()
@@ -108,10 +109,27 @@ export default function CalendarPage() {
         const year = currentDate.getFullYear()
         const month = currentDate.getMonth()
 
-        // Use local date parts to avoid timezone shifts from toISOString()
-        const firstDay = `${year}-${String(month + 1).padStart(2, '0')}-01`
-        const lastDayDate = new Date(year, month + 1, 0)
-        const lastDay = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDayDate.getDate()).padStart(2, '0')}`
+        let firstDay = ''
+        let lastDay = ''
+
+        if (view === 'month') {
+            firstDay = `${year}-${String(month + 1).padStart(2, '0')}-01`
+            const lastDayDate = new Date(year, month + 1, 0)
+            lastDay = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDayDate.getDate()).padStart(2, '0')}`
+        } else if (view === 'week') {
+            const start = new Date(currentDate)
+            const day = start.getDay()
+            const diff = start.getDate() - day + (day === 0 ? -6 : 1)
+            start.setDate(diff)
+            const end = new Date(start)
+            end.setDate(start.getDate() + 6)
+            firstDay = start.toISOString().split('T')[0]
+            lastDay = end.toISOString().split('T')[0]
+        } else {
+            // Day view
+            firstDay = currentDate.toISOString().split('T')[0]
+            lastDay = firstDay
+        }
 
         let query = supabase
             .from('calendar_events')
@@ -119,7 +137,7 @@ export default function CalendarPage() {
             .gte('event_date', firstDay)
             .lte('event_date', lastDay)
             .is('deleted_at', null)
-            .is('parent_event_id', null) // Solo eventos padre o individuales
+            .is('parent_event_id', null)
 
         if (activeFilters.length > 0 && activeFilters.length < Object.keys(EVENT_TYPES).length) {
             query = query.in('event_type', activeFilters)
@@ -189,31 +207,77 @@ export default function CalendarPage() {
     }
 
     const monthName = currentDate.toLocaleDateString(getLocale(language), { month: 'long', year: 'numeric' })
-    const weekDays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+    const weekDays = ['mon', 'tue', 'wed', 'thu', 'vie', 'sat', 'sun']
 
-    const previousMonth = () => {
-        setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))
+    const navigate = (direction: number) => {
+        const d = new Date(currentDate)
+        if (view === 'month') d.setMonth(d.getMonth() + direction)
+        else if (view === 'week') d.setDate(d.getDate() + (direction * 7))
+        else d.setDate(d.getDate() + direction)
+        setCurrentDate(d)
     }
 
-    const nextMonth = () => {
-        setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))
-    }
+    const title = useMemo(() => {
+        if (view === 'month') return monthName
+        if (view === 'day') return currentDate.toLocaleDateString(getLocale(language), { day: 'numeric', month: 'long', year: 'numeric' })
+
+        const start = new Date(currentDate)
+        const day = start.getDay()
+        const diff = start.getDate() - day + (day === 0 ? -6 : 1)
+        start.setDate(diff)
+        const end = new Date(start)
+        end.setDate(start.getDate() + 6)
+
+        return `${start.getDate()} ${start.toLocaleDateString(getLocale(language), { month: 'short' })} - ${end.getDate()} ${end.toLocaleDateString(getLocale(language), { month: 'short', year: 'numeric' })}`
+    }, [view, currentDate, language])
 
     return (
         <div className="space-y-6 animate-fade-in pb-12">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-black text-foreground capitalize">{monthName}</h1>
-                    <p className="text-muted-foreground mt-1">{t('calendar.subtitle')}</p>
+                <div className="flex items-center gap-4">
+                    <div className="p-2 bg-primary/10 text-primary rounded-xl">
+                        <CalendarIcon className="w-8 h-8" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-black text-foreground capitalize">{title}</h1>
+                        <p className="text-muted-foreground mt-1">{t('calendar.subtitle')}</p>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2">
-                    <button onClick={previousMonth} className="p-2 hover:bg-muted rounded-xl transition-colors">
-                        <ChevronLeft className="h-5 w-5" />
-                    </button>
-                    <button onClick={nextMonth} className="p-2 hover:bg-muted rounded-xl transition-colors">
-                        <ChevronRight className="h-5 w-5" />
-                    </button>
+
+                <div className="flex items-center gap-4 bg-card p-1.5 rounded-2xl shadow-sm border border-border">
+                    <div className="flex items-center border-r border-border pr-2 mr-2">
+                        <button
+                            onClick={() => setView('day')}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'day' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                        >
+                            {t('treatments.filters.today' as any) || 'Día'}
+                        </button>
+                        <button
+                            onClick={() => setView('week')}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'week' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                        >
+                            {t('treatments.filters.week' as any) || 'Semana'}
+                        </button>
+                        <button
+                            onClick={() => setView('month')}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'month' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                        >
+                            {t('treatments.filters.month' as any) || 'Mes'}
+                        </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                        <button onClick={() => navigate(-1)} className="p-2 hover:bg-muted rounded-xl transition-colors">
+                            <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <button onClick={() => setCurrentDate(new Date())} className="px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/5 rounded-lg">
+                            {t('calendar.today' as any) || 'Hoy'}
+                        </button>
+                        <button onClick={() => navigate(1)} className="p-2 hover:bg-muted rounded-xl transition-colors">
+                            <ChevronRight className="h-5 w-5" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -249,76 +313,211 @@ export default function CalendarPage() {
                 </div>
             </div>
 
-            {/* Calendar Grid */}
+            {/* Calendar Views */}
             <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
-                {/* Weekday Headers */}
-                <div className="grid grid-cols-7 gap-2 mb-2">
-                    {weekDays.map((day) => (
-                        <div key={day} className="text-center font-bold text-muted-foreground text-sm py-2">
-                            {t(`calendar.days.${day}` as any)}
+                {view === 'month' ? (
+                    <>
+                        {/* Weekday Headers */}
+                        <div className="grid grid-cols-7 gap-2 mb-2">
+                            {weekDays.map((day) => (
+                                <div key={day} className="text-center font-bold text-muted-foreground text-sm py-2 uppercase tracking-widest">
+                                    {t(`calendar.weekdays.${day}` as any)}
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                </div>
 
-                {/* Calendar Days */}
-                <div className="grid grid-cols-7 gap-2">
-                    {/* Empty cells for days before month start */}
-                    {emptyDays.map((_, idx) => (
-                        <div key={`empty-${idx}`} className="aspect-square" />
-                    ))}
+                        {/* Calendar Days */}
+                        <div className="grid grid-cols-7 gap-2">
+                            {emptyDays.map((_, idx) => (
+                                <div key={`empty-${idx}`} className="aspect-square bg-muted/5 rounded-xl border border-dashed border-border/50" />
+                            ))}
 
-                    {/* Actual days */}
-                    {days.map((day) => {
-                        const dayEvents = getEventsForDay(day)
-                        const isToday =
-                            day === new Date().getDate() &&
-                            currentDate.getMonth() === new Date().getMonth() &&
-                            currentDate.getFullYear() === new Date().getFullYear()
+                            {days.map((day) => {
+                                const dayEvents = getEventsForDay(day)
+                                const isToday =
+                                    day === new Date().getDate() &&
+                                    currentDate.getMonth() === new Date().getMonth() &&
+                                    currentDate.getFullYear() === new Date().getFullYear()
 
-                        return (
-                            <div
-                                key={day}
-                                onClick={() => handleDayClick(day)}
-                                className={`
-                                    aspect-square border rounded-xl p-2 hover:border-primary/50 transition-all cursor-pointer hover:shadow-md
-                                    ${isToday ? 'border-primary border-2 bg-primary/5' : 'border-border'}
-                                `}
-                            >
-                                <div className="h-full flex flex-col">
-                                    <div className={`text-sm font-bold mb-1 ${isToday ? 'text-primary' : 'text-foreground'}`}>
-                                        {day}
+                                return (
+                                    <div
+                                        key={day}
+                                        onClick={() => handleDayClick(day)}
+                                        className={`
+                                            aspect-square border rounded-xl p-2 hover:border-primary/50 transition-all cursor-pointer hover:shadow-md group relative
+                                            ${isToday ? 'border-primary border-2 bg-primary/5' : 'border-border'}
+                                        `}
+                                    >
+                                        <div className="h-full flex flex-col">
+                                            <div className={`text-sm font-bold mb-1 ${isToday ? 'text-primary' : 'text-foreground'}`}>
+                                                {day}
+                                            </div>
+
+                                            <div className="flex-1 space-y-1 overflow-y-auto no-scrollbar">
+                                                {dayEvents.slice(0, 3).map((event) => {
+                                                    // Solo marcamos como fisioterapia SI es explícitamente de ese tipo. 
+                                                    // Si es 'prevention' o cualquier otro, usamos su propio tipo.
+                                                    const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
+
+                                                    return (
+                                                        <div
+                                                            key={event.id}
+                                                            onClick={(e) => handleEventClick(e, event)}
+                                                            className={`text-[10px] px-1.5 py-0.5 rounded truncate ${eventType.lightBg} ${eventType.textColor} font-bold hover:brightness-95 transition-all border-l-2 ${eventType.bgColor.replace('bg-', 'border-')}`}
+                                                            title={event.title}
+                                                        >
+                                                            {event.event_time && <span className="mr-1 opacity-70">{event.event_time.slice(0, 5)}</span>}
+                                                            {/* LÓGICA PERSONALIZADA DE VISUALIZACIÓN */}
+                                                            {(() => {
+                                                                if (event.event_type === 'physiotherapy') {
+                                                                    // Fisioterapia: Solo nombre del jugador
+                                                                    return event.player?.name || event.title
+                                                                }
+                                                                if (event.event_type === 'team_training') {
+                                                                    // Entrenamiento: Título (Tipo de sesión)
+                                                                    return event.title
+                                                                }
+                                                                // Resto de eventos
+                                                                return event.is_team_event ? '👥 Todo el equipo' : event.player?.name.split(' ')[0] || event.title
+                                                            })()}
+                                                        </div>
+                                                    )
+                                                })}
+                                                {dayEvents.length > 3 && (
+                                                    <div className="text-[10px] text-muted-foreground font-black uppercase text-center mt-1">
+                                                        +{dayEvents.length - 3} {t('calendar.more_events').replace('{count}', '').replace('+', '')}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
+                                )
+                            })}
+                        </div>
+                    </>
+                ) : view === 'week' ? (
+                    <div className="grid grid-cols-7 gap-4">
+                        {weekDays.map((dayKey, idx) => {
+                            const start = new Date(currentDate)
+                            const currentDayIdx = start.getDay()
+                            const diff = start.getDate() - currentDayIdx + (currentDayIdx === 0 ? -6 : 1)
+                            const date = new Date(start.setDate(diff + idx))
+                            const dayNum = date.getDate()
+                            const dayEvents = events.filter(e => e.event_date === date.toISOString().split('T')[0])
+                            const isToday = date.toDateString() === new Date().toDateString()
 
-                                    <div className="flex-1 space-y-1 overflow-y-auto">
-                                        {dayEvents.slice(0, 3).map((event) => {
-                                            // Force red if it is a treatment
-                                            const isTreatment = !!event.treatment_id || event.event_type === 'physiotherapy'
-                                            const eventType = isTreatment ? EVENT_TYPES.physiotherapy : (EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event)
-
+                            return (
+                                <div key={dayKey} className={`flex flex-col min-h-[400px] rounded-2xl border ${isToday ? 'border-primary bg-primary/5' : 'border-border bg-muted/10'}`}>
+                                    <div className={`p-4 text-center border-b ${isToday ? 'border-primary/20 bg-primary/10' : 'border-border bg-muted/20'} rounded-t-2xl`}>
+                                        <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isToday ? 'text-primary' : 'text-muted-foreground'}`}>
+                                            {t(`calendar.weekdays.${dayKey}` as any)}
+                                        </p>
+                                        <p className={`text-2xl font-black ${isToday ? 'text-primary' : 'text-foreground'}`}>
+                                            {dayNum}
+                                        </p>
+                                    </div>
+                                    <div className="flex-1 p-2 space-y-2 overflow-y-auto">
+                                        {dayEvents.map(event => {
+                                            const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
                                             return (
                                                 <div
                                                     key={event.id}
                                                     onClick={(e) => handleEventClick(e, event)}
-                                                    className={`text-xs px-1.5 py-0.5 rounded truncate ${eventType.lightBg} ${eventType.textColor} font-semibold hover:brightness-95 transition-all outline-none border-l-2 ${eventType.bgColor.replace('bg-', 'border-')}`}
-                                                    title={`${event.event_time ? event.event_time.slice(0, 5) + ' - ' : ''}${event.title}${event.player ? ' - ' + event.player.name : ''}${event.staff ? ' (Responsable: ' + event.staff.first_name + ' ' + event.staff.last_name + ')' : ''}`}
+                                                    className={`p-2.5 rounded-xl border-l-[3px] shadow-sm cursor-pointer hover:shadow-md transition-all ${eventType.lightBg} ${eventType.textColor} ${eventType.bgColor.replace('bg-', 'border-')}`}
                                                 >
-                                                    {event.event_time && <span className="mr-1">{event.event_time.slice(0, 5)}</span>}
-                                                    {event.is_team_event ? '👥' : event.player?.name.split(' ')[0] || event.title}
-                                                    {event.staff && <span className="ml-1 opacity-60 font-normal">({event.staff.first_name[0]})</span>}
+                                                    <div className="text-[10px] font-black opacity-60 mb-1 flex items-center gap-1">
+                                                        <eventType.icon className="w-3 h-3" />
+                                                        {event.event_time?.slice(0, 5) || '--:--'}
+                                                    </div>
+                                                    <p className="text-xs font-bold leading-tight line-clamp-2">
+                                                        {event.title}
+                                                    </p>
+                                                    <p className="text-[9px] font-bold mt-1 uppercase opacity-60 truncate">
+                                                        {event.is_team_event ? 'Todo el equipo' : event.player?.name}
+                                                    </p>
                                                 </div>
                                             )
                                         })}
-                                        {dayEvents.length > 3 && (
-                                            <div className="text-xs text-muted-foreground font-semibold">
-                                                +{dayEvents.length - 3} {t('calendar.more_events').replace('{count}', '')}
-                                            </div>
-                                        )}
+                                        <button
+                                            onClick={() => {
+                                                setSelectedDate(date)
+                                                setSelectedEvent(null)
+                                                setModalOpen(true)
+                                            }}
+                                            className="w-full py-2 border-2 border-dashed border-border rounded-xl text-muted-foreground hover:text-primary hover:border-primary/30 transition-all flex items-center justify-center"
+                                        >
+                                            <Plus className="w-4 h-4" />
+                                        </button>
                                     </div>
                                 </div>
+                            )
+                        })}
+                    </div>
+                ) : (
+                    // Day view (agenda style)
+                    <div className="space-y-4 max-w-2xl mx-auto">
+                        <div className="flex items-center justify-between mb-8">
+                            <h2 className="text-2xl font-black text-foreground">Plan del Día</h2>
+                            <button
+                                onClick={() => {
+                                    setSelectedDate(currentDate)
+                                    setSelectedEvent(null)
+                                    setModalOpen(true)
+                                }}
+                                className="flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all"
+                            >
+                                <Plus className="w-5 h-5" />
+                                Añadir Evento
+                            </button>
+                        </div>
+
+                        {events.length === 0 ? (
+                            <div className="text-center py-20 bg-muted/20 rounded-[2rem] border-2 border-dashed border-border">
+                                <CalendarIcon className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+                                <p className="text-muted-foreground font-bold">No hay eventos programados para hoy</p>
                             </div>
-                        )
-                    })}
-                </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {[...events].sort((a, b) => (a.event_time || '').localeCompare(b.event_time || '')).map((event) => {
+                                    const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
+                                    const Icon = eventType.icon
+                                    return (
+                                        <div
+                                            key={event.id}
+                                            onClick={(e) => handleEventClick(e, event)}
+                                            className={`flex items-center gap-4 p-4 rounded-[1.5rem] border-l-8 cursor-pointer hover:shadow-lg transition-all ${eventType.lightBg} ${eventType.bgColor.replace('bg-', 'border-')}`}
+                                        >
+                                            <div className="w-16 flex flex-col items-center justify-center border-r border-black/5 pr-4">
+                                                <span className="text-lg font-black text-foreground leading-none">{event.event_time?.slice(0, 5) || '--:--'}</span>
+                                                <span className="text-[10px] font-black uppercase opacity-40">H</span>
+                                            </div>
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2 mb-0.5">
+                                                    <Icon className={`w-4 h-4 ${eventType.textColor}`} />
+                                                    <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${eventType.textColor}`}>{t(`calendar.types.${event.event_type}` as any)}</span>
+                                                </div>
+                                                <h4 className="font-black text-lg text-foreground leading-tight">{event.title}</h4>
+                                                <div className="flex items-center gap-3 mt-1">
+                                                    <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
+                                                        <Users className="w-3.5 h-3.5" />
+                                                        {event.is_team_event ? 'Equipo Completo' : event.player?.name}
+                                                    </div>
+                                                    {event.location && (
+                                                        <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
+                                                            <CalendarIcon className="w-3.5 h-3.5" />
+                                                            {event.location}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <ChevronRight className="w-6 h-6 opacity-20" />
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Modal */}

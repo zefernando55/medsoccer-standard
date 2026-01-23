@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, User, Target, Info, Edit3, Check, X, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -17,6 +17,11 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
     const [updatingRpe, setUpdatingRpe] = useState<any>(null)
     const [rpeValue, setRpeValue] = useState(5)
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const supabase = createClient()
     const router = useRouter()
@@ -166,7 +171,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                             {/* Day Header */}
                             <div className={`p-4 text-center border-b border-slate-100 dark:border-zinc-800 ${isToday ? 'bg-primary/5 dark:bg-primary/10' : ''}`}>
                                 <p className={`text-[10px] font-black uppercase tracking-[0.2em] mb-1 ${isToday ? 'text-primary' : 'text-muted-foreground'}`}>
-                                    {day.toLocaleDateString('es-ES', { weekday: 'short' })}
+                                    {mounted ? t(`calendar.weekdays.${['sun', 'mon', 'tue', 'wed', 'thu', 'vie', 'sat'][day.getDay()]}` as any) : ''}
                                 </p>
                                 <p className={`text-xl font-black ${isToday ? 'text-primary' : 'text-foreground'}`}>
                                     {day.getDate()}

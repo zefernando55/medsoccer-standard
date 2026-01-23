@@ -271,7 +271,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                         <TouchableOpacity
                             onPress={handleSubmit}
                             disabled={submitting}
-                            style={[styles.submitBtn, { backgroundColor: '#8B5CF6' }]}
+                            style={[styles.submitBtn, { backgroundColor: '#EF4444' }]}
                         >
                             {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.submitBtnText}>Enviar Registro</Text>}
                         </TouchableOpacity>
@@ -577,8 +577,8 @@ const styles = StyleSheet.create({
         borderWidth: 2,
     },
     rpeBtnActive: {
-        backgroundColor: '#8B5CF6',
-        borderColor: '#8B5CF6',
+        backgroundColor: '#EF4444',
+        borderColor: '#EF4444',
     },
     rpeBtnInactive: {
         backgroundColor: 'white',

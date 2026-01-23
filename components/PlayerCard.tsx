@@ -105,7 +105,7 @@ export default function PlayerCard({ player, activeIncidents = [], todayWellness
 
     return (
         <Link href={`/players/${player.id}`} className="block h-full">
-            <div className="card-hover relative group h-full flex flex-col p-6">
+            <div className="card-hover relative group h-full flex flex-col p-4">
 
                 {/* Wellness Indicator (Top Left) */}
                 <div className="absolute top-3 left-3 z-20 group/wellness">

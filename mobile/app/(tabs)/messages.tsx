@@ -61,7 +61,10 @@ export default function HistorialScreen() {
     const router = useRouter();
 
     const navigateToDetail = (type: string) => {
-        router.push(`/history/${type}`);
+        router.push({
+            pathname: `/history/${type}`,
+            params: { from: 'messages' }
+        });
     };
 
     return (

@@ -37,6 +37,11 @@ export default async function AssessmentsPage() {
         .select('*')
         .gte('assessment_date', thirtyDaysAgo.toISOString().split('T')[0])
 
+    const { data: valdTests } = await supabase
+        .from('vald_tests')
+        .select('*')
+        .gte('test_date', thirtyDaysAgo.toISOString().split('T')[0])
+
     return (
         <AssessmentsTeamDashboard
             players={players || []}
@@ -44,6 +49,7 @@ export default async function AssessmentsPage() {
             strengthTests={strengthTests || []}
             jumpTests={jumpTests || []}
             bodyComposition={bodyComposition || []}
+            valdTests={valdTests || []}
         />
     )
 }

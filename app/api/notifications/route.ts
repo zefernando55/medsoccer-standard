@@ -45,10 +45,14 @@ async function sendExpoPushNotification(tokens: string[], title: string, body: s
 
 export async function GET(request: NextRequest) {
     try {
-        const supabase = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.SUPABASE_SERVICE_ROLE_KEY!
-        )
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+        if (!supabaseUrl || !supabaseServiceKey) {
+            return NextResponse.json({ error: 'Faltan claves de Supabase' }, { status: 500 })
+        }
+
+        const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
         // Obtener userId del header (debería venir de auth en producción)
         const userId = request.headers.get('x-user-id')
@@ -101,10 +105,14 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'El título es requerido' }, { status: 400 })
         }
 
-        const supabase = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.SUPABASE_SERVICE_ROLE_KEY!
-        )
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+        if (!supabaseUrl || !supabaseServiceKey) {
+            return NextResponse.json({ error: 'Faltan claves de Supabase' }, { status: 500 })
+        }
+
+        const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
         // Determinar destinatarios
         let recipients: string[] = []
@@ -184,10 +192,14 @@ export async function PATCH(request: NextRequest) {
             return NextResponse.json({ error: 'notificationId y action son requeridos' }, { status: 400 })
         }
 
-        const supabase = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.SUPABASE_SERVICE_ROLE_KEY!
-        )
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+        if (!supabaseUrl || !supabaseServiceKey) {
+            return NextResponse.json({ error: 'Faltan claves de Supabase' }, { status: 500 })
+        }
+
+        const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
         let updateData: any = {}
 

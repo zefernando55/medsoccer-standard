@@ -11,7 +11,8 @@ import {
     TextInput,
     Alert,
     ActivityIndicator,
-    Linking
+    Linking,
+    Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/auth';
@@ -33,14 +34,47 @@ import {
     Phone,
     Mail,
     MapPin,
-    ExternalLink
+    ExternalLink,
+    ScanFace
 } from 'lucide-react-native';
+import { useBiometrics } from '../../hooks/useBiometrics';
+import { useTheme } from '../../context/theme';
 
 export default function ProfileScreen() {
-    const { signOut, user, profile } = useAuth();
+    const { signOut, user, profile, player } = useAuth();
     const { t, language, setLanguage } = useI18n();
     const [loading, setLoading] = useState(false);
     const [activeModal, setActiveModal] = useState<string | null>(null);
+
+    // Biometrics Hook
+    const { isCompatible, isEnrolled, enableBiometrics, disableBiometrics, getStoredCredentials } = useBiometrics();
+    const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
+    const [showAuthConfirmModal, setShowAuthConfirmModal] = useState(false);
+    const [authPassword, setAuthPassword] = useState('');
+
+    useEffect(() => {
+        checkBiometricsStatus();
+    }, []);
+
+    const checkBiometricsStatus = async () => {
+        const creds = await getStoredCredentials();
+        setIsBiometricEnabled(!!creds);
+    };
+
+    const handleEnableBiometrics = async () => {
+        if (!user?.email || !authPassword) {
+            Alert.alert('Error', 'Por favor introduce tu contraseña');
+            return;
+        }
+
+        const success = await enableBiometrics(user.email, authPassword);
+        if (success) {
+            setIsBiometricEnabled(true);
+            setShowAuthConfirmModal(false);
+            setAuthPassword('');
+            Alert.alert('Éxito', 'Acceso biométrico habilitado correctamente');
+        }
+    };
 
     // Notification states
     const [pushEnabled, setPushEnabled] = useState(profile?.push_notifications_enabled ?? true);
@@ -50,7 +84,7 @@ export default function ProfileScreen() {
     // Security states
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [theme, setTheme] = useState(profile?.theme || 'automatic');
+    const { theme, setTheme } = useTheme();
 
     // Club data
     const clubInfo = {
@@ -115,10 +149,24 @@ export default function ProfileScreen() {
                         <View style={styles.profileBox}>
                             <View style={styles.avatarContainer}>
                                 <View style={styles.avatar}>
-                                    <User size={48} color="#3B82F6" />
+                                    {player?.photo_url ? (
+                                        <Image
+                                            source={{ uri: player.photo_url }}
+                                            style={styles.avatarImage}
+                                        />
+                                    ) : profile?.avatar_url ? (
+                                        <Image
+                                            source={{ uri: profile.avatar_url }}
+                                            style={styles.avatarImage}
+                                        />
+                                    ) : (
+                                        <User size={48} color="#3B82F6" />
+                                    )}
                                 </View>
-                                <View style={styles.editBadge}>
-                                    <Settings size={12} color="white" />
+                                <View style={[styles.editBadge, { width: 32, height: 32, borderRadius: 16 }]}>
+                                    <Text style={{ color: 'white', fontWeight: '900', fontSize: 12 }}>
+                                        #{player?.number || '-'}
+                                    </Text>
                                 </View>
                             </View>
                             <Text style={styles.userName}>{profile?.full_name || user?.email?.split('@')[0] || 'Jugador'}</Text>
@@ -267,6 +315,42 @@ export default function ProfileScreen() {
 
                 <View style={styles.divider} />
 
+                <Text style={styles.subTitle}>SEGURIDAD BIOMÉTRICA</Text>
+
+                {isCompatible ? (
+                    <View style={styles.settingRow}>
+                        <View style={{ flex: 1, paddingRight: 16 }}>
+                            <Text style={styles.settingTitle}>Acceso Biométrico</Text>
+                            <Text style={styles.settingDesc}>
+                                {isBiometricEnabled
+                                    ? 'Habilitado para iniciar sesión'
+                                    : 'Usa FaceID/TouchID para entrar'}
+                            </Text>
+                        </View>
+                        <Switch
+                            testID="biometric-switch"
+                            value={isBiometricEnabled}
+                            onValueChange={(val) => {
+                                console.log('Switch toggled:', val);
+                                if (val) {
+                                    setShowAuthConfirmModal(true);
+                                } else {
+                                    disableBiometrics();
+                                    setIsBiometricEnabled(false);
+                                }
+                            }}
+                            trackColor={{ true: '#3B82F6', false: '#CBD5E1' }}
+                            thumbColor={'#FFFFFF'}
+                            ios_backgroundColor="#CBD5E1"
+                            style={{ transform: [{ scaleX: 1 }, { scaleY: 1 }] }}
+                        />
+                    </View>
+                ) : (
+                    <Text style={styles.settingDesc}>Tu dispositivo no soporta biometría</Text>
+                )}
+
+                <View style={styles.divider} />
+
                 <Text style={styles.subTitle}>MODO DE INTERFAZ</Text>
                 <View style={styles.themeContainer}>
                     {[
@@ -278,7 +362,7 @@ export default function ProfileScreen() {
                             key={t.id}
                             style={[styles.themeOption, theme === t.id && styles.activeThemeOption]}
                             onPress={() => {
-                                setTheme(t.id);
+                                setTheme(t.id as any);
                                 updateProfile({ theme: t.id });
                             }}
                         >
@@ -288,6 +372,50 @@ export default function ProfileScreen() {
                         </TouchableOpacity>
                     ))}
                 </View>
+
+                {/* Password Confirmation Modal for Biometrics */}
+                <Modal
+                    visible={showAuthConfirmModal}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setShowAuthConfirmModal(false)}
+                >
+                    <View style={styles.modalOverlay}>
+                        <View style={[styles.modalContent, { height: 'auto', paddingBottom: 40 }]}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Confirmar Contraseña</Text>
+                                <TouchableOpacity onPress={() => setShowAuthConfirmModal(false)} style={styles.closeBtn}>
+                                    <X size={20} color="#64748B" />
+                                </TouchableOpacity>
+                            </View>
+
+                            <Text style={[styles.settingDesc, { marginBottom: 20 }]}>
+                                Para habilitar el acceso biométrico, necesitamos verificar y guardar tu contraseña de forma segura.
+                            </Text>
+
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Tu Contraseña Actual</Text>
+                                <View style={styles.inputWithIcon}>
+                                    <Lock size={18} color="#94A3B8" />
+                                    <TextInput
+                                        style={styles.textInput}
+                                        secureTextEntry
+                                        value={authPassword}
+                                        onChangeText={setAuthPassword}
+                                        placeholder="••••••••"
+                                    />
+                                </View>
+                            </View>
+
+                            <TouchableOpacity
+                                style={styles.primaryBtn}
+                                onPress={handleEnableBiometrics}
+                            >
+                                <Text style={styles.primaryBtnText}>Habilitar FaceID</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Modal>
             </ModalSettings>
 
             {/* Language Modal */}
@@ -483,6 +611,12 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.2,
         shadowRadius: 15,
         elevation: 5,
+        overflow: 'hidden',
+    },
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        resizeMode: 'cover',
     },
     editBadge: {
         position: 'absolute',

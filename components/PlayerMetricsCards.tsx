@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { Activity, Dumbbell, ClipboardList, TrendingUp } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -12,6 +13,11 @@ interface PlayerMetricsCardsProps {
 
 export default function PlayerMetricsCards({ wellness, acuteChronicRatio, monthlySessions, gymVolume }: PlayerMetricsCardsProps) {
     const { t } = useI18n()
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     // Helper for colors
     const getWellnessColor = (val: number) => {
@@ -66,7 +72,9 @@ export default function PlayerMetricsCards({ wellness, acuteChronicRatio, monthl
                 <div>
                     <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">{t('players.metrics.gym_volume')}</p>
                     <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-bold text-text-primary">{gymVolume.toLocaleString()}</span>
+                        <span className="text-2xl font-bold text-text-primary">
+                            {mounted ? gymVolume.toLocaleString() : gymVolume}
+                        </span>
                         <span className="text-xs text-text-secondary">kg</span>
                     </div>
                 </div>

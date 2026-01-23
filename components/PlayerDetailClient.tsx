@@ -1,11 +1,13 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { useI18n } from '@/lib/i18n/I18nContext'
 import Image from 'next/image'
 import { getPermissions } from '@/lib/permissions'
 import { getThumbnailUrl } from '@/lib/utils/media'
-import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle } from 'lucide-react'
+import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle, Gauge } from 'lucide-react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 
 interface PlayerDetailClientProps {
     injuries: any[]
@@ -14,20 +16,13 @@ interface PlayerDetailClientProps {
     wellnessLogs: any[]
     rpeLogs: any[]
     externalLoad: any[]
+    valdTests: any[]
     consultations?: any[]
     userRole?: string
     currentUserId?: string
     playerUserId?: string
 }
 
-const GPS_METRICS = [
-    { id: 'total_distance', label: 'Distancia', unit: 'm' },
-    { id: 'hsr_total', label: 'HSR (SAI)', unit: 'm' },
-    { id: 'total_distance_min', label: 'm/min', unit: '' },
-    { id: 'max_speed', label: 'Vmax', unit: 'km/h' },
-    { id: 'player_load', label: 'Load', unit: 'ua' },
-    { id: 'hmld', label: 'HMLD', unit: 'm' },
-]
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts'
 
@@ -38,12 +33,36 @@ export default function PlayerDetailClient({
     wellnessLogs,
     rpeLogs,
     externalLoad,
+    valdTests = [],
     consultations = [],
     userRole = 'jugador',
     currentUserId,
     playerUserId
 }: PlayerDetailClientProps) {
-    const [activeTab, setActiveTab] = useState<'injuries' | 'treatments' | 'readaptation' | 'prevention' | 'load' | 'gps' | 'consultations'>('injuries')
+    const { t } = useI18n()
+    const searchParams = useSearchParams()
+    const [mounted, setMounted] = useState(false)
+    const [activeTab, setActiveTab] = useState<'injuries' | 'treatments' | 'readaptation' | 'prevention' | 'load' | 'gps' | 'vald' | 'consultations'>('injuries')
+
+    useEffect(() => {
+        const tab = searchParams.get('tab')
+        if (tab && ['injuries', 'treatments', 'readaptation', 'prevention', 'load', 'gps', 'vald', 'consultations'].includes(tab)) {
+            setActiveTab(tab as any)
+        }
+    }, [searchParams])
+
+    const GPS_METRICS = [
+        { id: 'total_distance', label: t('players.load.total_distance'), unit: 'm' },
+        { id: 'hsr_total', label: t('players.load.hsr_total'), unit: 'm' },
+        { id: 'total_distance_min', label: t('players.load.dist_min'), unit: '' },
+        { id: 'max_speed', label: t('players.load.vmax'), unit: 'km/h' },
+        { id: 'player_load', label: t('players.load.player_load'), unit: 'ua' },
+        { id: 'hmld', label: t('players.load.hmld'), unit: 'm' },
+    ]
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const readaptationSessions = sessions.filter(s => s.session_type === 'readaptation')
     const preventionSessions = sessions.filter(s => s.session_type !== 'readaptation')
@@ -123,7 +142,11 @@ export default function PlayerDetailClient({
             if (dayInfo.wellness) {
                 const w = dayInfo.wellness
                 // We use the same negative scale logic as in dashboard for stress/fatigue/pain
-                wellnessAvg = (w.sleep_quality + (6 - w.stress_level) + (6 - w.fatigue_level) + (6 - w.pain_level)) / 4
+                const sleep = Number(w.sleep_quality) || 0
+                const stress = Number(w.stress_level) || 0
+                const fatigue = Number(w.fatigue_level) || 0
+                const pain = Number(w.pain_level) || 0
+                wellnessAvg = (sleep + (6 - stress) + (6 - fatigue) + (6 - pain)) / 4
             }
 
             return {
@@ -190,15 +213,15 @@ export default function PlayerDetailClient({
                     </div>
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground bg-muted px-2 py-1 rounded-lg whitespace-nowrap">
                         <Calendar className="w-3 h-3" />
-                        {new Date(session.session_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                        {mounted ? new Date(session.session_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}
                     </div>
                 </div>
                 <div className="flex-1 min-w-0">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5 block">
-                        {(session.session_type === 'readaptation' ? 'Readaptación' : 'Prevención')}
+                        {(session.session_type === 'readaptation' ? t('players.detail.readaptation') : t('players.detail.prevention'))}
                     </span>
                     <h3 className="text-lg font-bold text-foreground mb-0.5 group-hover:text-primary transition-colors truncate">
-                        {session.objective || "Sin objetivo definido..."}
+                        {session.objective || t('players.detail.undefined_objective')}
                     </h3>
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 justify-end">
@@ -224,13 +247,14 @@ export default function PlayerDetailClient({
             {/* Tabs Header */}
             <div className="flex border-b border-border overflow-x-auto no-scrollbar">
                 {[
-                    { id: 'injuries', label: 'Lesiones', icon: Activity, visible: true },
-                    { id: 'treatments', label: 'Tratamientos', icon: Stethoscope, visible: true },
-                    { id: 'readaptation', label: 'Readaptación', icon: Dumbbell, visible: true },
-                    { id: 'prevention', label: 'Prevención', icon: Activity, visible: true },
-                    { id: 'consultations', label: 'Consultas Médicas', icon: ShieldCheck, visible: userRole === 'medico' || userRole === 'admin' || (currentUserId === playerUserId) },
-                    { id: 'load', label: 'Carga Interna', icon: TrendingUp, visible: true },
-                    { id: 'gps', label: 'Carga Externa', icon: Activity, visible: true },
+                    { id: 'injuries', label: t('players.tabs.injuries'), icon: Activity, visible: true },
+                    { id: 'treatments', label: t('players.tabs.treatments'), icon: Stethoscope, visible: true },
+                    { id: 'readaptation', label: t('players.tabs.readaptation'), icon: Dumbbell, visible: true },
+                    { id: 'prevention', label: t('players.tabs.prevention'), icon: Activity, visible: true },
+                    { id: 'consultations', label: t('players.tabs.consultations'), icon: ShieldCheck, visible: userRole === 'medico' || userRole === 'admin' || (currentUserId === playerUserId) },
+                    { id: 'load', label: t('players.tabs.internal_load'), icon: TrendingUp, visible: true },
+                    { id: 'gps', label: t('players.tabs.external_load'), icon: Activity, visible: true },
+                    { id: 'vald', label: t('assessments.vald_hub'), icon: Gauge, visible: true },
                 ].filter(t => t.visible).map((tab: any) => (
                     <button
                         key={tab.id}
@@ -253,7 +277,7 @@ export default function PlayerDetailClient({
                         {injuries.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
                                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                No hay historial de lesiones
+                                {t('players.detail.no_injuries')}
                             </div>
                         ) : (
                             injuries.map((injury) => (
@@ -268,8 +292,8 @@ export default function PlayerDetailClient({
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-bold text-destructive text-sm uppercase tracking-wider">{!injury.actual_recovery_date ? 'Activa' : 'Recuperada'}</p>
-                                                <p className="text-xs text-muted-foreground font-medium mt-0.5">{new Date(injury.injury_date).toLocaleDateString('es-ES')}</p>
+                                                <p className="font-bold text-destructive text-sm uppercase tracking-wider">{!injury.actual_recovery_date ? t('players.detail.active') : t('players.detail.recovered')}</p>
+                                                <p className="text-xs text-muted-foreground font-medium mt-0.5">{mounted ? new Date(injury.injury_date).toLocaleDateString() : injury.injury_date}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -294,7 +318,7 @@ export default function PlayerDetailClient({
                                             <span className="font-bold text-foreground text-base">{t.technique}</span>
                                             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full border border-blue-500/20">{t.body_zone}</span>
                                         </div>
-                                        <span className="text-xs font-bold text-muted-foreground bg-muted px-2 py-1 rounded-lg">{new Date(t.treatment_date).toLocaleDateString('es-ES')}</span>
+                                        <span className="text-xs font-bold text-muted-foreground bg-muted px-2 py-1 rounded-lg">{mounted ? new Date(t.treatment_date).toLocaleDateString() : ''}</span>
                                     </div>
                                     <p className="text-sm text-muted-foreground mb-4 italic">"{t.notes}"</p>
                                     <div className="flex items-center gap-4">
@@ -335,7 +359,7 @@ export default function PlayerDetailClient({
                         {preventionSessions.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
                                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                No hay sesiones de prevención
+                                {t('players.detail.no_prevention')}
                             </div>
                         ) : (
                             preventionSessions.map(renderSessionCard)
@@ -348,17 +372,17 @@ export default function PlayerDetailClient({
                         <table className="w-full text-left border-separate border-spacing-y-2">
                             <thead>
                                 <tr className="text-muted-foreground text-[10px] uppercase tracking-wider font-bold">
-                                    <th className="px-4 py-2">Fecha</th>
-                                    <th className="px-4 py-2">Wellness</th>
-                                    <th className="px-4 py-2">Sesiones (Hora y RPE)</th>
-                                    <th className="px-4 py-2 text-center">Ratio A/C</th>
+                                    <th className="px-4 py-2">{t('common.date')}</th>
+                                    <th className="px-4 py-2">{t('players.load.wellness')}</th>
+                                    <th className="px-4 py-2">{t('players.load.sessions_title')}</th>
+                                    <th className="px-4 py-2 text-center">{t('players.load.acwr_ratio')}</th>
                                 </tr>
                             </thead>
                             <tbody className="text-sm">
                                 {dailyData.map((day) => (
                                     <tr key={day.date} className="bg-card border border-border shadow-sm rounded-xl overflow-hidden hover:shadow-md transition-all">
                                         <td className="px-4 py-5 font-bold rounded-l-xl border-y border-l border-border whitespace-nowrap text-foreground">
-                                            {new Date(day.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })}
+                                            {mounted ? new Date(day.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: '2-digit' }) : day.date}
                                         </td>
                                         <td className="px-4 py-5 border-y border-border">
                                             {day.wellness > 0 ? (
@@ -387,7 +411,7 @@ export default function PlayerDetailClient({
                                                         </span>
                                                     </div>
                                                 )) : (
-                                                    <span className="text-muted-foreground/50">Sin sesiones</span>
+                                                    <span className="text-muted-foreground/50">{t('players.detail.no_sessions')}</span>
                                                 )}
                                             </div>
                                         </td>
@@ -408,7 +432,7 @@ export default function PlayerDetailClient({
                         {dailyData.length === 0 && (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground mt-4">
                                 <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                No hay datos de carga disponibles todavía
+                                {t('players.load.no_data')}
                             </div>
                         )}
                     </div>
@@ -419,16 +443,16 @@ export default function PlayerDetailClient({
                         {externalLoad.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
                                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                No hay datos GPS registrados
+                                {t('players.load.no_gps_data')}
                             </div>
                         ) : (
                             <>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                     {[
-                                        { label: 'Carga Gym (7d)', value: sessions.filter(s => new Date(s.session_date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0), unit: 'kg', icon: Dumbbell },
-                                        { label: 'Distancia (Prom 7d)', value: gpsStats?.last7d?.avgs.total_distance || 0, unit: 'm', secondary: `Máx: ${gpsStats?.allTimeMax.total_distance.toFixed(0)}m` },
-                                        { label: 'HSR SAI (Prom 7d)', value: gpsStats?.last7d?.avgs.hsr_total || 0, unit: 'm', secondary: `Máx: ${gpsStats?.allTimeMax.hsr_total.toFixed(0)}m` },
-                                        { label: 'Intensidad (Prom 7d)', value: gpsStats?.last7d?.avgs.total_distance_min || 0, unit: 'm/min' },
+                                        { label: t('players.load.gym_load_7d'), value: sessions.filter(s => new Date(s.session_date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0), unit: 'kg', icon: Dumbbell },
+                                        { label: t('players.load.dist_avg_7d'), value: gpsStats?.last7d?.avgs.total_distance || 0, unit: 'm', secondary: `${t('players.load.max')}: ${gpsStats?.allTimeMax.total_distance.toFixed(0)}m` },
+                                        { label: t('players.load.hsr_avg_7d'), value: gpsStats?.last7d?.avgs.hsr_total || 0, unit: 'm', secondary: `${t('players.load.max')}: ${gpsStats?.allTimeMax.hsr_total.toFixed(0)}m` },
+                                        { label: t('players.load.intensity_avg_7d'), value: gpsStats?.last7d?.avgs.total_distance_min || 0, unit: 'm/min' },
                                     ].map((stat, i) => (
                                         <div key={i} className="bg-card p-5 rounded-2xl border border-border shadow-sm">
                                             <div className="flex items-center gap-2 mb-1">
@@ -436,7 +460,7 @@ export default function PlayerDetailClient({
                                                 <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{stat.label}</p>
                                             </div>
                                             <p className="text-2xl font-black text-slate-900">
-                                                {stat.value > 0 ? stat.value.toLocaleString() : '-'} <span className="text-sm text-slate-400 font-medium">{stat.unit}</span>
+                                                {stat.value > 0 ? (mounted ? stat.value.toLocaleString() : stat.value) : '-'} <span className="text-sm text-slate-400 font-medium">{stat.unit}</span>
                                             </p>
                                             {stat.secondary && <p className="text-[9px] text-slate-400 mt-1 font-medium">{stat.secondary}</p>}
                                         </div>
@@ -445,13 +469,13 @@ export default function PlayerDetailClient({
 
                                 {/* Main Chart: HSR Stacked Breakdown */}
                                 <div className="bg-card p-6 rounded-xl border border-border shadow-sm h-80">
-                                    <h3 className="font-bold text-foreground mb-4">Perfil de Alta Velocidad (HSR Split)</h3>
+                                    <h3 className="font-bold text-foreground mb-4">{t('players.load.hsr_profile')}</h3>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={[...externalLoad].reverse()}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                                             <XAxis
                                                 dataKey="date"
-                                                tickFormatter={(val) => new Date(val).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}
+                                                tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
                                                 axisLine={false}
                                                 tickLine={false}
                                                 tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
@@ -459,7 +483,7 @@ export default function PlayerDetailClient({
                                             <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
                                             <RechartsTooltip
                                                 contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }}
-                                                labelFormatter={(val) => new Date(val).toLocaleDateString('es-ES')}
+                                                labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
                                             />
                                             <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                                             <Bar dataKey="hsr_21_24" name="21-24 km/h" fill="#FCD34D" stackId="key" radius={[0, 0, 0, 0]} />
@@ -477,7 +501,7 @@ export default function PlayerDetailClient({
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                                             <XAxis
                                                 dataKey="date"
-                                                tickFormatter={(val) => new Date(val).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}
+                                                tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
                                                 axisLine={false}
                                                 tickLine={false}
                                                 tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
@@ -486,11 +510,11 @@ export default function PlayerDetailClient({
                                             <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
                                             <RechartsTooltip
                                                 contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }}
-                                                labelFormatter={(val) => new Date(val).toLocaleDateString('es-ES')}
+                                                labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
                                             />
                                             <Legend iconType="plainline" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                                             <Line yAxisId="left" type="monotone" dataKey="hmld" name="HMLD (m)" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} />
-                                            <Line yAxisId="right" type="monotone" dataKey="red_zone" name="Zona Roja (min)" stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
+                                            <Line yAxisId="right" type="monotone" dataKey="red_zone" name={`${t('players.load.red_zone')} (min)`} stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -498,29 +522,31 @@ export default function PlayerDetailClient({
                                 {/* Detailed History Table */}
                                 <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden mt-6">
                                     <div className="p-4 border-b border-border bg-muted/40">
-                                        <h3 className="text-sm font-bold text-foreground">Historial Detallado de Carga Externa (GPS + Gym)</h3>
+                                        <h3 className="text-sm font-bold text-foreground">{t('players.load.detailed_history')}</h3>
                                     </div>
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left text-[11px]">
                                             <thead>
                                                 <tr className="bg-muted/20 text-muted-foreground uppercase font-bold border-b border-border">
-                                                    <th className="p-4">Fecha</th>
-                                                    <th className="p-4">Tipo</th>
-                                                    <th className="p-4">Vol. Gym (kg)</th>
-                                                    <th className="p-4">Dist. (m)</th>
-                                                    <th className="p-4">m/min</th>
-                                                    <th className="p-4">HSR Total</th>
-                                                    <th className="p-4">Vmax</th>
-                                                    <th className="p-4">P. Load</th>
-                                                    <th className="p-4">HMLD</th>
-                                                    <th className="p-4">Acc/Dec</th>
+                                                    <th className="p-4">{t('common.date')}</th>
+                                                    <th className="p-4">{t('common.type')}</th>
+                                                    <th className="p-4">{t('players.metrics.gym_volume')} (kg)</th>
+                                                    <th className="p-4">{t('players.load.total_distance')} (m)</th>
+                                                    <th className="p-4">{t('players.load.dist_min')}</th>
+                                                    <th className="p-4">{t('players.load.hsr_total')}</th>
+                                                    <th className="p-4">{t('players.load.vmax')}</th>
+                                                    <th className="p-4">{t('players.load.player_load')}</th>
+                                                    <th className="p-4">{t('players.load.hmld')}</th>
+                                                    <th className="p-4">{t('players.load.acc_label')}/{t('players.load.dec_label')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border">
                                                 {externalLoad.map((log, i) => (
                                                     <tr key={i} className="hover:bg-muted/30 transition-colors">
-                                                        <td className="p-4 font-bold text-foreground">{new Date(log.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}</td>
-                                                        <td className="p-4 capitalize text-muted-foreground">{log.session_type === 'match' ? 'Partido' : log.session_type === 'training' ? 'Entreno' : 'Readap.'}</td>
+                                                        <td className="p-4 font-bold text-foreground">{mounted ? new Date(log.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : log.date}</td>
+                                                        <td className="p-4 capitalize text-muted-foreground">
+                                                            {log.session_type === 'match' ? t('players.load.match') : log.session_type === 'training' ? t('players.load.training') : t('players.detail.readaptation')}
+                                                        </td>
                                                         <td className="p-4">
                                                             <div className="flex items-center gap-1.5">
                                                                 <Dumbbell className="w-3 h-3 text-indigo-500" />
@@ -534,7 +560,7 @@ export default function PlayerDetailClient({
                                                         <td className="p-4">
                                                             <div className="flex flex-col">
                                                                 <span className="font-bold text-orange-600">{(Number(log.hsr_total) || 0).toFixed(0)}</span>
-                                                                <span className="text-[9px] text-slate-400">{(Number(log.hsr_efforts) || 0)} esf.</span>
+                                                                <span className="text-[9px] text-slate-400">{(Number(log.hsr_efforts) || 0)} {t('players.load.efforts')}</span>
                                                             </div>
                                                         </td>
                                                         <td className="p-4 font-bold text-red-600">{(Number(log.max_speed) || 0).toFixed(1)}</td>
@@ -559,7 +585,7 @@ export default function PlayerDetailClient({
                         {consultations.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
                                 <Stethoscope className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                No hay consultas médicas registradas
+                                {t('players.detail.no_consultations')}
                             </div>
                         ) : (
                             consultations.map((c) => (
@@ -571,21 +597,21 @@ export default function PlayerDetailClient({
                                             </div>
                                             <div>
                                                 <h4 className="font-black text-slate-800 uppercase tracking-tight">{c.reason}</h4>
-                                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{new Date(c.consultation_date).toLocaleDateString()} • {c.status}</p>
+                                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{mounted ? new Date(c.consultation_date).toLocaleDateString() : ''} • {c.status}</p>
                                             </div>
                                         </div>
                                         <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${c.urgency === 'alta' ? 'bg-rose-500 text-white' :
                                             c.urgency === 'media' ? 'bg-amber-500 text-white' :
                                                 'bg-emerald-500 text-white'
                                             }`}>
-                                            {c.urgency}
+                                            {t(`common.${c.urgency === 'alta' ? 'high' : c.urgency === 'media' ? 'medium' : 'low'}` as any)}
                                         </div>
                                     </div>
 
                                     {/* Evaluation Summary */}
                                     {c.evaluation?.diagnosis && (
                                         <div className="p-4 bg-muted/50 rounded-2xl border border-border/50">
-                                            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mb-1">Diagnóstico / Evaluación</p>
+                                            <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.consultations.evaluation')}</p>
                                             <p className="text-sm font-bold text-slate-700">{c.evaluation.diagnosis}</p>
                                             {c.evaluation.treatment_plan && (
                                                 <p className="text-xs text-slate-500 mt-2 italic">"{c.evaluation.treatment_plan}"</p>
@@ -604,7 +630,7 @@ export default function PlayerDetailClient({
                                         {c.medical_history?.medications && (
                                             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
                                                 <Activity className="w-3.5 h-3.5 text-emerald-500" />
-                                                Medicación: {c.medical_history.medications}
+                                                {t('players.consultations.medication')}: {c.medical_history.medications}
                                             </div>
                                         )}
                                     </div>
@@ -646,6 +672,107 @@ export default function PlayerDetailClient({
                                     )}
                                 </div>
                             ))
+                        )}
+                    </div>
+                )}
+                {activeTab === 'vald' && (
+                    <div className="space-y-6">
+                        {valdTests.length === 0 ? (
+                            <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
+                                <Gauge className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                                {t('players.vald.no_data')}
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-4">
+                                {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).map((testId) => {
+                                    const history = valdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
+                                    if (history.length < 2) return null
+                                    return (
+                                        <div key={`chart-${testId}`} className="bg-card p-6 rounded-3xl border border-border shadow-sm mb-6">
+                                            <h4 className="font-black text-slate-800 text-sm uppercase mb-4">{t('players.vald.evolution')}: {testId}</h4>
+                                            <div className="h-64">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <LineChart data={history}>
+                                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                        <XAxis
+                                                            dataKey="test_date"
+                                                            tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
+                                                            tick={{ fontSize: 10 }}
+                                                        />
+                                                        <YAxis tick={{ fontSize: 10 }} />
+                                                        <RechartsTooltip
+                                                            labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
+                                                            contentStyle={{ borderRadius: '12px' }}
+                                                        />
+                                                        <Legend />
+                                                        <Line type="monotone" dataKey="left_value" name={t('players.vald.left')} stroke="#6366f1" strokeWidth={3} dot={{ r: 4 }} />
+                                                        <Line type="monotone" dataKey="right_value" name={t('players.vald.right')} stroke="#f43f5e" strokeWidth={3} dot={{ r: 4 }} />
+                                                    </LineChart>
+                                                </ResponsiveContainer>
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+
+                                {valdTests.map((test: any) => (
+                                    <div key={test.id} className="bg-card p-6 rounded-3xl border border-border shadow-sm hover:shadow-md transition-all">
+                                        <div className="flex flex-col md:flex-row justify-between gap-4">
+                                            <div className="flex items-start gap-4">
+                                                <div className={`p-3 rounded-2xl ${test.test_type === 'Strength' ? 'bg-indigo-100 text-indigo-600' : 'bg-orange-100 text-orange-600'}`}>
+                                                    <Dumbbell size={24} />
+                                                </div>
+                                                <div>
+                                                    <div className="flex items-center gap-2">
+                                                        <h4 className="font-black text-slate-800 text-lg uppercase tracking-tight">{test.movement || test.test_type}</h4>
+                                                        <span className="text-[10px] font-black px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full uppercase tracking-widest">{test.device}</span>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">
+                                                        {mounted ? new Date(test.test_date).toLocaleDateString() : ''} {test.position ? `• ${test.position}` : ''} {test.direction ? `• ${test.direction}` : ''}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-8 bg-muted/30 p-4 rounded-2xl border border-border/50">
+                                                <div className="text-center">
+                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.vald.left')}</p>
+                                                    <p className="text-xl font-black text-slate-700">{(Number(test.left_value) || 0).toFixed(2)} <span className="text-[10px] text-slate-400 font-bold">{test.test_type === 'Strength' ? 'N' : '°'}</span></p>
+                                                </div>
+                                                <div className="h-8 w-px bg-border" />
+                                                <div className="text-center">
+                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.vald.right')}</p>
+                                                    <p className="text-xl font-black text-slate-700">{(Number(test.right_value) || 0).toFixed(2)} <span className="text-[10px] text-slate-400 font-bold">{test.test_type === 'Strength' ? 'N' : '°'}</span></p>
+                                                </div>
+                                                <div className="h-8 w-px bg-border" />
+                                                <div className="text-center min-w-[70px]">
+                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.vald.asymmetry')}</p>
+                                                    <p className={`text-xl font-black ${Math.abs(Number(test.imbalance_pct) || 0) > 15 ? 'text-red-500' : Math.abs(Number(test.imbalance_pct) || 0) > 10 ? 'text-orange-500' : 'text-emerald-500'}`}>
+                                                        {(Number(test.imbalance_pct) || 0).toFixed(2)}%
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {(test.left_rfd > 0 || test.right_rfd > 0) && (
+                                            <div className="mt-4 pt-4 border-t border-border/50 grid grid-cols-2 md:grid-cols-4 gap-4">
+                                                <div>
+                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{t('players.vald.rfd_left')}</p>
+                                                    <p className="text-sm font-bold text-slate-600">{(Number(test.left_rfd) || 0).toFixed(2)} <span className="text-[10px] font-normal">N/s</span></p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{t('players.vald.rfd_right')}</p>
+                                                    <p className="text-sm font-bold text-slate-600">{(Number(test.right_rfd) || 0).toFixed(2)} <span className="text-[10px] font-normal">N/s</span></p>
+                                                </div>
+                                                {test.notes && (
+                                                    <div className="col-span-2">
+                                                        <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{t('players.vald.notes')}</p>
+                                                        <p className="text-xs italic text-slate-500">{String(test.notes)}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </div>
                 )}

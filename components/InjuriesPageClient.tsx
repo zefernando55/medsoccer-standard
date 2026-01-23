@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Activity, Stethoscope, Dumbbell, Calendar, Filter, Plus, X } from 'lucide-react'
 import Link from 'next/link'
 import InjuryChart from './InjuryChart'
@@ -23,6 +23,11 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
     const { t, language } = useI18n()
     const { phases, getTranslatedName, loading: methodologyLoading } = useMethodology()
     const { canCreate, canUpdate, role: userRole } = usePermissions()
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const [filter, setFilter] = useState<'all' | 'active' | 'recovered'>('all')
     const [showHistory, setShowHistory] = useState(false)
@@ -100,7 +105,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                             <Activity className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-text-primary">{active.length}</p>
+                            <p className="text-2xl font-bold text-text-primary">{mounted ? active.length : '...'}</p>
                             <p className="text-sm text-text-secondary font-medium">{t('injuries.active_injuries')}</p>
                         </div>
                     </div>
@@ -117,7 +122,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                             <Stethoscope className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-text-primary">{recovered.length}</p>
+                            <p className="text-2xl font-bold text-text-primary">{mounted ? recovered.length : '...'}</p>
                             <p className="text-sm text-text-secondary font-medium">{t('injuries.recovered')}</p>
                         </div>
                     </div>
@@ -134,7 +139,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                             <Dumbbell className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-text-primary">{injuries.length}</p>
+                            <p className="text-2xl font-bold text-text-primary">{mounted ? injuries.length : '...'}</p>
                             <p className="text-sm text-text-secondary font-medium">{t('injuries.total_history')}</p>
                         </div>
                     </div>
@@ -177,14 +182,16 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                 <div className="card md:col-span-2 flex flex-col">
                     <h3 className="font-bold text-text-primary mb-4 text-sm uppercase tracking-wider">{t('injuries.monthly_frequency')}</h3>
                     <div className="flex-1 min-h-0">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={barData}>
-                                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                                <YAxis axisLine={false} tickLine={false} />
-                                <Tooltip cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
-                                <Bar dataKey="count" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={40} />
-                            </BarChart>
-                        </ResponsiveContainer>
+                        {mounted && (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={barData}>
+                                    <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                                    <YAxis axisLine={false} tickLine={false} />
+                                    <Tooltip cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
+                                    <Bar dataKey="count" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={40} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        )}
                     </div>
                 </div>
             </div>
@@ -222,7 +229,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                         </div>
                     ) : (
                         activeSorted.map(injury => (
-                            <InjuryCard key={injury.id} injury={injury} t={t} phases={phases} getTranslatedName={getTranslatedName} sessions={sessions} />
+                            <InjuryCard key={injury.id} injury={injury} t={t} phases={phases} getTranslatedName={getTranslatedName} sessions={sessions} mounted={mounted} />
                         ))
                     )}
                 </div>
@@ -258,7 +265,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
 
                         <div className="space-y-4">
                             {recoveredSorted.map(injury => (
-                                <InjuryCard key={injury.id} injury={injury} t={t} phases={phases} getTranslatedName={getTranslatedName} sessions={sessions} />
+                                <InjuryCard key={injury.id} injury={injury} t={t} phases={phases} getTranslatedName={getTranslatedName} sessions={sessions} mounted={mounted} />
                             ))}
                         </div>
                     </div>
@@ -315,7 +322,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
     )
 }
 
-function InjuryCard({ injury, t, phases, getTranslatedName, sessions }: { injury: any, t: any, phases: any[], getTranslatedName: any, sessions: any[] }) {
+function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }: { injury: any, t: any, phases: any[], getTranslatedName: any, sessions: any[], mounted: boolean }) {
     const days = Math.floor((new Date().getTime() - new Date(injury.injury_date).getTime()) / (1000 * 60 * 60 * 24))
 
     const getTypeColor = (type: string) => {
@@ -434,7 +441,7 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions }: { injury
                                     <span className="text-lg font-bold">{days}d</span>
                                 </div>
                                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide text-center">
-                                    {new Date(injury.injury_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                                    {mounted ? new Date(injury.injury_date).toLocaleDateString() : ''}
                                 </span>
                             </div>
                         </div>

@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { ChevronLeft, Clock, MapPin, Calendar, Dumbbell, Target, AlertCircle, Info, Star, User } from 'lucide-react-native';
 
 export default function EventDetailScreen() {
-    const { id } = useLocalSearchParams();
+    const { id, from } = useLocalSearchParams();
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [event, setEvent] = useState<any>(null);
@@ -198,7 +198,22 @@ export default function EventDetailScreen() {
             <View style={[styles.header, { backgroundColor: '#0F172A' }]}>
                 <SafeAreaView edges={['top']}>
                     <View style={styles.headerContent}>
-                        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                        <TouchableOpacity
+                            onPress={() => {
+                                if (from === 'calendar') {
+                                    router.navigate('/(tabs)/calendar');
+                                } else if (from === 'notifications') {
+                                    router.navigate('/(tabs)/notifications');
+                                } else if (from === 'home') {
+                                    router.navigate('/(tabs)/home');
+                                } else if (router.canGoBack()) {
+                                    router.back();
+                                } else {
+                                    router.replace('/(tabs)/home');
+                                }
+                            }}
+                            style={styles.backBtn}
+                        >
                             <ChevronLeft color="white" size={24} />
                         </TouchableOpacity>
                         <Text style={styles.headerTitle}>Detalle del Evento</Text>
@@ -224,7 +239,7 @@ export default function EventDetailScreen() {
                         </View>
                         <View style={styles.metaItem}>
                             <Calendar size={16} color="#64748B" />
-                            <Text style={styles.metaText}>{new Date(event.event_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</Text>
+                            <Text style={styles.metaText}>{event.event_date ? new Date(event.event_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : '--/--'}</Text>
                         </View>
                     </View>
 

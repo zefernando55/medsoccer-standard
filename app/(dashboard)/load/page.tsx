@@ -149,7 +149,11 @@ export default function InternalLoadPage() {
             {/* Players Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {playersData.map(player => (
-                    <Link href={`/load/player/${player.id}`} key={player.id} className="card group hover:border-primary/30 transition-all hover:-translate-y-1 duration-300">
+                    <Link
+                        href={view === 'internal' ? `/players/${player.id}?tab=load` : `/load/player/${player.id}`}
+                        key={player.id}
+                        className="card group hover:border-primary/30 transition-all hover:-translate-y-1 duration-300"
+                    >
                         <div className="flex items-center gap-4 mb-4">
                             <div className="w-16 h-16 rounded-full bg-muted overflow-hidden relative shadow-md">
                                 {player.photo_url ? (

@@ -2,11 +2,13 @@ import { useRouter, useSegments } from 'expo-router';
 import React, { useEffect, useState, createContext, useContext } from 'react';
 import { supabase } from '../lib/supabase';
 import { Session, User } from '@supabase/supabase-js';
+import { saveData, getData, removeData, STORAGE_KEYS, clearAllAppStorage } from '../utils/storage';
 
 const AuthContext = createContext<{
     user: User | null;
     session: Session | null;
     profile: any | null;
+    player: any | null;
     initialized: boolean;
     unreadCount: number;
     refreshUnread: () => Promise<void>;
@@ -15,6 +17,7 @@ const AuthContext = createContext<{
     user: null,
     session: null,
     profile: null,
+    player: null,
     initialized: false,
     unreadCount: 0,
     refreshUnread: async () => { },
@@ -60,6 +63,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [session, setSession] = useState<Session | null>(null);
     const [profile, setProfile] = useState<any | null>(null);
+    const [player, setPlayer] = useState<any | null>(null);
     const [initialized, setInitialized] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
 
@@ -83,6 +87,20 @@ export function Provider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         const fetchProfile = async (id: string) => {
             console.log('Fetching profile for:', id);
+
+            // 1. Try to load from cache first
+            const cachedProfile = await getData(STORAGE_KEYS.USER_PROFILE);
+            const cachedPlayer = await getData(STORAGE_KEYS.PLAYER_DATA);
+
+            if (cachedProfile) {
+                console.log('Loaded profile from cache');
+                setProfile(cachedProfile);
+            }
+            if (cachedPlayer) {
+                console.log('Loaded player from cache');
+                setPlayer(cachedPlayer);
+            }
+
             try {
                 // Timeout de 10s para el perfil
                 const profilePromise = supabase.from('profiles').select('*').eq('id', id).maybeSingle();
@@ -92,10 +110,30 @@ export function Provider({ children }: { children: React.ReactNode }) {
                 if (result === 'timeout') throw new Error('Timeout fetching profile');
 
                 console.log('Profile fetched:', !!result.data);
-                setProfile(result.data);
+                if (result.data) {
+                    setProfile(result.data);
+                    saveData(STORAGE_KEYS.USER_PROFILE, result.data);
+
+                    // Fetch player if it's a jugador
+                    if (result.data.role === 'jugador') {
+                        const { data: playerData } = await supabase
+                            .from('players')
+                            .select('*')
+                            .or(`user_id.eq.${id},id.eq.${id}`)
+                            .is('deleted_at', null)
+                            .maybeSingle();
+
+                        console.log('Player fetched:', !!playerData);
+                        setPlayer(playerData);
+                        saveData(STORAGE_KEYS.PLAYER_DATA, playerData);
+                    } else {
+                        setPlayer(null);
+                        removeData(STORAGE_KEYS.PLAYER_DATA);
+                    }
+                }
             } catch (e) {
-                console.warn('Error fetching profile:', e);
-                setProfile(null);
+                console.warn('Error fetching profile (using cache if available):', e);
+                // Si falla la red, mantenemos los datos cacheados
             }
         };
 
@@ -127,6 +165,9 @@ export function Provider({ children }: { children: React.ReactNode }) {
                 await fetchProfile(session.user.id);
             } else {
                 setProfile(null);
+                setPlayer(null);
+                // No limpiamos storage aquí automáticamente para permitir "Remember Me" logic si se quiere, 
+                // pero por seguridad limpiaremos en signOut explícito
             }
             setInitialized(true);
         });
@@ -158,11 +199,12 @@ export function Provider({ children }: { children: React.ReactNode }) {
     }, [user]);
 
     const signOut = async () => {
+        await clearAllAppStorage();
         await supabase.auth.signOut();
     };
 
     return (
-        <AuthContext.Provider value={{ user, session, profile, initialized, unreadCount, refreshUnread, signOut }}>
+        <AuthContext.Provider value={{ user, session, profile, player, initialized, unreadCount, refreshUnread, signOut }}>
             <AuthGuard>{children}</AuthGuard>
         </AuthContext.Provider>
     );

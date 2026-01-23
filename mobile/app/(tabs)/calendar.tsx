@@ -276,7 +276,10 @@ export default function CalendarScreen() {
                                 <TouchableOpacity
                                     key={event.id}
                                     style={styles.timelineItem}
-                                    onPress={() => router.push(`/event/${event.id}`)}
+                                    onPress={() => router.push({
+                                        pathname: `/event/${event.id}`,
+                                        params: { from: 'calendar' }
+                                    })}
                                 >
                                     <View style={styles.timelineSide}>
                                         <View style={[styles.timelineDot, { backgroundColor: colors.border, marginTop: 24 }]} />

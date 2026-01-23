@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface InjuryCalendarProps {
     injuries: any[]
@@ -12,8 +13,14 @@ interface InjuryCalendarProps {
 type ViewMode = 'week' | 'month' | 'year'
 
 export default function InjuryCalendar({ injuries, treatments = [], sessions = [] }: InjuryCalendarProps) {
+    const { t, language } = useI18n()
     const [view, setView] = useState<ViewMode>('month')
     const [baseDate, setBaseDate] = useState(new Date())
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const getDaysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate()
 
@@ -69,7 +76,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
         const grouped: Record<string, { player: any, injuries: any[] }> = {}
         activeInjuries.forEach(i => {
             if (!grouped[i.player_id]) {
-                grouped[i.player_id] = { player: i.player || { name: 'Jugador Desconocido' }, injuries: [] }
+                grouped[i.player_id] = { player: i.player || { name: t('common.unknown') }, injuries: [] }
             }
             grouped[i.player_id].injuries.push(i)
         })
@@ -169,7 +176,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
     }
 
     const title = useMemo(() => {
-        const locale = 'es-ES'
+        const locale = language === 'es' ? 'es-ES' : language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : 'en-US'
         if (view === 'year') return baseDate.getFullYear().toString()
         if (view === 'month') return baseDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
 
@@ -179,7 +186,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
             return `${start.getDate()} - ${end.getDate()} ${start.toLocaleDateString(locale, { month: 'long' })}`
         }
         return `${start.getDate()} ${start.toLocaleDateString(locale, { month: 'short' })} - ${end.getDate()} ${end.toLocaleDateString(locale, { month: 'short' })}`
-    }, [view, baseDate, dates])
+    }, [view, baseDate, dates, language])
 
     // --- Styles ---
     const isYear = view === 'year'
@@ -200,7 +207,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                     <div className="p-2 bg-primary/10 text-primary rounded-lg">
                         <CalendarIcon className="w-4 h-4" />
                     </div>
-                    <h2 className="font-bold text-foreground">Calendario de Lesiones</h2>
+                    <h2 className="font-bold text-foreground">{t('calendar.title_injuries')}</h2>
                 </div>
 
                 <div className="flex items-center bg-muted/50 rounded-lg p-1">
@@ -211,7 +218,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                             className={`px-3 py-1 rounded-md text-xs font-bold capitalize transition-all ${view === m ? 'bg-card shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'
                                 }`}
                         >
-                            {m === 'week' ? 'Semana' : m === 'month' ? 'Mes' : 'Año'}
+                            {m === 'week' ? t('calendar.week') : m === 'month' ? t('calendar.month') : t('calendar.year')}
                         </button>
                     ))}
                 </div>
@@ -221,7 +228,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                         <ChevronLeft className="w-4 h-4" />
                     </button>
                     <span className="text-sm font-bold text-foreground min-w-[120px] text-center capitalize">
-                        {view === 'year' ? baseDate.getFullYear() : title}
+                        {view === 'year' ? baseDate.getFullYear() : (mounted ? title : '')}
                     </span>
                     <button onClick={handleNext} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors">
                         <ChevronRight className="w-4 h-4" />
@@ -234,17 +241,17 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                     <thead>
                         <tr>
                             <th className="sticky left-0 bg-card z-10 p-3 text-left font-bold text-foreground border-b border-r border-border min-w-[140px] shadow-[4px_0_8px_rgba(0,0,0,0.02)]">
-                                Jugador
+                                {t('calendar.player')}
                             </th>
                             {dates.map((d, i) => {
                                 const showLabel = !isYear || d.getDate() === 1 || d.getDate() === 15
                                 return (
                                     <th key={i} className={`p-1 text-center font-medium text-muted-foreground border-b border-border ${isYear ? 'min-w-[10px] text-[8px]' : 'min-w-[32px] bg-muted/20'}`}>
-                                        {showLabel ? (
+                                        {showLabel && mounted ? (
                                             isYear && d.getDate() === 1
-                                                ? d.toLocaleDateString('es-ES', { month: 'narrow' }).toUpperCase()
+                                                ? d.toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { month: 'narrow' }).toUpperCase()
                                                 : d.getDate()
-                                        ) : ''}
+                                        ) : showLabel ? d.getDate() : ''}
                                     </th>
                                 )
                             })}
@@ -284,7 +291,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                                             {cell ? (
                                                 <div
                                                     className={`${contentClass} ${cell.color} ${roundedClass} transition-colors`}
-                                                    title={`${row.player.name} - ${cell.phase} (${d.toLocaleDateString('es-ES')})`}
+                                                    title={mounted ? `${row.player.name} - ${cell.phase} (${d.toLocaleDateString()})` : ''}
                                                 >
                                                     {!isYear && cell.sessionCount > 0 ? cell.sessionCount : ''}
                                                 </div>
@@ -300,10 +307,10 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
 
             {!isYear && (
                 <div className="p-3 bg-muted/30 flex flex-wrap gap-4 text-[10px] text-muted-foreground justify-end border-t border-border">
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-red-500/50"></div> Rehabilitación</div>
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-yellow-500/50"></div> On Field</div>
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-emerald-500/50"></div> Return to Training</div>
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-blue-600/50"></div> Competitiva</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-red-500/50"></div> {t('calendar.rehab_legend')}</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-yellow-500/50"></div> {t('calendar.on_field_legend')}</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-emerald-500/50"></div> {t('calendar.training_legend')}</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-blue-600/50"></div> {t('calendar.competition_legend')}</div>
                 </div>
             )}
         </div>

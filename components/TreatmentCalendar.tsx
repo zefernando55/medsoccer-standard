@@ -1,17 +1,25 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface TreatmentCalendarProps {
     treatments: any[]
     view: 'week' | 'month' | 'day' | 'all'
     onDateClick: (date: string) => void
     onEventClick: (treatment: any) => void
+    onViewChange?: (view: 'week' | 'month' | 'day' | 'all') => void
 }
 
-export default function TreatmentCalendar({ treatments, view: externalView, onDateClick, onEventClick }: TreatmentCalendarProps) {
+export default function TreatmentCalendar({ treatments, view: externalView, onDateClick, onEventClick, onViewChange }: TreatmentCalendarProps) {
+    const { t, language } = useI18n()
     const [baseDate, setBaseDate] = useState(new Date())
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const calendarView = externalView === 'all' ? 'month' : externalView
 
@@ -50,7 +58,7 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
     // --- Data Grouping ---
     const getTreatmentsForDate = (date: Date) => {
         const dStr = date.toISOString().split('T')[0]
-        return treatments.filter(t => t.treatment_date.startsWith(dStr))
+        return treatments.filter(treatment => treatment.treatment_date.startsWith(dStr))
     }
 
     // --- Navigation ---
@@ -71,7 +79,7 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
     }
 
     const title = useMemo(() => {
-        const locale = 'es-ES'
+        const locale = language === 'es' ? 'es-ES' : language === 'en' ? 'en-US' : language === 'fr' ? 'fr-FR' : 'en-US'
         if (calendarView === 'day') return baseDate.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         if (calendarView === 'month') return baseDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
 
@@ -84,31 +92,57 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
             return `${start.getDate()} - ${end.getDate()} ${start.toLocaleDateString(locale, { month: 'long' })}`
         }
         return `${start.getDate()} ${start.toLocaleDateString(locale, { month: 'short' })} - ${end.getDate()} ${end.toLocaleDateString(locale, { month: 'short' })}`
-    }, [calendarView, baseDate, dates])
+    }, [calendarView, baseDate, dates, language])
 
     // --- Day View Helpers ---
-    const hours = Array.from({ length: 13 }, (_, i) => i + 8) // 8:00 to 20:00
+    const hours = Array.from({ length: 17 }, (_, i) => i + 7) // 07:00 to 23:00
 
     return (
         <div className="card bg-card shadow-sm border border-border rounded-xl overflow-hidden mb-6">
-            <div className={`p-4 border-b border-border flex ${calendarView === 'day' ? 'flex-col sm:flex-row' : ''} justify-between items-center gap-4`}>
-                <div className="flex items-center gap-2">
-                    <div className="p-2 bg-primary/10 text-primary rounded-lg">
-                        <CalendarIcon className="w-4 h-4" />
+            <div className={`p-4 border-b border-border flex flex-col md:flex-row justify-between items-center gap-4`}>
+                <div className="flex items-center gap-4 w-full md:w-auto">
+                    <div className="flex items-center gap-2">
+                        <div className="p-2 bg-primary/10 text-primary rounded-lg">
+                            <CalendarIcon className="w-4 h-4" />
+                        </div>
+                        <h2 className="font-bold text-foreground whitespace-nowrap">{mounted ? t('calendar.title_sessions') : ''}</h2>
                     </div>
-                    <h2 className="font-bold text-foreground">Calendario de Sesiones</h2>
+
+                    {/* View Filters */}
+                    <div className="flex bg-muted p-1 rounded-xl ml-2">
+                        <button
+                            onClick={() => onViewChange?.('day')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'day' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            {t('treatments.filters.today' as any) || 'DÍA'}
+                        </button>
+                        <button
+                            onClick={() => onViewChange?.('week')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'week' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            {t('treatments.filters.week' as any) || 'SEM'}
+                        </button>
+                        <button
+                            onClick={() => onViewChange?.('month')}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'month' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        >
+                            {t('treatments.filters.month' as any) || 'MES'}
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <button onClick={handlePrev} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground">
-                        <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="text-sm font-bold text-foreground min-w-[140px] text-center capitalize">
-                        {title}
-                    </span>
-                    <button onClick={handleNext} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground">
-                        <ChevronRight className="w-4 h-4" />
-                    </button>
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-lg">
+                        <button onClick={handlePrev} className="p-1.5 hover:bg-card rounded-md text-muted-foreground hover:text-foreground transition-all">
+                            <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <span className="text-xs font-black text-foreground min-w-[160px] text-center capitalize tracking-tight">
+                            {mounted ? title : ''}
+                        </span>
+                        <button onClick={handleNext} className="p-1.5 hover:bg-card rounded-md text-muted-foreground hover:text-foreground transition-all">
+                            <ChevronRight className="w-4 h-4" />
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -129,33 +163,33 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                                 >
                                     {/* Render Events for this hour */}
                                     {getTreatmentsForDate(baseDate)
-                                        .filter(t => {
-                                            const h = parseInt(t.treatment_time.split(':')[0])
+                                        .filter(treatment => {
+                                            const h = parseInt(treatment.treatment_time.split(':')[0])
                                             return h === hour
                                         })
-                                        .map(t => (
+                                        .map(treatment => (
                                             <div
-                                                key={t.id}
-                                                onClick={(e) => { e.stopPropagation(); onEventClick(t) }}
+                                                key={treatment.id}
+                                                onClick={(e) => { e.stopPropagation(); onEventClick(treatment) }}
                                                 className={`
                                                     min-w-[180px] flex-1 max-w-[300px]
                                                     p-2 rounded-lg border-l-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col justify-center
-                                                    ${t.treatment_type === 'lesion'
+                                                    ${treatment.treatment_type === 'lesion'
                                                         ? 'bg-red-500/10 border-red-500 text-red-500'
                                                         : 'bg-blue-500/10 border-blue-500 text-blue-500'
                                                     }
                                                 `}
                                             >
                                                 <div className="flex items-center gap-2 mb-1">
-                                                    <span className="font-bold text-xs">{t.treatment_time.slice(0, 5)}</span>
-                                                    <div className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ml-auto max-w-fit ${t.treatment_type === 'lesion' ? 'bg-rose-500/20 text-rose-500' : 'bg-primary/20 text-primary'}`}>
-                                                        {t.treatment_type === 'lesion' ? 'Lesión' : 'Prev'}
+                                                    <span className="font-bold text-xs">{treatment.treatment_time.slice(0, 5)}</span>
+                                                    <div className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ml-auto max-w-fit ${treatment.treatment_type === 'lesion' ? 'bg-rose-500/20 text-rose-500' : 'bg-primary/20 text-primary'}`}>
+                                                        {treatment.treatment_type === 'lesion' ? t('calendar.rehab_legend') : t('calendar.prevention_legend')}
                                                     </div>
                                                 </div>
-                                                <div className="font-bold text-sm truncate">{t.player?.name}</div>
+                                                <div className="font-bold text-sm truncate">{treatment.player?.name}</div>
                                                 <div className="flex items-center gap-1 opacity-80 text-[10px] truncate">
-                                                    <span>{t.technique}</span>
-                                                    {t.staff_id && <span className="text-muted-foreground ml-1">• {t.staff?.first_name || 'Fisio'}</span>}
+                                                    <span>{treatment.technique}</span>
+                                                    {treatment.staff_id && <span className="text-muted-foreground ml-1">• {treatment.staff?.first_name || 'Fisio'}</span>}
                                                 </div>
                                             </div>
                                         ))
@@ -168,7 +202,15 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
             ) : (
                 <>
                     <div className={`grid ${calendarView === 'month' ? 'grid-cols-7' : 'grid-cols-7'} divide-x divide-border border-b border-border bg-muted/50`}>
-                        {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => (
+                        {[
+                            t('calendar.weekdays.mon'),
+                            t('calendar.weekdays.tue'),
+                            t('calendar.weekdays.wed'),
+                            t('calendar.weekdays.thu'),
+                            t('calendar.weekdays.vie'),
+                            t('calendar.weekdays.sat'),
+                            t('calendar.weekdays.sun')
+                        ].map(d => (
                             <div key={d} className="p-2 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                 {d}
                             </div>
@@ -182,7 +224,7 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
 
                         {dates.map(date => {
                             const dayTreatments = getTreatmentsForDate(date)
-                            const isToday = date.toDateString() === new Date().toDateString()
+                            const isToday = mounted && date.toDateString() === new Date().toDateString()
 
                             return (
                                 <div
@@ -205,23 +247,23 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                                     </div>
 
                                     <div className="space-y-1">
-                                        {dayTreatments.map(t => (
+                                        {dayTreatments.map(treatment => (
                                             <div
-                                                key={t.id}
-                                                onClick={(e) => { e.stopPropagation(); onEventClick(t) }}
+                                                key={treatment.id}
+                                                onClick={(e) => { e.stopPropagation(); onEventClick(treatment) }}
                                                 className={`
                                             p-1.5 rounded border border-l-2 text-[10px] font-medium truncate cursor-pointer shadow-sm hover:shadow-md transition-all
-                                            ${t.treatment_type === 'lesion'
+                                            ${treatment.treatment_type === 'lesion'
                                                         ? 'bg-red-500/10 text-red-500 border-red-500/20 border-l-red-500'
                                                         : 'bg-blue-500/10 text-blue-500 border-blue-500/20 border-l-blue-500'
                                                     }
                                         `}
-                                                title={`${t.player?.name} - ${t.technique}\n${t.notes || ''}`}
+                                                title={`${treatment.player?.name} - ${treatment.technique}\n${treatment.notes || ''}`}
                                             >
-                                                <div className="font-bold truncate">{t.player?.name}</div>
+                                                <div className="font-bold truncate">{treatment.player?.name}</div>
                                                 <div className="flex items-center gap-1 opacity-80 text-[9px]">
                                                     <Clock className="w-3 h-3" />
-                                                    {t.treatment_time ? t.treatment_time.slice(0, 5) : '--:--'}
+                                                    {treatment.treatment_time ? treatment.treatment_time.slice(0, 5) : '--:--'}
                                                 </div>
                                             </div>
                                         ))}

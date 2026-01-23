@@ -17,7 +17,10 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Permite usar FaceID para iniciar sesión rápidamente."
+      }
     },
     "android": {
       "adaptiveIcon": {

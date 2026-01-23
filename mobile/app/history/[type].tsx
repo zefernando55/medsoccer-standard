@@ -19,7 +19,7 @@ import {
 } from 'lucide-react-native';
 
 export default function HistoryDetailScreen() {
-    const { type } = useLocalSearchParams();
+    const { type, from } = useLocalSearchParams();
     const router = useRouter();
     const { user } = useAuth();
     const [loading, setLoading] = useState(true);
@@ -115,6 +115,7 @@ export default function HistoryDetailScreen() {
 
         } catch (error) {
             console.error('Error fetching history detail:', error);
+            setData([]); // Prevent crashes with null data
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -138,7 +139,7 @@ export default function HistoryDetailScreen() {
                         <View style={[styles.typeLine, { backgroundColor: '#EF4444' }]} />
                         <View style={styles.itemContent}>
                             <Text style={styles.itemTitle}>{item.injury_type || 'Lesión'}</Text>
-                            <Text style={styles.itemSubtitle}>{item.body_zone} - {item.severity}</Text>
+                            <Text style={styles.itemSubtitle}>{item.body_zone || 'Zona por definir'} - {item.severity || 'Leve'}</Text>
                             <View style={styles.itemFooter}>
                                 <Calendar size={12} color="#94A3B8" />
                                 <Text style={styles.footerText}>Inicio: {item.injury_date}</Text>
@@ -158,9 +159,9 @@ export default function HistoryDetailScreen() {
                             <Text style={styles.itemSubtitle}>{item.body_zone}</Text>
                             <View style={styles.itemFooter}>
                                 <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{item.treatment_date}</Text>
+                                <Text style={styles.footerText}>{item.treatment_date ? new Date(item.treatment_date).toLocaleDateString() : '--/--/----'}</Text>
                                 <User size={12} color="#94A3B8" style={{ marginLeft: 10 }} />
-                                <Text style={styles.footerText}>{item.fisio?.full_name || 'Fisioterapeuta'}</Text>
+                                <Text style={styles.footerText}>{item.fisio?.full_name || 'Staff'}</Text>
                             </View>
                         </View>
                     </View>
@@ -174,9 +175,9 @@ export default function HistoryDetailScreen() {
                             <Text style={styles.itemSubtitle}>{item.session_type === 'readaptation' ? 'Readaptación' : 'Prevención'}</Text>
                             <View style={styles.itemFooter}>
                                 <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{item.session_date}</Text>
+                                <Text style={styles.footerText}>{item.session_date ? new Date(item.session_date).toLocaleDateString() : '--/--/----'}</Text>
                                 <Clock size={12} color="#94A3B8" style={{ marginLeft: 10 }} />
-                                <Text style={styles.footerText}>{item.duration_minutes} min</Text>
+                                <Text style={styles.footerText}>{item.duration_minutes || 0} min</Text>
                             </View>
                         </View>
                     </View>
@@ -188,8 +189,8 @@ export default function HistoryDetailScreen() {
                         <View style={styles.itemContent}>
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <Text style={styles.itemTitle}>Esfuerzo Percibido</Text>
-                                <View style={[styles.rpeCircle, { backgroundColor: item.rpe_value > 7 ? '#FEF2F2' : item.rpe_value > 4 ? '#FFFBEB' : '#ECFDF5' }]}>
-                                    <Text style={[styles.rpeValueText, { color: item.rpe_value > 7 ? '#EF4444' : item.rpe_value > 4 ? '#F59E0B' : '#10B981' }]}>{item.rpe_value}</Text>
+                                <View style={[styles.rpeCircle, { backgroundColor: (item.rpe_value || 0) > 7 ? '#FEF2F2' : (item.rpe_value || 0) > 4 ? '#FFFBEB' : '#ECFDF5' }]}>
+                                    <Text style={[styles.rpeValueText, { color: (item.rpe_value || 0) > 7 ? '#EF4444' : (item.rpe_value || 0) > 4 ? '#F59E0B' : '#10B981' }]}>{item.rpe_value || 0}</Text>
                                 </View>
                             </View>
                             <View style={styles.itemFooter}>
@@ -258,20 +259,20 @@ export default function HistoryDetailScreen() {
                             <View style={styles.statRow}>
                                 <View style={styles.statBox}>
                                     <Text style={styles.statLabel}>GRASA</Text>
-                                    <Text style={styles.statValue}>{item.fat_percentage_carter}%</Text>
+                                    <Text style={styles.statValue}>{item.fat_percentage_carter || '--'}%</Text>
                                 </View>
                                 <View style={styles.statBox}>
                                     <Text style={styles.statLabel}>MUSCULO</Text>
-                                    <Text style={styles.statValue}>{item.muscle_mass_kg}kg</Text>
+                                    <Text style={styles.statValue}>{item.muscle_mass_kg || '--'}kg</Text>
                                 </View>
                                 <View style={styles.statBox}>
                                     <Text style={styles.statLabel}>PESO</Text>
-                                    <Text style={styles.statValue}>{item.weight}kg</Text>
+                                    <Text style={styles.statValue}>{item.weight || '--'}kg</Text>
                                 </View>
                             </View>
                             <View style={styles.itemFooter}>
                                 <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{item.assessment_date}</Text>
+                                <Text style={styles.footerText}>{item.assessment_date ? new Date(item.assessment_date).toLocaleDateString() : '--/--/----'}</Text>
                             </View>
                         </View>
                     </View>
@@ -290,7 +291,18 @@ export default function HistoryDetailScreen() {
             <View style={styles.fixedHeader}>
                 <SafeAreaView edges={['top']}>
                     <View style={styles.headerContent}>
-                        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+                        <TouchableOpacity
+                            onPress={() => {
+                                if (from === 'messages') {
+                                    router.navigate('/(tabs)/messages');
+                                } else if (router.canGoBack()) {
+                                    router.back();
+                                } else {
+                                    router.replace('/(tabs)/messages');
+                                }
+                            }}
+                            style={styles.backBtn}
+                        >
                             <ChevronLeft size={24} color="#0F172A" />
                         </TouchableOpacity>
                         <View style={styles.titleContainer}>

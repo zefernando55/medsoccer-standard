@@ -32,6 +32,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
     const { t } = useI18n()
     const { canCreate, canUpdate, role: userRole } = usePermissions()
     const [filter, setFilter] = useState<'all' | 'green' | 'red'>('all')
+    const [sortBy, setSortBy] = useState<'number' | 'position' | 'alphabetical'>('number')
 
     // ... (rest of states remain same)
 
@@ -117,10 +118,38 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
         return 'red'
     }
 
-    const filteredPlayers = initialPlayers.filter(p => {
-        if (filter === 'all') return true
-        return getStatusGroup(p) === filter
-    })
+    const getPositionRank = (pos: string | null) => {
+        if (!pos) return 99
+        const p = pos.toLowerCase()
+        if (p.includes('por') || p.includes('gk')) return 1
+        if (p.includes('def') || p.includes('lat') || p.includes('cen') || p.includes('ld') || p.includes('li')) return 2
+        if (p.includes('mid') || p.includes('cen') || p.includes('int') || p.includes('mcd') || p.includes('mco')) return 3
+        if (p.includes('del') || p.includes('ext') || p.includes('dc')) return 4
+        return 5
+    }
+
+    const sortedPlayers = [...initialPlayers]
+        .filter(p => {
+            if (filter === 'all') return true
+            return getStatusGroup(p) === filter
+        })
+        .sort((a, b) => {
+            if (sortBy === 'number') {
+                return (a.number || 99) - (b.number || 99)
+            }
+            if (sortBy === 'alphabetical') {
+                return a.name.localeCompare(b.name)
+            }
+            if (sortBy === 'position') {
+                const rankA = getPositionRank(a.position)
+                const rankB = getPositionRank(b.position)
+                if (rankA !== rankB) return rankA - rankB
+                return (a.number || 99) - (b.number || 99)
+            }
+            return 0
+        })
+
+    const filteredPlayers = sortedPlayers
 
     const counts = {
         green: initialPlayers.filter(p => getStatusGroup(p) === 'green').length,
@@ -201,10 +230,34 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                         {t('players.see_all')}
                     </button>
                 )}
+
+                <div className="flex-1" />
+
+                <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-1.5 shadow-sm">
+                    <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest border-r border-border pr-3 mr-1">{t('common.sort_by')}</span>
+                    <button
+                        onClick={() => setSortBy('number')}
+                        className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg transition-all ${sortBy === 'number' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}
+                    >
+                        {t('players.sort_number')}
+                    </button>
+                    <button
+                        onClick={() => setSortBy('position')}
+                        className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg transition-all ${sortBy === 'position' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}
+                    >
+                        {t('players.sort_position')}
+                    </button>
+                    <button
+                        onClick={() => setSortBy('alphabetical')}
+                        className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg transition-all ${sortBy === 'alphabetical' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}
+                    >
+                        {t('players.sort_alphabetical')}
+                    </button>
+                </div>
             </div>
 
             {/* Players Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
                 {filteredPlayers.map((p) => {
                     const statusGroup = getStatusGroup(p)
                     const player = {

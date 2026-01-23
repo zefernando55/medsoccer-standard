@@ -29,7 +29,7 @@ const canCreateEventType = (userRole: string, eventType: string): boolean => {
 
 const EVENT_TYPES = {
     physiotherapy: {
-        name: 'Fisioterapia',
+        name: 'physiotherapy',
         color: '#ef4444',
         bgColor: 'bg-red-500',
         textColor: 'text-red-500',
@@ -37,7 +37,7 @@ const EVENT_TYPES = {
         icon: Heart,
     },
     prevention: {
-        name: 'Prevención',
+        name: 'prevention',
         color: '#3b82f6',
         bgColor: 'bg-blue-500',
         textColor: 'text-blue-500',
@@ -45,7 +45,7 @@ const EVENT_TYPES = {
         icon: Shield,
     },
     readaptation: {
-        name: 'Readaptación',
+        name: 'readaptation',
         color: '#f97316',
         bgColor: 'bg-orange-500',
         textColor: 'text-orange-500',
@@ -53,7 +53,7 @@ const EVENT_TYPES = {
         icon: Activity,
     },
     team_training: {
-        name: 'Entrenamiento Equipo',
+        name: 'team_training',
         color: '#10b981',
         bgColor: 'bg-emerald-500',
         textColor: 'text-emerald-500',
@@ -61,7 +61,7 @@ const EVENT_TYPES = {
         icon: Users,
     },
     event: {
-        name: 'Eventos',
+        name: 'event',
         color: '#8b5cf6',
         bgColor: 'bg-violet-500',
         textColor: 'text-violet-500',
@@ -166,6 +166,8 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                     return
                 }
 
+                const { data: userData } = await supabase.auth.getUser()
+
                 const payload = {
                     event_type: selectedType,
                     title: formData.title,
@@ -176,6 +178,7 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                     location: formData.location,
                     player_id: formData.player_id,
                     is_team_event: false,
+                    created_by: userData.user?.id
                 }
 
                 if (initialEvent) {
@@ -191,8 +194,11 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
             onEventCreated()
             handleClose()
         } catch (error: any) {
-            console.error('Error al guardar evento:', error)
-            alert(t('calendar.modal.save_error') + ': ' + error.message)
+            console.error('Error al guardar evento (raw):', error)
+            console.error('Mensaje de error:', error.message)
+            console.error('Detalles:', error.details)
+            console.error('Hint:', error.hint)
+            alert(t('calendar.modal.save_error') + ': ' + (error.message || 'Error desconocido'))
         } finally {
             setLoading(false)
         }

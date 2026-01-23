@@ -17,6 +17,7 @@ const ASSESSMENT_TYPES = [
     { id: 'jump', name: 'Pruebas de Salto', icon: TrendingUp, color: 'emerald', description: 'CMJ, SJ, DJ' },
     { id: 'mobility', name: 'Movilidad', icon: Heart, color: 'pink', description: 'Cadera, tobillo, flexibilidad' },
     { id: 'body', name: 'Composición Corporal', icon: Scale, color: 'cyan', description: 'Peso, grasa, masa muscular' },
+    { id: 'vald', name: 'VALD Performance', icon: Shield, color: 'indigo', description: 'ForceFrame, DynaMo, ForceDecks' },
 ]
 
 const COLOR_CLASSES: Record<string, string> = {
@@ -26,6 +27,7 @@ const COLOR_CLASSES: Record<string, string> = {
     emerald: 'border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 text-emerald-900 dark:text-emerald-100',
     pink: 'border-pink-200 dark:border-pink-800 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950 dark:to-pink-900 text-pink-900 dark:text-pink-100',
     cyan: 'border-cyan-200 dark:border-cyan-800 bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900 text-cyan-900 dark:text-cyan-100',
+    indigo: 'border-indigo-200 dark:border-indigo-800 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950 dark:to-indigo-900 text-indigo-900 dark:text-indigo-100',
 }
 
 export default function NewAssessmentClient({ players }: NewAssessmentClientProps) {
@@ -44,6 +46,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const [sprintData, setSprintData] = useState({ butt_kicking_left: '', butt_kicking_right: '', hip_recovery_left: '', hip_recovery_right: '', trunk_inclination_left: '', trunk_inclination_right: '', alpha_tandem_left: '', alpha_tandem_right: '', foot_distance_left: '', foot_distance_right: '', alpha_knee_support_left: '', alpha_knee_support_right: '', alpha_ankle_support_left: '', alpha_ankle_support_right: '', heel_strike_left: 'NO', heel_strike_right: 'NO', notes: '' })
     const [jumpData, setJumpData] = useState({ cmj_height: '', cmj_peak_power: '', cmj_peak_power_kg: '', cmj_rsi_mod: '', cmj_contraction_time: '', cmj_ft_ct_ratio: '', sj_height: '', sj_peak_power: '', sj_peak_power_kg: '', dj_height: '', dj_contact_time: '', dj_rsi: '', notes: '' })
     const [mobilityData, setMobilityData] = useState({ hip_flexion_left: '', hip_flexion_right: '', hip_ri_90_left: '', hip_ri_90_right: '', hip_re_90_left: '', hip_re_90_right: '', hip_total_90_left: '', hip_total_90_right: '', ankle_dorsiflexion_left: '', ankle_dorsiflexion_right: '', lunge_test_left: '', lunge_test_right: '', ake_test_left: '', ake_test_right: '', sit_and_reach: '', toe_touch: '', notes: '' })
+    const [valdData, setValdData] = useState({ device: 'ForceFrame', test_type: 'Strength', movement: 'Hip Adduction', direction: 'Squeeze', position: 'Hip AD/AB - 45', left_value: '', right_value: '', neutral_value: '', imbalance_pct: '', left_rfd: '', right_rfd: '', notes: '' })
 
     const [bodyData, setBodyData] = useState({
         weight: '', height: '', race: 'Caucásico', bmi: '', ponderal_index: '', kg_to_lose: '0', mm_to_lose: '0',
@@ -138,13 +141,21 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const saveGeneric = async (table: string, data: any) => {
         setLoading(true)
         try {
+            const stringFields = ['notes', 'heel_strike_left', 'heel_strike_right', 'toe_touch', 'device', 'test_type', 'movement', 'direction', 'position']
             const payload = {
                 player_id: selectedPlayer,
                 assessment_date: selectedDate,
+                test_date: selectedDate, // For vald_tests which uses test_date
                 ...Object.fromEntries(Object.entries(data).map(([k, v]) => [
-                    k, v === '' ? null : (k === 'notes' || k.includes('heel_strike') || k === 'toe_touch' ? v : parseFloat(v as string))
+                    k, v === '' ? null : (stringFields.includes(k) ? v : parseFloat(v as string))
                 ]))
             }
+
+            // Remove assessment_date if it's vald_tests as it uses test_date
+            if (table === 'vald_tests') {
+                delete (payload as any).assessment_date
+            }
+
             const { error } = await supabase.from(table).insert(payload)
             if (error) throw error
             alert('Valoración guardada correctamente')
@@ -536,6 +547,124 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     </div>
                 </div>
                 <button onClick={() => saveGeneric('mobility_assessments', mobilityData)} disabled={loading} className="w-full bg-pink-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Movilidad'}</button>
+            </div>
+        )
+    }
+
+    if (selectedType === 'vald') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
+                <FormHeader title="VALD Performance" color="indigo" />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    {/* Device & Test configuration */}
+                    <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl space-y-4">
+                        <h3 className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">Dispositivo y Test</h3>
+                        <div className="space-y-3">
+                            <select
+                                value={valdData.device}
+                                onChange={e => setValdData({ ...valdData, device: e.target.value })}
+                                className="w-full bg-muted border-none rounded-xl p-3 font-bold text-sm"
+                            >
+                                <option value="ForceFrame">ForceFrame</option>
+                                <option value="DynaMo">DynaMo</option>
+                                <option value="ForceDecks">ForceDecks</option>
+                            </select>
+                            <select
+                                value={valdData.test_type}
+                                onChange={e => setValdData({ ...valdData, test_type: e.target.value })}
+                                className="w-full bg-muted border-none rounded-xl p-3 font-bold text-sm"
+                            >
+                                <option value="Strength">Fuerza Isométrica / Dinámica</option>
+                                <option value="ROM">Rango de Movimiento (ROM)</option>
+                                <option value="Jump">Salto (Potencia/Fuerza)</option>
+                            </select>
+                            <input
+                                placeholder="Movimiento (ej: Hip Adduction)"
+                                value={valdData.movement}
+                                onChange={e => setValdData({ ...valdData, movement: e.target.value })}
+                                className="w-full bg-muted border-none rounded-xl p-3 text-sm font-bold"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl space-y-4">
+                        <h3 className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">Posición y Dirección</h3>
+                        <div className="space-y-3">
+                            <input
+                                placeholder="Posición (ej: Supine, Seated)"
+                                value={valdData.position}
+                                onChange={e => setValdData({ ...valdData, position: e.target.value })}
+                                className="w-full bg-muted border-none rounded-xl p-3 text-sm font-bold"
+                            />
+                            <select
+                                value={valdData.direction}
+                                onChange={e => setValdData({ ...valdData, direction: e.target.value })}
+                                className="w-full bg-muted border-none rounded-xl p-3 font-bold text-sm"
+                            >
+                                <option value="Squeeze">Squeeze (Apretar)</option>
+                                <option value="Pull">Pull (Tirar)</option>
+                                <option value="Neutral">Neutral</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-card p-8 rounded-[2.5rem] border border-border shadow-2xl space-y-8">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Izquierda (N/°)</label>
+                            <input type="number" step="0.1" value={valdData.left_value} onChange={e => setValdData({ ...valdData, left_value: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-600" />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Derecha (N/°)</label>
+                            <input type="number" step="0.1" value={valdData.right_value} onChange={e => setValdData({ ...valdData, right_value: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-600" />
+                        </div>
+                        <div className="space-y-2 col-span-2 md:col-span-1">
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Asimetría (%)</label>
+                            <input type="number" step="0.1" value={valdData.imbalance_pct} onChange={e => setValdData({ ...valdData, imbalance_pct: e.target.value })} className="w-full bg-indigo-50 dark:bg-indigo-900/20 border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-700 dark:text-indigo-300" />
+                        </div>
+                    </div>
+
+                    {valdData.test_type === 'Strength' && (
+                        <div className="grid grid-cols-2 gap-6 pt-4 border-t border-border">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">RFD Izq (N/s)</label>
+                                <input type="number" step="1" value={valdData.left_rfd} onChange={e => setValdData({ ...valdData, left_rfd: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-3 font-bold text-center" />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">RFD Der (N/s)</label>
+                                <input type="number" step="1" value={valdData.right_rfd} onChange={e => setValdData({ ...valdData, right_rfd: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-3 font-bold text-center" />
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Notas del Test</label>
+                        <textarea value={valdData.notes} onChange={e => setValdData({ ...valdData, notes: e.target.value })} className="w-full bg-muted border-none rounded-xl p-4 text-sm font-medium min-h-[80px]" placeholder="Observaciones específicas de esta ejecución..." />
+                    </div>
+
+                    <button onClick={() => {
+                        const { device, test_type, movement, direction, position, left_value, right_value, neutral_value, imbalance_pct, left_rfd, right_rfd, notes } = valdData;
+                        const dataToSave = {
+                            device,
+                            test_type,
+                            movement,
+                            direction,
+                            position,
+                            left_value,
+                            right_value,
+                            neutral_value,
+                            imbalance_pct,
+                            left_rfd,
+                            right_rfd,
+                            notes
+                        };
+                        saveGeneric('vald_tests', dataToSave);
+                    }} disabled={loading} className="w-full bg-indigo-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl flex items-center justify-center gap-3">
+                        {loading ? 'Sincronizando...' : <><Shield size={24} /> Registrar en VALD Hub</>}
+                    </button>
+                </div>
             </div>
         )
     }
