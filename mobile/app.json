@@ -39,6 +39,12 @@
         "projectId": "548951ac-5b17-4ef4-a75d-9b080b78d3b8"
       }
     },
-    "owner": "zefernando55"
+    "owner": "zefernando55",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/548951ac-5b17-4ef4-a75d-9b080b78d3b8"
+    }
   }
 }
