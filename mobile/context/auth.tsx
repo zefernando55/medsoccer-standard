@@ -1,4 +1,4 @@
-import { useRouter, useSegments } from 'expo-router';
+import { useRouter, useSegments, router } from 'expo-router';
 import React, { useEffect, useState, createContext, useContext } from 'react';
 import { supabase } from '../lib/supabase';
 import { Session, User } from '@supabase/supabase-js';
@@ -28,10 +28,9 @@ export function useAuth() {
     return useContext(AuthContext);
 }
 
-function AuthGuard({ children }: { children: React.ReactNode }) {
+export function AuthGuard({ children }: { children: React.ReactNode }) {
     const { user, profile, initialized } = useAuth();
     const segments = useSegments();
-    const router = useRouter();
 
     useEffect(() => {
         console.log('AuthGuard State:', { initialized, hasUser: !!user, segments });
@@ -205,7 +204,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
 
     return (
         <AuthContext.Provider value={{ user, session, profile, player, initialized, unreadCount, refreshUnread, signOut }}>
-            <AuthGuard>{children}</AuthGuard>
+            {children}
         </AuthContext.Provider>
     );
 }

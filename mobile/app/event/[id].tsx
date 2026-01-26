@@ -1,13 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Platform, Alert } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, Redirect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
-import { ChevronLeft, Clock, MapPin, Calendar, Dumbbell, Target, AlertCircle, Info, Star, User } from 'lucide-react-native';
+import { useAuth } from '../../context/auth';
+import {
+    ChevronLeft,
+    Clock,
+    MapPin,
+    Calendar,
+    Dumbbell,
+    Target,
+    AlertCircle,
+    Info,
+    Star,
+    User
+} from 'lucide-react-native';
+import { useColorScheme } from 'nativewind';
 
 export default function EventDetailScreen() {
     const { id, from } = useLocalSearchParams();
-    const router = useRouter();
+    const { user, initialized } = useAuth();
+    const { colorScheme } = useColorScheme();
+    const isDark = colorScheme === 'dark';
     const [loading, setLoading] = useState(true);
     const [event, setEvent] = useState<any>(null);
     const [session, setSession] = useState<any>(null);
@@ -16,7 +31,7 @@ export default function EventDetailScreen() {
     const [submittingRpe, setSubmittingRpe] = useState(false);
 
     useEffect(() => {
-        fetchEventData();
+        if (id) fetchEventData();
     }, [id]);
 
     const fetchEventData = async () => {
@@ -81,7 +96,6 @@ export default function EventDetailScreen() {
             }
 
             // 4. Fetch Treatment staff if event is a treatment and no staff found yet
-            // Note: fisio_id in treatments points to profiles.id, not staff.id
             if (eventData.treatment_id && !(eventData as any).staff) {
                 const { data: treatmentData } = await supabase
                     .from('treatments')
@@ -90,14 +104,12 @@ export default function EventDetailScreen() {
                     .maybeSingle();
 
                 if (treatmentData?.fisio_id) {
-                    // First try to find in staff table
                     let { data: tStaff } = await supabase
                         .from('staff')
                         .select('id, first_name, last_name, role')
                         .eq('id', treatmentData.fisio_id)
                         .maybeSingle();
 
-                    // If not in staff, try profiles table (fisio_id usually points to profiles.id)
                     if (!tStaff) {
                         const { data: profileData } = await supabase
                             .from('profiles')
@@ -106,7 +118,6 @@ export default function EventDetailScreen() {
                             .maybeSingle();
 
                         if (profileData) {
-                            // Convert profile format to staff-like format
                             const nameParts = (profileData.full_name || 'Fisioterapeuta').split(' ');
                             tStaff = {
                                 id: profileData.id,
@@ -136,7 +147,6 @@ export default function EventDetailScreen() {
         try {
             setSubmittingRpe(true);
 
-            // 1. Update Session record
             const { error: sessionError } = await supabase
                 .from('sessions')
                 .update({ rpe: value })
@@ -144,7 +154,6 @@ export default function EventDetailScreen() {
 
             if (sessionError) throw sessionError;
 
-            // 2. Insert into rpe_logs for historical tracking
             const { error: logError } = await supabase.from('rpe_logs').insert({
                 player_id: event.player_id,
                 rpe_value: value,
@@ -167,10 +176,13 @@ export default function EventDetailScreen() {
         }
     };
 
+    if (!initialized) return <ActivityIndicator />;
+    if (!user) return <Redirect href="/login" />;
+
     if (loading) {
         return (
-            <View style={styles.centerContainer}>
-                <ActivityIndicator size="large" color="#3B82F6" />
+            <View className="flex-1 items-center justify-center bg-slate-50 dark:bg-slate-950">
+                <ActivityIndicator size="large" color={isDark ? "#FFF" : "#3B82F6"} />
             </View>
         );
     }
@@ -178,26 +190,49 @@ export default function EventDetailScreen() {
     if (!event) return null;
 
     const colors = (() => {
-        // Force red if it's a treatment even if type is wrong in DB
         if (event.treatment_id || event.event_type === 'physiotherapy') {
-            return { bg: '#FEF2F2', text: '#EF4444', border: '#EF4444' };
+            return {
+                bg: 'bg-red-50 dark:bg-red-900/20',
+                text: 'text-red-500 dark:text-red-400',
+                border: 'bg-red-500'
+            };
         }
 
         switch (event.event_type) {
-            case 'prevention': return { bg: '#EFF6FF', text: '#3B82F6', border: '#3B82F6' };
-            case 'readaptation': return { bg: '#FFF7ED', text: '#F97316', border: '#F97316' };
-            case 'team_training': return { bg: '#ECFDF5', text: '#10B981', border: '#10B981' };
-            default: return { bg: '#F1F5F9', text: '#475569', border: '#94A3B8' };
+            case 'prevention':
+                return {
+                    bg: 'bg-blue-50 dark:bg-blue-900/20',
+                    text: 'text-blue-500 dark:text-blue-400',
+                    border: 'bg-blue-500'
+                };
+            case 'readaptation':
+                return {
+                    bg: 'bg-orange-50 dark:bg-orange-900/20',
+                    text: 'text-orange-500 dark:text-orange-400',
+                    border: 'bg-orange-500'
+                };
+            case 'team_training':
+                return {
+                    bg: 'bg-emerald-50 dark:bg-emerald-900/20',
+                    text: 'text-emerald-500 dark:text-emerald-400',
+                    border: 'bg-emerald-500'
+                };
+            default:
+                return {
+                    bg: 'bg-slate-50 dark:bg-slate-800',
+                    text: 'text-slate-500 dark:text-slate-400',
+                    border: 'bg-slate-500'
+                };
         }
     })();
 
     const exercises = session?.exercises ? (typeof session.exercises === 'string' ? JSON.parse(session.exercises) : session.exercises) : [];
 
     return (
-        <View style={styles.container}>
-            <View style={[styles.header, { backgroundColor: '#0F172A' }]}>
+        <View className="flex-1 bg-slate-50 dark:bg-slate-950">
+            <View className="bg-slate-900 pb-5 rounded-b-[32px] dark:bg-slate-900">
                 <SafeAreaView edges={['top']}>
-                    <View style={styles.headerContent}>
+                    <View className="flex-row items-center justify-between px-5 pt-2">
                         <TouchableOpacity
                             onPress={() => {
                                 if (from === 'calendar') {
@@ -212,62 +247,62 @@ export default function EventDetailScreen() {
                                     router.replace('/(tabs)/home');
                                 }
                             }}
-                            style={styles.backBtn}
+                            className="w-10 h-10 rounded-xl bg-white/10 items-center justify-center"
                         >
                             <ChevronLeft color="white" size={24} />
                         </TouchableOpacity>
-                        <Text style={styles.headerTitle}>Detalle del Evento</Text>
-                        <View style={{ width: 40 }} />
+                        <Text className="text-lg font-black text-white">Detalle del Evento</Text>
+                        <View className="w-10" />
                     </View>
                 </SafeAreaView>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
                 {/* Event Main Info */}
-                <View style={styles.eventInfoCard}>
-                    <View style={[styles.badge, { backgroundColor: colors.bg }]}>
-                        <Text style={[styles.badgeText, { color: colors.text }]}>
+                <View className="bg-white rounded-[32px] p-6 mb-6 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <View className={`self-start px-2.5 py-1 rounded-lg mb-4 ${colors.bg}`}>
+                        <Text className={`text-[10px] font-black ${colors.text}`}>
                             {event.event_type.replace('_', ' ').toUpperCase()}
                         </Text>
                     </View>
-                    <Text style={styles.mainTitle}>{event.title}</Text>
+                    <Text className="text-2xl font-black text-slate-900 mb-5 dark:text-white">{event.title}</Text>
 
-                    <View style={styles.metaRow}>
-                        <View style={styles.metaItem}>
-                            <Clock size={16} color="#64748B" />
-                            <Text style={styles.metaText}>{event.event_time?.substring(0, 5)} - {event.duration} min</Text>
+                    <View className="flex-row gap-4 mb-4">
+                        <View className="flex-row items-center gap-1.5">
+                            <Clock size={16} color={isDark ? "#64748B" : "#94A3B8"} />
+                            <Text className="text-sm font-bold text-slate-500 dark:text-slate-400">{event.event_time?.substring(0, 5)} - {event.duration} min</Text>
                         </View>
-                        <View style={styles.metaItem}>
-                            <Calendar size={16} color="#64748B" />
-                            <Text style={styles.metaText}>{event.event_date ? new Date(event.event_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : '--/--'}</Text>
+                        <View className="flex-row items-center gap-1.5">
+                            <Calendar size={16} color={isDark ? "#64748B" : "#94A3B8"} />
+                            <Text className="text-sm font-bold text-slate-500 dark:text-slate-400">{event.event_date ? new Date(event.event_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : '--/--'}</Text>
                         </View>
                     </View>
 
-                    <View style={styles.locationRow}>
+                    <View className="flex-row items-center gap-2 bg-blue-50 p-3 rounded-2xl dark:bg-blue-900/20">
                         <MapPin size={16} color="#3B82F6" />
-                        <Text style={styles.locationText}>{session?.facility || event.location || 'Centro de Entrenamiento'}</Text>
+                        <Text className="text-sm font-black text-blue-600 dark:text-blue-400">{session?.facility || event.location || 'Centro de Entrenamiento'}</Text>
                     </View>
                 </View>
 
                 {/* Responsible Staff */}
                 {(event.staff || session?.staff) && (
-                    <View style={styles.section}>
-                        <View style={styles.sectionHeader}>
-                            <User size={20} color="#0F172A" />
-                            <Text style={styles.sectionTitle}>Responsable</Text>
+                    <View className="mb-6">
+                        <View className="flex-row items-center gap-2.5 mb-4">
+                            <User size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">Responsable</Text>
                         </View>
-                        <View style={styles.responsibleCard}>
-                            <View style={styles.responsibleInfo}>
-                                <View style={styles.responsibleAvatar}>
-                                    <Text style={styles.responsibleInitials}>
+                        <View className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                            <View className="flex-row items-center gap-4">
+                                <View className="w-12 h-12 rounded-2xl bg-slate-100 items-center justify-center border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
+                                    <Text className="text-lg font-black text-blue-600 dark:text-blue-400">
                                         {(event.staff?.first_name || session?.staff?.first_name || 'S').charAt(0)}
                                     </Text>
                                 </View>
                                 <View>
-                                    <Text style={styles.responsibleName}>
+                                    <Text className="text-base font-black text-slate-900 dark:text-white">
                                         {event.staff?.first_name || session?.staff?.first_name} {event.staff?.last_name || session?.staff?.last_name}
                                     </Text>
-                                    <Text style={styles.responsibleRole}>
+                                    <Text className="text-xs font-bold text-slate-500 dark:text-slate-400">
                                         {event.staff?.role || session?.staff?.role || 'Staff'}
                                     </Text>
                                 </View>
@@ -278,57 +313,44 @@ export default function EventDetailScreen() {
 
                 {/* Description / Notes */}
                 {(event.description || session?.observations) && (
-                    <View style={styles.section}>
-                        <View style={styles.sectionHeader}>
-                            <Info size={20} color="#0F172A" />
-                            <Text style={styles.sectionTitle}>Notas y Observaciones</Text>
+                    <View className="mb-6">
+                        <View className="flex-row items-center gap-2.5 mb-4">
+                            <Info size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">Notas y Observaciones</Text>
                         </View>
-                        <View style={styles.notesCard}>
-                            <Text style={styles.notesText}>{event.description || session?.observations}</Text>
+                        <View className="bg-white p-5 rounded-3xl border border-slate-100 dark:bg-slate-900 dark:border-slate-800">
+                            <Text className="text-sm font-semibold text-slate-600 leading-6 dark:text-slate-400">{event.description || session?.observations}</Text>
                         </View>
                     </View>
                 )}
 
                 {/* External Load Stats */}
                 {(externalLoad || (session?.gym_volume > 0)) && (
-                    <View style={styles.section}>
-                        <View style={styles.sectionHeader}>
-                            <Target size={20} color="#0F172A" />
-                            <Text style={styles.sectionTitle}>Carga Externa</Text>
+                    <View className="mb-6">
+                        <View className="flex-row items-center gap-2.5 mb-4">
+                            <Target size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">Carga Externa</Text>
                         </View>
-                        <View style={styles.statsGrid}>
+                        <View className="flex-row flex-wrap gap-3">
                             {session?.gym_volume > 0 && (
-                                <View style={[styles.statCard, { backgroundColor: '#EFF6FF', borderColor: '#3B82F6', borderWidth: 1 }]}>
-                                    <Text style={[styles.statLabel, { color: '#1E40AF' }]}>Volumen Gimnasio</Text>
-                                    <Text style={[styles.statValue, { color: '#1D4ED8' }]}>{session.gym_volume.toLocaleString()} kg</Text>
+                                <View className="w-[100%] bg-blue-50 p-4 rounded-2xl border border-blue-100 dark:bg-blue-900/20 dark:border-blue-800">
+                                    <Text className="text-[10px] font-bold text-blue-600 uppercase mb-1 dark:text-blue-400">Volumen Gimnasio</Text>
+                                    <Text className="text-xl font-black text-blue-900 dark:text-white">{session.gym_volume.toLocaleString()} kg</Text>
                                 </View>
                             )}
                             {externalLoad && (
                                 <>
-                                    <View style={styles.statCard}>
-                                        <Text style={styles.statLabel}>Distancia Total</Text>
-                                        <Text style={styles.statValue}>{externalLoad.total_distance?.toLocaleString() || 0} m</Text>
-                                    </View>
-                                    <View style={styles.statCard}>
-                                        <Text style={styles.statLabel}>HSR ({'>'}19.8 km/h)</Text>
-                                        <Text style={styles.statValue}>{externalLoad.hsr_distance?.toLocaleString() || 0} m</Text>
-                                    </View>
-                                    <View style={styles.statCard}>
-                                        <Text style={styles.statLabel}>Dist. Sprint</Text>
-                                        <Text style={styles.statValue}>{externalLoad.sprint_distance?.toLocaleString() || 0} m</Text>
-                                    </View>
-                                    <View style={styles.statCard}>
-                                        <Text style={styles.statLabel}>V. Máxima</Text>
-                                        <Text style={styles.statValue}>{externalLoad.max_speed || 0} km/h</Text>
-                                    </View>
-                                    <View style={styles.statCard}>
-                                        <Text style={styles.statLabel}>Aceleraciones</Text>
-                                        <Text style={styles.statValue}>{externalLoad.accelerations || 0}</Text>
-                                    </View>
-                                    <View style={styles.statCard}>
-                                        <Text style={styles.statLabel}>Desaceleraciones</Text>
-                                        <Text style={styles.statValue}>{externalLoad.decelerations || 0}</Text>
-                                    </View>
+                                    {[
+                                        { label: 'Distancia Total', value: `${externalLoad.total_distance?.toLocaleString() || 0} m` },
+                                        { label: 'HSR (>19.8 km/h)', value: `${externalLoad.hsr_distance?.toLocaleString() || 0} m` },
+                                        { label: 'Dist. Sprint', value: `${externalLoad.sprint_distance?.toLocaleString() || 0} m` },
+                                        { label: 'V. Máxima', value: `${externalLoad.max_speed || 0} km/h` }
+                                    ].map((stat, i) => (
+                                        <View key={i} className="w-[47.5%] bg-white p-4 rounded-2xl border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                                            <Text className="text-[10px] font-bold text-slate-400 uppercase mb-1 dark:text-slate-500">{stat.label}</Text>
+                                            <Text className="text-base font-black text-slate-900 dark:text-white">{stat.value}</Text>
+                                        </View>
+                                    ))}
                                 </>
                             )}
                         </View>
@@ -337,38 +359,31 @@ export default function EventDetailScreen() {
 
                 {/* Exercises adapted for mobile */}
                 {exercises.length > 0 && (
-                    <View style={styles.section}>
-                        <View style={styles.sectionHeader}>
-                            <Dumbbell size={20} color="#0F172A" />
-                            <Text style={styles.sectionTitle}>Protocolo de Ejercicios</Text>
+                    <View className="mb-6">
+                        <View className="flex-row items-center gap-2.5 mb-4">
+                            <Dumbbell size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">Protocolo de Ejercicios</Text>
                         </View>
                         {exercises.map((ex: any, idx: number) => (
-                            <View key={idx} style={styles.exerciseCard}>
-                                <View style={styles.exerciseHeader}>
-                                    <View style={styles.exNumber}>
-                                        <Text style={styles.exNumberText}>{idx + 1}</Text>
+                            <View key={idx} className="bg-white rounded-[28px] p-4 mb-3 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                                <View className="flex-row items-center gap-3 mb-4">
+                                    <View className="w-8 h-8 rounded-full bg-slate-900 items-center justify-center dark:bg-blue-600">
+                                        <Text className="text-white text-xs font-black">{idx + 1}</Text>
                                     </View>
-                                    <Text style={styles.exName}>{ex.name}</Text>
+                                    <Text className="text-base font-black text-slate-800 flex-1 dark:text-slate-200">{ex.name}</Text>
                                 </View>
-                                <View style={styles.exDetails}>
-                                    <View style={styles.exMetric}>
-                                        <Text style={styles.exMetricLabel}>SERIES</Text>
-                                        <Text style={styles.exMetricValue}>{ex.sets}</Text>
-                                    </View>
-                                    <View style={styles.exMetric}>
-                                        <Text style={styles.exMetricLabel}>REPS</Text>
-                                        <Text style={styles.exMetricValue}>{ex.reps}</Text>
-                                    </View>
-                                    {ex.kg && (
-                                        <View style={styles.exMetric}>
-                                            <Text style={styles.exMetricLabel}>PESO</Text>
-                                            <Text style={styles.exMetricValue}>{ex.kg} kg</Text>
+                                <View className="flex-row justify-between bg-slate-50 p-3 rounded-2xl dark:bg-slate-800/50">
+                                    {[
+                                        { label: 'SERIES', value: ex.sets },
+                                        { label: 'REPS', value: ex.reps },
+                                        ...(ex.kg ? [{ label: 'PESO', value: `${ex.kg}kg` }] : []),
+                                        { label: 'REPOSO', value: ex.rest }
+                                    ].map((metric, i) => (
+                                        <View key={i} className="items-center">
+                                            <Text className="text-[8px] font-black text-slate-400 mb-1">{metric.label}</Text>
+                                            <Text className="text-sm font-black text-slate-900 dark:text-white">{metric.value}</Text>
                                         </View>
-                                    )}
-                                    <View style={styles.exMetric}>
-                                        <Text style={styles.exMetricLabel}>REPOSO</Text>
-                                        <Text style={styles.exMetricValue}>{ex.rest}</Text>
-                                    </View>
+                                    ))}
                                 </View>
                             </View>
                         ))}
@@ -377,34 +392,27 @@ export default function EventDetailScreen() {
 
                 {/* RPE Selector only for Prevention and Readaptation */}
                 {session && (event?.event_type === 'prevention' || event?.event_type === 'readaptation') && (
-                    <View style={styles.section}>
-                        <View style={styles.sectionHeader}>
-                            <Star size={20} color="#0F172A" />
-                            <Text style={styles.sectionTitle}>Tu Valoración (RPE)</Text>
+                    <View className="mb-8">
+                        <View className="flex-row items-center gap-2.5 mb-4">
+                            <Star size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">Tu Valoración (RPE)</Text>
                         </View>
-                        <View style={styles.rpeCard}>
-                            <Text style={styles.rpeInstructions}>¿Cómo valorarías tu nivel de esfuerzo hoy?</Text>
-                            <View style={styles.rpeGrid}>
+                        <View className="bg-white p-6 rounded-[32px] border border-slate-100 items-center dark:bg-slate-900 dark:border-slate-800">
+                            <Text className="text-sm font-semibold text-slate-500 mb-6 text-center dark:text-slate-400">¿Cómo valorarías tu nivel de esfuerzo hoy?</Text>
+                            <View className="flex-row flex-wrap justify-center gap-2.5 mb-6">
                                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
                                     <TouchableOpacity
                                         key={val}
                                         onPress={() => submitRpe(val)}
                                         disabled={submittingRpe}
-                                        style={[
-                                            styles.rpeBtn,
-                                            rpeValue === val && styles.rpeBtnSelected,
-                                            { backgroundColor: rpeValue === val ? '#3B82F6' : '#F1F5F9' }
-                                        ]}
+                                        className={`w-12 h-12 rounded-xl items-center justify-center ${rpeValue === val ? 'bg-blue-600 shadow-md shadow-blue-200' : 'bg-slate-50 dark:bg-slate-800'}`}
                                     >
-                                        <Text style={[
-                                            styles.rpeBtnText,
-                                            rpeValue === val && styles.rpeBtnTextSelected
-                                        ]}>{val}</Text>
+                                        <Text className={`text-base font-black ${rpeValue === val ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`}>{val}</Text>
                                     </TouchableOpacity>
                                 ))}
                             </View>
-                            <Text style={styles.rpeScaleLabel}>
-                                {rpeValue ? `Seleccionado: ${rpeValue}/10` : 'Selecciona una opción de 1 (Muy Suave) a 10 (Máximo)'}
+                            <Text className="text-xs font-black text-blue-600 uppercase tracking-widest dark:text-blue-400">
+                                {rpeValue ? `Seleccionado: ${rpeValue}/10` : 'Selecciona una opción (1-10)'}
                             </Text>
                         </View>
                     </View>
@@ -414,301 +422,4 @@ export default function EventDetailScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#FAFAFB',
-    },
-    centerContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    header: {
-        paddingBottom: 20,
-        borderBottomLeftRadius: 32,
-        borderBottomRightRadius: 32,
-    },
-    headerContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingTop: 10,
-    },
-    headerTitle: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: 'white',
-    },
-    backBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    scrollContent: {
-        padding: 24,
-    },
-    eventInfoCard: {
-        backgroundColor: 'white',
-        borderRadius: 32,
-        padding: 24,
-        marginBottom: 24,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
-    },
-    badge: {
-        alignSelf: 'flex-start',
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
-        marginBottom: 16,
-    },
-    badgeText: {
-        fontSize: 10,
-        fontWeight: '900',
-    },
-    mainTitle: {
-        fontSize: 24,
-        fontWeight: '900',
-        color: '#0F172A',
-        marginBottom: 20,
-    },
-    metaRow: {
-        flexDirection: 'row',
-        gap: 16,
-        marginBottom: 16,
-    },
-    metaItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    metaText: {
-        fontSize: 13,
-        color: '#64748B',
-        fontWeight: '700',
-    },
-    locationRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        backgroundColor: '#F0F7FF',
-        padding: 12,
-        borderRadius: 16,
-    },
-    locationText: {
-        fontSize: 13,
-        color: '#3B82F6',
-        fontWeight: '800',
-    },
-    section: {
-        marginBottom: 24,
-    },
-    sectionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        marginBottom: 16,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    notesCard: {
-        backgroundColor: 'white',
-        padding: 20,
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-    },
-    notesText: {
-        fontSize: 14,
-        color: '#475569',
-        lineHeight: 22,
-        fontWeight: '500',
-    },
-    exerciseCard: {
-        backgroundColor: 'white',
-        borderRadius: 24,
-        padding: 16,
-        marginBottom: 12,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-    },
-    exerciseHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        marginBottom: 16,
-    },
-    exNumber: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
-        backgroundColor: '#0F172A',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    exNumberText: {
-        color: 'white',
-        fontSize: 12,
-        fontWeight: '900',
-    },
-    exName: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#1E293B',
-        flex: 1,
-    },
-    exDetails: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        backgroundColor: '#F8FAFC',
-        padding: 12,
-        borderRadius: 16,
-    },
-    exMetric: {
-        alignItems: 'center',
-    },
-    exMetricLabel: {
-        fontSize: 8,
-        fontWeight: '900',
-        color: '#94A3B8',
-        marginBottom: 4,
-    },
-    exMetricValue: {
-        fontSize: 13,
-        fontWeight: '800',
-        color: '#0F172A',
-    },
-    rpeCard: {
-        backgroundColor: 'white',
-        padding: 24,
-        borderRadius: 32,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        alignItems: 'center',
-    },
-    rpeInstructions: {
-        fontSize: 14,
-        color: '#64748B',
-        fontWeight: '600',
-        marginBottom: 20,
-        textAlign: 'center',
-    },
-    rpeGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        gap: 10,
-        marginBottom: 20,
-    },
-    rpeBtn: {
-        width: 46,
-        height: 46,
-        borderRadius: 14,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    rpeBtnSelected: {
-        shadowColor: '#3B82F6',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    rpeBtnText: {
-        fontSize: 16,
-        fontWeight: '900',
-        color: '#475569',
-    },
-    rpeBtnTextSelected: {
-        color: 'white',
-    },
-    rpeScaleLabel: {
-        fontSize: 11,
-        fontWeight: '800',
-        color: '#3B82F6',
-        textTransform: 'uppercase',
-        letterSpacing: 1,
-    },
-    statsGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 12,
-    },
-    statCard: {
-        backgroundColor: 'white',
-        width: '48%',
-        padding: 16,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        alignItems: 'center',
-    },
-    statLabel: {
-        fontSize: 10,
-        fontWeight: '700',
-        color: '#94A3B8',
-        marginBottom: 8,
-        textTransform: 'uppercase',
-    },
-    statValue: {
-        fontSize: 16,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    responsibleCard: {
-        backgroundColor: 'white',
-        padding: 16,
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-        elevation: 1,
-    },
-    responsibleInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 16,
-    },
-    responsibleAvatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: '#F1F5F9',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: '#E2E8F0',
-    },
-    responsibleInitials: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: '#3B82F6',
-    },
-    responsibleName: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#0F172A',
-        marginBottom: 2,
-    },
-    responsibleRole: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: '#64748B',
-    },
-});
+const styles = StyleSheet.create({});

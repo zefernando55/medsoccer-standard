@@ -1,36 +1,66 @@
-import { Tabs } from 'expo-router';
-import { View, StyleSheet, Platform } from 'react-native';
-import { Home, Calendar, Bell, User, Activity } from 'lucide-react-native';
+import { Tabs, Redirect } from 'expo-router';
+import { View, Platform, ActivityIndicator } from 'react-native';
+import { Home, Calendar as CalendarIcon, Bell, User, Activity as ActivityIcon } from 'lucide-react-native';
 import { useAuth } from '../../context/auth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
+import { useColorScheme } from 'nativewind';
 
 export default function TabLayout() {
-    const { unreadCount, user } = useAuth();
+    const { unreadCount, user, initialized } = useAuth();
+    const { colorScheme } = useColorScheme();
 
     // Inicializar registro de notificaciones push
     usePushNotifications(user?.id);
+
+    if (!initialized) {
+        return (
+            <View className="flex-1 items-center justify-center bg-white dark:bg-slate-950">
+                <ActivityIndicator size="large" color="#3B82F6" />
+            </View>
+        );
+    }
+
+    if (!user) {
+        return <Redirect href="/login" />;
+    }
 
     return (
         <Tabs
             screenOptions={{
                 headerShown: false,
-                tabBarStyle: styles.tabBar,
-                tabBarActiveTintColor: '#0033CC',
+                tabBarActiveTintColor: '#3B82F6',
                 tabBarInactiveTintColor: '#94A3B8',
-                tabBarLabelStyle: styles.tabLabel,
+                tabBarStyle: {
+                    backgroundColor: colorScheme === 'dark' ? '#0F172A' : 'white',
+                    borderTopWidth: 1,
+                    borderTopColor: colorScheme === 'dark' ? '#1E293B' : '#F1F5F9',
+                    height: Platform.OS === 'ios' ? 90 : 70,
+                    paddingTop: 10,
+                    paddingBottom: Platform.OS === 'ios' ? 30 : 10,
+                    elevation: 10,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: -4 },
+                    shadowOpacity: colorScheme === 'dark' ? 0.2 : 0.05,
+                    shadowRadius: 10,
+                },
+                tabBarLabelStyle: {
+                    fontWeight: '800',
+                    fontSize: 10,
+                    marginTop: 4,
+                },
             }}>
             <Tabs.Screen
                 name="home"
                 options={{
                     title: 'Inicio',
-                    tabBarIcon: ({ color }) => <Home size={24} color={color} strokeWidth={2.5} />,
+                    tabBarIcon: ({ color }) => <Home size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
             <Tabs.Screen
                 name="calendar"
                 options={{
                     title: 'Agenda',
-                    tabBarIcon: ({ color }) => <Calendar size={24} color={color} strokeWidth={2.5} />,
+                    tabBarIcon: ({ color }) => <CalendarIcon size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
             <Tabs.Screen
@@ -38,10 +68,10 @@ export default function TabLayout() {
                 options={{
                     title: 'Avisos',
                     tabBarIcon: ({ color }) => (
-                        <View>
-                            <Bell size={24} color={color} strokeWidth={2.5} />
+                        <View className="relative">
+                            <Bell size={22} color={color} strokeWidth={2.5} />
                             {unreadCount > 0 && (
-                                <View style={styles.badge} />
+                                <View className="absolute -top-1 -right-1.5 w-3.5 h-3.5 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />
                             )}
                         </View>
                     ),
@@ -51,48 +81,16 @@ export default function TabLayout() {
                 name="messages"
                 options={{
                     title: 'Historial',
-                    tabBarIcon: ({ color }) => <Activity size={24} color={color} strokeWidth={2.5} />,
+                    tabBarIcon: ({ color }) => <ActivityIcon size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
             <Tabs.Screen
                 name="profile"
                 options={{
                     title: 'Perfil',
-                    tabBarIcon: ({ color }) => <User size={24} color={color} strokeWidth={2.5} />,
+                    tabBarIcon: ({ color }) => <User size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
         </Tabs>
     );
 }
-
-const styles = StyleSheet.create({
-    tabBar: {
-        backgroundColor: '#FFFFFF',
-        borderTopWidth: 1,
-        borderTopColor: '#F1F5F9',
-        height: Platform.OS === 'ios' ? 90 : 70,
-        paddingTop: 10,
-        paddingBottom: Platform.OS === 'ios' ? 30 : 10,
-        elevation: 10,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-    },
-    tabLabel: {
-        fontWeight: 'bold',
-        fontSize: 10,
-        marginTop: 4,
-    },
-    badge: {
-        position: 'absolute',
-        right: -4,
-        top: -2,
-        backgroundColor: '#EF4444',
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-        borderWidth: 1.5,
-        borderColor: '#FFFFFF',
-    }
-});

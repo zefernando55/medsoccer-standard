@@ -7,7 +7,9 @@
     "mobile": "echo '--- ESCANEA PARA MÓVIL ---' && qrcode-terminal http://$(ipconfig getifaddr en0 || ipconfig getifaddr en1):3000 && next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "sync:catapult": "npx tsx scripts/sync_catapult.ts",
+    "sync:vald": "npx tsx scripts/sync_vald_final.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.1",

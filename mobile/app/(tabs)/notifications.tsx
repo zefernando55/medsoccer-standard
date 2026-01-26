@@ -16,10 +16,11 @@ import {
     TouchableWithoutFeedback
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bell, CheckCircle, MessageCircle, Clock, Send, X, Calendar, Activity, ChevronRight, PlusCircle, User } from 'lucide-react-native';
+import { Bell, CheckCircle, MessageCircle, Clock, Send, X, Calendar as CalendarIcon, Activity as ActivityIcon, ChevronRight, PlusCircle, User } from 'lucide-react-native';
 import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
+import { useColorScheme } from 'nativewind';
 
 interface Notification {
     id: string;
@@ -46,7 +47,7 @@ interface Notification {
 
 export default function NotificationsScreen() {
     const { user, profile, refreshUnread } = useAuth();
-    const router = useRouter();
+    const { colorScheme } = useColorScheme();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [sentNotifications, setSentNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
@@ -232,24 +233,60 @@ export default function NotificationsScreen() {
     };
 
     const getTypeIcon = (type: string) => {
+        const iconSize = 20;
         switch (type) {
-            case 'rpe_reminder': return <Activity size={20} color="#F97316" />;
-            case 'wellness_reminder': return <Activity size={20} color="#3B82F6" />;
+            case 'rpe_reminder': return <ActivityIcon size={iconSize} className="text-orange-500" />;
+            case 'wellness_reminder': return <ActivityIcon size={iconSize} className="text-blue-500" />;
             case 'session_update':
-            case 'treatment_scheduled': return <Calendar size={20} color="#10B981" />;
-            default: return <MessageCircle size={20} color="#6366F1" />;
+            case 'treatment_scheduled': return <CalendarIcon size={iconSize} className="text-emerald-500" />;
+            default: return <MessageCircle size={iconSize} className="text-indigo-500" />;
         }
     };
 
-    const getTypeColor = (type: string) => {
+    const getNotificationStyle = (type: string) => {
         switch (type) {
-            case 'rpe_reminder': return '#FFF7ED'; // Orange
-            case 'wellness_reminder': return '#EFF6FF'; // Blue
-            case 'session_update': return '#ECFDF5'; // Green
-            case 'treatment_scheduled': return '#F5F3FF'; // Purple
-            case 'alert': return '#FEF2F2'; // Red
-            case 'message': return '#F1F5F9'; // Gray
-            default: return '#F8FAFC';
+            case 'rpe_reminder':
+                return {
+                    bg: 'bg-orange-50 dark:bg-orange-900/20',
+                    text: 'text-orange-600 dark:text-orange-400',
+                    border: 'border-orange-500'
+                };
+            case 'wellness_reminder':
+                return {
+                    bg: 'bg-blue-50 dark:bg-blue-900/20',
+                    text: 'text-blue-600 dark:text-blue-400',
+                    border: 'border-blue-500'
+                };
+            case 'session_update':
+                return {
+                    bg: 'bg-emerald-50 dark:bg-emerald-900/20',
+                    text: 'text-emerald-600 dark:text-emerald-400',
+                    border: 'border-emerald-500'
+                };
+            case 'treatment_scheduled':
+                return {
+                    bg: 'bg-purple-50 dark:bg-purple-900/20',
+                    text: 'text-purple-600 dark:text-purple-400',
+                    border: 'border-purple-500'
+                };
+            case 'alert':
+                return {
+                    bg: 'bg-red-50 dark:bg-red-900/20',
+                    text: 'text-red-600 dark:text-red-400',
+                    border: 'border-red-500'
+                };
+            case 'message':
+                return {
+                    bg: 'bg-slate-100 dark:bg-slate-800',
+                    text: 'text-slate-600 dark:text-slate-400',
+                    border: 'border-slate-400'
+                };
+            default:
+                return {
+                    bg: 'bg-slate-50 dark:bg-slate-800/50',
+                    text: 'text-slate-500 dark:text-slate-400',
+                    border: 'border-slate-300'
+                };
         }
     };
 
@@ -262,18 +299,6 @@ export default function NotificationsScreen() {
             case 'alert': return 'ALERTA MÉDICA';
             case 'message': return 'MENSAJE';
             default: return 'AVISO';
-        }
-    };
-
-    const getTypeTextColor = (type: string) => {
-        switch (type) {
-            case 'rpe_reminder': return '#F97316';
-            case 'wellness_reminder': return '#3B82F6';
-            case 'session_update': return '#10B981';
-            case 'treatment_scheduled': return '#8B5CF6';
-            case 'alert': return '#EF4444';
-            case 'message': return '#64748B';
-            default: return '#94A3B8';
         }
     };
 
@@ -298,131 +323,147 @@ export default function NotificationsScreen() {
 
     if (loading) {
         return (
-            <SafeAreaView style={styles.container}>
-                <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#0033CC" />
+            <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-950">
+                <View className="flex-1 justify-center items-center">
+                    <ActivityIndicator size="large" color="#3B82F6" />
                 </View>
             </SafeAreaView>
         );
     }
 
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
+        <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-950" edges={['top']}>
             {/* Header */}
-            <View style={styles.header}>
-                <View style={styles.headerLeft}>
-                    <Bell size={24} color="#0033CC" />
-                    <Text style={styles.headerTitle}>Avisos</Text>
-                    {unreadCount > 0 && (
-                        <View style={styles.badge}>
-                            <Text style={styles.badgeText}>{unreadCount}</Text>
-                        </View>
-                    )}
+            <View className="flex-row justify-between items-center px-5 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <View className="flex-row items-center gap-3">
+                    <View className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/30 items-center justify-center">
+                        <Bell size={22} className="text-blue-600 dark:text-blue-400" />
+                    </View>
+                    <View>
+                        <Text className="text-2xl font-black text-slate-900 dark:text-white">Avisos</Text>
+                        {unreadCount > 0 && (
+                            <View className="bg-red-500 px-2 py-0.5 rounded-full self-start mt-0.5">
+                                <Text className="text-[10px] font-bold text-white uppercase">{unreadCount} pendientes</Text>
+                            </View>
+                        )}
+                    </View>
                 </View>
                 <TouchableOpacity
-                    style={styles.composeButton}
                     onPress={() => setComposeModal(true)}
+                    className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
                 >
-                    <PlusCircle size={24} color="#0033CC" />
+                    <PlusCircle size={24} className="text-slate-600 dark:text-slate-400" />
                 </TouchableOpacity>
             </View>
 
             {/* Tabs */}
-            <View style={styles.tabContainer}>
+            <View className="flex-row p-1 bg-slate-200/50 dark:bg-slate-800/50 mx-4 mt-4 rounded-2xl">
                 <TouchableOpacity
-                    style={[styles.tab, activeTab === 'received' && styles.activeTab]}
+                    className={`flex-1 py-3 items-center rounded-xl ${activeTab === 'received' ? 'bg-white dark:bg-slate-700 shadow-sm' : ''}`}
                     onPress={() => setActiveTab('received')}
                 >
-                    <Text style={[styles.tabText, activeTab === 'received' && styles.activeTabText]}>Recibidos</Text>
+                    <Text className={`text-sm font-bold ${activeTab === 'received' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}`}>Recibidos</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                    style={[styles.tab, activeTab === 'sent' && styles.activeTab]}
+                    className={`flex-1 py-3 items-center rounded-xl ${activeTab === 'sent' ? 'bg-white dark:bg-slate-700 shadow-sm' : ''}`}
                     onPress={() => setActiveTab('sent')}
                 >
-                    <Text style={[styles.tabText, activeTab === 'sent' && styles.activeTabText]}>Enviados</Text>
+                    <Text className={`text-sm font-bold ${activeTab === 'sent' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}`}>Enviados</Text>
                 </TouchableOpacity>
             </View>
 
             <ScrollView
-                style={styles.scrollView}
+                className="flex-1"
                 refreshControl={
-                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0033CC']} />
+                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colorScheme === 'dark' ? "#FFFFFF" : "#3B82F6"} colors={[colorScheme === 'dark' ? "#FFFFFF" : "#3B82F6"]} />
                 }
                 showsVerticalScrollIndicator={false}
             >
                 {currentList.length === 0 ? (
-                    <View style={styles.emptyContainer}>
-                        <Bell size={48} color="#CBD5E1" />
-                        <Text style={styles.emptyTitle}>Sin avisos</Text>
-                        <Text style={styles.emptySubtitle}>
+                    <View className="flex-1 justify-center items-center pt-24 px-10">
+                        <View className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mb-6">
+                            <Bell size={40} className="text-slate-300 dark:text-slate-600" />
+                        </View>
+                        <Text className="text-xl font-black text-slate-800 dark:text-white">Sin avisos</Text>
+                        <Text className="text-sm text-slate-500 dark:text-slate-400 mt-2 text-center">
                             {activeTab === 'received' ? 'Cuando recibas un aviso, aparecerá aquí' : 'Aún no has enviado mensajes'}
                         </Text>
                     </View>
                 ) : (
-                    <View style={styles.notificationsList}>
-                        {itemsToShow.map((notification) => (
-                            <TouchableOpacity
-                                key={notification.id}
-                                style={[
-                                    styles.notificationCard,
-                                    activeTab === 'received' && !notification.read_at && styles.unreadCard
-                                ]}
-                                onPress={() => handleAction(notification)}
-                                activeOpacity={0.7}
-                            >
-                                {/* Franja lateral de color por tipo */}
-                                <View style={[styles.sideStrip, { backgroundColor: getTypeTextColor(notification.type) }]} />
+                    <View className="p-4 gap-4 pb-10">
+                        {itemsToShow.map((notification) => {
+                            const styles = getNotificationStyle(notification.type);
+                            const isUnread = activeTab === 'received' && !notification.read_at;
 
-                                <View style={styles.cardMainContent}>
-                                    <View style={[styles.iconContainer, { backgroundColor: getTypeColor(notification.type) }]}>
-                                        {getTypeIcon(notification.type)}
-                                    </View>
+                            return (
+                                <TouchableOpacity
+                                    key={notification.id}
+                                    className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
+                                    onPress={() => handleAction(notification)}
+                                    activeOpacity={0.7}
+                                >
+                                    {/* Franja lateral de color */}
+                                    <View className={`w-1.5 h-full ${styles.bg.split(' ')[0].replace('bg-', 'bg-')}`} style={{ backgroundColor: undefined }} />
 
-                                    <View style={styles.contentContainer}>
-                                        <View style={styles.typeBadgeRow}>
-                                            <Text style={[styles.typeBadgeText, { color: getTypeTextColor(notification.type) }]}>
-                                                {getTypeLabel(notification.type)}
-                                            </Text>
-                                            <Text style={styles.timeText}>{formatDate(notification.created_at)}</Text>
+                                    <View className="flex-1 flex-row p-4">
+                                        <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${styles.bg}`}>
+                                            {getTypeIcon(notification.type)}
                                         </View>
 
-                                        <Text style={styles.notificationTitle} numberOfLines={1}>
-                                            {notification.title}
-                                        </Text>
-                                        {notification.message && (
-                                            <Text style={styles.messageText} numberOfLines={2}>
-                                                {notification.message}
+                                        <View className="flex-1">
+                                            <View className="flex-row justify-between items-center mb-1">
+                                                <Text className={`text-[10px] font-black tracking-widest ${styles.text}`}>
+                                                    {getTypeLabel(notification.type)}
+                                                </Text>
+                                                <Text className="text-[10px] text-slate-400 font-bold uppercase">{formatDate(notification.created_at)}</Text>
+                                            </View>
+
+                                            <Text className="text-base font-black text-slate-900 dark:text-white mb-1" numberOfLines={1}>
+                                                {notification.title}
                                             </Text>
+
+                                            {notification.message && (
+                                                <Text className="text-sm text-slate-500 dark:text-slate-400 leading-5 mb-2" numberOfLines={2}>
+                                                    {notification.message}
+                                                </Text>
+                                            )}
+
+                                            <View className="flex-row items-center">
+                                                <View className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2">
+                                                    <User size={10} className="text-slate-400" />
+                                                </View>
+                                                <Text className="text-[10px] font-bold text-slate-400 uppercase">
+                                                    {activeTab === 'received'
+                                                        ? `${notification.sender?.full_name || 'Staff'}`
+                                                        : `${notification.recipient?.full_name || 'Staff'}`}
+                                                </Text>
+                                            </View>
+                                        </View>
+
+                                        {isUnread && (
+                                            <View className="absolute top-4 right-4 w-2 h-2 rounded-full bg-blue-500" />
                                         )}
-
-                                        <Text style={styles.senderText}>
-                                            {activeTab === 'received'
-                                                ? `De: ${notification.sender?.full_name || 'Staff'}`
-                                                : `Para: ${notification.recipient?.full_name || 'Staff'}`}
-                                        </Text>
                                     </View>
-
-                                    {activeTab === 'received' && !notification.read_at && <View style={styles.unreadDot} />}
-                                </View>
-                            </TouchableOpacity>
-                        ))}
+                                </TouchableOpacity>
+                            );
+                        })}
 
                         {currentList.length > 6 && !showMore && (
                             <TouchableOpacity
-                                style={styles.showMoreBtn}
+                                className="flex-row items-center justify-center py-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 mt-2"
                                 onPress={() => setShowMore(true)}
                             >
-                                <Text style={styles.showMoreText}>Mostrar todos ({currentList.length})</Text>
-                                <ChevronRight size={16} color="#0033CC" />
+                                <Text className="text-sm font-black text-blue-600 dark:text-blue-400 mr-2">Mostrar todos ({currentList.length})</Text>
+                                <ChevronRight size={16} className="text-blue-600 dark:text-blue-400" />
                             </TouchableOpacity>
                         )}
 
                         {showMore && (
                             <TouchableOpacity
-                                style={styles.showMoreBtn}
+                                className="flex-row items-center justify-center py-4"
                                 onPress={() => setShowMore(false)}
                             >
-                                <Text style={styles.showMoreText}>Ocultar</Text>
+                                <Text className="text-sm font-black text-slate-400">Ocultar</Text>
                             </TouchableOpacity>
                         )}
                     </View>
@@ -438,56 +479,67 @@ export default function NotificationsScreen() {
             >
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={styles.modalOverlay}
+                    className="flex-1 bg-black/50 justify-end"
                 >
                     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                        <View style={styles.modalContentTop}>
-                            <View style={styles.modalHeader}>
-                                <Text style={styles.modalTitle}>Nuevo Mensaje</Text>
-                                <TouchableOpacity onPress={() => setComposeModal(false)}>
-                                    <X size={24} color="#64748B" />
+                        <View className="bg-white dark:bg-slate-900 rounded-t-[40px] p-6 pb-12 shadow-2xl border-t border-slate-100 dark:border-slate-800">
+                            <View className="flex-row justify-between items-center mb-6">
+                                <Text className="text-xl font-black text-slate-900 dark:text-white">Nuevo Mensaje</Text>
+                                <TouchableOpacity
+                                    onPress={() => setComposeModal(false)}
+                                    className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
+                                >
+                                    <X size={20} className="text-slate-600 dark:text-slate-400" />
                                 </TouchableOpacity>
                             </View>
 
-                            <Text style={styles.inputLabel}>Enviar a:</Text>
+                            <Text className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Enviar a:</Text>
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
-                                style={styles.staffPicker}
-                                contentContainerStyle={styles.staffPickerContent}
+                                className="mb-6"
+                                contentContainerStyle={{ gap: 12, paddingRight: 20 }}
                             >
                                 {staffList.map(staff => (
                                     <TouchableOpacity
                                         key={staff.id}
-                                        style={[styles.staffCard, selectedStaff === staff.id && styles.selectedStaffCard]}
                                         onPress={() => setSelectedStaff(staff.id)}
+                                        className={`w-28 p-4 rounded-3xl items-center border-2 ${selectedStaff === staff.id ? 'bg-blue-50 border-blue-500 dark:bg-blue-900/30' : 'bg-slate-50 border-slate-50 dark:bg-slate-800 dark:border-slate-800'}`}
                                     >
-                                        <View style={[styles.staffIcon, selectedStaff === staff.id && styles.selectedStaffIcon]}>
-                                            <User size={20} color={selectedStaff === staff.id ? '#FFF' : '#64748B'} />
+                                        <View className={`w-12 h-12 rounded-2xl items-center justify-center mb-3 ${selectedStaff === staff.id ? 'bg-blue-500' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                                            <User size={24} color={selectedStaff === staff.id ? '#FFF' : '#64748B'} />
                                         </View>
-                                        <Text style={[styles.staffName, selectedStaff === staff.id && styles.selectedStaffName]}>
+                                        <Text className={`text-xs font-black text-center ${selectedStaff === staff.id ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}>
                                             {staff.full_name.split(' ')[0]}
                                         </Text>
-                                        <Text style={styles.staffRole}>{staff.role}</Text>
+                                        <Text className="text-[9px] text-slate-400 font-bold uppercase mt-1">{staff.role}</Text>
                                     </TouchableOpacity>
                                 ))}
                             </ScrollView>
 
                             <TextInput
-                                style={styles.replyInput}
+                                className="bg-slate-50 dark:bg-slate-800 border-2 border-slate-50 dark:border-slate-800 rounded-3xl p-5 text-slate-900 dark:text-white text-base min-h-[140] mb-6"
                                 placeholder="Escribe tu mensaje aquí..."
                                 placeholderTextColor="#94A3B8"
                                 multiline
                                 value={replyText}
                                 onChangeText={setReplyText}
+                                textAlignVertical="top"
                             />
 
                             <TouchableOpacity
-                                style={[styles.sendButton, (!replyText.trim() || !selectedStaff || sending) && styles.sendButtonDisabled]}
+                                className={`h-16 rounded-2xl flex-row justify-center items-center shadow-lg ${(!replyText.trim() || !selectedStaff || sending) ? 'bg-slate-200 dark:bg-slate-800' : 'bg-blue-600 shadow-blue-200'}`}
                                 onPress={sendNewMessage}
                                 disabled={!replyText.trim() || !selectedStaff || sending}
                             >
-                                {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Mensaje</Text>}
+                                {sending ? (
+                                    <ActivityIndicator color="#FFF" />
+                                ) : (
+                                    <>
+                                        <Text className="text-white text-base font-black mr-2">Enviar Mensaje</Text>
+                                        <Send size={18} color="#FFF" />
+                                    </>
+                                )}
                             </TouchableOpacity>
                         </View>
                     </TouchableWithoutFeedback>
@@ -503,191 +555,83 @@ export default function NotificationsScreen() {
             >
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={styles.modalOverlay}
+                    className="flex-1 bg-black/50 justify-end"
                 >
                     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                        <View style={styles.modalContentTop}>
-                            <View style={styles.modalHeader}>
-                                <Text style={styles.modalTitle}>Detalle del Aviso</Text>
-                                <TouchableOpacity onPress={() => setReplyModal(null)}>
-                                    <X size={24} color="#64748B" />
+                        <View className="bg-white dark:bg-slate-900 rounded-t-[40px] p-6 pb-12 shadow-2xl border-t border-slate-100 dark:border-slate-800">
+                            <View className="flex-row justify-between items-center mb-6">
+                                <Text className="text-xl font-black text-slate-900 dark:text-white">Detalle del Aviso</Text>
+                                <TouchableOpacity
+                                    onPress={() => setReplyModal(null)}
+                                    className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
+                                >
+                                    <X size={20} className="text-slate-600 dark:text-slate-400" />
                                 </TouchableOpacity>
                             </View>
 
                             {replyModal && (
-                                <View style={styles.originalMessage}>
-                                    <Text style={styles.originalLabel}>
-                                        {activeTab === 'received'
-                                            ? `De: ${replyModal.sender?.full_name || 'Staff'}`
-                                            : `Para: ${replyModal.recipient?.full_name || 'Staff'}`}
-                                    </Text>
-                                    <Text style={styles.notificationTitleDetail}>{replyModal.title}</Text>
-                                    <Text style={styles.originalText}>{replyModal.message}</Text>
+                                <View className="bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-5 mb-6 border border-slate-100 dark:border-slate-800">
+                                    <View className="flex-row items-center mb-3">
+                                        <View className="w-8 h-8 rounded-xl bg-blue-500 items-center justify-center mr-3">
+                                            <User size={16} color="#FFF" />
+                                        </View>
+                                        <View>
+                                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-3">
+                                                {activeTab === 'received' ? 'De:' : 'Para:'}
+                                            </Text>
+                                            <Text className="text-sm font-black text-slate-700 dark:text-slate-200">
+                                                {activeTab === 'received'
+                                                    ? `${replyModal.sender?.full_name || 'Staff'}`
+                                                    : `${replyModal.recipient?.full_name || 'Staff'}`}
+                                            </Text>
+                                        </View>
+                                    </View>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{replyModal.title}</Text>
+                                    <Text className="text-base text-slate-600 dark:text-slate-400 leading-6">{replyModal.message}</Text>
                                 </View>
                             )}
 
                             {activeTab === 'received' && replyModal?.type === 'message' && (
                                 <>
                                     <TextInput
-                                        style={styles.replyInput}
+                                        className="bg-slate-50 dark:bg-slate-800 border-2 border-slate-50 dark:border-slate-800 rounded-3xl p-5 text-slate-900 dark:text-white text-base min-h-[120] mb-6"
                                         placeholder="Escribe tu respuesta..."
                                         placeholderTextColor="#94A3B8"
                                         multiline
                                         value={replyText}
                                         onChangeText={setReplyText}
+                                        textAlignVertical="top"
                                     />
 
                                     <TouchableOpacity
-                                        style={[styles.sendButton, (!replyText.trim() || sending) && styles.sendButtonDisabled]}
+                                        className={`h-16 rounded-2xl flex-row justify-center items-center shadow-lg ${(!replyText.trim() || sending) ? 'bg-slate-200 dark:bg-slate-800' : 'bg-blue-600 shadow-blue-200'}`}
                                         onPress={sendReply}
                                         disabled={!replyText.trim() || sending}
                                     >
-                                        {sending ? <ActivityIndicator color="#FFF" /> : <Text style={styles.sendButtonText}>Enviar Respuesta</Text>}
+                                        {sending ? (
+                                            <ActivityIndicator color="#FFF" />
+                                        ) : (
+                                            <>
+                                                <Text className="text-white text-base font-black mr-2">Enviar Respuesta</Text>
+                                                <Send size={18} color="#FFF" />
+                                            </>
+                                        )}
                                     </TouchableOpacity>
                                 </>
                             )}
 
                             {(!replyModal?.type || replyModal?.type !== 'message') && (
                                 <TouchableOpacity
-                                    style={[styles.sendButton, { backgroundColor: '#F1F5F9' }]}
+                                    className="h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex-row justify-center items-center"
                                     onPress={() => setReplyModal(null)}
                                 >
-                                    <Text style={[styles.sendButtonText, { color: '#0F172A' }]}>Cerrar</Text>
+                                    <Text className="text-slate-900 dark:text-white text-base font-black">Cerrar</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
                     </TouchableWithoutFeedback>
                 </KeyboardAvoidingView>
             </Modal>
-        </SafeAreaView >
+        </SafeAreaView>
     );
 }
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F8FAFC' },
-    loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-        backgroundColor: '#FFFFFF',
-        borderBottomWidth: 1,
-        borderBottomColor: '#E2E8F0',
-    },
-    headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    headerTitle: { fontSize: 24, fontWeight: '800', color: '#0F172A' },
-    composeButton: { padding: 4 },
-    badge: {
-        backgroundColor: '#EF4444',
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 12,
-        minWidth: 24,
-        alignItems: 'center',
-    },
-    badgeText: { color: '#FFF', fontSize: 12, fontWeight: '700' },
-    tabContainer: {
-        flexDirection: 'row',
-        padding: 4,
-        backgroundColor: '#F1F5F9',
-        marginHorizontal: 16,
-        marginTop: 12,
-        borderRadius: 12,
-    },
-    tab: {
-        flex: 1,
-        paddingVertical: 10,
-        alignItems: 'center',
-        borderRadius: 8,
-    },
-    activeTab: { backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2 },
-    tabText: { fontSize: 14, fontWeight: '600', color: '#64748B' },
-    activeTabText: { color: '#0033CC' },
-    scrollView: { flex: 1 },
-    emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 100, paddingHorizontal: 40 },
-    emptyTitle: { fontSize: 18, fontWeight: '700', color: '#64748B', marginTop: 16 },
-    emptySubtitle: { fontSize: 14, color: '#94A3B8', marginTop: 8, textAlign: 'center' },
-    notificationsList: { padding: 16, gap: 12 },
-    notificationCard: {
-        flexDirection: 'row',
-        backgroundColor: '#FFFFFF',
-        borderRadius: 16,
-        marginBottom: 4,
-        overflow: 'hidden',
-        shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-    },
-    sideStrip: {
-        width: 6,
-        height: '100%',
-    },
-    cardMainContent: {
-        flex: 1,
-        flexDirection: 'row',
-        padding: 16,
-    },
-    unreadCard: { backgroundColor: '#F0F7FF' },
-    iconContainer: { width: 44, height: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
-    contentContainer: { flex: 1 },
-    typeBadgeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-    typeBadgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-    notificationTitleDetail: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginBottom: 8 },
-    notificationTitle: { fontSize: 15, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 },
-    timeText: { fontSize: 11, color: '#94A3B8', fontWeight: '500' },
-    messageText: { fontSize: 13, color: '#64748B', lineHeight: 18, marginBottom: 6 },
-    senderText: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
-    showMoreBtn: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-        paddingVertical: 12, marginTop: 4, gap: 8
-    },
-    showMoreText: { fontSize: 14, fontWeight: '700', color: '#0033CC' },
-    respondedBadge: {
-        flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6,
-        backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, alignSelf: 'flex-start',
-    },
-    respondedText: { fontSize: 11, color: '#10B981', fontWeight: '600' },
-    readIndicator: {
-        flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6,
-        backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, alignSelf: 'flex-start',
-    },
-    readText: { fontSize: 11, color: '#3B82F6', fontWeight: '600' },
-    actionHint: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 4 },
-    actionHintText: { fontSize: 12, color: '#0033CC', fontWeight: '600' },
-    unreadDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#0033CC', position: 'absolute', top: 16, right: 16 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-start' },
-    modalContentTop: {
-        backgroundColor: '#FFFFFF',
-        borderBottomLeftRadius: 32,
-        borderBottomRightRadius: 32,
-        padding: 24,
-        paddingTop: Platform.OS === 'ios' ? 60 : 24,
-        width: '100%',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.1,
-        shadowRadius: 20,
-        elevation: 10,
-    },
-    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-    modalTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-    inputLabel: { fontSize: 14, fontWeight: '700', color: '#334155', marginBottom: 12 },
-    staffPicker: { marginBottom: 20 },
-    staffPickerContent: { gap: 12, paddingRight: 20 },
-    staffCard: {
-        width: 100, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', backgroundColor: '#F8FAFC'
-    },
-    selectedStaffCard: { borderColor: '#0033CC', backgroundColor: '#EFF6FF' },
-    staffIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#E2E8F0', justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-    selectedStaffIcon: { backgroundColor: '#0033CC' },
-    staffName: { fontSize: 12, fontWeight: '700', color: '#334155' },
-    selectedStaffName: { color: '#0033CC' },
-    staffRole: { fontSize: 10, color: '#94A3B8', textTransform: 'uppercase' },
-    originalMessage: { backgroundColor: '#F1F5F9', borderRadius: 12, padding: 14, marginBottom: 16 },
-    originalLabel: { fontSize: 11, color: '#64748B', fontWeight: '600', marginBottom: 6 },
-    originalText: { fontSize: 14, color: '#334155' },
-    replyInput: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, padding: 16, fontSize: 16, minHeight: 120, textAlignVertical: 'top', marginBottom: 16 },
-    sendButton: { backgroundColor: '#0033CC', borderRadius: 16, paddingVertical: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-    sendButtonDisabled: { backgroundColor: '#94A3B8' },
-    sendButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-});

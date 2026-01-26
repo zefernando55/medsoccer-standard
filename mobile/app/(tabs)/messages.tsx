@@ -1,9 +1,12 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Platform, Dimensions, TouchableOpacity } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, Platform, Dimensions, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
+import { useColorScheme } from 'nativewind';
+import { useAuth } from '../../context/auth';
+import { supabase } from '../../lib/supabase';
 import {
-    Activity,
+    Activity as ActivityIcon,
     Stethoscope,
     Dumbbell,
     TrendingUp,
@@ -16,49 +19,157 @@ import {
 
 const { width } = Dimensions.get('window');
 
-const SUMMARY_DATA = {
-    lesiones: {
-        total: 2,
-        current: 'Rotura Fibrilar Isquios',
-        status: 'En fase 2',
-    },
-    tratamientos: {
-        total_mes: 12,
-        last: 'Masaje descargar (Cuádriceps)',
-        frequent: 'Fisioterapia Manual',
-    },
-    sesiones: {
-        total_mes: 15,
-        prevencion: 8,
-        campo: 7,
-    },
-    carga_interna: {
-        avg_rpe: 7.2,
-        trend: 'up', // 'up' | 'down' | 'stable'
-        variation: '+0.5',
-    },
-    carga_externa: {
-        distancia: '5.2km',
-        hsr: '450m',
-        sprints: 12,
-        velocidad_max: '31.2 km/h',
-        trend: 'stable',
-    },
-    valoraciones: {
-        salto_cmj: '38.5cm',
-        fuerza_isquios: '240N',
-        status: 'Óptimo',
-    },
-    camposicion: {
-        grasa_pct: '10.2%',
-        pliegues: '42mm',
-        evolucion: '-1.5%',
-        trend: 'down',
-    }
-};
-
 export default function HistorialScreen() {
-    const router = useRouter();
+    const { colorScheme } = useColorScheme();
+    const { user, player } = useAuth();
+    const isDark = colorScheme === 'dark';
+    const [loading, setLoading] = useState(true);
+    const [summaryData, setSummaryData] = useState({
+        lesiones: { total: 0, current: 'Sin lesiones activas', status: '-' },
+        tratamientos: { total_mes: 0, last: 'Sin tratamientos', frequent: '-' },
+        sesiones: { total_mes: 0, prevencion: 0, campo: 0 },
+        carga_interna: { avg_rpe: 0, trend: 'stable', variation: '0' },
+        carga_externa: { distancia: '0km', hsr: '0m', sprints: 0, velocidad_max: '0 km/h', trend: 'stable' },
+        valoraciones: { salto_cmj: '-', fuerza_isquios: '-', status: '-' },
+        camposicion: { grasa_pct: '-', pliegues: '-', evolucion: '-', trend: 'stable' },
+    });
+
+    useEffect(() => {
+        if (user) {
+            fetchSummaryData();
+        }
+    }, [user]);
+
+    const fetchSummaryData = async () => {
+        if (!player) return;
+
+        try {
+            setLoading(true);
+            const now = new Date();
+            const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+            const today = now.toISOString().split('T')[0];
+
+            // Lesiones
+            const { data: injuries } = await supabase
+                .from('injuries')
+                .select('*')
+                .eq('player_id', player.id)
+                .is('deleted_at', null)
+                .order('created_at', { ascending: false });
+
+            const activeInjury = injuries?.find(i => i.status === 'active' || i.status === 'recovering');
+
+            // Tratamientos este mes
+            const { data: treatments } = await supabase
+                .from('treatments')
+                .select('*')
+                .eq('player_id', player.id)
+                .gte('treatment_date', firstDayOfMonth)
+                .is('deleted_at', null)
+                .order('treatment_date', { ascending: false })
+                .order('treatment_time', { ascending: false });
+
+            const lastTreatment = treatments?.[0];
+
+            // Sesiones este mes
+            const { data: calendarEvents } = await supabase
+                .from('calendar_events')
+                .select('session_id, event_type')
+                .eq('player_id', player.id)
+                .gte('event_date', firstDayOfMonth)
+                .not('session_id', 'is', null);
+
+            const sessionIds = calendarEvents?.map(e => e.session_id).filter(Boolean) || [];
+            const prevencionCount = calendarEvents?.filter(e => e.event_type === 'prevention').length || 0;
+            const campoCount = calendarEvents?.filter(e => e.event_type === 'team_training').length || 0;
+            const readaptacionCount = calendarEvents?.filter(e => e.event_type === 'readaptation').length || 0;
+
+            // Carga interna (RPE promedio últimos 30 días)
+            const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+            const { data: rpeLogs } = await supabase
+                .from('rpe_logs')
+                .select('rpe_value')
+                .eq('player_id', player.id)
+                .gte('created_at', thirtyDaysAgo)
+                .order('created_at', { ascending: false });
+
+            const avgRpe = rpeLogs && rpeLogs.length > 0
+                ? (rpeLogs.reduce((sum, log) => sum + log.rpe_value, 0) / rpeLogs.length).toFixed(1)
+                : 0;
+
+            // Carga externa (última sesión)
+            const { data: externalLoad } = await supabase
+                .from('external_load')
+                .select('*')
+                .eq('player_id', player.id)
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            // Composición corporal (último registro)
+            const { data: bodyComp } = await supabase
+                .from('body_composition')
+                .select('*')
+                .eq('player_id', player.id)
+                .order('date', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            // Valoraciones / Alertas (último registro)
+            const { data: alerts } = await supabase
+                .from('assessment_alerts')
+                .select('*')
+                .eq('player_id', player.id)
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            setSummaryData({
+                lesiones: {
+                    total: injuries?.length || 0,
+                    current: activeInjury?.diagnosis || 'Sin lesiones activas',
+                    status: activeInjury?.status || '-'
+                },
+                tratamientos: {
+                    total_mes: treatments?.length || 0,
+                    last: lastTreatment?.description || 'Sin tratamientos',
+                    frequent: '-'
+                },
+                sesiones: {
+                    total_mes: readaptacionCount,
+                    prevencion: prevencionCount,
+                    campo: campoCount
+                },
+                carga_interna: {
+                    avg_rpe: Number(avgRpe),
+                    trend: 'stable',
+                    variation: '0'
+                },
+                carga_externa: {
+                    distancia: externalLoad?.total_distance ? `${(externalLoad.total_distance / 1000).toFixed(1)}km` : '0km',
+                    hsr: externalLoad?.hsr_distance ? `${externalLoad.hsr_distance}m` : '0m',
+                    sprints: externalLoad?.sprint_count || 0,
+                    velocidad_max: externalLoad?.max_speed ? `${externalLoad.max_speed} km/h` : '0 km/h',
+                    trend: 'stable'
+                },
+                valoraciones: {
+                    salto_cmj: alerts?.type === 'cmj' ? `${alerts.value}cm` : '-',
+                    fuerza_isquios: alerts?.type === 'nordic' ? `${alerts.value}N` : '-',
+                    status: alerts?.severity === 'high' ? 'Alerta' : 'Óptimo'
+                },
+                camposicion: {
+                    grasa_pct: bodyComp?.fat_percentage ? `${bodyComp.fat_percentage}%` : '-',
+                    pliegues: bodyComp?.sum_folds ? `${bodyComp.sum_folds}mm` : '-',
+                    evolucion: bodyComp?.weight ? `${bodyComp.weight}kg` : '-',
+                    trend: 'stable'
+                },
+            });
+        } catch (e) {
+            console.error('Error fetching summary data:', e);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const navigateToDetail = (type: string) => {
         router.push({
@@ -67,17 +178,27 @@ export default function HistorialScreen() {
         });
     };
 
+    const [refreshing, setRefreshing] = useState(false);
+    const [lastUpdate, setLastUpdate] = useState(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await fetchSummaryData();
+        setLastUpdate(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+        setRefreshing(false);
+    };
+
     return (
-        <View style={styles.container}>
-            <View style={styles.fixedHeader}>
+        <View className="flex-1 bg-slate-50 dark:bg-slate-950">
+            <View className="bg-white absolute top-0 left-0 right-0 z-10 pb-5 border-b border-slate-100 dark:bg-slate-900 dark:border-slate-800">
                 <SafeAreaView edges={['top']}>
-                    <View style={styles.headerContent}>
+                    <View className="px-6 pt-2 flex-row justify-between items-center">
                         <View>
-                            <Text style={styles.headerTitle}>Historial</Text>
-                            <Text style={styles.headerSubtitle}>Tu evolución y registros médicos</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Historial</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">Tu evolución y registros médicos</Text>
                         </View>
-                        <View style={styles.iconBox}>
-                            <Activity size={24} color="#0033CC" />
+                        <View className="w-12 h-12 bg-blue-50 rounded-2xl items-center justify-center dark:bg-blue-900/30">
+                            <ActivityIcon size={24} color="#3B82F6" />
                         </View>
                     </View>
                 </SafeAreaView>
@@ -85,143 +206,154 @@ export default function HistorialScreen() {
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#3B82F6"
+                    />
+                }
             >
-                <View style={styles.headerSpacer} />
+                <View style={{ height: Platform.OS === 'ios' ? 140 : 120 }} />
 
-                {/* LESIONES */}
-                <SectionCard
-                    title="Lesiones Históricas"
-                    icon={<Activity size={20} color="#EF4444" />}
-                    color="#FEF2F2"
-                    onPress={() => navigateToDetail('lesiones')}
-                >
-                    <View style={styles.statRow}>
-                        <StatItem label="TOTAL" value={SUMMARY_DATA.lesiones.total} />
-                        <View style={styles.divider} />
-                        <View style={{ flex: 1.5, marginLeft: 15 }}>
-                            <Text style={styles.statLabel}>ACTUAL</Text>
-                            <Text style={styles.statValueSmall}>{SUMMARY_DATA.lesiones.current}</Text>
-                        </View>
+                {loading && !refreshing ? (
+                    <View className="py-20">
+                        <ActivityIndicator size="large" color="#3B82F6" />
                     </View>
-                </SectionCard>
-
-                {/* TRATAMIENTOS */}
-                <SectionCard
-                    title="Tratamientos"
-                    icon={<Stethoscope size={20} color="#8B5CF6" />}
-                    color="#F5F3FF"
-                    onPress={() => navigateToDetail('tratamientos')}
-                >
-                    <View style={styles.statRow}>
-                        <StatItem label="ESTE MES" value={SUMMARY_DATA.tratamientos.total_mes} />
-                        <View style={styles.divider} />
-                        <View style={{ flex: 1.5, marginLeft: 15 }}>
-                            <Text style={styles.statLabel}>ÚLTIMO</Text>
-                            <Text style={styles.statValueSmall}>{SUMMARY_DATA.tratamientos.last}</Text>
-                        </View>
-                    </View>
-                </SectionCard>
-
-                {/* SESIONES */}
-                <SectionCard
-                    title="Sesiones Readaptación"
-                    icon={<Dumbbell size={20} color="#10B981" />}
-                    color="#ECFDF5"
-                    onPress={() => navigateToDetail('sesiones')}
-                >
-                    <View style={styles.statRow}>
-                        <StatItem label="TOTALES" value={SUMMARY_DATA.sesiones.total_mes} />
-                        <StatItem label="PREVENCIÓN" value={SUMMARY_DATA.sesiones.prevencion} />
-                        <StatItem label="CAMPO" value={SUMMARY_DATA.sesiones.campo} />
-                    </View>
-                </SectionCard>
-
-                <View style={styles.gridRow}>
-                    {/* CARGA INTERNA */}
-                    <HalfCard
-                        title="Carga Interna"
-                        icon={<TrendingUp size={18} color="#F59E0B" />}
-                        value={SUMMARY_DATA.carga_interna.avg_rpe}
-                        subValue={SUMMARY_DATA.carga_interna.variation}
-                        label="MEDIA RPE"
-                        trend={SUMMARY_DATA.carga_interna.trend}
-                        onPress={() => navigateToDetail('rpe')}
-                    />
-                    {/* CARGA EXTERNA */}
-                    <HalfCard
-                        title="Carga Externa"
-                        icon={<Zap size={18} color="#3B82F6" />}
-                        value={SUMMARY_DATA.carga_externa.distancia}
-                        subValue={SUMMARY_DATA.carga_externa.hsr}
-                        label="DISTANCIA"
-                        description="Media semanal"
-                        onPress={() => navigateToDetail('carga_externa')}
-                    />
-                </View>
-
-                {/* VALORACIONES */}
-                <SectionCard
-                    title="Valoraciones"
-                    icon={<ClipboardCheck size={20} color="#06B6D4" />}
-                    color="#ECFEFF"
-                    onPress={() => navigateToDetail('valoraciones')}
-                >
-                    <View style={styles.statRow}>
-                        <StatItem label="SALTO CMJ" value={SUMMARY_DATA.valoraciones.salto_cmj} />
-                        <StatItem label="FUERZA ISQ" value={SUMMARY_DATA.valoraciones.fuerza_isquios} />
-                        <StatItem label="ESTADO" value={SUMMARY_DATA.valoraciones.status} valueColor="#059669" />
-                    </View>
-                </SectionCard>
-
-                {/* COMPOSICIÓN CORPORAL */}
-                <SectionCard
-                    title="Composición Corporal"
-                    icon={<Scale size={20} color="#EC4899" />}
-                    color="#FDF2F8"
-                    onPress={() => navigateToDetail('camposicion')}
-                >
-                    <View style={styles.statRow}>
-                        <StatItem label="GRASA %" value={SUMMARY_DATA.camposicion.grasa_pct} />
-                        <StatItem label="PLIEGUES" value={SUMMARY_DATA.camposicion.pliegues} />
-                        <View style={styles.divider} />
-                        <View style={{ flex: 1, marginLeft: 15 }}>
-                            <Text style={styles.statLabel}>EVOLUCIÓN</Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Text style={[styles.statValueSmall, { color: '#EC4899' }]}>{SUMMARY_DATA.camposicion.evolucion}</Text>
-                                <TrendingDown size={14} color="#EC4899" style={{ marginLeft: 4 }} />
+                ) : (
+                    <>
+                        {/* LESIONES */}
+                        <SectionCard
+                            title="Lesiones Históricas"
+                            icon={<ActivityIcon size={20} color="#EF4444" />}
+                            color={isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEF2F2'}
+                            onPress={() => navigateToDetail('lesiones')}
+                        >
+                            <View className="flex-row items-center justify-between">
+                                <StatItem label="TOTAL" value={summaryData.lesiones.total} />
+                                <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
+                                <View className="flex-[1.5]">
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">ACTUAL</Text>
+                                    <Text className="text-sm font-bold text-slate-700 dark:text-slate-300">{summaryData.lesiones.current}</Text>
+                                </View>
                             </View>
-                        </View>
-                    </View>
-                </SectionCard>
+                        </SectionCard>
 
-                <View style={styles.footerInfo}>
-                    <Text style={styles.footerText}>Última actualización: Hoy, 12:45</Text>
-                </View>
+                        {/* TRATAMIENTOS */}
+                        <SectionCard
+                            title="Tratamientos"
+                            icon={<Stethoscope size={20} color="#8B5CF6" />}
+                            color={isDark ? 'rgba(139, 92, 246, 0.15)' : '#F5F3FF'}
+                            onPress={() => navigateToDetail('tratamientos')}
+                        >
+                            <View className="flex-row items-center justify-between">
+                                <StatItem label="ESTE MES" value={summaryData.tratamientos.total_mes} />
+                                <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
+                                <View className="flex-[1.5]">
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">ÚLTIMO</Text>
+                                    <Text className="text-sm font-bold text-slate-700 dark:text-slate-300">{summaryData.tratamientos.last}</Text>
+                                </View>
+                            </View>
+                        </SectionCard>
+
+                        {/* SESIONES */}
+                        <SectionCard
+                            title="Sesiones Readaptación"
+                            icon={<Dumbbell size={20} color="#10B981" />}
+                            color={isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5'}
+                            onPress={() => navigateToDetail('sesiones')}
+                        >
+                            <View className="flex-row justify-between">
+                                <StatItem label="TOTALES" value={summaryData.sesiones.total_mes} />
+                                <StatItem label="PREVENCIÓN" value={summaryData.sesiones.prevencion} />
+                                <StatItem label="CAMPO" value={summaryData.sesiones.campo} />
+                            </View>
+                        </SectionCard>
+
+                        <View className="flex-row gap-4 mb-4">
+                            {/* CARGA INTERNA */}
+                            <HalfCard
+                                title="Carga Interna"
+                                icon={<TrendingUp size={18} color="#F59E0B" />}
+                                value={summaryData.carga_interna.avg_rpe}
+                                subValue={summaryData.carga_interna.variation}
+                                label="MEDIA RPE"
+                                trend={summaryData.carga_interna.trend}
+                                onPress={() => navigateToDetail('rpe')}
+                            />
+                            {/* CARGA EXTERNA */}
+                            <HalfCard
+                                title="Carga Externa"
+                                icon={<Zap size={18} color="#3B82F6" />}
+                                value={summaryData.carga_externa.distancia}
+                                subValue={summaryData.carga_externa.hsr}
+                                label="DISTANCIA"
+                                description="Media semanal"
+                                onPress={() => navigateToDetail('carga_externa')}
+                            />
+                        </View>
+
+                        {/* VALORACIONES */}
+                        <SectionCard
+                            title="Valoraciones"
+                            icon={<ClipboardCheck size={20} color="#06B6D4" />}
+                            color={isDark ? 'rgba(6, 182, 212, 0.15)' : '#ECFEFF'}
+                            onPress={() => navigateToDetail('valoraciones')}
+                        >
+                            <View className="flex-row justify-between">
+                                <StatItem label="SALTO CMJ" value={summaryData.valoraciones.salto_cmj} />
+                                <StatItem label="FUERZA ISQ" value={summaryData.valoraciones.fuerza_isquios} />
+                                <StatItem label="ESTADO" value={summaryData.valoraciones.status} valueColor="#10B981" />
+                            </View>
+                        </SectionCard>
+
+                        {/* COMPOSICIÓN CORPORAL */}
+                        <SectionCard
+                            title="Composición Corporal"
+                            icon={<Scale size={20} color="#EC4899" />}
+                            color={isDark ? 'rgba(236, 72, 153, 0.15)' : '#FDF2F8'}
+                            onPress={() => navigateToDetail('camposicion')}
+                        >
+                            <View className="flex-row items-center justify-between">
+                                <StatItem label="GRASA %" value={summaryData.camposicion.grasa_pct} />
+                                <StatItem label="PLIEGUES" value={summaryData.camposicion.pliegues} />
+                                <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
+                                <View className="flex-1">
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">EVOLUCIÓN</Text>
+                                    <View className="flex-row items-center">
+                                        <Text className="text-sm font-black text-pink-500">{summaryData.camposicion.evolucion}</Text>
+                                        <TrendingDown size={14} color="#EC4899" style={{ marginLeft: 4 }} />
+                                    </View>
+                                </View>
+                            </View>
+                        </SectionCard>
+
+                        <View className="items-center py-5">
+                            <Text className="text-[11px] font-bold text-slate-400 dark:text-slate-600">Última actualización: Hoy, {lastUpdate}</Text>
+                        </View>
+                    </>
+                )}
             </ScrollView>
         </View>
     );
 }
 
-interface SectionCardProps {
-    title: string;
-    icon: React.ReactNode;
-    color: string;
-    children: React.ReactNode;
-    onPress: () => void;
-}
-
-function SectionCard({ title, icon, color, children, onPress }: SectionCardProps) {
+function SectionCard({ title, icon, color, children, onPress }: any) {
     return (
-        <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
-            <View style={styles.cardHeader}>
-                <View style={[styles.iconContainer, { backgroundColor: color }]}>
+        <TouchableOpacity
+            onPress={onPress}
+            activeOpacity={0.7}
+            className="bg-white rounded-[32px] p-5 mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+        >
+            <View className="flex-row items-center mb-4">
+                <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3" style={{ backgroundColor: color }}>
                     {icon}
                 </View>
-                <Text style={styles.cardTitle}>{title}</Text>
+                <Text className="text-base font-black text-slate-800 flex-1 dark:text-slate-200">{title}</Text>
                 <ChevronRight size={16} color="#CBD5E1" />
             </View>
-            <View style={styles.cardContent}>
+            <View className="pl-1">
                 {children}
             </View>
         </TouchableOpacity>
@@ -230,212 +362,38 @@ function SectionCard({ title, icon, color, children, onPress }: SectionCardProps
 
 function StatItem({ label, value, valueColor }: { label: string, value: string | number, valueColor?: string }) {
     return (
-        <View style={styles.statItem}>
-            <Text style={styles.statLabel}>{label}</Text>
-            <Text style={[styles.statValue, valueColor ? { color: valueColor } : {}]}>{value}</Text>
+        <View className="flex-1">
+            <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">{label}</Text>
+            <Text className="text-lg font-black text-slate-900 dark:text-white" style={valueColor ? { color: valueColor } : {}}>{value}</Text>
         </View>
     );
 }
 
 function HalfCard({ title, icon, value, subValue, label, trend, description, onPress }: any) {
     return (
-        <TouchableOpacity style={styles.halfCard} onPress={onPress} activeOpacity={0.7}>
-            <View style={styles.halfHeader}>
+        <TouchableOpacity
+            onPress={onPress}
+            activeOpacity={0.7}
+            className="flex-1 bg-white rounded-[32px] p-5 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+        >
+            <View className="flex-row items-center gap-2 mb-4">
                 {icon}
-                <Text style={styles.halfTitle} numberOfLines={1}>{title}</Text>
+                <Text className="text-xs font-black text-slate-600 flex-1 dark:text-slate-400" numberOfLines={1}>{title}</Text>
             </View>
-            <View style={styles.halfBody}>
-                <Text style={styles.halfLabel}>{label}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-                    <Text style={styles.halfValue}>{value}</Text>
+            <View>
+                <Text className="text-[9px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">{label}</Text>
+                <View className="flex-row items-end gap-1">
+                    <Text className="text-2xl font-black text-slate-900 dark:text-white">{value}</Text>
                     {trend && (
                         trend === 'up' ? <TrendingUp size={16} color="#EF4444" /> : <TrendingDown size={16} color="#10B981" />
                     )}
                 </View>
                 {description ? (
-                    <Text style={styles.halfDesc}>{description}</Text>
+                    <Text className="text-[10px] font-bold text-slate-400 mt-1 dark:text-slate-500">{description}</Text>
                 ) : (
-                    <Text style={[styles.halfSub, { color: trend === 'down' ? '#10B981' : '#EF4444' }]}>{subValue}</Text>
+                    <Text className={`text-[11px] font-black mt-1 ${trend === 'down' ? 'text-emerald-500' : 'text-red-500'}`}>{subValue}</Text>
                 )}
             </View>
         </TouchableOpacity>
     );
 }
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F8FAFC',
-    },
-    fixedHeader: {
-        backgroundColor: '#FFFFFF',
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 10,
-        paddingBottom: 20,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
-    },
-    headerContent: {
-        paddingHorizontal: 24,
-        paddingTop: 10,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    headerSpacer: {
-        height: Platform.OS === 'ios' ? 130 : 110,
-    },
-    headerTitle: {
-        fontSize: 28,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    headerSubtitle: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#64748B',
-        marginTop: 2,
-    },
-    iconBox: {
-        width: 48,
-        height: 48,
-        backgroundColor: '#EFF6FF',
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    scrollContent: {
-        paddingHorizontal: 20,
-        paddingBottom: 40,
-    },
-    card: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 24,
-        padding: 20,
-        marginBottom: 16,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 16,
-    },
-    iconContainer: {
-        width: 36,
-        height: 36,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 12,
-    },
-    cardTitle: {
-        fontSize: 15,
-        fontWeight: '800',
-        color: '#1E293B',
-        flex: 1,
-    },
-    cardContent: {
-        paddingLeft: 4,
-    },
-    statRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    statItem: {
-        flex: 1,
-    },
-    statLabel: {
-        fontSize: 10,
-        fontWeight: '900',
-        color: '#94A3B8',
-        letterSpacing: 1,
-        marginBottom: 4,
-    },
-    statValue: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    statValueSmall: {
-        fontSize: 14,
-        fontWeight: '800',
-        color: '#334155',
-    },
-    divider: {
-        width: 1,
-        height: 30,
-        backgroundColor: '#F1F5F9',
-        marginHorizontal: 10,
-    },
-    gridRow: {
-        flexDirection: 'row',
-        gap: 16,
-        marginBottom: 16,
-    },
-    halfCard: {
-        flex: 1,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 24,
-        padding: 16,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
-    },
-    halfHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginBottom: 12,
-    },
-    halfTitle: {
-        fontSize: 13,
-        fontWeight: '800',
-        color: '#475569',
-        flex: 1,
-    },
-    halfBody: {
-        marginTop: 4,
-    },
-    halfLabel: {
-        fontSize: 9,
-        fontWeight: '900',
-        color: '#94A3B8',
-        letterSpacing: 0.5,
-        marginBottom: 2,
-    },
-    halfValue: {
-        fontSize: 22,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    halfSub: {
-        fontSize: 11,
-        fontWeight: '800',
-        marginTop: 2,
-    },
-    halfDesc: {
-        fontSize: 10,
-        color: '#64748B',
-        fontWeight: '600',
-        marginTop: 2,
-    },
-    footerInfo: {
-        alignItems: 'center',
-        paddingVertical: 20,
-    },
-    footerText: {
-        fontSize: 11,
-        color: '#94A3B8',
-        fontWeight: '600',
-    }
-});

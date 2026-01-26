@@ -1,8 +1,7 @@
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { useColorScheme } from 'nativewind';
 import { getData, saveData, STORAGE_KEYS } from '../utils/storage';
-import { useAuth } from './auth';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -19,54 +18,45 @@ const ThemeContext = createContext<ThemeContextType>({
 export const useTheme = () => useContext(ThemeContext);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const { colorScheme, setColorScheme } = useColorScheme();
+    const { setColorScheme } = useColorScheme();
     const [theme, setAppTheme] = useState<Theme>('system');
-    const { profile } = useAuth();
 
+    // Cargar tema inicial una sola vez
     useEffect(() => {
-        loadTheme();
+        const init = async () => {
+            const saved = await getData<Theme>(STORAGE_KEYS.APP_THEME);
+            if (saved) {
+                setAppTheme(saved);
+                // Aplicar a NativeWind sin disparar re-renderizado
+                if (saved === 'system') setColorScheme('system');
+                else setColorScheme(saved as 'light' | 'dark');
+            }
+        };
+        init();
     }, []);
 
-    // Sincronizar con el perfil si cambia externamente o al login, 
-    // pero idealmente confiamos en el estado local o el último guardado.
-    // Si queremos que el perfil "mande" al login:
-    useEffect(() => {
-        if (profile?.theme) {
-            setTheme(profile.theme as Theme);
-        }
-    }, [profile?.theme]);
-
-
-    const loadTheme = async () => {
-        const savedTheme = await getData<Theme>(STORAGE_KEYS.APP_THEME);
-        if (savedTheme) {
-            setAppTheme(savedTheme);
-            updateNativeWind(savedTheme);
-        }
-    };
-
     const setTheme = (newTheme: Theme) => {
+        // Actualizamos estado local para que los botones respondan
         setAppTheme(newTheme);
         saveData(STORAGE_KEYS.APP_THEME, newTheme);
-        updateNativeWind(newTheme);
+
+        // Aplicamos a NativeWind de forma asíncrona para no bloquear React
+        setTimeout(() => {
+            if (newTheme === 'system') setColorScheme('system');
+            else setColorScheme(newTheme as 'light' | 'dark');
+        }, 0);
     };
 
-    const updateNativeWind = (t: Theme) => {
-        // NOTE: Dark mode styles are not yet implemented in the app components.
-        // We disable this call to prevent the "Unable to manually set color scheme" error
-        // since we removed darkMode="class" from config.
-        /*
-        if (t === 'system') {
-            setColorScheme('system');
-        } else {
-            setColorScheme(t);
-        }
-        */
-        console.log('Main Theme Updated (Visual change requires dark mode styles):', t);
-    };
+    const contextValue = useMemo(() => ({
+        theme,
+        setTheme
+    }), [theme]);
 
+    // Devolvemos children DIRECTAMENTE. Al no memoizar 'children' aquí, 
+    // pero al no tener dependencias pesadas en componentes superiores,
+    // mantenemos la estabilidad de la navegación.
     return (
-        <ThemeContext.Provider value={{ theme, setTheme }}>
+        <ThemeContext.Provider value={contextValue}>
             {children}
         </ThemeContext.Provider>
     );

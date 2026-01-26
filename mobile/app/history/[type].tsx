@@ -1,296 +1,266 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Platform } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, Redirect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/auth';
+import { useColorScheme } from 'nativewind';
 import {
     ChevronLeft,
-    Activity,
+    Activity as ActivityIcon,
     Stethoscope,
     Dumbbell,
     TrendingUp,
     Zap,
     ClipboardCheck,
     Scale,
-    Calendar,
+    Calendar as CalendarIcon,
     Clock,
     User
 } from 'lucide-react-native';
 
 export default function HistoryDetailScreen() {
     const { type, from } = useLocalSearchParams();
-    const router = useRouter();
-    const { user } = useAuth();
+    const { user, player, initialized } = useAuth();
+    const { colorScheme } = useColorScheme();
+    const isDark = colorScheme === 'dark';
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [data, setData] = useState<any[]>([]);
-    const [playerId, setPlayerId] = useState<string | null>(null);
 
-    const getTitle = () => {
-        switch (type) {
-            case 'lesiones': return 'Historial de Lesiones';
-            case 'tratamientos': return 'Historial de Tratamientos';
-            case 'sesiones': return 'Sesiones de Readaptación';
-            case 'rpe': return 'Carga Interna (RPE)';
-            case 'carga_externa': return 'Carga Externa';
-            case 'valoraciones': return 'Valoraciones Físicas';
-            case 'camposicion': return 'Composición Corporal';
-            default: return 'Detalle de Historial';
-        }
-    };
-
-    const getIcon = () => {
-        const size = 24;
-        const color = "#0033CC";
-        switch (type) {
-            case 'lesiones': return <Activity size={size} color={color} />;
-            case 'tratamientos': return <Stethoscope size={size} color={color} />;
-            case 'sesiones': return <Dumbbell size={size} color={color} />;
-            case 'rpe': return <TrendingUp size={size} color={color} />;
-            case 'carga_externa': return <Zap size={size} color={color} />;
-            case 'valoraciones': return <ClipboardCheck size={size} color={color} />;
-            case 'camposicion': return <Scale size={size} color={color} />;
-            default: return <Activity size={size} color={color} />;
-        }
-    };
+    useEffect(() => {
+        if (type) fetchData();
+    }, [type]);
 
     const fetchData = async () => {
-        if (!user) return;
+        if (!player) return;
         try {
             setLoading(true);
+            let response: any;
 
-            // 1. Get player ID
-            let pId = playerId;
-            if (!pId) {
-                const { data: player } = await supabase
-                    .from('players')
-                    .select('id')
-                    .or(`user_id.eq.${user.id},id.eq.${user.id}`)
-                    .is('deleted_at', null)
-                    .maybeSingle();
-
-                if (!player) return;
-                pId = player.id;
-                setPlayerId(pId);
-            }
-
-            // 2. Fetch data based on type
-            let query: any;
             switch (type) {
                 case 'lesiones':
-                    query = supabase.from('injuries').select('*').eq('player_id', pId).order('created_at', { ascending: false });
+                    response = await supabase
+                        .from('injuries')
+                        .select('*')
+                        .eq('player_id', player.id)
+                        .is('deleted_at', null)
+                        .order('created_at', { ascending: false });
                     break;
                 case 'tratamientos':
-                    query = supabase.from('treatments').select('*, fisio:profiles(full_name)').eq('player_id', pId).order('treatment_date', { ascending: false });
+                    response = await supabase
+                        .from('treatments')
+                        .select('*, profile:fisio_id(full_name)')
+                        .eq('player_id', player.id)
+                        .is('deleted_at', null)
+                        .order('treatment_date', { ascending: false })
+                        .order('treatment_time', { ascending: false });
                     break;
                 case 'sesiones':
-                    query = supabase.from('sessions').select('*, staff:staff(first_name, last_name)').eq('player_id', pId).order('session_date', { ascending: false });
+                    // First get calendar events for this player with session_id
+                    const { data: calendarEvents } = await supabase
+                        .from('calendar_events')
+                        .select('session_id')
+                        .eq('player_id', player.id)
+                        .not('session_id', 'is', null);
+
+                    const sessionIds = calendarEvents?.map(e => e.session_id).filter(Boolean) || [];
+
+                    if (sessionIds.length > 0) {
+                        response = await supabase
+                            .from('sessions')
+                            .select('*, profile:staff_id(full_name)')
+                            .in('id', sessionIds)
+                            .is('deleted_at', null)
+                            .order('created_at', { ascending: false });
+                    } else {
+                        response = { data: [], error: null };
+                    }
                     break;
                 case 'rpe':
-                    query = supabase.from('rpe_logs').select('*').eq('player_id', pId).order('created_at', { ascending: false });
+                case 'carga_interna':
+                    response = await supabase
+                        .from('rpe_logs')
+                        .select('*')
+                        .eq('player_id', player.id)
+                        .order('created_at', { ascending: false })
+                        .limit(30);
                     break;
                 case 'carga_externa':
-                    query = supabase
-                        .from('sessions')
-                        .select('*, external_load(*)')
-                        .eq('player_id', pId)
-                        .or('gym_volume.gt.0,external_load.not.is.null')
-                        .order('session_date', { ascending: false });
+                    response = await supabase
+                        .from('external_load')
+                        .select('*, session:sessions(objective, observations)')
+                        .eq('player_id', player.id)
+                        .order('created_at', { ascending: false })
+                        .limit(30);
                     break;
                 case 'valoraciones':
-                    query = supabase.from('assessments').select('*').eq('player_id', pId).order('created_at', { ascending: false });
+                    response = await supabase
+                        .from('assessment_alerts')
+                        .select('*')
+                        .eq('player_id', player.id)
+                        .order('created_at', { ascending: false })
+                        .limit(30);
                     break;
                 case 'camposicion':
-                    query = supabase.from('body_composition').select('*').eq('player_id', pId).order('assessment_date', { ascending: false });
+                    response = await supabase
+                        .from('body_composition')
+                        .select('*')
+                        .eq('player_id', player.id)
+                        .order('date', { ascending: false });
                     break;
-                default:
-                    setLoading(false);
-                    return;
             }
 
-            const { data: result, error } = await query;
-            if (error) throw error;
-            setData(result || []);
-
-        } catch (error) {
-            console.error('Error fetching history detail:', error);
-            setData([]); // Prevent crashes with null data
+            if (response?.error) throw response.error;
+            setData(response?.data || []);
+        } catch (e) {
+            console.error('Error fetching history:', e);
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
     };
 
-    useEffect(() => {
-        fetchData();
-    }, [type, user]);
-
     const onRefresh = () => {
         setRefreshing(true);
         fetchData();
     };
 
+    const getIcon = (type: string | string[], color: string) => {
+        const iconSize = 22;
+        switch (type) {
+            case 'lesiones': return <Stethoscope size={iconSize} color={color} />;
+            case 'tratamientos': return <ActivityIcon size={iconSize} color={color} />;
+            case 'sesiones': return <Dumbbell size={iconSize} color={color} />;
+            case 'carga_interna': return <Zap size={iconSize} color={color} />;
+            case 'carga_externa': return <TrendingUp size={iconSize} color={color} />;
+            case 'valoraciones': return <ClipboardCheck size={iconSize} color={color} />;
+            case 'camposicion': return <Scale size={iconSize} color={color} />;
+            default: return <ActivityIcon size={iconSize} color={color} />;
+        }
+    };
+
     const renderItem = (item: any, index: number) => {
+        const iconColor = isDark ? '#3B82F6' : '#2563EB';
+
         switch (type) {
             case 'lesiones':
                 return (
-                    <View key={item.id} style={styles.listItem}>
-                        <View style={[styles.typeLine, { backgroundColor: '#EF4444' }]} />
-                        <View style={styles.itemContent}>
-                            <Text style={styles.itemTitle}>{item.injury_type || 'Lesión'}</Text>
-                            <Text style={styles.itemSubtitle}>{item.body_zone || 'Zona por definir'} - {item.severity || 'Leve'}</Text>
-                            <View style={styles.itemFooter}>
-                                <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>Inicio: {item.injury_date}</Text>
-                                <View style={[styles.statusBadge, { backgroundColor: item.status === 'Recuperado' ? '#ECFDF5' : '#FFF7ED' }]}>
-                                    <Text style={[styles.statusText, { color: item.status === 'Recuperado' ? '#10B981' : '#F97316' }]}>{item.status}</Text>
-                                </View>
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="bg-blue-50 px-3 py-1 rounded-lg dark:bg-blue-900/30">
+                                <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">
+                                    {item.status || 'En Proceso'}
+                                </Text>
                             </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
                         </View>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{item.diagnosis || 'Lesión'}</Text>
+                        {item.injury_type && (
+                            <View className="flex-row items-center gap-2">
+                                <Stethoscope size={14} color="#64748B" />
+                                <Text className="text-sm font-semibold text-slate-500 dark:text-slate-400">{item.injury_type}</Text>
+                            </View>
+                        )}
                     </View>
                 );
             case 'tratamientos':
                 return (
-                    <View key={item.id} style={styles.listItem}>
-                        <View style={[styles.typeLine, { backgroundColor: '#8B5CF6' }]} />
-                        <View style={styles.itemContent}>
-                            <Text style={styles.itemTitle}>{item.technique}</Text>
-                            <Text style={styles.itemSubtitle}>{item.body_zone}</Text>
-                            <View style={styles.itemFooter}>
-                                <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{item.treatment_date ? new Date(item.treatment_date).toLocaleDateString() : '--/--/----'}</Text>
-                                <User size={12} color="#94A3B8" style={{ marginLeft: 10 }} />
-                                <Text style={styles.footerText}>{item.fisio?.full_name || 'Staff'}</Text>
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2">
+                                <ActivityIcon size={16} color={iconColor} />
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Fisioterapia</Text>
                             </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.treatment_date).toLocaleDateString('es-ES')}</Text>
                         </View>
-                    </View>
-                );
-            case 'sesiones':
-                return (
-                    <View key={item.id} style={styles.listItem}>
-                        <View style={[styles.typeLine, { backgroundColor: '#10B981' }]} />
-                        <View style={styles.itemContent}>
-                            <Text style={styles.itemTitle}>{item.objective || 'Sesión'}</Text>
-                            <Text style={styles.itemSubtitle}>{item.session_type === 'readaptation' ? 'Readaptación' : 'Prevención'}</Text>
-                            <View style={styles.itemFooter}>
-                                <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{item.session_date ? new Date(item.session_date).toLocaleDateString() : '--/--/----'}</Text>
-                                <Clock size={12} color="#94A3B8" style={{ marginLeft: 10 }} />
-                                <Text style={styles.footerText}>{item.duration_minutes || 0} min</Text>
+                        <Text className="text-base font-black text-slate-900 dark:text-white mb-3">{item.description}</Text>
+                        <View className="flex-row items-center gap-2.5 bg-slate-50 p-3 rounded-2xl dark:bg-slate-800/50">
+                            <View className="w-8 h-8 rounded-full bg-blue-100 items-center justify-center dark:bg-blue-900/50">
+                                <User size={14} color={iconColor} />
                             </View>
+                            <Text className="text-xs font-black text-slate-600 dark:text-slate-300">Fisio: {item.profile?.full_name || 'Staff Técnico'}</Text>
                         </View>
                     </View>
                 );
             case 'rpe':
+            case 'carga_interna':
                 return (
-                    <View key={item.id} style={styles.listItem}>
-                        <View style={[styles.typeLine, { backgroundColor: '#F59E0B' }]} />
-                        <View style={styles.itemContent}>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Text style={styles.itemTitle}>Esfuerzo Percibido</Text>
-                                <View style={[styles.rpeCircle, { backgroundColor: (item.rpe_value || 0) > 7 ? '#FEF2F2' : (item.rpe_value || 0) > 4 ? '#FFFBEB' : '#ECFDF5' }]}>
-                                    <Text style={[styles.rpeValueText, { color: (item.rpe_value || 0) > 7 ? '#EF4444' : (item.rpe_value || 0) > 4 ? '#F59E0B' : '#10B981' }]}>{item.rpe_value || 0}</Text>
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between">
+                            <View className="flex-row items-center gap-3">
+                                <View className={`w-12 h-12 rounded-2xl items-center justify-center ${item.rpe_value > 7 ? 'bg-red-50 dark:bg-red-900/20' : 'bg-blue-50 dark:bg-blue-900/20'}`}>
+                                    <Text className={`text-xl font-black ${item.rpe_value > 7 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'}`}>{item.rpe_value}</Text>
+                                </View>
+                                <View>
+                                    <Text className="text-base font-black text-slate-900 dark:text-white">{item.session_type || 'Sesión'}</Text>
+                                    <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}</Text>
                                 </View>
                             </View>
-                            <View style={styles.itemFooter}>
-                                <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{new Date(item.created_at).toLocaleDateString()}</Text>
+                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Esfuerzo Percibido</Text>
+                        </View>
+                    </View>
+                );
+            case 'valoraciones':
+                return (
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between mb-3">
+                            <View className="flex-row items-center gap-2">
+                                <View className={`w-2 h-2 rounded-full ${item.severity === 'high' ? 'bg-red-500' : 'bg-blue-500'}`} />
+                                <Text className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">{item.type || 'ALERTA'}</Text>
                             </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
+                        </View>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">{item.message}</Text>
+                        <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-50 dark:border-slate-800/50">
+                            <Text className="text-xs font-bold text-slate-400">VALOR REGISTRADO</Text>
+                            <Text className="text-base font-black text-blue-600 dark:text-blue-400">{item.value}</Text>
                         </View>
                     </View>
                 );
             case 'carga_externa':
-                const hasGPS = item.external_load && item.external_load.length > 0;
-                const gps = hasGPS ? item.external_load[0] : null;
                 return (
-                    <View key={item.id} style={styles.listItem}>
-                        <View style={[styles.typeLine, { backgroundColor: '#3B82F6' }]} />
-                        <View style={styles.itemContent}>
-                            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                <Text style={styles.itemTitle}>{item.objective || 'Carga Trabajo'}</Text>
-                                {item.gym_volume > 0 && (
-                                    <View style={{ backgroundColor: '#EEF2FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                                        <Text style={{ fontSize: 10, fontWeight: '900', color: '#4F46E5' }}>{item.gym_volume} kg</Text>
-                                    </View>
-                                )}
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2">
+                                <TrendingUp size={16} color={iconColor} />
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Dataset Catapult</Text>
                             </View>
-
-                            {hasGPS ? (
-                                <View style={styles.gpsGrid}>
-                                    <View style={styles.gpsItem}>
-                                        <Text style={styles.gpsLabel}>DIST</Text>
-                                        <Text style={styles.gpsValue}>{gps.total_distance?.toLocaleString()}m</Text>
-                                    </View>
-                                    <View style={styles.gpsItem}>
-                                        <Text style={styles.gpsLabel}>HSR</Text>
-                                        <Text style={styles.gpsValue}>{gps.hsr_distance?.toLocaleString()}m</Text>
-                                    </View>
-                                    <View style={styles.gpsItem}>
-                                        <Text style={styles.gpsLabel}>SPRINTS</Text>
-                                        <Text style={styles.gpsValue}>{gps.sprint_distance?.toLocaleString()}m</Text>
-                                    </View>
-                                    <View style={styles.gpsItem}>
-                                        <Text style={styles.gpsLabel}>MAX</Text>
-                                        <Text style={styles.gpsValue}>{gps.max_speed}km/h</Text>
-                                    </View>
-                                </View>
-                            ) : (
-                                <View style={{ marginVertical: 8, padding: 10, backgroundColor: '#F8FAFC', borderRadius: 12, borderStyle: 'dashed', borderWidth: 1, borderColor: '#CBD5E1' }}>
-                                    <Text style={{ fontSize: 11, color: '#64748B', fontStyle: 'italic' }}>Sin datos GPS registrados</Text>
-                                </View>
-                            )}
-
-                            <View style={styles.itemFooter}>
-                                <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{new Date(item.session_date).toLocaleDateString()}</Text>
-                                <Clock size={12} color="#94A3B8" style={{ marginLeft: 10 }} />
-                                <Text style={styles.footerText}>{item.duration_minutes} min</Text>
-                            </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
                         </View>
-                    </View>
-                );
-            case 'camposicion':
-                return (
-                    <View key={item.id} style={styles.listItem}>
-                        <View style={[styles.typeLine, { backgroundColor: '#EC4899' }]} />
-                        <View style={styles.itemContent}>
-                            <Text style={styles.itemTitle}>Evaluación Antropométrica</Text>
-                            <View style={styles.statRow}>
-                                <View style={styles.statBox}>
-                                    <Text style={styles.statLabel}>GRASA</Text>
-                                    <Text style={styles.statValue}>{item.fat_percentage_carter || '--'}%</Text>
+                        <View className="flex-row flex-wrap gap-2">
+                            {[
+                                { l: 'Dist.', v: `${item.total_distance?.toLocaleString()}m` },
+                                { l: 'HSR', v: `${item.hsr_distance?.toLocaleString()}m` },
+                                { l: 'Acc.', v: item.accelerations },
+                                { l: 'V.Max', v: `${item.max_speed} km/h` }
+                            ].map((m, i) => (
+                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl dark:bg-slate-800/50 min-w-[70px]">
+                                    <Text className="text-[8px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                    <Text className="text-xs font-black text-slate-900 dark:text-white">{m.v}</Text>
                                 </View>
-                                <View style={styles.statBox}>
-                                    <Text style={styles.statLabel}>MUSCULO</Text>
-                                    <Text style={styles.statValue}>{item.muscle_mass_kg || '--'}kg</Text>
-                                </View>
-                                <View style={styles.statBox}>
-                                    <Text style={styles.statLabel}>PESO</Text>
-                                    <Text style={styles.statValue}>{item.weight || '--'}kg</Text>
-                                </View>
-                            </View>
-                            <View style={styles.itemFooter}>
-                                <Calendar size={12} color="#94A3B8" />
-                                <Text style={styles.footerText}>{item.assessment_date ? new Date(item.assessment_date).toLocaleDateString() : '--/--/----'}</Text>
-                            </View>
+                            ))}
                         </View>
                     </View>
                 );
             default:
                 return (
-                    <View key={index} style={styles.listItem}>
-                        <Text>Registro {index + 1}</Text>
+                    <View key={index} className="bg-white p-4 rounded-2xl mb-3 border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                        <Text className="text-slate-900 font-bold dark:text-white">{item.description || item.title || 'Registro'}</Text>
+                        <Text className="text-slate-400 text-xs mt-1">{new Date(item.created_at || item.date || item.onset_date).toLocaleDateString('es-ES')}</Text>
                     </View>
                 );
         }
     };
 
+    if (!initialized) return <ActivityIndicator />;
+    if (!user) return <Redirect href="/login" />;
+
     return (
-        <View style={styles.container}>
-            <View style={styles.fixedHeader}>
+        <View className="flex-1 bg-slate-50 dark:bg-slate-950">
+            <View className="bg-white absolute top-0 left-0 right-0 z-10 pb-4 border-b border-slate-100 dark:bg-slate-900 dark:border-slate-800">
                 <SafeAreaView edges={['top']}>
-                    <View style={styles.headerContent}>
+                    <View className="px-5 pt-2 flex-row items-center justify-between">
                         <TouchableOpacity
                             onPress={() => {
                                 if (from === 'messages') {
@@ -298,36 +268,37 @@ export default function HistoryDetailScreen() {
                                 } else if (router.canGoBack()) {
                                     router.back();
                                 } else {
-                                    router.replace('/(tabs)/messages');
+                                    router.navigate('/(tabs)/messages');
                                 }
                             }}
-                            style={styles.backBtn}
+                            className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center dark:bg-slate-800"
                         >
-                            <ChevronLeft size={24} color="#0F172A" />
+                            <ChevronLeft color={isDark ? '#FFF' : '#0F172A'} size={24} />
                         </TouchableOpacity>
-                        <View style={styles.titleContainer}>
-                            <Text style={styles.headerTitle}>{getTitle()}</Text>
-                        </View>
-                        <View style={styles.iconBox}>
-                            {getIcon()}
+                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{type?.toString().replace('_', ' ')}</Text>
+                        <View className="w-10 h-10 items-center justify-center">
+                            {(() => {
+                                const iconColor = isDark ? '#3B82F6' : '#2563EB';
+                                return getIcon(type?.toString() || '', iconColor);
+                            })()}
                         </View>
                     </View>
                 </SafeAreaView>
             </View>
 
             <ScrollView
-                contentContainerStyle={styles.scrollContent}
+                className="flex-1 px-5"
+                contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 120 : 100, paddingBottom: 40 }}
+                showsVerticalScrollIndicator={false}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
-                <View style={styles.headerSpacer} />
-
-                {loading ? (
-                    <View style={styles.centerContainer}>
-                        <ActivityIndicator size="large" color="#0033CC" />
+                {loading && !refreshing ? (
+                    <View className="items-center justify-center mt-20">
+                        <ActivityIndicator size="large" color="#3B82F6" />
                     </View>
                 ) : data.length === 0 ? (
-                    <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>No hay registros todavía</Text>
+                    <View className="items-center justify-center mt-20">
+                        <Text className="text-slate-400 text-base font-bold dark:text-slate-500">No hay registros todavía</Text>
                     </View>
                 ) : (
                     data.map((item, index) => renderItem(item, index))
@@ -337,173 +308,4 @@ export default function HistoryDetailScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F8FAFC',
-    },
-    fixedHeader: {
-        backgroundColor: '#FFFFFF',
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 10,
-        paddingBottom: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
-    },
-    headerContent: {
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    headerSpacer: {
-        height: Platform.OS === 'ios' ? 120 : 100,
-    },
-    backBtn: {
-        padding: 8,
-        marginLeft: -10,
-    },
-    titleContainer: {
-        flex: 1,
-        marginLeft: 10,
-    },
-    headerTitle: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    iconBox: {
-        width: 40,
-        height: 40,
-        backgroundColor: '#EFF6FF',
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    scrollContent: {
-        padding: 20,
-    },
-    centerContainer: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 100,
-    },
-    listItem: {
-        backgroundColor: 'white',
-        borderRadius: 20,
-        flexDirection: 'row',
-        marginBottom: 16,
-        overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.03,
-        shadowRadius: 10,
-        elevation: 1,
-    },
-    typeLine: {
-        width: 5,
-        height: '100%',
-    },
-    itemContent: {
-        flex: 1,
-        padding: 16,
-    },
-    itemTitle: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#1E293B',
-        marginBottom: 4,
-    },
-    itemSubtitle: {
-        fontSize: 13,
-        color: '#64748B',
-        fontWeight: '600',
-        marginBottom: 12,
-    },
-    itemFooter: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: 4,
-    },
-    footerText: {
-        fontSize: 11,
-        color: '#94A3B8',
-        fontWeight: '700',
-        marginLeft: 4,
-    },
-    statusBadge: {
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 6,
-        marginLeft: 'auto',
-    },
-    statusText: {
-        fontSize: 10,
-        fontWeight: '900',
-    },
-    rpeCircle: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    rpeValueText: {
-        fontSize: 14,
-        fontWeight: '900',
-    },
-    gpsGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 12,
-        marginBottom: 12,
-    },
-    gpsItem: {
-        width: '45%',
-    },
-    gpsLabel: {
-        fontSize: 9,
-        fontWeight: '900',
-        color: '#94A3B8',
-        marginBottom: 2,
-    },
-    gpsValue: {
-        fontSize: 15,
-        fontWeight: '800',
-        color: '#0F172A',
-    },
-    statRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 12,
-    },
-    statBox: {
-        alignItems: 'center',
-    },
-    statLabel: {
-        fontSize: 9,
-        fontWeight: '900',
-        color: '#94A3B8',
-    },
-    statValue: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#0F172A',
-    },
-    emptyState: {
-        alignItems: 'center',
-        marginTop: 100,
-    },
-    emptyText: {
-        color: '#94A3B8',
-        fontSize: 16,
-        fontWeight: '600',
-    }
-});
+const styles = StyleSheet.create({});

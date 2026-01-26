@@ -82,28 +82,28 @@ export default function Login() {
     }
 
     return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.content}>
+        <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-950">
+            <View className="flex-1 px-8 justify-center">
                 {/* Branding */}
-                <View style={styles.brandContainer}>
+                <View className="items-center mb-12">
                     <Image
                         source={require('../assets/logo.png')}
-                        style={styles.logoImage}
+                        style={{ width: width * 0.7, height: 100 }}
                         resizeMode="contain"
                     />
-                    <Text style={styles.brandTagline}>PORTAL DEL JUGADOR</Text>
+                    <Text className="text-blue-500 font-black text-xs tracking-[2px] -mt-2 uppercase dark:text-blue-300">PORTAL DEL JUGADOR</Text>
                 </View>
 
                 {/* Form Card */}
-                <View style={styles.card}>
-                    <Text style={styles.cardTitle}>Inicia Sesión</Text>
+                <View className="bg-white border border-slate-200 rounded-[32px] p-6 shadow-xl shadow-slate-200 dark:bg-white/5 dark:border-white/10 dark:shadow-none">
+                    <Text className="text-xl font-extrabold text-slate-900 mb-6 text-center dark:text-white">Inicia Sesión</Text>
 
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>Email</Text>
-                        <View style={styles.inputWrapper}>
+                    <View className="mb-5">
+                        <Text className="text-slate-500 font-bold text-xs mb-2 ml-1 dark:text-blue-300">Email</Text>
+                        <View className="flex-row items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 dark:bg-white/5 dark:border-white/5">
                             <Mail color="#94A3B8" size={20} />
                             <TextInput
-                                style={styles.input}
+                                className="flex-1 h-[54px] ml-3 text-base text-slate-900 font-medium dark:text-white"
                                 onChangeText={setEmail}
                                 value={email}
                                 placeholder="jugador@club.com"
@@ -114,12 +114,12 @@ export default function Login() {
                         </View>
                     </View>
 
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>Contraseña</Text>
-                        <View style={styles.inputWrapper}>
+                    <View className="mb-5">
+                        <Text className="text-slate-500 font-bold text-xs mb-2 ml-1 dark:text-blue-300">Contraseña</Text>
+                        <View className="flex-row items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 dark:bg-white/5 dark:border-white/5">
                             <Lock color="#94A3B8" size={20} />
                             <TextInput
-                                style={styles.input}
+                                className="flex-1 h-[54px] ml-3 text-base text-slate-900 font-medium dark:text-white"
                                 onChangeText={setPassword}
                                 value={password}
                                 placeholder="••••••••"
@@ -132,13 +132,13 @@ export default function Login() {
                     <TouchableOpacity
                         onPress={signInWithEmail}
                         disabled={loading}
-                        style={[styles.button, loading && styles.buttonDisabled]}
+                        className={`bg-blue-600 h-[60px] rounded-2xl flex-row items-center justify-center mt-2 shadow-lg shadow-blue-300 dark:shadow-blue-900/40 ${loading ? 'opacity-60' : ''}`}
                     >
                         {loading ? (
                             <ActivityIndicator color="white" />
                         ) : (
                             <>
-                                <Text style={styles.buttonText}>Entrar al Sistema</Text>
+                                <Text className="text-white text-lg font-black">Entrar al Sistema</Text>
                                 <ArrowRight color="white" size={20} style={{ marginLeft: 8 }} />
                             </>
                         )}
@@ -149,27 +149,19 @@ export default function Login() {
                         <TouchableOpacity
                             onPress={handleBiometricLogin}
                             disabled={loading}
-                            style={styles.biometricButton}
+                            className="mt-4 py-3 bg-blue-50 rounded-2xl flex-row items-center justify-center border border-blue-100 dark:bg-white/10 dark:border-blue-500/50"
                         >
-                            <ScanFace color="#0033CC" size={24} />
-                            <Text style={styles.biometricText}>Ingresar con FaceID</Text>
+                            <ScanFace color="#2563EB" size={24} />
+                            <Text className="text-blue-600 font-bold text-base ml-2 dark:text-blue-400">Ingresar con FaceID</Text>
                         </TouchableOpacity>
                     )}
                 </View>
 
-                {/* Simple test button to ensure JS is running */}
-                <TouchableOpacity
-                    onPress={() => Alert.alert('Test', 'JS OK')}
-                    style={{ marginTop: 20, padding: 10, backgroundColor: '#333', borderRadius: 10, alignItems: 'center' }}
-                >
-                    <Text style={{ color: 'white' }}>Verificar JS</Text>
-                </TouchableOpacity>
-
                 {/* Test Account Helper */}
-                <View style={styles.footer}>
-                    <Text style={styles.footerText}>¿No conoces tu cuenta?</Text>
+                <View className="mt-10 items-center">
+                    <Text className="text-slate-400 text-sm dark:text-slate-500">¿No conoces tu cuenta?</Text>
                     <TouchableOpacity onPress={() => { setEmail('jugador@club.com'); setPassword('Jugador123!'); }}>
-                        <Text style={styles.testAccountLink}>Usar cuenta de prueba</Text>
+                        <Text className="text-blue-500 font-extrabold mt-2 text-sm dark:text-blue-400">Usar cuenta de prueba</Text>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -177,123 +169,4 @@ export default function Login() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#0F172A',
-    },
-    content: {
-        flex: 1,
-        padding: 30,
-        justifyContent: 'center',
-    },
-    brandContainer: {
-        alignItems: 'center',
-        marginBottom: 50,
-    },
-    logoImage: {
-        width: width * 0.7,
-        height: 100,
-    },
-    brandTagline: {
-        color: '#93C5FD',
-        fontSize: 12,
-        fontWeight: '900',
-        marginTop: -10,
-        letterSpacing: 2,
-    },
-    card: {
-        backgroundColor: 'rgba(255,255,255,0.03)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
-        borderRadius: 32,
-        padding: 24,
-    },
-    cardTitle: {
-        fontSize: 20,
-        fontWeight: '800',
-        color: 'white',
-        marginBottom: 24,
-        textAlign: 'center',
-    },
-    inputGroup: {
-        marginBottom: 20,
-    },
-    inputLabel: {
-        color: '#93C5FD',
-        fontWeight: 'bold',
-        fontSize: 12,
-        marginBottom: 8,
-        marginLeft: 4,
-    },
-    inputWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderRadius: 16,
-        paddingHorizontal: 16,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.05)',
-    },
-    input: {
-        flex: 1,
-        height: 54,
-        color: 'white',
-        marginLeft: 12,
-        fontSize: 16,
-        fontWeight: '500',
-    },
-    button: {
-        backgroundColor: '#0033CC',
-        height: 60,
-        borderRadius: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 10,
-        shadowColor: '#0033CC',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.4,
-        shadowRadius: 12,
-        elevation: 8,
-    },
-    buttonDisabled: {
-        opacity: 0.6,
-    },
-    buttonText: {
-        color: 'white',
-        fontSize: 18,
-        fontWeight: '800',
-    },
-    footer: {
-        marginTop: 40,
-        alignItems: 'center',
-    },
-    footerText: {
-        color: '#64748B',
-        fontSize: 14,
-    },
-    testAccountLink: {
-        color: '#3B82F6',
-        fontWeight: '800',
-        marginTop: 8,
-        fontSize: 14,
-    },
-    biometricButton: {
-        marginTop: 16,
-        padding: 12,
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        borderRadius: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: '#0033CC',
-    },
-    biometricText: {
-        color: '#0033CC',
-        fontWeight: '700',
-        marginLeft: 10,
-        fontSize: 16,
-    },
-});
+const styles = StyleSheet.create({});

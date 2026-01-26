@@ -263,7 +263,23 @@ export default function APIConnectionsManager() {
                             <CheckCircle2 className="text-emerald-500" size={20} />
                             <div>
                                 <p className="text-sm font-black text-emerald-700 uppercase">{t('settings.integrations.api_connections.sync_results')}</p>
-                                <pre className="text-[10px] font-mono mt-1 text-emerald-600">
+                                <div className="mt-2 grid grid-cols-2 gap-4">
+                                    <div className="bg-white/50 p-3 rounded-xl border border-emerald-500/20">
+                                        <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Registros Actualizados</p>
+                                        <p className="text-2xl font-black text-emerald-700">
+                                            {syncResults.summary?.sessions_processed ??
+                                                syncResults.summary?.forceframe_found ??
+                                                syncResults.summary?.activities_found ?? 0}
+                                        </p>
+                                    </div>
+                                    <div className="bg-white/50 p-3 rounded-xl border border-emerald-500/20">
+                                        <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Desde la fecha</p>
+                                        <p className="text-sm font-bold text-emerald-700">
+                                            {syncResults.summary?.sync_start_date?.split('T')[0] || '--'}
+                                        </p>
+                                    </div>
+                                </div>
+                                <pre className="text-[9px] font-mono mt-3 text-emerald-600/70 overflow-x-auto">
                                     {JSON.stringify(syncResults.summary || syncResults, null, 2)}
                                 </pre>
                             </div>

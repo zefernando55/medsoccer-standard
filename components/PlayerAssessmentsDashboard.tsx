@@ -389,9 +389,14 @@ export default function PlayerAssessmentsDashboard({
                         {t('assessments.evolution_vald')}
                     </h2>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).slice(0, 4).map((testId) => {
+                        {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).map((testId) => {
                             const history = valdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
                             if (history.length < 2) return null
+
+                            const isJump = ['CMJ', 'SJ', 'DJ', 'Jump'].includes(testId || '') ||
+                                history[0].test_type === 'Jump' ||
+                                history[0].movement?.includes('Jump')
+
                             return (
                                 <div key={`chart-${testId}`} className="card bg-card p-6 rounded-[2rem] shadow-lg border border-border">
                                     <h4 className="font-black text-slate-800 text-sm uppercase mb-4">{testId}</h4>
@@ -414,11 +419,17 @@ export default function PlayerAssessmentsDashboard({
                                                 <Tooltip
                                                     labelFormatter={(val) => new Date(val).toLocaleDateString('es-ES')}
                                                     contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
-                                                    formatter={(val: any) => [`${Number(val).toFixed(2)}`, '']}
+                                                    formatter={(val: any) => [`${Number(val).toFixed(2)}${isJump ? ' cm' : ' N'}`, '']}
                                                 />
                                                 <Legend iconType="circle" />
-                                                <Line type="monotone" dataKey="left_value" name="Izquierda" stroke="#6366f1" strokeWidth={3} dot={{ r: 4 }} />
-                                                <Line type="monotone" dataKey="right_value" name="Derecha" stroke="#f43f5e" strokeWidth={3} dot={{ r: 4 }} />
+                                                {isJump ? (
+                                                    <Line type="monotone" dataKey="left_value" name="Salto (cm)" stroke="#10b981" strokeWidth={3} dot={{ r: 4 }} />
+                                                ) : (
+                                                    <>
+                                                        <Line type="monotone" dataKey="left_value" name="Izquierda" stroke="#6366f1" strokeWidth={3} dot={{ r: 4 }} />
+                                                        <Line type="monotone" dataKey="right_value" name="Derecha" stroke="#f43f5e" strokeWidth={3} dot={{ r: 4 }} />
+                                                    </>
+                                                )}
                                             </LineChart>
                                         </ResponsiveContainer>
                                     </div>

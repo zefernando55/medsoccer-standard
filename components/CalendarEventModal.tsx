@@ -368,8 +368,8 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                                     <label className="block text-sm font-bold text-foreground mb-2">{t('calendar.modal.duration')}</label>
                                     <input
                                         type="number"
-                                        value={formData.duration}
-                                        onChange={(e) => setFormData({ ...formData, duration: parseInt(e.target.value) })}
+                                        value={formData.duration || ''}
+                                        onChange={(e) => setFormData({ ...formData, duration: parseInt(e.target.value) || 0 })}
                                         className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary outline-none"
                                         min="15"
                                         step="15"

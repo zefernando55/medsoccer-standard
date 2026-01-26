@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert, StyleSheet, Dimensions, Platform } from 'react-native';
-import { X, Thermometer, Activity as ActivityIcon, AlertCircle, Check, ChevronDown, Calendar } from 'lucide-react-native';
+import { View, Text, Modal, TouchableOpacity, TouchableWithoutFeedback, ScrollView, TextInput, ActivityIndicator, Alert, Dimensions, Platform } from 'react-native';
+import { X, Thermometer, Activity as ActivityIcon, AlertCircle, Clock } from 'lucide-react-native';
 import { supabase } from '../lib/supabase';
+import { useColorScheme } from 'nativewind';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -12,6 +13,7 @@ interface ModalProps {
 }
 
 export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
+    const { colorScheme } = useColorScheme();
     const [submitting, setSubmitting] = useState(false);
     const [data, setData] = useState({ sleep: 3, stress: 3, fatigue: 3, pain: 3 });
 
@@ -43,29 +45,44 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
     };
 
     const renderScale = (key: keyof typeof data, label: string, icon: any) => (
-        <View style={styles.scaleContainer}>
-            <View style={styles.scaleHeader}>
-                <View style={styles.scaleLabelRow}>
-                    <View style={styles.miniIconBox}>{icon}</View>
-                    <Text style={styles.scaleLabel}>{label}</Text>
+        <View className="mb-6">
+            <View className="flex-row justify-between items-center mb-4 px-1">
+                <View className="flex-row items-center">
+                    <View className="w-8 h-8 rounded-xl bg-slate-100 items-center justify-center mr-3 dark:bg-slate-800">
+                        {icon}
+                    </View>
+                    <Text className="text-base font-black text-slate-800 dark:text-white">{label}</Text>
                 </View>
-                <Text style={styles.scaleValueText}>{data[key]} / 5</Text>
+                <Text className="text-sm font-black text-blue-600 dark:text-blue-400">{data[key]} / 5</Text>
             </View>
-            <View style={styles.scaleButtons}>
+            <View className="flex-row justify-between">
                 {[1, 2, 3, 4, 5].map((val) => (
-                    <TouchableOpacity
+                    <TouchableWithoutFeedback
                         key={val}
                         onPress={() => setData({ ...data, [key]: val })}
-                        style={[
-                            styles.scaleButton,
-                            data[key] === val ? styles.scaleActiveBtn : styles.scaleInactiveBtn
-                        ]}
                     >
-                        <Text style={[
-                            styles.scaleButtonText,
-                            data[key] === val ? styles.scaleActiveText : styles.scaleInactiveText
-                        ]}>{val}</Text>
-                    </TouchableOpacity>
+                        <View style={{
+                            width: '18%',
+                            height: 56,
+                            borderRadius: 16,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderWidth: 2,
+                            backgroundColor: data[key] === val ? '#2563EB' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
+                            borderColor: data[key] === val ? '#2563EB' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                            shadowColor: data[key] === val ? '#2563EB' : 'transparent',
+                            shadowOffset: { width: 0, height: 4 },
+                            shadowOpacity: data[key] === val ? 0.2 : 0,
+                            shadowRadius: 8,
+                            elevation: data[key] === val ? 4 : 0,
+                        }}>
+                            <Text style={{
+                                fontSize: 20,
+                                fontWeight: '900',
+                                color: data[key] === val ? '#FFFFFF' : colorScheme === 'dark' ? '#64748B' : '#94A3B8'
+                            }}>{val}</Text>
+                        </View>
+                    </TouchableWithoutFeedback>
                 ))}
             </View>
         </View>
@@ -73,31 +90,31 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <View style={styles.modalOverlay}>
-                <View style={[styles.modalContent, { height: SCREEN_HEIGHT * 0.85 }]}>
-                    <View style={styles.dragHandle} />
-                    <View style={styles.header}>
+            <View className="flex-1 bg-slate-900/60 justify-end">
+                <View style={{ height: SCREEN_HEIGHT * 0.85 }} className="bg-white rounded-t-[40px] p-6 shadow-2xl dark:bg-slate-900">
+                    <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
+                    <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text style={styles.modalTitle}>Wellness</Text>
-                            <Text style={styles.modalSubtitle}>Reporte de salud diario</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Wellness</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">¿Cómo te sientes hoy?</Text>
                         </View>
-                        <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                            <X size={20} color="#64748B" />
+                        <TouchableOpacity onPress={onClose} className="bg-slate-100 p-3 rounded-full dark:bg-slate-800">
+                            <X size={20} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
                         </TouchableOpacity>
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        {renderScale('sleep', 'Calidad del Sueño', <ActivityIcon size={14} color="#3B82F6" />)}
-                        {renderScale('stress', 'Nivel de Estrés', <ActivityIcon size={14} color="#8B5CF6" />)}
-                        {renderScale('fatigue', 'Nivel de Fatiga', <ActivityIcon size={14} color="#F59E0B" />)}
-                        {renderScale('pain', 'Dolor Muscular', <ActivityIcon size={14} color="#EF4444" />)}
+                        {renderScale('sleep', 'Calidad del Sueño', <ActivityIcon size={16} color="#3B82F6" />)}
+                        {renderScale('stress', 'Nivel de Estrés', <ActivityIcon size={16} color="#8B5CF6" />)}
+                        {renderScale('fatigue', 'Nivel de Fatiga', <ActivityIcon size={16} color="#F59E0B" />)}
+                        {renderScale('pain', 'Dolor Muscular', <ActivityIcon size={16} color="#EF4444" />)}
 
                         <TouchableOpacity
                             onPress={handleSubmit}
                             disabled={submitting}
-                            style={[styles.submitBtn, { backgroundColor: '#3B82F6' }]}
+                            className={`h-16 rounded-3xl items-center justify-center mt-6 shadow-xl shadow-blue-200 dark:shadow-none bg-blue-600 ${submitting ? 'opacity-50' : ''}`}
                         >
-                            {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.submitBtnText}>Guardar Registro</Text>}
+                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">Guardar Registro Diario</Text>}
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
@@ -107,6 +124,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
 };
 
 export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
+    const { colorScheme } = useColorScheme();
     const [submitting, setSubmitting] = useState(false);
     const [rpe, setRpe] = useState(5);
     const [notes, setNotes] = useState('');
@@ -129,7 +147,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                 .select('*')
                 .eq('player_id', playerId)
                 .eq('event_date', today)
-                .in('event_type', ['prevention', 'readaptation'])
+                .in('event_type', ['prevention', 'readaptation', 'team_training'])
                 .is('deleted_at', null)
                 .order('event_time', { ascending: true });
 
@@ -152,7 +170,6 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
         }
         setSubmitting(true);
         try {
-            // 1. Insert into rpe_logs (stand-alone record for stats)
             const { error: logError } = await supabase.from('rpe_logs').insert({
                 player_id: playerId,
                 rpe_value: rpe,
@@ -163,7 +180,6 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
             if (logError) throw logError;
 
-            // 2. If the event is linked to a session, update the session table too
             if (selectedSession?.session_id) {
                 const { error: sessionUpdateError } = await supabase
                     .from('sessions')
@@ -172,7 +188,6 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
                 if (sessionUpdateError) {
                     console.error('Error updating session RPE:', sessionUpdateError);
-                    // We don't throw here to avoid failing the whole process if log was saved
                 }
             }
 
@@ -180,7 +195,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
             onClose();
         } catch (e: any) {
             console.error('RPE Submit Error:', e);
-            Alert.alert('Error', e.message || 'No se pudo registrar el RPE. Asegúrate de que el valor sea entre 0 y 10.');
+            Alert.alert('Error', e.message || 'No se pudo registrar el RPE.');
         } finally {
             setSubmitting(false);
         }
@@ -188,92 +203,113 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <View style={styles.modalOverlay}>
-                <View style={[styles.modalContent, { height: SCREEN_HEIGHT * 0.9 }]}>
-                    <View style={styles.dragHandle} />
-                    <View style={styles.header}>
+            <View className="flex-1 bg-slate-900/60 justify-end">
+                <View style={{ height: SCREEN_HEIGHT * 0.9 }} className="bg-white rounded-t-[40px] p-6 dark:bg-slate-900 shadow-2xl">
+                    <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
+                    <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text style={styles.modalTitle}>Esfuerzo (RPE)</Text>
-                            <Text style={styles.modalSubtitle}>Escala de Borg (0-10)</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Esfuerzo (RPE)</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">Escala subjetiva de Borg (0-10)</Text>
                         </View>
-                        <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                            <X size={20} color="#64748B" />
+                        <TouchableOpacity onPress={onClose} className="bg-slate-100 p-3 rounded-full dark:bg-slate-800">
+                            <X size={20} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
                         </TouchableOpacity>
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        <Text style={styles.sectionTitle}>SESIÓN DEL DÍA</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500">¿SOBRE QUÉ SESIÓN REPORTAS?</Text>
 
                         {loadingSessions ? (
-                            <ActivityIndicator size="small" color="#8B5CF6" style={{ marginBottom: 20 }} />
+                            <ActivityIndicator size="small" color="#EF4444" style={{ marginBottom: 20 }} />
                         ) : sessions.length > 0 ? (
-                            <View style={styles.sessionGrid}>
+                            <View className="flex-row flex-wrap mb-6">
                                 {sessions.map((s) => (
-                                    <TouchableOpacity
+                                    <TouchableWithoutFeedback
                                         key={s.id}
                                         onPress={() => setSelectedSession(s)}
-                                        style={[
-                                            styles.sessionChip,
-                                            selectedSession?.id === s.id ? styles.sessionChipActive : styles.sessionChipInactive
-                                        ]}
                                     >
-                                        <Text style={[
-                                            styles.sessionChipText,
-                                            selectedSession?.id === s.id ? styles.sessionChipTextActive : styles.sessionChipTextInactive
-                                        ]}>{s.title}</Text>
-                                    </TouchableOpacity>
+                                        <View style={{
+                                            paddingHorizontal: 20,
+                                            paddingVertical: 12,
+                                            borderRadius: 16,
+                                            marginRight: 8,
+                                            marginBottom: 8,
+                                            borderWidth: 2,
+                                            backgroundColor: selectedSession?.id === s.id ? '#FEF2F2' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
+                                            borderColor: selectedSession?.id === s.id ? '#EF4444' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                        }}>
+                                            <Text style={{
+                                                fontSize: 12,
+                                                fontWeight: '900',
+                                                color: selectedSession?.id === s.id ? '#DC2626' : '#64748B'
+                                            }}>{s.title}</Text>
+                                        </View>
+                                    </TouchableWithoutFeedback>
                                 ))}
                             </View>
                         ) : (
-                            <View style={styles.noSessionsBox}>
-                                <Text style={styles.noSessionsText}>No hay sesiones grupales hoy.</Text>
+                            <View className="bg-slate-50 p-6 rounded-3xl mb-6 border border-dashed border-slate-200 items-center dark:bg-slate-800 dark:border-slate-700">
+                                <Text className="text-slate-400 text-xs font-bold">No hay sesiones registradas hoy.</Text>
                             </View>
                         )}
 
-                        <View style={styles.rpeDisplay}>
-                            <Text style={[
-                                styles.rpeNumber,
-                                { color: rpe <= 3 ? '#22C55E' : rpe <= 7 ? '#F59E0B' : '#EF4444' }
-                            ]}>{rpe}</Text>
-                            <Text style={styles.rpeStatusLabel}>
-                                {rpe <= 2 ? 'Muy suave' : rpe <= 4 ? 'Moderado' : rpe <= 6 ? 'Duro' : rpe <= 8 ? 'Muy duro' : 'Máximo'}
-                            </Text>
+                        <View className="items-center my-6">
+                            <Text className={`text-[100px] font-black leading-none ${rpe <= 3 ? 'text-emerald-500' : rpe <= 6 ? 'text-amber-500' : 'text-red-600'}`}>{rpe}</Text>
+                            <View className={`px-4 py-1.5 rounded-full mt-4 ${rpe <= 3 ? 'bg-emerald-50 dark:bg-emerald-900/20' : rpe <= 6 ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}>
+                                <Text className={`text-xs font-black uppercase tracking-[1.5px] ${rpe <= 3 ? 'text-emerald-600' : rpe <= 6 ? 'text-amber-600' : 'text-red-600'}`}>
+                                    {rpe === 0 ? 'Reposo' : rpe <= 2 ? 'Muy suave' : rpe <= 4 ? 'Moderado' : rpe <= 6 ? 'Duro' : rpe <= 8 ? 'Muy duro' : 'Máximo'}
+                                </Text>
+                            </View>
                         </View>
 
-                        <View style={styles.rpeSelector}>
+                        <View className="flex-row flex-wrap justify-center mb-8 gap-1.5">
                             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
-                                <TouchableOpacity
+                                <TouchableWithoutFeedback
                                     key={val}
                                     onPress={() => setRpe(val)}
-                                    style={[
-                                        styles.rpeBtn,
-                                        rpe === val ? styles.rpeBtnActive : styles.rpeBtnInactive
-                                    ]}
                                 >
-                                    <Text style={[
-                                        styles.rpeBtnText,
-                                        rpe === val ? styles.rpeActiveText : styles.rpeInactiveText
-                                    ]}>{val}</Text>
-                                </TouchableOpacity>
+                                    <View style={{
+                                        width: 48,
+                                        height: 56,
+                                        borderRadius: 12,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        borderWidth: 2,
+                                        backgroundColor: rpe === val ? '#DC2626' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
+                                        borderColor: rpe === val ? '#DC2626' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                        shadowColor: rpe === val ? '#EF4444' : 'transparent',
+                                        shadowOffset: { width: 0, height: 4 },
+                                        shadowOpacity: rpe === val ? 0.2 : 0,
+                                        shadowRadius: 8,
+                                        elevation: rpe === val ? 4 : 0,
+                                    }}>
+                                        <Text style={{
+                                            fontSize: 20,
+                                            fontWeight: '900',
+                                            color: rpe === val ? '#FFFFFF' : '#94A3B8'
+                                        }}>{val}</Text>
+                                    </View>
+                                </TouchableWithoutFeedback>
                             ))}
                         </View>
 
-                        <Text style={styles.sectionTitle}>OBSERVACIONES</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 dark:text-slate-500 uppercase">Observaciones</Text>
                         <TextInput
-                            placeholder="¿Algo que destacar de la sesión?"
+                            placeholder="¿Alguna molestia o comentario sobre la intensidad?"
                             value={notes}
                             onChangeText={setNotes}
                             multiline
                             placeholderTextColor="#94A3B8"
-                            style={styles.textArea}
+                            className="bg-slate-50 rounded-3xl p-5 text-base text-slate-900 h-32 border border-slate-100 mb-6 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                            style={{ textAlignVertical: 'top' }}
                         />
 
                         <TouchableOpacity
                             onPress={handleSubmit}
                             disabled={submitting}
-                            style={[styles.submitBtn, { backgroundColor: '#EF4444' }]}
+                            className={`h-16 rounded-3xl items-center justify-center shadow-xl shadow-red-200 dark:shadow-none bg-red-600 ${submitting ? 'opacity-50' : ''}`}
                         >
-                            {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.submitBtnText}>Enviar Registro</Text>}
+                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">Enviar Reporte Esfuerzo</Text>}
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
@@ -283,6 +319,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 };
 
 export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
+    const { colorScheme } = useColorScheme();
     const [submitting, setSubmitting] = useState(false);
     const [type, setType] = useState('discomfort');
     const [description, setDescription] = useState('');
@@ -324,22 +361,22 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <View style={styles.modalOverlay}>
-                <View style={[styles.modalContent, { height: SCREEN_HEIGHT * 0.8 }]}>
-                    <View style={styles.dragHandle} />
-                    <View style={styles.header}>
+            <View className="flex-1 bg-slate-900/60 justify-end">
+                <View style={{ height: SCREEN_HEIGHT * 0.85 }} className="bg-white rounded-t-[40px] p-6 dark:bg-slate-900 shadow-2xl">
+                    <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
+                    <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text style={styles.modalTitle}>Nueva Incidencia</Text>
-                            <Text style={styles.modalSubtitle}>Notifica al cuerpo médico</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Alerta Médica</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">Comunica cualquier incidencia física</Text>
                         </View>
-                        <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                            <X size={20} color="#64748B" />
+                        <TouchableOpacity onPress={onClose} className="bg-slate-100 p-3 rounded-full dark:bg-slate-800">
+                            <X size={20} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
                         </TouchableOpacity>
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        <Text style={styles.sectionTitle}>TIPO DE INCIDENCIA</Text>
-                        <View style={styles.typeSelector}>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500 uppercase">Tipo de Aviso</Text>
+                        <View className="flex-row flex-wrap mb-6">
                             {[
                                 { id: 'discomfort', label: 'Molestia', color: '#F59E0B' },
                                 { id: 'injury', label: 'Lesión', color: '#EF4444' },
@@ -349,36 +386,61 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                                 <TouchableOpacity
                                     key={t.id}
                                     onPress={() => setType(t.id)}
-                                    style={[
-                                        styles.typeOption,
-                                        type === t.id ? { borderColor: t.color, backgroundColor: t.color + '10' } : styles.typeInactive
-                                    ]}
+                                    style={{
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        paddingHorizontal: 16,
+                                        paddingVertical: 12,
+                                        borderRadius: 16,
+                                        borderWidth: 2,
+                                        marginRight: 8,
+                                        marginBottom: 8,
+                                        backgroundColor: type === t.id ? t.color + '15' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
+                                        borderColor: type === t.id ? t.color : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                    }}
                                 >
-                                    <View style={[styles.typeDot, { backgroundColor: type === t.id ? t.color : '#CBD5E1' }]} />
-                                    <Text style={[
-                                        styles.typeLabelText,
-                                        type === t.id ? { color: t.color, fontWeight: '800' } : { color: '#64748B' }
-                                    ]}>{t.label}</Text>
+                                    <View style={{
+                                        width: 12,
+                                        height: 12,
+                                        borderRadius: 6,
+                                        marginRight: 12,
+                                        backgroundColor: type === t.id ? t.color : '#CBD5E1'
+                                    }} />
+                                    <Text style={{
+                                        fontSize: 14,
+                                        fontWeight: type === t.id ? '900' : '700',
+                                        color: type === t.id ? t.color : '#64748B'
+                                    }}>{t.label}</Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
 
-                        <Text style={styles.sectionTitle}>DESCRIPCIÓN</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 dark:text-slate-500 uppercase">Detalles</Text>
                         <TextInput
-                            placeholder="Describe qué sientes, dónde te duele o qué necesitas..."
+                            placeholder="Explica brevemente qué sucede para que el staff pueda prepararse..."
                             value={description}
                             onChangeText={setDescription}
                             multiline
                             placeholderTextColor="#94A3B8"
-                            style={[styles.textArea, { height: 180 }]}
+                            className="bg-slate-50 rounded-3xl p-5 text-base text-slate-900 h-44 border border-slate-100 mb-8 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                            style={{ textAlignVertical: 'top' }}
                         />
 
                         <TouchableOpacity
                             onPress={handleSubmit}
                             disabled={submitting}
-                            style={[styles.submitBtn, { backgroundColor: '#1E293B' }]}
+                            className={`h-16 rounded-3xl items-center justify-center shadow-xl shadow-slate-300 dark:shadow-none bg-slate-900 dark:bg-blue-600 ${submitting ? 'opacity-50' : ''}`}
                         >
-                            {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.submitBtnText}>Enviar Alerta Urgente</Text>}
+                            <View className="flex-row items-center">
+                                {submitting ? (
+                                    <ActivityIndicator color="white" />
+                                ) : (
+                                    <>
+                                        <AlertCircle size={20} color="white" className="mr-2" />
+                                        <Text className="text-white text-lg font-black ml-2">Enviar Alerta Staff</Text>
+                                    </>
+                                )}
+                            </View>
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
@@ -387,268 +449,3 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
     );
 };
 
-const styles = StyleSheet.create({
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        justifyContent: 'flex-end',
-    },
-    modalContent: {
-        backgroundColor: 'white',
-        borderTopLeftRadius: 40,
-        borderTopRightRadius: 40,
-        padding: 24,
-    },
-    dragHandle: {
-        width: 40,
-        height: 5,
-        backgroundColor: '#E2E8F0',
-        borderRadius: 3,
-        alignSelf: 'center',
-        marginBottom: 20,
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        marginBottom: 30,
-    },
-    modalTitle: {
-        fontSize: 26,
-        fontWeight: '900',
-        color: '#0F172A',
-    },
-    modalSubtitle: {
-        fontSize: 14,
-        color: '#64748B',
-        fontWeight: '600',
-        marginTop: 2,
-    },
-    closeBtn: {
-        backgroundColor: '#F1F5F9',
-        padding: 10,
-        borderRadius: 20,
-    },
-    sectionTitle: {
-        fontSize: 11,
-        fontWeight: '900',
-        color: '#94A3B8',
-        letterSpacing: 1.5,
-        marginBottom: 16,
-        marginTop: 10,
-    },
-    scaleContainer: {
-        marginBottom: 24,
-    },
-    scaleHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
-    scaleLabelRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    miniIconBox: {
-        width: 28,
-        height: 28,
-        borderRadius: 10,
-        backgroundColor: '#F8FAFC',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 10,
-    },
-    scaleLabel: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: '#1E293B',
-    },
-    scaleValueText: {
-        fontSize: 14,
-        fontWeight: '800',
-        color: '#0033CC',
-    },
-    scaleButtons: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-    },
-    scaleButton: {
-        width: '18%',
-        height: 54,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 2,
-    },
-    scaleActiveBtn: {
-        backgroundColor: '#0033CC',
-        borderColor: '#0033CC',
-    },
-    scaleInactiveBtn: {
-        backgroundColor: 'white',
-        borderColor: '#F1F5F9',
-    },
-    scaleButtonText: {
-        fontSize: 18,
-        fontWeight: '800',
-    },
-    scaleActiveText: {
-        color: 'white',
-    },
-    scaleInactiveText: {
-        color: '#94A3B8',
-    },
-    sessionGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        marginBottom: 20,
-    },
-    sessionChip: {
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 12,
-        marginRight: 8,
-        marginBottom: 8,
-        borderWidth: 2,
-    },
-    sessionChipActive: {
-        backgroundColor: '#F5F3FF',
-        borderColor: '#8B5CF6',
-    },
-    sessionChipInactive: {
-        backgroundColor: 'white',
-        borderColor: '#F1F5F9',
-    },
-    sessionChipText: {
-        fontSize: 12,
-        fontWeight: '700',
-    },
-    sessionChipTextActive: {
-        color: '#7E22CE',
-    },
-    sessionChipTextInactive: {
-        color: '#64748B',
-    },
-    noSessionsBox: {
-        backgroundColor: '#F8FAFC',
-        padding: 16,
-        borderRadius: 16,
-        marginBottom: 20,
-        borderWidth: 1,
-        borderStyle: 'dashed',
-        borderColor: '#CBD5E1',
-        alignItems: 'center',
-    },
-    noSessionsText: {
-        color: '#94A3B8',
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    rpeDisplay: {
-        alignItems: 'center',
-        marginVertical: 30,
-    },
-    rpeNumber: {
-        fontSize: 90,
-        fontWeight: '900',
-    },
-    rpeStatusLabel: {
-        fontSize: 14,
-        fontWeight: '900',
-        color: '#64748B',
-        textTransform: 'uppercase',
-        letterSpacing: 2,
-        marginTop: 10,
-    },
-    rpeSelector: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        marginBottom: 30,
-    },
-    rpeBtn: {
-        width: 48,
-        height: 48,
-        borderRadius: 12,
-        margin: 4,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 2,
-    },
-    rpeBtnActive: {
-        backgroundColor: '#EF4444',
-        borderColor: '#EF4444',
-    },
-    rpeBtnInactive: {
-        backgroundColor: 'white',
-        borderColor: '#F1F5F9',
-    },
-    rpeBtnText: {
-        fontSize: 18,
-        fontWeight: '900',
-    },
-    rpeActiveText: {
-        color: 'white',
-    },
-    rpeInactiveText: {
-        color: '#94A3B8',
-    },
-    textArea: {
-        backgroundColor: '#F8FAFC',
-        borderRadius: 24,
-        padding: 20,
-        fontSize: 16,
-        color: '#0F172A',
-        textAlignVertical: 'top',
-        height: 120,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        marginBottom: 20,
-    },
-    typeSelector: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        marginBottom: 20,
-    },
-    typeOption: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: 16,
-        borderWidth: 2,
-        marginRight: 10,
-        marginBottom: 10,
-    },
-    typeInactive: {
-        backgroundColor: 'white',
-        borderColor: '#F1F5F9',
-    },
-    typeDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        marginRight: 8,
-    },
-    typeLabelText: {
-        fontSize: 13,
-    },
-    submitBtn: {
-        height: 64,
-        borderRadius: 24,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 20,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.1,
-        shadowRadius: 10,
-        elevation: 5,
-    },
-    submitBtnText: {
-        color: 'white',
-        fontSize: 18,
-        fontWeight: '900',
-    }
-});

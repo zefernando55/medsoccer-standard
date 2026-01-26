@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, RefreshControl, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, RefreshControl, TouchableWithoutFeedback, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/auth';
 import { Calendar as CalendarIcon, Clock, MapPin, ChevronRight } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
+import { useColorScheme } from 'nativewind';
 
 export default function CalendarScreen() {
     const { user, profile } = useAuth();
-    const router = useRouter();
+    const { colorScheme } = useColorScheme();
     const [events, setEvents] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -21,7 +22,6 @@ export default function CalendarScreen() {
             setLoading(true);
             const isStaff = ['admin', 'fisio', 'medico', 'readaptador', 'preparador', 'doctor', 'physiotherapist', 'readaptation'].includes(profile.role?.toLowerCase());
 
-            // Get month range for filtering
             const startOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
             const endOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
 
@@ -40,10 +40,8 @@ export default function CalendarScreen() {
                 .is('deleted_at', null);
 
             if (isStaff) {
-                // Staff sees general event definitions and individual instances in this month
                 query = query.is('parent_event_id', null);
             } else {
-                // Players see their own assignments
                 const { data: player } = await supabase
                     .from('players')
                     .select('id')
@@ -52,7 +50,6 @@ export default function CalendarScreen() {
                     .maybeSingle();
 
                 if (!player) {
-                    console.log('No player found for user:', user.id);
                     setEvents([]);
                     return;
                 }
@@ -65,7 +62,6 @@ export default function CalendarScreen() {
 
             if (error) throw error;
 
-            // Enrich treatments with staff info from profiles (since fisio_id is a profile ID)
             const enrichedEvents = data ? await Promise.all(data.map(async (event) => {
                 if (event.treatment_id && !event.staff) {
                     const { data: treatment } = await supabase
@@ -95,7 +91,6 @@ export default function CalendarScreen() {
                 return event;
             })) : [];
 
-            console.log(`Fetched ${enrichedEvents.length} events for ${startDateStr} to ${endDateStr}`);
             setEvents(enrichedEvents);
         } catch (e) {
             console.error('fetchEvents error:', e);
@@ -111,11 +106,8 @@ export default function CalendarScreen() {
         }
     }, [user, profile, currentMonth]);
 
-    // Función para mostrar nombre legible del tipo de evento
     const getEventTypeName = (event: any) => {
-        if (event.treatment_id || event.event_type === 'physiotherapy') {
-            return 'FISIOTERAPIA';
-        }
+        if (event.treatment_id || event.event_type === 'physiotherapy') return 'FISIOTERAPIA';
         switch (event.event_type) {
             case 'prevention': return 'PREVENCIÓN';
             case 'readaptation': return 'READAPTACIÓN';
@@ -124,35 +116,50 @@ export default function CalendarScreen() {
         }
     };
 
-    const getEventColor = (event: any) => {
+    const getEventStyle = (event: any) => {
         const type = event.event_type;
-        // Force red if it is a treatment
         if (event.treatment_id || type === 'physiotherapy') {
-            return { bg: '#FEF2F2', text: '#EF4444', border: '#EF4444' };
+            return {
+                bg: 'bg-red-50 dark:bg-red-900/20',
+                text: 'text-red-600 dark:text-red-400',
+                border: 'bg-red-500'
+            };
         }
 
         switch (type) {
-            case 'prevention': return { bg: '#EFF6FF', text: '#3B82F6', border: '#3B82F6' };
-            case 'readaptation': return { bg: '#FFF7ED', text: '#F97316', border: '#F97316' };
-            case 'team_training': return { bg: '#ECFDF5', text: '#10B981', border: '#10B981' };
-            default: return { bg: '#F1F5F9', text: '#475569', border: '#94A3B8' };
+            case 'prevention':
+                return {
+                    bg: 'bg-blue-50 dark:bg-blue-900/20',
+                    text: 'text-blue-600 dark:text-blue-400',
+                    border: 'bg-blue-500'
+                };
+            case 'readaptation':
+                return {
+                    bg: 'bg-orange-50 dark:bg-orange-900/20',
+                    text: 'text-orange-600 dark:text-orange-400',
+                    border: 'bg-orange-500'
+                };
+            case 'team_training':
+                return {
+                    bg: 'bg-emerald-50 dark:bg-emerald-900/20',
+                    text: 'text-emerald-600 dark:text-emerald-400',
+                    border: 'bg-emerald-500'
+                };
+            default:
+                return {
+                    bg: 'bg-slate-50 dark:bg-slate-800',
+                    text: 'text-slate-600 dark:text-slate-400',
+                    border: 'bg-slate-500'
+                };
         }
     };
 
-    const formatEventDate = (dateStr: string) => {
-        const date = new Date(dateStr);
-        return date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
-    };
-
-    // Calendar Logic
     const generateMonthDays = () => {
         const year = currentMonth.getFullYear();
         const month = currentMonth.getMonth();
         const firstDay = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
-
         const days = [];
-        // getDay() gives 0 for Sunday. We want Monday=0... Sunday=6
         const offset = firstDay === 0 ? 6 : firstDay - 1;
 
         for (let i = 0; i < offset; i++) days.push(null);
@@ -174,12 +181,6 @@ export default function CalendarScreen() {
         return `${year}-${month}-${day}`;
     };
 
-    // Helper to parse YYYY-MM-DD from database without timezone shifts
-    const parseDatabaseDate = (dateStr: string) => {
-        const [year, month, day] = dateStr.split('-').map(Number);
-        return new Date(year, month - 1, day);
-    };
-
     const hasEventOnDay = (date: Date) => {
         const dateStr = formatDateKey(date);
         return events.some(e => e.event_date === dateStr);
@@ -194,50 +195,78 @@ export default function CalendarScreen() {
     };
 
     return (
-        <View style={styles.container}>
-            <View style={styles.fixedHeader}>
+        <View className="flex-1 bg-white dark:bg-slate-950">
+            {/* Cabecera con Calendario */}
+            <View className="bg-slate-900 absolute top-0 left-0 right-0 z-10 pb-6 rounded-b-[40px] dark:bg-slate-900 border-b border-slate-800">
                 <SafeAreaView edges={['top']}>
-                    <View style={styles.headerContent}>
-                        <View style={styles.calendarHeaderRow}>
+                    <View className="px-6 pt-2">
+                        <View className="flex-row justify-between items-center mb-6">
                             <View>
-                                <Text style={styles.headerTitle}>Agenda</Text>
-                                <Text style={styles.monthLabel}>
-                                    {currentMonth.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).toUpperCase()}
+                                <Text className="text-3xl font-black text-white">Agenda</Text>
+                                <Text className="text-[10px] font-black text-blue-500 tracking-[1.5px] uppercase mt-1">
+                                    {currentMonth.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
                                 </Text>
                             </View>
-                            <View style={styles.monthNav}>
-                                <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.navBtn}>
-                                    <View style={styles.navIconBox}>
-                                        <Text style={styles.navBtnText}>{"<"}</Text>
+                            <View className="flex-row gap-2">
+                                <TouchableWithoutFeedback onPress={() => changeMonth(-1)}>
+                                    <View className="w-9 h-9 bg-slate-800 rounded-xl items-center justify-center border border-slate-700">
+                                        <Text className="text-white font-black">{"<"}</Text>
                                     </View>
-                                </TouchableOpacity>
-                                <TouchableOpacity onPress={() => changeMonth(1)} style={styles.navBtn}>
-                                    <View style={styles.navIconBox}>
-                                        <Text style={styles.navBtnText}>{">"}</Text>
+                                </TouchableWithoutFeedback>
+                                <TouchableWithoutFeedback onPress={() => changeMonth(1)}>
+                                    <View className="w-9 h-9 bg-slate-800 rounded-xl items-center justify-center border border-slate-700">
+                                        <Text className="text-white font-black">{">"}</Text>
                                     </View>
-                                </TouchableOpacity>
+                                </TouchableWithoutFeedback>
                             </View>
                         </View>
 
-                        <View style={styles.calendarGrid}>
+                        <View className="flex-row flex-wrap justify-between">
                             {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(day => (
-                                <Text key={day} style={styles.weekdayText}>{day}</Text>
+                                <Text key={day} className="w-[14.28%] text-center text-[10px] font-black text-slate-500 mb-4">{day}</Text>
                             ))}
                             {generateMonthDays().map((day, idx) => {
-                                if (!day) return <View key={`empty-${idx}`} style={styles.dayCell} />;
+                                if (!day) return <View key={`empty-${idx}`} style={{ width: '14.28%', height: 40, marginBottom: 4 }} />;
                                 const isSelected = isSameDay(day, selectedDate);
                                 const hasEvent = hasEventOnDay(day);
+                                const isToday = isSameDay(day, new Date());
+
                                 return (
-                                    <TouchableOpacity
-                                        key={idx}
+                                    <TouchableWithoutFeedback
+                                        key={day.toISOString()}
                                         onPress={() => setSelectedDate(day)}
-                                        style={[styles.dayCell, isSelected && styles.selectedDayCell]}
                                     >
-                                        <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>
-                                            {day.getDate()}
-                                        </Text>
-                                        {hasEvent && !isSelected && <View style={styles.eventDot} />}
-                                    </TouchableOpacity>
+                                        <View style={{
+                                            width: '14.28%',
+                                            height: 40,
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            marginBottom: 4,
+                                            borderRadius: 16,
+                                            position: 'relative',
+                                            backgroundColor: isSelected ? '#2563EB' : 'transparent',
+                                            borderWidth: !isSelected && isToday ? 1 : 0,
+                                            borderColor: !isSelected && isToday ? '#2563EB50' : 'transparent',
+                                        }}>
+                                            <Text style={{
+                                                fontSize: 14,
+                                                fontWeight: isSelected ? '900' : '700',
+                                                color: isSelected ? '#FFFFFF' : isToday ? '#3B82F6' : colorScheme === 'dark' ? '#94A3B8' : '#94A3B8'
+                                            }}>
+                                                {day.getDate()}
+                                            </Text>
+                                            {hasEvent && !isSelected && (
+                                                <View style={{
+                                                    position: 'absolute',
+                                                    bottom: 6,
+                                                    width: 4,
+                                                    height: 4,
+                                                    borderRadius: 2,
+                                                    backgroundColor: '#3B82F6'
+                                                }} />
+                                            )}
+                                        </View>
+                                    </TouchableWithoutFeedback>
                                 );
                             })}
                         </View>
@@ -246,81 +275,79 @@ export default function CalendarScreen() {
             </View>
 
             {loading && !refreshing ? (
-                <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#3B82F6" />
+                <View className="flex-1 items-center justify-center">
+                    <ActivityIndicator size="large" color={colorScheme === 'dark' ? "#FFFFFF" : "#3B82F6"} />
                 </View>
             ) : (
                 <ScrollView
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.scrollContent}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={fetchEvents} tintColor="#3B82F6" />}
+                    contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={fetchEvents}
+                            tintColor={colorScheme === 'dark' ? "#FFFFFF" : "#3B82F6"}
+                        />
+                    }
                 >
-                    <View style={styles.headerSpacer} />
+                    <View style={{ height: Platform.OS === 'ios' ? 420 : 380 }} />
 
-                    <Text style={styles.timelineTitle}>
-                        {isSameDay(selectedDate, new Date()) ? 'HOY' : selectedDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }).toUpperCase()}
+                    <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-6 mt-6 uppercase dark:text-slate-500">
+                        {isSameDay(selectedDate, new Date()) ? 'HOY' : selectedDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}
                     </Text>
 
                     {filteredEvents.length === 0 ? (
-                        <View style={styles.emptyState}>
-                            <View style={styles.emptyIconBox}>
+                        <View className="items-center justify-center py-16 bg-slate-50 rounded-[40px] border border-slate-100 border-dashed dark:bg-slate-900/50 dark:border-slate-800">
+                            <View className="bg-white p-6 rounded-full mb-5 shadow-sm dark:bg-slate-800">
                                 <CalendarIcon size={40} color="#94A3B8" />
                             </View>
-                            <Text style={styles.emptyTitle}>Sin eventos</Text>
-                            <Text style={styles.emptySubtitle}>No hay nada programado para este día.</Text>
+                            <Text className="text-xl font-black text-slate-800 mb-2 dark:text-white">Sin eventos</Text>
+                            <Text className="text-sm text-slate-400 text-center px-10 leading-6 dark:text-slate-500">No hay nada programado para este día.</Text>
                         </View>
                     ) : (
                         filteredEvents.map((event, index) => {
-                            const colors = getEventColor(event);
+                            const styles = getEventStyle(event);
                             return (
-                                <TouchableOpacity
+                                <TouchableWithoutFeedback
                                     key={event.id}
-                                    style={styles.timelineItem}
                                     onPress={() => router.push({
-                                        pathname: `/event/${event.id}`,
-                                        params: { from: 'calendar' }
+                                        pathname: `/event/[id]`,
+                                        params: { id: event.id, from: 'calendar' }
                                     })}
                                 >
-                                    <View style={styles.timelineSide}>
-                                        <View style={[styles.timelineDot, { backgroundColor: colors.border, marginTop: 24 }]} />
-                                        {index !== filteredEvents.length - 1 && <View style={styles.timelineLine} />}
-                                    </View>
-
-                                    <View style={styles.eventCard}>
-                                        <View style={styles.eventHeader}>
-                                            <View style={[styles.badge, { backgroundColor: colors.bg }]}>
-                                                <Text style={[styles.badgeText, { color: colors.text }]}>
-                                                    {getEventTypeName(event)}
-                                                </Text>
-                                            </View>
-                                            {event.player && (
-                                                <View style={styles.playerBadge}>
-                                                    <Text style={styles.playerBadgeText}>#{event.player.number} {event.player.name.split(' ')[0]}</Text>
-                                                </View>
+                                    <View className="flex-row mb-6">
+                                        <View className="w-8 items-center mr-3">
+                                            <View className={`w-4 h-4 rounded-full z-[2] border-[3px] border-white dark:border-slate-950 mt-6 shadow-sm ${styles.border}`} />
+                                            {index !== filteredEvents.length - 1 && (
+                                                <View className="w-[2px] flex-1 bg-slate-100 my-1 dark:bg-slate-800" />
                                             )}
-                                            <View style={styles.timeTag}>
-                                                <Clock size={10} color="#64748B" />
-                                                <Text style={styles.timeTagText}>{event.event_time?.substring(0, 5)}</Text>
-                                            </View>
                                         </View>
 
-                                        <Text style={styles.eventTitle}>{event.title}</Text>
-
-                                        <View style={styles.eventFooter}>
-                                            <View style={styles.infoItem}>
-                                                <MapPin size={12} color="#94A3B8" style={{ marginRight: 4 }} />
-                                                <Text style={styles.infoText} numberOfLines={1}>{event.location || 'Centro de Entrenamiento'}</Text>
-                                            </View>
-                                            {event.staff && (
-                                                <View style={styles.staffBox}>
-                                                    <Text style={styles.staffLabel}>Resp:</Text>
-                                                    <Text style={styles.staffName}>{event.staff.first_name}</Text>
+                                        <View className="flex-1 bg-white rounded-[32px] p-5 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                                            <View className="flex-row justify-between items-center mb-4">
+                                                <View className={`px-2.5 py-1 rounded-lg ${styles.bg}`}>
+                                                    <Text className={`text-[9px] font-black ${styles.text}`}>
+                                                        {getEventTypeName(event)}
+                                                    </Text>
                                                 </View>
-                                            )}
-                                            <ChevronRight size={16} color="#CBD5E1" />
+                                                <View className="flex-row items-center bg-slate-50 px-2.5 py-1 rounded-lg gap-1.5 dark:bg-slate-800">
+                                                    <Clock size={12} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
+                                                    <Text className="text-[10px] font-black text-slate-500 dark:text-slate-400">{event.event_time?.substring(0, 5)}</Text>
+                                                </View>
+                                            </View>
+
+                                            <Text className="text-xl font-black text-slate-800 mb-4 dark:text-white">{event.title}</Text>
+
+                                            <View className="flex-row justify-between items-center pt-4 border-t border-slate-50 dark:border-slate-800/50">
+                                                <View className="flex-row items-center flex-1">
+                                                    <MapPin size={14} color="#94A3B8" className="mr-1.5" />
+                                                    <Text className="text-xs text-slate-400 font-bold ml-1" numberOfLines={1}>{event.location || 'Centro de Entrenamiento'}</Text>
+                                                </View>
+                                                <ChevronRight size={18} color={colorScheme === 'dark' ? '#334155' : '#E2E8F0'} />
+                                            </View>
                                         </View>
                                     </View>
-                                </TouchableOpacity>
+                                </TouchableWithoutFeedback>
                             );
                         })
                     )}
@@ -330,272 +357,9 @@ export default function CalendarScreen() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#FFFFFF',
-    },
-    fixedHeader: {
-        backgroundColor: '#0F172A',
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 10,
-        paddingBottom: 24,
-        borderBottomLeftRadius: 40,
-        borderBottomRightRadius: 40,
-    },
-    headerContent: {
-        paddingHorizontal: 24,
-        paddingTop: 10,
-    },
-    calendarHeaderRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 20,
-    },
-    headerTitle: {
-        fontSize: 28,
-        fontWeight: '900',
-        color: 'white',
-    },
-    monthLabel: {
-        fontSize: 12,
-        fontWeight: '800',
-        color: '#3B82F6',
-        letterSpacing: 1,
-        marginTop: 2,
-    },
-    monthNav: {
-        flexDirection: 'row',
-        gap: 8,
-    },
-    navBtn: {
-        padding: 4,
-    },
-    navIconBox: {
-        width: 32,
-        height: 32,
-        backgroundColor: '#1E293B',
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: '#334155',
-    },
-    navBtnText: {
-        color: 'white',
-        fontSize: 14,
-        fontWeight: 'bold',
-    },
-    calendarGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-    },
-    weekdayText: {
-        width: '14.28%',
-        textAlign: 'center',
-        fontSize: 10,
-        fontWeight: '900',
-        color: '#475569',
-        marginBottom: 12,
-    },
-    dayCell: {
-        width: '14.28%',
-        height: 40,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 4,
-        borderRadius: 12,
-        position: 'relative',
-    },
-    selectedDayCell: {
-        backgroundColor: '#3B82F6',
-    },
-    dayText: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: '#94A3B8',
-    },
-    selectedDayText: {
-        color: 'white',
-        fontWeight: '900',
-    },
-    eventDot: {
-        position: 'absolute',
-        bottom: 6,
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: '#3B82F6',
-    },
-    headerSpacer: {
-        height: Platform.OS === 'ios' ? 420 : 380,
-    },
-    loadingContainer: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    scrollContent: {
-        paddingHorizontal: 24,
-        paddingBottom: 40,
-    },
-    timelineTitle: {
-        fontSize: 12,
-        fontWeight: '900',
-        color: '#475569',
-        letterSpacing: 2,
-        marginBottom: 24,
-        marginTop: 20,
-    },
-    timelineItem: {
-        flexDirection: 'row',
-        marginBottom: 20,
-    },
-    timelineSide: {
-        width: 30,
-        alignItems: 'center',
-        marginRight: 10,
-    },
-    timelineDot: {
-        width: 14,
-        height: 14,
-        borderRadius: 7,
-        zIndex: 2,
-        borderWidth: 3,
-        borderColor: 'white',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 2,
-    },
-    timelineLine: {
-        width: 2,
-        flex: 1,
-        backgroundColor: '#F1F5F9',
-        marginVertical: 4,
-    },
-    eventCard: {
-        flex: 1,
-        backgroundColor: 'white',
-        borderRadius: 24,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.03,
-        shadowRadius: 10,
-        elevation: 2,
-    },
-    eventHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
-    badge: {
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
-    },
-    badgeText: {
-        fontSize: 9,
-        fontWeight: '900',
-    },
-    timeTag: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F8FAFC',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        gap: 4,
-    },
-    playerBadge: {
-        backgroundColor: '#F1F5F9',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-        marginLeft: 8,
-        flex: 1,
-    },
-    playerBadgeText: {
-        fontSize: 10,
-        fontWeight: '700',
-        color: '#475569',
-    },
-    timeTagText: {
-        fontSize: 10,
-        fontWeight: '800',
-        color: '#64748B',
-    },
-    eventTitle: {
-        fontSize: 18,
-        fontWeight: '800',
-        color: '#1E293B',
-        marginBottom: 16,
-    },
-    eventFooter: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        borderTopWidth: 1,
-        borderTopColor: '#F8FAFC',
-        paddingTop: 12,
-    },
-    infoItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    infoText: {
-        fontSize: 12,
-        color: '#94A3B8',
-        fontWeight: '600',
-    },
-    staffBox: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginHorizontal: 8,
-    },
-    staffLabel: {
-        fontSize: 9,
-        color: '#94A3B8',
-        marginRight: 2,
-    },
-    staffName: {
-        fontSize: 9,
-        fontWeight: '700',
-        color: '#64748B',
-    },
-    emptyState: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 60,
-    },
-    emptyIconBox: {
-        backgroundColor: '#F8FAFC',
-        padding: 24,
-        borderRadius: 32,
-        marginBottom: 20,
-    },
-    emptyTitle: {
-        fontSize: 20,
-        fontWeight: '900',
-        color: '#0F172A',
-        marginBottom: 8,
-    },
-    emptySubtitle: {
-        fontSize: 14,
-        color: '#94A3B8',
-        textAlign: 'center',
-        lineHeight: 22,
-        paddingHorizontal: 40,
-    }
-});
+const formatDateKey = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};

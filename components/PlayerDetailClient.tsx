@@ -683,99 +683,100 @@ export default function PlayerDetailClient({
                                 {t('players.vald.no_data')}
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 gap-4">
-                                {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).map((testId) => {
-                                    const history = valdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
-                                    if (history.length < 2) return null
-                                    return (
-                                        <div key={`chart-${testId}`} className="bg-card p-6 rounded-3xl border border-border shadow-sm mb-6">
-                                            <h4 className="font-black text-slate-800 text-sm uppercase mb-4">{t('players.vald.evolution')}: {testId}</h4>
-                                            <div className="h-64">
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <LineChart data={history}>
-                                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                                        <XAxis
-                                                            dataKey="test_date"
-                                                            tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
-                                                            tick={{ fontSize: 10 }}
-                                                        />
-                                                        <YAxis tick={{ fontSize: 10 }} />
-                                                        <RechartsTooltip
-                                                            labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
-                                                            contentStyle={{ borderRadius: '12px' }}
-                                                        />
-                                                        <Legend />
-                                                        <Line type="monotone" dataKey="left_value" name={t('players.vald.left')} stroke="#6366f1" strokeWidth={3} dot={{ r: 4 }} />
-                                                        <Line type="monotone" dataKey="right_value" name={t('players.vald.right')} stroke="#f43f5e" strokeWidth={3} dot={{ r: 4 }} />
-                                                    </LineChart>
-                                                </ResponsiveContainer>
+                            <div className="space-y-6">
+                                {/* Evolution Charts (Summarized) */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).slice(0, 4).map((testId) => {
+                                        const history = valdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
+                                        if (history.length < 2) return null
+                                        return (
+                                            <div key={`chart-${testId}`} className="bg-card p-6 rounded-3xl border border-border shadow-sm">
+                                                <h4 className="font-black text-slate-800 text-[10px] uppercase mb-4 tracking-wider">{t('players.vald.evolution')}: {testId}</h4>
+                                                <div className="h-48">
+                                                    <ResponsiveContainer width="100%" height="100%">
+                                                        <LineChart data={history}>
+                                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                                            <XAxis
+                                                                dataKey="test_date"
+                                                                tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
+                                                                tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }}
+                                                            />
+                                                            <YAxis tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }} />
+                                                            <RechartsTooltip
+                                                                labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
+                                                                contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
+                                                            />
+                                                            <Line type="monotone" dataKey="left_value" name={t('players.vald.left')} stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
+                                                            <Line type="monotone" dataKey="right_value" name={t('players.vald.right')} stroke="#f43f5e" strokeWidth={2} dot={{ r: 3 }} />
+                                                        </LineChart>
+                                                    </ResponsiveContainer>
+                                                </div>
                                             </div>
-                                        </div>
-                                    )
-                                })}
+                                        )
+                                    })}
+                                </div>
 
-                                {valdTests.map((test: any) => (
-                                    <div key={test.id} className="bg-card p-6 rounded-3xl border border-border shadow-sm hover:shadow-md transition-all">
-                                        <div className="flex flex-col md:flex-row justify-between gap-4">
-                                            <div className="flex items-start gap-4">
-                                                <div className={`p-3 rounded-2xl ${test.test_type === 'Strength' ? 'bg-indigo-100 text-indigo-600' : 'bg-orange-100 text-orange-600'}`}>
-                                                    <Dumbbell size={24} />
-                                                </div>
-                                                <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <h4 className="font-black text-slate-800 text-lg uppercase tracking-tight">{test.movement || test.test_type}</h4>
-                                                        <span className="text-[10px] font-black px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full uppercase tracking-widest">{test.device}</span>
-                                                    </div>
-                                                    <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">
-                                                        {mounted ? new Date(test.test_date).toLocaleDateString() : ''} {test.position ? `• ${test.position}` : ''} {test.direction ? `• ${test.direction}` : ''}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-8 bg-muted/30 p-4 rounded-2xl border border-border/50">
-                                                <div className="text-center">
-                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.vald.left')}</p>
-                                                    <p className="text-xl font-black text-slate-700">{(Number(test.left_value) || 0).toFixed(2)} <span className="text-[10px] text-slate-400 font-bold">{test.test_type === 'Strength' ? 'N' : '°'}</span></p>
-                                                </div>
-                                                <div className="h-8 w-px bg-border" />
-                                                <div className="text-center">
-                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.vald.right')}</p>
-                                                    <p className="text-xl font-black text-slate-700">{(Number(test.right_value) || 0).toFixed(2)} <span className="text-[10px] text-slate-400 font-bold">{test.test_type === 'Strength' ? 'N' : '°'}</span></p>
-                                                </div>
-                                                <div className="h-8 w-px bg-border" />
-                                                <div className="text-center min-w-[70px]">
-                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-1">{t('players.vald.asymmetry')}</p>
-                                                    <p className={`text-xl font-black ${Math.abs(Number(test.imbalance_pct) || 0) > 15 ? 'text-red-500' : Math.abs(Number(test.imbalance_pct) || 0) > 10 ? 'text-orange-500' : 'text-emerald-500'}`}>
-                                                        {(Number(test.imbalance_pct) || 0).toFixed(2)}%
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {(test.left_rfd > 0 || test.right_rfd > 0) && (
-                                            <div className="mt-4 pt-4 border-t border-border/50 grid grid-cols-2 md:grid-cols-4 gap-4">
-                                                <div>
-                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{t('players.vald.rfd_left')}</p>
-                                                    <p className="text-sm font-bold text-slate-600">{(Number(test.left_rfd) || 0).toFixed(2)} <span className="text-[10px] font-normal">N/s</span></p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{t('players.vald.rfd_right')}</p>
-                                                    <p className="text-sm font-bold text-slate-600">{(Number(test.right_rfd) || 0).toFixed(2)} <span className="text-[10px] font-normal">N/s</span></p>
-                                                </div>
-                                                {test.notes && (
-                                                    <div className="col-span-2">
-                                                        <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">{t('players.vald.notes')}</p>
-                                                        <p className="text-xs italic text-slate-500">{String(test.notes)}</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
+                                {/* Detailed Tests Table (NEW) */}
+                                <div className="bg-card rounded-3xl border border-border shadow-sm overflow-hidden">
+                                    <div className="p-4 border-b border-border bg-muted/40 flex justify-between items-center">
+                                        <h3 className="text-sm font-black text-slate-800 uppercase tracking-tight">{t('players.load.detailed_history')} - VALD</h3>
                                     </div>
-                                ))}
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left text-[11px]">
+                                            <thead>
+                                                <tr className="bg-muted/20 text-muted-foreground uppercase font-black border-b border-border">
+                                                    <th className="p-4">{t('common.date')}</th>
+                                                    <th className="p-4">{t('players.vald.test_type')}</th>
+                                                    <th className="p-4">{t('players.vald.device')}</th>
+                                                    <th className="p-4">{t('players.vald.left')}</th>
+                                                    <th className="p-4">{t('players.vald.right')}</th>
+                                                    <th className="p-4 text-center">{t('players.vald.asymmetry')}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-border">
+                                                {valdTests.map((test: any) => (
+                                                    <tr key={test.id} className="hover:bg-muted/30 transition-colors group">
+                                                        <td className="p-4">
+                                                            <div className="flex flex-col">
+                                                                <span className="font-bold text-slate-800 uppercase">{mounted ? new Date(test.test_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : test.test_date}</span>
+                                                                <span className="text-[9px] text-slate-400 font-medium">{test.test_time?.substring(0, 5)}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-4">
+                                                            <div className="flex flex-col">
+                                                                <span className="font-black text-slate-700 uppercase tracking-tight">{test.movement || test.test_type}</span>
+                                                                <span className="text-[9px] text-slate-400 font-bold">{test.position || ''} {test.direction ? `(${test.direction})` : ''}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-4">
+                                                            <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full font-bold uppercase tracking-widest text-[9px] border border-slate-200">
+                                                                {test.device}
+                                                            </span>
+                                                        </td>
+                                                        <td className="p-4">
+                                                            <span className="font-bold text-slate-700">{(Number(test.left_value) || 0).toFixed(1)}</span>
+                                                            <span className="text-[9px] text-slate-400 ml-1">{test.test_type === 'Strength' ? 'N' : '°'}</span>
+                                                        </td>
+                                                        <td className="p-4">
+                                                            <span className="font-bold text-slate-700">{(Number(test.right_value) || 0).toFixed(1)}</span>
+                                                            <span className="text-[9px] text-slate-400 ml-1">{test.test_type === 'Strength' ? 'N' : '°'}</span>
+                                                        </td>
+                                                        <td className="p-4 text-center">
+                                                            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-black text-[10px] ${Math.abs(Number(test.imbalance_pct) || 0) > 15 ? 'bg-rose-50 text-rose-700 border border-rose-100' : Math.abs(Number(test.imbalance_pct) || 0) > 10 ? 'bg-amber-50 text-amber-700 border border-amber-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'}`}>
+                                                                {(Number(test.imbalance_pct) || 0).toFixed(1)}%
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             </div>
                         )}
                     </div>
                 )}
+
             </div>
         </div>
     )
