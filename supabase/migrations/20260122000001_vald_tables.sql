@@ -39,13 +39,15 @@ CREATE TABLE IF NOT EXISTS public.vald_tests (
 ALTER TABLE public.vald_tests ENABLE ROW LEVEL SECURITY;
 
 -- Policies
+DROP POLICY IF EXISTS "Enable read for authenticated users" ON public.vald_tests;
 CREATE POLICY "Enable read for authenticated users" ON public.vald_tests
     FOR SELECT TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Enable insert for authenticated users" ON public.vald_tests;
 CREATE POLICY "Enable insert for authenticated users" ON public.vald_tests
     FOR INSERT TO authenticated WITH CHECK (true);
 
 -- Indexes for performance
-CREATE INDEX idx_vald_player ON public.vald_tests(player_id);
-CREATE INDEX idx_vald_date ON public.vald_tests(test_date);
-CREATE INDEX idx_vald_device ON public.vald_tests(device);
+CREATE INDEX IF NOT EXISTS idx_vald_player ON public.vald_tests(player_id);
+CREATE INDEX IF NOT EXISTS idx_vald_date ON public.vald_tests(test_date);
+CREATE INDEX IF NOT EXISTS idx_vald_device ON public.vald_tests(device);

@@ -1,13 +1,12 @@
 import { Tabs, Redirect } from 'expo-router';
-import { View, Platform, ActivityIndicator } from 'react-native';
+import { View, Platform, ActivityIndicator, useColorScheme } from 'react-native';
 import { Home, Calendar as CalendarIcon, Bell, User, Activity as ActivityIcon } from 'lucide-react-native';
 import { useAuth } from '../../context/auth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
-import { useColorScheme } from 'nativewind';
 
 export default function TabLayout() {
     const { unreadCount, user, initialized } = useAuth();
-    const { colorScheme } = useColorScheme();
+    const colorScheme = useColorScheme();
 
     // Inicializar registro de notificaciones push
     usePushNotifications(user?.id);

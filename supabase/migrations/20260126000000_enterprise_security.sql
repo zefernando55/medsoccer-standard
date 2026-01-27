@@ -5,7 +5,7 @@
 -- 1. AUDIT LOGS TABLE
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.audit_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     profile_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     action TEXT NOT NULL, -- 'create', 'read', 'update', 'delete', 'login', 'logout', 'export'
@@ -18,16 +18,17 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 );
 
 -- Indexes for performance
-CREATE INDEX idx_audit_logs_user ON public.audit_logs(user_id);
-CREATE INDEX idx_audit_logs_profile ON public.audit_logs(profile_id);
-CREATE INDEX idx_audit_logs_action ON public.audit_logs(action);
-CREATE INDEX idx_audit_logs_resource ON public.audit_logs(resource_type, resource_id);
-CREATE INDEX idx_audit_logs_created ON public.audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON public.audit_logs(user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_profile ON public.audit_logs(profile_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON public.audit_logs(action);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_resource ON public.audit_logs(resource_type, resource_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON public.audit_logs(created_at DESC);
 
 -- RLS Policies
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Only admins can read audit logs
+DROP POLICY IF EXISTS "Admins can read audit logs" ON public.audit_logs;
 CREATE POLICY "Admins can read audit logs" ON public.audit_logs
     FOR SELECT TO authenticated
     USING (
@@ -39,6 +40,7 @@ CREATE POLICY "Admins can read audit logs" ON public.audit_logs
     );
 
 -- System can insert audit logs
+DROP POLICY IF EXISTS "System can insert audit logs" ON public.audit_logs;
 CREATE POLICY "System can insert audit logs" ON public.audit_logs
     FOR INSERT TO authenticated
     WITH CHECK (true);
@@ -47,7 +49,7 @@ CREATE POLICY "System can insert audit logs" ON public.audit_logs
 -- 2. TWO-FACTOR AUTHENTICATION (2FA)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.user_2fa (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL UNIQUE,
     enabled BOOLEAN DEFAULT false,
     secret TEXT, -- TOTP secret (encrypted)
@@ -61,6 +63,7 @@ CREATE TABLE IF NOT EXISTS public.user_2fa (
 ALTER TABLE public.user_2fa ENABLE ROW LEVEL SECURITY;
 
 -- Users can only manage their own 2FA
+DROP POLICY IF EXISTS "Users manage own 2FA" ON public.user_2fa;
 CREATE POLICY "Users manage own 2FA" ON public.user_2fa
     FOR ALL TO authenticated
     USING (user_id = auth.uid())
@@ -70,7 +73,7 @@ CREATE POLICY "Users manage own 2FA" ON public.user_2fa
 -- 3. SESSION MANAGEMENT
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.user_sessions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     token_hash TEXT NOT NULL, -- Hashed session token
     ip_address INET,
@@ -84,19 +87,21 @@ CREATE TABLE IF NOT EXISTS public.user_sessions (
 );
 
 -- Indexes
-CREATE INDEX idx_user_sessions_user ON public.user_sessions(user_id);
-CREATE INDEX idx_user_sessions_token ON public.user_sessions(token_hash);
-CREATE INDEX idx_user_sessions_expires ON public.user_sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON public.user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON public.user_sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON public.user_sessions(expires_at);
 
 -- RLS Policies
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;
 
 -- Users can view their own sessions
+DROP POLICY IF EXISTS "Users view own sessions" ON public.user_sessions;
 CREATE POLICY "Users view own sessions" ON public.user_sessions
     FOR SELECT TO authenticated
     USING (user_id = auth.uid());
 
 -- Users can revoke their own sessions
+DROP POLICY IF EXISTS "Users revoke own sessions" ON public.user_sessions;
 CREATE POLICY "Users revoke own sessions" ON public.user_sessions
     FOR UPDATE TO authenticated
     USING (user_id = auth.uid())
@@ -106,7 +111,7 @@ CREATE POLICY "Users revoke own sessions" ON public.user_sessions
 -- 4. DATA ACCESS PERMISSIONS (Granular)
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.data_access_permissions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
     resource_type TEXT NOT NULL, -- 'player', 'injury', 'medical_data', 'gps_data', etc.
     resource_id UUID, -- NULL means all resources of this type
@@ -119,13 +124,14 @@ CREATE TABLE IF NOT EXISTS public.data_access_permissions (
 );
 
 -- Indexes
-CREATE INDEX idx_data_access_profile ON public.data_access_permissions(profile_id);
-CREATE INDEX idx_data_access_resource ON public.data_access_permissions(resource_type, resource_id);
+CREATE INDEX IF NOT EXISTS idx_data_access_profile ON public.data_access_permissions(profile_id);
+CREATE INDEX IF NOT EXISTS idx_data_access_resource ON public.data_access_permissions(resource_type, resource_id);
 
 -- RLS Policies
 ALTER TABLE public.data_access_permissions ENABLE ROW LEVEL SECURITY;
 
 -- Admins can manage all permissions
+DROP POLICY IF EXISTS "Admins manage permissions" ON public.data_access_permissions;
 CREATE POLICY "Admins manage permissions" ON public.data_access_permissions
     FOR ALL TO authenticated
     USING (
@@ -137,6 +143,7 @@ CREATE POLICY "Admins manage permissions" ON public.data_access_permissions
     );
 
 -- Users can view their own permissions
+DROP POLICY IF EXISTS "Users view own permissions" ON public.data_access_permissions;
 CREATE POLICY "Users view own permissions" ON public.data_access_permissions
     FOR SELECT TO authenticated
     USING (profile_id = auth.uid());
@@ -145,7 +152,7 @@ CREATE POLICY "Users view own permissions" ON public.data_access_permissions
 -- 5. GDPR COMPLIANCE - DATA EXPORT REQUESTS
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.data_export_requests (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     profile_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
     request_type TEXT NOT NULL, -- 'export', 'delete', 'anonymize'
@@ -158,19 +165,21 @@ CREATE TABLE IF NOT EXISTS public.data_export_requests (
 );
 
 -- Indexes
-CREATE INDEX idx_data_export_user ON public.data_export_requests(user_id);
-CREATE INDEX idx_data_export_status ON public.data_export_requests(status);
+CREATE INDEX IF NOT EXISTS idx_data_export_user ON public.data_export_requests(user_id);
+CREATE INDEX IF NOT EXISTS idx_data_export_status ON public.data_export_requests(status);
 
 -- RLS Policies
 ALTER TABLE public.data_export_requests ENABLE ROW LEVEL SECURITY;
 
 -- Users can manage their own export requests
+DROP POLICY IF EXISTS "Users manage own exports" ON public.data_export_requests;
 CREATE POLICY "Users manage own exports" ON public.data_export_requests
     FOR ALL TO authenticated
     USING (user_id = auth.uid())
     WITH CHECK (user_id = auth.uid());
 
 -- Admins can view all requests
+DROP POLICY IF EXISTS "Admins view all exports" ON public.data_export_requests;
 CREATE POLICY "Admins view all exports" ON public.data_export_requests
     FOR SELECT TO authenticated
     USING (
@@ -185,19 +194,20 @@ CREATE POLICY "Admins view all exports" ON public.data_export_requests
 -- 6. PASSWORD POLICY ENFORCEMENT
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.password_history (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Index
-CREATE INDEX idx_password_history_user ON public.password_history(user_id);
+CREATE INDEX IF NOT EXISTS idx_password_history_user ON public.password_history(user_id);
 
 -- RLS Policies
 ALTER TABLE public.password_history ENABLE ROW LEVEL SECURITY;
 
 -- Only system can manage password history
+DROP POLICY IF EXISTS "System manages password history" ON public.password_history;
 CREATE POLICY "System manages password history" ON public.password_history
     FOR ALL TO authenticated
     USING (false)
@@ -207,7 +217,7 @@ CREATE POLICY "System manages password history" ON public.password_history
 -- 7. SECURITY SETTINGS PER ORGANIZATION
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.security_settings (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id UUID, -- For multi-tenant future
     require_2fa BOOLEAN DEFAULT false,
     password_min_length INTEGER DEFAULT 12,
@@ -234,6 +244,7 @@ ON CONFLICT DO NOTHING;
 ALTER TABLE public.security_settings ENABLE ROW LEVEL SECURITY;
 
 -- Admins can manage security settings
+DROP POLICY IF EXISTS "Admins manage security settings" ON public.security_settings;
 CREATE POLICY "Admins manage security settings" ON public.security_settings
     FOR ALL TO authenticated
     USING (
@@ -245,6 +256,7 @@ CREATE POLICY "Admins manage security settings" ON public.security_settings
     );
 
 -- Everyone can read security settings
+DROP POLICY IF EXISTS "Everyone reads security settings" ON public.security_settings;
 CREATE POLICY "Everyone reads security settings" ON public.security_settings
     FOR SELECT TO authenticated
     USING (true);

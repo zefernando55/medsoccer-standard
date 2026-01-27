@@ -883,12 +883,12 @@ export default function ReadaptationSessionForm({
                                         <div className="flex bg-slate-800/50 backdrop-blur-sm rounded-2xl p-4 border border-slate-700/50 items-center gap-4">
                                             <div className="text-right">
                                                 <p className="text-[10px] uppercase font-black text-blue-400 tracking-widest mb-1">Volumen Total</p>
-                                                <div className="text-3xl font-black">{externalLoad.total_distance} <span className="text-sm font-medium text-slate-500">m</span></div>
+                                                <div className="text-3xl font-black">{Number(externalLoad.total_distance).toFixed(2)} <span className="text-sm font-medium text-slate-500">m</span></div>
                                             </div>
                                             <div className="w-px h-10 bg-slate-700"></div>
                                             <div className="text-right">
                                                 <p className="text-[10px] uppercase font-black text-purple-400 tracking-widest mb-1">Player Load</p>
-                                                <div className="text-3xl font-black">{externalLoad.player_load} <span className="text-sm font-medium text-slate-500">ua</span></div>
+                                                <div className="text-3xl font-black">{Number(externalLoad.player_load).toFixed(2)} <span className="text-sm font-medium text-slate-500">ua</span></div>
                                             </div>
                                         </div>
                                     </div>
@@ -904,11 +904,11 @@ export default function ReadaptationSessionForm({
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-1">
                                                     <p className="text-[9px] font-bold text-slate-500 uppercase">Distancia/min</p>
-                                                    <p className="text-xl font-bold">{externalLoad.total_distance_min} <span className="text-xs text-slate-500">m/min</span></p>
+                                                    <p className="text-xl font-bold">{Number(externalLoad.total_distance_min).toFixed(2)} <span className="text-xs text-slate-500">m/min</span></p>
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="text-[9px] font-bold text-slate-500 uppercase">V. Máxima</p>
-                                                    <p className="text-xl font-bold text-yellow-50">{externalLoad.max_speed} <span className="text-xs text-slate-500">km/h</span></p>
+                                                    <p className="text-xl font-bold text-yellow-50">{Number(externalLoad.max_speed).toFixed(2)} <span className="text-xs text-slate-500">km/h</span></p>
                                                 </div>
                                             </div>
                                         </div>
@@ -922,19 +922,19 @@ export default function ReadaptationSessionForm({
                                             <div className="grid grid-cols-2 gap-y-4 gap-x-2">
                                                 <div className="col-span-2 flex items-end justify-between border-b border-slate-700/50 pb-2 mb-1">
                                                     <span className="text-[11px] font-black text-orange-200 uppercase">SAI (Total HSR)</span>
-                                                    <span className="text-xl font-black text-orange-500">{externalLoad.hsr_total}<span className="text-[10px] ml-1 text-slate-500">m</span></span>
+                                                    <span className="text-xl font-black text-orange-500">{Number(externalLoad.hsr_total).toFixed(2)}<span className="text-[10px] ml-1 text-slate-500">m</span></span>
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
                                                     <p className="text-[8px] font-bold text-slate-500">HSR 21-24</p>
-                                                    <p className="text-sm font-bold">{externalLoad.hsr_21_24}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
+                                                    <p className="text-sm font-bold">{Number(externalLoad.hsr_21_24).toFixed(2)}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
                                                     <p className="text-[8px] font-bold text-slate-500">HSR 24-28</p>
-                                                    <p className="text-sm font-bold">{externalLoad.hsr_24_28}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
+                                                    <p className="text-sm font-bold">{Number(externalLoad.hsr_24_28).toFixed(2)}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
                                                     <p className="text-[8px] font-bold text-slate-500">HSR +28</p>
-                                                    <p className="text-sm font-bold text-white">{externalLoad.hsr_plus_28}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
+                                                    <p className="text-sm font-bold text-white">{Number(externalLoad.hsr_plus_28).toFixed(2)}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
                                                 </div>
                                                 <div className="text-center bg-orange-500/10 rounded-xl py-2 border border-orange-500/20">
                                                     <p className="text-[8px] font-bold text-orange-400">HSR Efforts</p>
@@ -964,7 +964,7 @@ export default function ReadaptationSessionForm({
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
                                                     <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">HMLD</p>
-                                                    <p className="text-lg font-bold">{externalLoad.hmld}<span className="text-[9px] ml-1 text-slate-500">m</span></p>
+                                                    <p className="text-lg font-bold">{Number(externalLoad.hmld).toFixed(2)}<span className="text-[9px] ml-1 text-slate-500">m</span></p>
                                                 </div>
                                             </div>
                                         </div>
@@ -983,18 +983,18 @@ export default function ReadaptationSessionForm({
                                                             <p className="text-2xl font-black text-red-50">{externalLoad.hr_max} <span className="text-xs font-medium text-slate-500">bpm</span></p>
                                                         </div>
                                                         <div className="bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-                                                            <span className="text-red-400 font-black text-sm">{externalLoad.hr_max_percent}%</span>
+                                                            <span className="text-red-400 font-black text-sm">{Number(externalLoad.hr_max_percent).toFixed(2)}%</span>
                                                         </div>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-700/50">
                                                         <div>
                                                             <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Red Zone</p>
-                                                            <p className="text-lg font-bold">{externalLoad.red_zone} <span className="text-xs text-slate-500">min</span></p>
+                                                            <p className="text-lg font-bold">{Number(externalLoad.red_zone).toFixed(2)} <span className="text-xs text-slate-500">min</span></p>
                                                         </div>
                                                         <div>
                                                             <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Imbalance</p>
                                                             <p className={`text-lg font-bold ${externalLoad.running_imbalance > 5 ? 'text-red-400' : 'text-green-400'}`}>
-                                                                {externalLoad.running_imbalance}%
+                                                                {Number(externalLoad.running_imbalance).toFixed(2)}%
                                                             </p>
                                                         </div>
                                                     </div>

@@ -34,6 +34,9 @@ ALTER TABLE public.platform_integrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.player_external_mapping ENABLE ROW LEVEL SECURITY;
 
 -- Policies (Only admins/preparadores can manage integrations)
+DROP POLICY IF EXISTS "Admins can manage integrations" ON public.platform_integrations;
+DROP POLICY IF EXISTS "Admins can manage player mapping" ON public.player_external_mapping;
+
 CREATE POLICY "Admins can manage integrations" ON public.platform_integrations 
     FOR ALL TO authenticated USING (true); -- Simplified for now, can be restricted by role later
 

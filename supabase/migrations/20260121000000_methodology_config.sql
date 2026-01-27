@@ -42,7 +42,11 @@ ALTER TABLE public.methodology_phases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.methodology_exercise_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.methodology_treatment_techniques ENABLE ROW LEVEL SECURITY;
 
--- Policies
+-- Policies (drop first if they exist)
+DROP POLICY IF EXISTS "Enable all for authenticated users" ON public.methodology_phases;
+DROP POLICY IF EXISTS "Enable all for authenticated users" ON public.methodology_exercise_types;
+DROP POLICY IF EXISTS "Enable all for authenticated users" ON public.methodology_treatment_techniques;
+
 CREATE POLICY "Enable all for authenticated users" ON public.methodology_phases FOR ALL TO authenticated USING (true);
 CREATE POLICY "Enable all for authenticated users" ON public.methodology_exercise_types FOR ALL TO authenticated USING (true);
 CREATE POLICY "Enable all for authenticated users" ON public.methodology_treatment_techniques FOR ALL TO authenticated USING (true);

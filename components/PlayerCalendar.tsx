@@ -260,7 +260,7 @@ export default function PlayerCalendar({ player, userRole }: PlayerCalendarProps
                             <div
                                 key={day}
                                 className={`
-                                    aspect-square border rounded-xl p-2 transition-all
+                                    border rounded-xl p-2 transition-all min-h-[120px]
                                     ${isToday ? 'border-primary border-2 bg-primary/5' : 'border-border'}
                                 `}
                             >
@@ -269,8 +269,8 @@ export default function PlayerCalendar({ player, userRole }: PlayerCalendarProps
                                         {day}
                                     </div>
 
-                                    <div className="flex-1 space-y-1 overflow-y-auto">
-                                        {dayEvents.slice(0, 4).map((event) => {
+                                    <div className="flex-1 space-y-1 overflow-y-auto max-h-[200px] custom-scrollbar">
+                                        {dayEvents.map((event) => {
                                             const eventType = EVENT_TYPES[event.event_type]
                                             return (
                                                 <button
@@ -284,11 +284,6 @@ export default function PlayerCalendar({ player, userRole }: PlayerCalendarProps
                                                 </button>
                                             )
                                         })}
-                                        {dayEvents.length > 4 && (
-                                            <div className="text-xs text-muted-foreground font-semibold">
-                                                +{dayEvents.length - 4} más
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             </div>

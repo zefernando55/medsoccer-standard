@@ -366,6 +366,78 @@ export default function NotificationsPage() {
         }
     }
 
+    const markAsRead = async (notificationId: string) => {
+        try {
+            console.log('📖 Marking notification as read:', notificationId)
+
+            const { error } = await supabase
+                .from('notifications')
+                .update({ read_at: new Date().toISOString() })
+                .eq('id', notificationId)
+
+            if (error) {
+                console.error('❌ Error marking as read:', error)
+                throw error
+            }
+
+            console.log('✅ Notification marked as read successfully')
+
+            // Forzar actualización de la barra lateral
+            window.dispatchEvent(new CustomEvent('refresh-unread-count'))
+
+            // Actualizar el estado local
+            setNotifications(prev =>
+                prev.map(n => n.id === notificationId ? { ...n, read_at: new Date().toISOString() } : n)
+            )
+        } catch (error) {
+            console.error('Error marking as read:', error)
+        }
+    }
+
+    const markAllAsRead = async () => {
+        try {
+            console.log('📚 Marking all notifications as read...')
+
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+
+            // Marcar todas las notificaciones como leídas según la pestaña activa
+            let query = supabase
+                .from('notifications')
+                .update({ read_at: new Date().toISOString() })
+                .is('read_at', null)
+
+            if (activeTab === 'received') {
+                query = query.eq('recipient_id', user.id)
+            } else {
+                query = query.eq('sender_id', user.id)
+            }
+
+            const { error, count } = await query
+
+            if (error) {
+                console.error('❌ Error marking all as read:', error)
+                throw error
+            }
+
+            console.log(`✅ ${count} notifications marked as read`)
+
+            // Forzar actualización de la barra lateral
+            window.dispatchEvent(new CustomEvent('refresh-unread-count'))
+
+            // Actualizar el estado local
+            setNotifications(prev =>
+                prev.map(n => ({ ...n, read_at: new Date().toISOString() }))
+            )
+
+            setSuccess('Todas las notificaciones marcadas como leídas')
+            setTimeout(() => setSuccess(null), 3000)
+        } catch (error) {
+            console.error('Error marking all as read:', error)
+            setError('Error al marcar como leídas')
+        }
+    }
+
     const getTypeConfig = (type: string) => {
         return NOTIFICATION_TYPES.find(t => t.value === type) || NOTIFICATION_TYPES[0]
     }
@@ -562,9 +634,20 @@ export default function NotificationsPage() {
                                 <Activity className="w-4 h-4 text-primary" />
                                 Historial
                             </h3>
-                            <button onClick={loadData} className="p-2 hover:bg-muted rounded-full">
-                                <RefreshCcw className="w-4 h-4 text-muted-foreground" />
-                            </button>
+                            <div className="flex items-center gap-2">
+                                {notifications.some(n => !n.read_at) && (
+                                    <button
+                                        onClick={markAllAsRead}
+                                        className="px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center gap-1"
+                                    >
+                                        <CheckCircle2 className="w-3.5 h-3.5" />
+                                        Marcar todos leídos
+                                    </button>
+                                )}
+                                <button onClick={loadData} className="p-2 hover:bg-muted rounded-full">
+                                    <RefreshCcw className="w-4 h-4 text-muted-foreground" />
+                                </button>
+                            </div>
                         </div>
 
                         <div className="overflow-y-auto p-4 space-y-4 flex-1">
@@ -592,7 +675,20 @@ export default function NotificationsPage() {
                                     }
 
                                     return (
-                                        <div key={notif.id} className="bg-background border border-border rounded-2xl p-4 hover:border-primary/50 transition-all shadow-sm group">
+                                        <div
+                                            key={notif.id}
+                                            className="bg-background border border-border rounded-2xl p-4 hover:border-primary/50 transition-all shadow-sm group cursor-pointer relative"
+                                            onClick={() => {
+                                                if (!notif.read_at) {
+                                                    markAsRead(notif.id)
+                                                }
+                                            }}
+                                        >
+                                            {/* Puntito azul para no leídas */}
+                                            {!notif.read_at && (
+                                                <div className="absolute top-3 right-3 w-2.5 h-2.5 bg-blue-500 rounded-full animate-pulse" />
+                                            )}
+
                                             {/* Header: Date + Type Badge */}
                                             <div className="flex items-center justify-between mb-3">
                                                 <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">

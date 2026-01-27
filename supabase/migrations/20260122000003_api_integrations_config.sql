@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS public.integrations_config (
 ALTER TABLE public.integrations_config ENABLE ROW LEVEL SECURITY;
 
 -- Only admins/medicos should be able to manage credentials
+DROP POLICY IF EXISTS "Enable all for admins" ON public.integrations_config;
 CREATE POLICY "Enable all for admins" ON public.integrations_config
     FOR ALL TO authenticated
     USING (
@@ -38,5 +39,6 @@ CREATE TABLE IF NOT EXISTS public.integrations_logs (
 
 ALTER TABLE public.integrations_logs ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Enable read for authenticated users" ON public.integrations_logs;
 CREATE POLICY "Enable read for authenticated users" ON public.integrations_logs
     FOR SELECT TO authenticated USING (true);

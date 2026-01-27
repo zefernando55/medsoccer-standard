@@ -57,8 +57,17 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
 
     // --- Data Grouping ---
     const getTreatmentsForDate = (date: Date) => {
-        const dStr = date.toISOString().split('T')[0]
-        return treatments.filter(treatment => treatment.treatment_date.startsWith(dStr))
+        // Crear fecha local sin zona horaria
+        const year = date.getFullYear()
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        const dStr = `${year}-${month}-${day}`
+
+        return treatments.filter(treatment => {
+            // Extraer solo la parte de la fecha (YYYY-MM-DD) del treatment_date
+            const treatmentDateStr = treatment.treatment_date.split('T')[0]
+            return treatmentDateStr === dStr
+        })
     }
 
     // --- Navigation ---

@@ -2,11 +2,11 @@ import { Stack } from 'expo-router';
 import { Provider } from '../context/auth';
 import { I18nProvider } from '../context/i18n';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useColorScheme } from 'nativewind';
+import { useColorScheme } from 'react-native';
 import "../global.css";
 
 export default function Root() {
-    const { colorScheme } = useColorScheme();
+    const colorScheme = useColorScheme();
 
     return (
         <SafeAreaProvider style={{ flex: 1 }}>

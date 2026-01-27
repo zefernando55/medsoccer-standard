@@ -353,8 +353,8 @@ export default function CalendarPage() {
                                                 {day}
                                             </div>
 
-                                            <div className="flex-1 space-y-1 overflow-y-auto no-scrollbar">
-                                                {dayEvents.slice(0, 3).map((event) => {
+                                            <div className="flex-1 space-y-1 overflow-y-auto max-h-[120px] custom-scrollbar">
+                                                {dayEvents.map((event) => {
                                                     // Solo marcamos como fisioterapia SI es explícitamente de ese tipo. 
                                                     // Si es 'prevention' o cualquier otro, usamos su propio tipo.
                                                     const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
@@ -383,11 +383,6 @@ export default function CalendarPage() {
                                                         </div>
                                                     )
                                                 })}
-                                                {dayEvents.length > 3 && (
-                                                    <div className="text-[10px] text-muted-foreground font-black uppercase text-center mt-1">
-                                                        +{dayEvents.length - 3} {t('calendar.more_events').replace('{count}', '').replace('+', '')}
-                                                    </div>
-                                                )}
                                             </div>
                                         </div>
                                     </div>

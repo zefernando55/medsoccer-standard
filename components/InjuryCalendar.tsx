@@ -136,7 +136,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
         let color = 'bg-red-500/40 text-red-700'  // Rehabilitación - Rojo
 
         const p = lastSession.phase.toLowerCase()
-        if (p.includes('competition') || p.includes('competitiva')) {
+        if (p.includes('competition') || p.includes('competición') || p.includes('competitiva')) {
             phase = 'comp'
             color = 'bg-blue-600/40 text-blue-700'  // Return to Competition - Azul
         } else if (p.includes('training') || p.includes('entrenamiento')) {

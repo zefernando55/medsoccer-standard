@@ -19,8 +19,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bell, CheckCircle, MessageCircle, Clock, Send, X, Calendar as CalendarIcon, Activity as ActivityIcon, ChevronRight, PlusCircle, User } from 'lucide-react-native';
 import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
-import { router } from 'expo-router';
-import { useColorScheme } from 'nativewind';
+import { useRouter } from 'expo-router';
+import { useColorScheme as useRNColorScheme } from 'react-native';
 
 interface Notification {
     id: string;
@@ -47,7 +47,8 @@ interface Notification {
 
 export default function NotificationsScreen() {
     const { user, profile, refreshUnread } = useAuth();
-    const { colorScheme } = useColorScheme();
+    const colorScheme = useRNColorScheme();
+    const router = useRouter();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [sentNotifications, setSentNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
@@ -154,17 +155,24 @@ export default function NotificationsScreen() {
         }
 
         // Navegar según el tipo de acción
-        if (notification.action_type === 'rpe' || notification.action_type === 'wellness') {
-            router.push('/(tabs)/home');
-        } else if (notification.action_type === 'calendar') {
-            router.push('/(tabs)/calendar');
-        } else if (notification.action_type === 'event' && notification.action_id) {
-            router.push({
-                pathname: `/event/${notification.action_id}`,
-                params: { from: 'notifications' }
-            });
-        } else {
-            // Por defecto, mostrar el contenido en el modal
+        try {
+            if (notification.action_type === 'rpe' || notification.action_type === 'wellness') {
+                router.push('/(tabs)/home');
+            } else if (notification.action_type === 'calendar') {
+                router.push('/(tabs)/calendar');
+            } else if (notification.action_type === 'event' && notification.action_id) {
+                router.push({
+                    pathname: `/event/${notification.action_id}`,
+                    params: { from: 'notifications' }
+                });
+            } else {
+                // Por defecto, mostrar el contenido en el modal
+                setReplyModal(notification);
+                setReplyText('');
+            }
+        } catch (error) {
+            console.error('Navigation error:', error);
+            // Si falla la navegación, mostrar en modal
             setReplyModal(notification);
             setReplyText('');
         }
@@ -319,7 +327,27 @@ export default function NotificationsScreen() {
 
     const unreadCount = notifications.filter(n => !n.read_at).length;
     const currentList = activeTab === 'received' ? notifications : sentNotifications;
-    const itemsToShow = showMore ? currentList : currentList.slice(0, 6);
+
+    // Eliminar duplicados basados en ID
+    const uniqueList = currentList.filter((notification, index, self) =>
+        index === self.findIndex((n) => n.id === notification.id)
+    );
+
+    // Separar notificaciones de hoy y anteriores
+    const today = new Date().toDateString();
+    const todayNotifications = uniqueList.filter(n => {
+        const notifDate = new Date(n.created_at).toDateString();
+        return notifDate === today;
+    });
+    const historyNotifications = uniqueList.filter(n => {
+        const notifDate = new Date(n.created_at).toDateString();
+        return notifDate !== today;
+    });
+
+    // Debug logging
+    if (currentList.length !== uniqueList.length) {
+        console.log('⚠️ Duplicados detectados:', currentList.length - uniqueList.length);
+    }
 
     if (loading) {
         return (
@@ -357,18 +385,55 @@ export default function NotificationsScreen() {
             </View>
 
             {/* Tabs */}
-            <View className="flex-row p-1 bg-slate-200/50 dark:bg-slate-800/50 mx-4 mt-4 rounded-2xl">
+            <View style={{
+                flexDirection: 'row',
+                padding: 4,
+                backgroundColor: colorScheme === 'dark' ? 'rgba(30, 41, 59, 0.5)' : 'rgba(226, 232, 240, 0.5)',
+                marginHorizontal: 16,
+                marginTop: 16,
+                borderRadius: 16
+            }}>
                 <TouchableOpacity
-                    className={`flex-1 py-3 items-center rounded-xl ${activeTab === 'received' ? 'bg-white dark:bg-slate-700 shadow-sm' : ''}`}
+                    style={{
+                        flex: 1,
+                        paddingVertical: 12,
+                        alignItems: 'center',
+                        borderRadius: 12,
+                        backgroundColor: activeTab === 'received' ? (colorScheme === 'dark' ? '#334155' : '#FFFFFF') : 'transparent',
+                        shadowColor: activeTab === 'received' ? '#000' : 'transparent',
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.1,
+                        shadowRadius: 2,
+                        elevation: activeTab === 'received' ? 2 : 0
+                    }}
                     onPress={() => setActiveTab('received')}
                 >
-                    <Text className={`text-sm font-bold ${activeTab === 'received' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}`}>Recibidos</Text>
+                    <Text style={{
+                        fontSize: 14,
+                        fontWeight: 'bold',
+                        color: activeTab === 'received' ? (colorScheme === 'dark' ? '#60A5FA' : '#2563EB') : '#64748B'
+                    }}>Recibidos</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                    className={`flex-1 py-3 items-center rounded-xl ${activeTab === 'sent' ? 'bg-white dark:bg-slate-700 shadow-sm' : ''}`}
+                    style={{
+                        flex: 1,
+                        paddingVertical: 12,
+                        alignItems: 'center',
+                        borderRadius: 12,
+                        backgroundColor: activeTab === 'sent' ? (colorScheme === 'dark' ? '#334155' : '#FFFFFF') : 'transparent',
+                        shadowColor: activeTab === 'sent' ? '#000' : 'transparent',
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.1,
+                        shadowRadius: 2,
+                        elevation: activeTab === 'sent' ? 2 : 0
+                    }}
                     onPress={() => setActiveTab('sent')}
                 >
-                    <Text className={`text-sm font-bold ${activeTab === 'sent' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}`}>Enviados</Text>
+                    <Text style={{
+                        fontSize: 14,
+                        fontWeight: 'bold',
+                        color: activeTab === 'sent' ? (colorScheme === 'dark' ? '#60A5FA' : '#2563EB') : '#64748B'
+                    }}>Enviados</Text>
                 </TouchableOpacity>
             </View>
 
@@ -390,81 +455,158 @@ export default function NotificationsScreen() {
                         </Text>
                     </View>
                 ) : (
-                    <View className="p-4 gap-4 pb-10">
-                        {itemsToShow.map((notification) => {
-                            const styles = getNotificationStyle(notification.type);
-                            const isUnread = activeTab === 'received' && !notification.read_at;
+                    <View className="p-4 pb-10">
+                        {/* Sección HOY */}
+                        {todayNotifications.length > 0 && (
+                            <>
+                                <View className="mb-4">
+                                    <Text className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2">Hoy</Text>
+                                </View>
+                                <View className="gap-4 mb-6">
+                                    {todayNotifications.map((notification) => {
+                                        const styles = getNotificationStyle(notification.type);
+                                        const isUnread = activeTab === 'received' && !notification.read_at;
 
-                            return (
-                                <TouchableOpacity
-                                    key={notification.id}
-                                    className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
-                                    onPress={() => handleAction(notification)}
-                                    activeOpacity={0.7}
-                                >
-                                    {/* Franja lateral de color */}
-                                    <View className={`w-1.5 h-full ${styles.bg.split(' ')[0].replace('bg-', 'bg-')}`} style={{ backgroundColor: undefined }} />
+                                        return (
+                                            <TouchableOpacity
+                                                key={notification.id}
+                                                className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
+                                                onPress={() => handleAction(notification)}
+                                                activeOpacity={0.7}
+                                            >
+                                                {/* Franja lateral de color */}
+                                                <View className={`w-1.5 h-full ${styles.bg.split(' ')[0].replace('bg-', 'bg-')}`} style={{ backgroundColor: undefined }} />
 
-                                    <View className="flex-1 flex-row p-4">
-                                        <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${styles.bg}`}>
-                                            {getTypeIcon(notification.type)}
-                                        </View>
+                                                <View className="flex-1 flex-row p-4">
+                                                    <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${styles.bg}`}>
+                                                        {getTypeIcon(notification.type)}
+                                                    </View>
 
-                                        <View className="flex-1">
-                                            <View className="flex-row justify-between items-center mb-1">
-                                                <Text className={`text-[10px] font-black tracking-widest ${styles.text}`}>
-                                                    {getTypeLabel(notification.type)}
-                                                </Text>
-                                                <Text className="text-[10px] text-slate-400 font-bold uppercase">{formatDate(notification.created_at)}</Text>
-                                            </View>
+                                                    <View className="flex-1">
+                                                        <View className="flex-row justify-between items-center mb-1">
+                                                            <Text className={`text-[10px] font-black tracking-widest ${styles.text}`}>
+                                                                {getTypeLabel(notification.type)}
+                                                            </Text>
+                                                            <Text className="text-[10px] text-slate-400 font-bold uppercase">{formatDate(notification.created_at)}</Text>
+                                                        </View>
 
-                                            <Text className="text-base font-black text-slate-900 dark:text-white mb-1" numberOfLines={1}>
-                                                {notification.title}
-                                            </Text>
+                                                        <Text className="text-base font-black text-slate-900 dark:text-white mb-1" numberOfLines={1}>
+                                                            {notification.title}
+                                                        </Text>
 
-                                            {notification.message && (
-                                                <Text className="text-sm text-slate-500 dark:text-slate-400 leading-5 mb-2" numberOfLines={2}>
-                                                    {notification.message}
-                                                </Text>
-                                            )}
+                                                        {notification.message && (
+                                                            <Text className="text-sm text-slate-500 dark:text-slate-400 leading-5 mb-2" numberOfLines={2}>
+                                                                {notification.message}
+                                                            </Text>
+                                                        )}
 
-                                            <View className="flex-row items-center">
-                                                <View className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2">
-                                                    <User size={10} className="text-slate-400" />
+                                                        <View className="flex-row items-center">
+                                                            <View className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2">
+                                                                <User size={10} className="text-slate-400" />
+                                                            </View>
+                                                            <Text className="text-[10px] font-bold text-slate-400 uppercase">
+                                                                {activeTab === 'received'
+                                                                    ? `${notification.sender?.full_name || 'Staff'}`
+                                                                    : `${notification.recipient?.full_name || 'Staff'}`}
+                                                            </Text>
+                                                        </View>
+                                                    </View>
+
+                                                    {isUnread && (
+                                                        <View className="absolute top-4 right-4 w-2 h-2 rounded-full bg-blue-500" />
+                                                    )}
                                                 </View>
-                                                <Text className="text-[10px] font-bold text-slate-400 uppercase">
-                                                    {activeTab === 'received'
-                                                        ? `${notification.sender?.full_name || 'Staff'}`
-                                                        : `${notification.recipient?.full_name || 'Staff'}`}
-                                                </Text>
-                                            </View>
-                                        </View>
-
-                                        {isUnread && (
-                                            <View className="absolute top-4 right-4 w-2 h-2 rounded-full bg-blue-500" />
-                                        )}
-                                    </View>
-                                </TouchableOpacity>
-                            );
-                        })}
-
-                        {currentList.length > 6 && !showMore && (
-                            <TouchableOpacity
-                                className="flex-row items-center justify-center py-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 mt-2"
-                                onPress={() => setShowMore(true)}
-                            >
-                                <Text className="text-sm font-black text-blue-600 dark:text-blue-400 mr-2">Mostrar todos ({currentList.length})</Text>
-                                <ChevronRight size={16} className="text-blue-600 dark:text-blue-400" />
-                            </TouchableOpacity>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
+                            </>
                         )}
 
-                        {showMore && (
-                            <TouchableOpacity
-                                className="flex-row items-center justify-center py-4"
-                                onPress={() => setShowMore(false)}
-                            >
-                                <Text className="text-sm font-black text-slate-400">Ocultar</Text>
-                            </TouchableOpacity>
+                        {/* Sección HISTORIAL */}
+                        {historyNotifications.length > 0 && (
+                            <>
+                                <View className="mb-4">
+                                    <Text className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2">Historial</Text>
+                                </View>
+                                <View className="gap-4">
+                                    {historyNotifications.slice(0, showMore ? historyNotifications.length : 6).map((notification) => {
+                                        const styles = getNotificationStyle(notification.type);
+                                        const isUnread = activeTab === 'received' && !notification.read_at;
+
+                                        return (
+                                            <TouchableOpacity
+                                                key={notification.id}
+                                                className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
+                                                onPress={() => handleAction(notification)}
+                                                activeOpacity={0.7}
+                                            >
+                                                {/* Franja lateral de color */}
+                                                <View className={`w-1.5 h-full ${styles.bg.split(' ')[0].replace('bg-', 'bg-')}`} style={{ backgroundColor: undefined }} />
+
+                                                <View className="flex-1 flex-row p-4">
+                                                    <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${styles.bg}`}>
+                                                        {getTypeIcon(notification.type)}
+                                                    </View>
+
+                                                    <View className="flex-1">
+                                                        <View className="flex-row justify-between items-center mb-1">
+                                                            <Text className={`text-[10px] font-black tracking-widest ${styles.text}`}>
+                                                                {getTypeLabel(notification.type)}
+                                                            </Text>
+                                                            <Text className="text-[10px] text-slate-400 font-bold uppercase">{formatDate(notification.created_at)}</Text>
+                                                        </View>
+
+                                                        <Text className="text-base font-black text-slate-900 dark:text-white mb-1" numberOfLines={1}>
+                                                            {notification.title}
+                                                        </Text>
+
+                                                        {notification.message && (
+                                                            <Text className="text-sm text-slate-500 dark:text-slate-400 leading-5 mb-2" numberOfLines={2}>
+                                                                {notification.message}
+                                                            </Text>
+                                                        )}
+
+                                                        <View className="flex-row items-center">
+                                                            <View className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mr-2">
+                                                                <User size={10} className="text-slate-400" />
+                                                            </View>
+                                                            <Text className="text-[10px] font-bold text-slate-400 uppercase">
+                                                                {activeTab === 'received'
+                                                                    ? `${notification.sender?.full_name || 'Staff'}`
+                                                                    : `${notification.recipient?.full_name || 'Staff'}`}
+                                                            </Text>
+                                                        </View>
+                                                    </View>
+
+                                                    {isUnread && (
+                                                        <View className="absolute top-4 right-4 w-2 h-2 rounded-full bg-blue-500" />
+                                                    )}
+                                                </View>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
+
+                                {historyNotifications.length > 6 && !showMore && (
+                                    <TouchableOpacity
+                                        className="flex-row items-center justify-center py-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 mt-4"
+                                        onPress={() => setShowMore(true)}
+                                    >
+                                        <Text className="text-sm font-black text-blue-600 dark:text-blue-400 mr-2">Mostrar todos ({historyNotifications.length})</Text>
+                                        <ChevronRight size={16} className="text-blue-600 dark:text-blue-400" />
+                                    </TouchableOpacity>
+                                )}
+
+                                {showMore && (
+                                    <TouchableOpacity
+                                        className="flex-row items-center justify-center py-4"
+                                        onPress={() => setShowMore(false)}
+                                    >
+                                        <Text className="text-sm font-black text-slate-400">Ocultar</Text>
+                                    </TouchableOpacity>
+                                )}
+                            </>
                         )}
                     </View>
                 )}
@@ -581,13 +723,13 @@ export default function NotificationsScreen() {
                                             </Text>
                                             <Text className="text-sm font-black text-slate-700 dark:text-slate-200">
                                                 {activeTab === 'received'
-                                                    ? `${replyModal.sender?.full_name || 'Staff'}`
-                                                    : `${replyModal.recipient?.full_name || 'Staff'}`}
+                                                    ? (replyModal.sender?.full_name || 'Staff')
+                                                    : (replyModal.recipient?.full_name || 'Staff')}
                                             </Text>
                                         </View>
                                     </View>
-                                    <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{replyModal.title}</Text>
-                                    <Text className="text-base text-slate-600 dark:text-slate-400 leading-6">{replyModal.message}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{replyModal.title || 'Sin título'}</Text>
+                                    <Text className="text-base text-slate-600 dark:text-slate-400 leading-6">{replyModal.message || 'Sin mensaje'}</Text>
                                 </View>
                             )}
 

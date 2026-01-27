@@ -40,12 +40,14 @@ CREATE TABLE IF NOT EXISTS public.external_load (
 ALTER TABLE public.external_load ENABLE ROW LEVEL SECURITY;
 
 -- Policies
+DROP POLICY IF EXISTS "Enable read for authenticated users" ON public.external_load;
 CREATE POLICY "Enable read for authenticated users" ON public.external_load
     FOR SELECT TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Enable insert for authenticated users" ON public.external_load;
 CREATE POLICY "Enable insert for authenticated users" ON public.external_load
     FOR INSERT TO authenticated WITH CHECK (true);
 
 -- Indexes
-CREATE INDEX idx_ext_load_player ON public.external_load(player_id);
-CREATE INDEX idx_ext_load_date ON public.external_load(session_date);
+CREATE INDEX IF NOT EXISTS idx_ext_load_player ON public.external_load(player_id);
+CREATE INDEX IF NOT EXISTS idx_ext_load_date ON public.external_load(date);

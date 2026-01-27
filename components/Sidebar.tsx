@@ -46,9 +46,62 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     const { t } = useI18n()
     const { theme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
+    const [unreadCount, setUnreadCount] = useState(0)
 
     useEffect(() => {
         setMounted(true)
+    }, [])
+
+    // Fetch unread notifications count
+    useEffect(() => {
+        const fetchUnreadCount = async () => {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+
+            const { count, error } = await supabase
+                .from('notifications')
+                .select('*', { count: 'exact', head: true })
+                .eq('recipient_id', user.id)
+                .is('read_at', null)
+                .is('deleted_at', null)
+
+            if (error) {
+                console.error('Error fetching unread count:', error)
+                return
+            }
+
+            console.log(`[Sidebar] Unread count: ${count} for user: ${user.id}`)
+            setUnreadCount(count || 0)
+        }
+
+        fetchUnreadCount()
+
+        // 1. Polling de seguridad (Cada 10 segundos)
+        const interval = setInterval(fetchUnreadCount, 10000)
+
+        // 2. Escuchar evento personalizado (Para cambios en la misma pestaña)
+        const handleRefresh = () => fetchUnreadCount()
+        window.addEventListener('refresh-unread-count', handleRefresh)
+
+        // 3. Sincronizar al volver a la pestaña
+        window.addEventListener('focus', handleRefresh)
+
+        // 4. Subscribe to Realtime
+        const channel = supabase
+            .channel('sidebar_notifications')
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'notifications'
+            }, fetchUnreadCount)
+            .subscribe()
+
+        return () => {
+            clearInterval(interval)
+            window.removeEventListener('refresh-unread-count', handleRefresh)
+            window.removeEventListener('focus', handleRefresh)
+            supabase.removeChannel(channel)
+        }
     }, [])
 
     if (!mounted || loading) {
@@ -105,12 +158,17 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                                     href={item.href}
                                     onClick={onItemClick}
                                     className={`
-                                        group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all
+                                        group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all relative
                                         ${activeClass}
                                     `}
                                 >
                                     <Icon className={`h-5 w-5 ${isActive || isSettingsActive ? 'text-white' : 'text-muted-foreground group-hover:text-foreground'}`} />
                                     {item.name}
+                                    {item.href === '/notifications' && unreadCount > 0 && (
+                                        <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                                            {unreadCount > 99 ? '99+' : unreadCount}
+                                        </span>
+                                    )}
                                 </Link>
                             )
                         })}
