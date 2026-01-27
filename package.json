@@ -12,6 +12,7 @@
     "sync:vald": "npx tsx scripts/sync_vald_final.ts"
   },
   "dependencies": {
+    "@supabase/auth-helpers-nextjs": "^0.15.0",
     "@supabase/ssr": "^0.5.1",
     "@supabase/supabase-js": "^2.45.1",
     "@types/pg": "^8.16.0",

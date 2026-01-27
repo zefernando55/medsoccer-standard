@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
+import { createClient } from '@/lib/supabase/client'
 import { Shield, Key, Smartphone, Download, Trash2, Eye, EyeOff, Copy, Check } from 'lucide-react'
 import QRCode from 'qrcode'
 
 export default function SecuritySettingsClient() {
-    const supabase = createClientComponentClient()
+    const supabase = createClient()
     const [user, setUser] = useState<any>(null)
     const [loading, setLoading] = useState(true)
 

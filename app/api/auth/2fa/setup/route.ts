@@ -1,12 +1,11 @@
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import * as speakeasy from 'speakeasy'
 import * as crypto from 'crypto'
 
 export async function POST(request: Request) {
     try {
-        const supabase = createRouteHandlerClient({ cookies })
+        const supabase = await createClient()
 
         // Get current user
         const { data: { user }, error: userError } = await supabase.auth.getUser()
