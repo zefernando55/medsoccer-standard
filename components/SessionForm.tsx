@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
-    Calendar, Clock, Target, Box, Activity, Eye, X, Users,
+    Calendar, Clock, Target as TargetIcon, Target, Box, Activity, Eye, X, Users,
     Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
     Link as LinkIcon, Image as ImageIcon
 } from 'lucide-react'
@@ -50,6 +50,7 @@ interface SessionFormProps {
     staff?: any[]
     onSuccess: () => void
     initialData?: any
+    externalLoad?: any
     readOnly?: boolean
 }
 
@@ -61,6 +62,7 @@ export default function SessionForm({
     staff = [],
     onSuccess,
     initialData,
+    externalLoad,
     readOnly = false
 }: SessionFormProps) {
     const { t } = useI18n()
@@ -70,6 +72,7 @@ export default function SessionForm({
     const [localLibrary, setLocalLibrary] = useState(libraryExercises)
     const [playerSearch, setPlayerSearch] = useState('')
     const [playersRpeLogs, setPlayersRpeLogs] = useState<any[]>([])
+    const [gpsMaxValues, setGpsMaxValues] = useState<any>({ match: {} })
 
     // Exercises
     const [gymExercises, setGymExercises] = useState<Exercise[]>([])
@@ -282,7 +285,74 @@ export default function SessionForm({
             }
         }
         fetchRpeLogs()
+
+        // Fetch GPS Max Values if one player is selected
+        const fetchGpsMax = async () => {
+            const pid = type === 'readaptation' ? selectedPlayerId : (selectedPlayerIds.length === 1 ? selectedPlayerIds[0] : null)
+            if (!pid) {
+                setGpsMaxValues({ match: {} })
+                return
+            }
+            const { data } = await supabase
+                .from('external_load')
+                .select('*')
+                .eq('player_id', pid)
+                .eq('session_type', 'match')
+
+            if (data && data.length > 0) {
+                const metrics = [
+                    'total_distance', 'total_distance_min', 'hsr_total', 'hsr_21_24', 'hsr_24_28',
+                    'hsr_plus_28', 'max_speed', 'player_load', 'hmld', 'accelerations',
+                    'decelerations', 'red_zone', 'hr_max', 'hr_max_percent', 'running_imbalance'
+                ]
+                const maxes: any = {}
+                metrics.forEach(m => {
+                    const values = data.map(d => Number(d[m]) || 0)
+                    maxes[m] = Math.max(...values)
+                })
+                setGpsMaxValues({ match: maxes })
+            }
+        }
+        fetchGpsMax()
     }, [selectedPlayerIds, selectedPlayerId, formData.session_date, type])
+
+    const getIntensityColor = (pct: number) => {
+        if (pct >= 40 && pct <= 60) return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20'
+        if ((pct > 20 && pct < 40) || (pct > 60 && pct < 80)) return 'text-orange-400 bg-orange-400/10 border-orange-400/20'
+        return 'text-red-400 bg-red-400/10 border-red-400/20'
+    }
+
+    const renderMetricWithPct = (label: string, value: any, unit: string, key: string, isSmall = false) => {
+        if (!externalLoad) return null
+        let valNum = Number(value || 0)
+        if (key === 'running_imbalance' && valNum > 100) valNum = valNum / 100
+
+        let pct: number | null = null
+        const referenceValue = key === 'running_imbalance' && gpsMaxValues?.match?.[key] > 100
+            ? gpsMaxValues.match[key] / 100
+            : gpsMaxValues?.match?.[key]
+
+        if (referenceValue && referenceValue > 0) {
+            pct = (valNum / referenceValue) * 100
+        }
+
+        return (
+            <div className="flex flex-col gap-1 w-full">
+                <div className="flex items-center justify-between w-full">
+                    <p className={`font-black text-slate-400 uppercase tracking-tighter truncate ${isSmall ? 'text-[8px]' : 'text-[9px]'}`}>{label}</p>
+                    {pct !== null && (
+                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full border border-white/5 ${getIntensityColor(pct)} shrink-0 shadow-sm leading-none`}>
+                            {pct.toFixed(0)}%
+                        </span>
+                    )}
+                </div>
+                <p className={`${isSmall ? 'text-xs font-black' : 'text-lg font-black'} truncate leading-none`}>
+                    {valNum.toFixed(key === 'total_distance' || key === 'player_load' ? 2 : (unit === 'km/h' || unit === 'm/min' || key === 'running_imbalance' ? 1 : 0))}
+                    <span className={`${isSmall ? 'text-[8px]' : 'text-xs'} text-slate-500 ml-1 font-medium italic`}>{unit}</span>
+                </p>
+            </div>
+        )
+    }
 
     // Average RPE
     useEffect(() => {
@@ -513,7 +583,10 @@ export default function SessionForm({
 
             <fieldset disabled={readOnly} className="space-y-6">
                 {/* --- SECCIÓN 1: SELECCIÓN DE PARTICIPANTES --- */}
-                <div className={`card ${type === 'prevention' ? 'bg-zinc-900 border-zinc-800' : 'bg-blue-900 border-blue-800'} p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden text-white`}>
+                <div
+                    className={`card p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden text-white transition-colors duration-500 ${!phases.find(p => getTranslatedName(p) === formData.phase || p.name_es === formData.phase || p.name_en === formData.phase)?.color ? (type === 'prevention' ? 'bg-zinc-900 border-zinc-800' : 'bg-blue-900 border-blue-800') : ''}`}
+                    style={{ backgroundColor: phases.find(p => getTranslatedName(p) === formData.phase || p.name_es === formData.phase || p.name_en === formData.phase)?.color }}
+                >
                     <div className="absolute top-0 right-0 p-32 bg-white/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
                     <div className="relative z-10">
@@ -971,6 +1044,117 @@ export default function SessionForm({
                         )}
                     </div>
                 </div>
+
+                {/* --- RENDIMIENTO EXTERNO (GPS) --- */}
+                {externalLoad && (
+                    <div className="card bg-slate-900 border-slate-800 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden text-white mt-8">
+                        {/* Decorative background element */}
+                        <div className="absolute top-0 right-0 p-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+
+                        <div className="relative z-10 flex flex-col md:flex-row items-start gap-8">
+                            {/* Left Summary Box */}
+                            <div className="w-full md:w-1/3 space-y-6">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-3 bg-blue-600/20 rounded-2xl border border-blue-500/30">
+                                        <Activity className="w-6 h-6 text-blue-400" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-black uppercase tracking-tight">{t('report.external_load_gps')}</h3>
+                                        <p className="text-slate-400 text-xs italic">{t('report.auto_sync')}</p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="bg-slate-800/40 p-4 rounded-3xl border border-slate-700/40">
+                                        {renderMetricWithPct(t('report.total_volume'), externalLoad.total_distance, 'm', 'total_distance')}
+                                    </div>
+                                    <div className="bg-slate-800/40 p-4 rounded-3xl border border-slate-700/40">
+                                        {renderMetricWithPct(t('report.player_load'), externalLoad.player_load, 'ua', 'player_load')}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Right Detailed Metrics */}
+                            <div className="flex-1 w-full space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm space-y-4">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <Zap className="w-4 h-4 text-yellow-400" />
+                                            <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.intensity')}</span>
+                                        </div>
+                                        <div className="space-y-4">
+                                            {renderMetricWithPct(t('report.dist_min'), externalLoad.total_distance_min, 'm/min', 'total_distance_min')}
+                                            {renderMetricWithPct(t('report.max_speed'), externalLoad.max_speed, 'km/h', 'max_speed')}
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm space-y-4">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <Flame className="w-4 h-4 text-orange-500" />
+                                            <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.hsr')}</span>
+                                        </div>
+                                        <div className="space-y-4">
+                                            {renderMetricWithPct('HSR (SAI)', externalLoad.hsr_total, 'm', 'hsr_total')}
+                                            <div className="grid grid-cols-3 gap-2">
+                                                <div className="bg-slate-900/40 p-2 rounded-xl text-center">
+                                                    <p className="text-[8px] font-black opacity-40 uppercase">21-24</p>
+                                                    <p className="text-sm font-black">{externalLoad.hsr_21_24}</p>
+                                                </div>
+                                                <div className="bg-slate-900/40 p-2 rounded-xl text-center">
+                                                    <p className="text-[8px] font-black opacity-40 uppercase">24-28</p>
+                                                    <p className="text-sm font-black">{externalLoad.hsr_24_28}</p>
+                                                </div>
+                                                <div className="bg-slate-900/40 p-2 rounded-xl text-center">
+                                                    <p className="text-[8px] font-black opacity-40 uppercase">+28</p>
+                                                    <p className="text-sm font-black">{externalLoad.hsr_plus_28}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm space-y-4">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <TargetIcon className="w-4 h-4 text-purple-400" />
+                                            <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.neuromuscular')}</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
+                                                {renderMetricWithPct('Acc +3', externalLoad.accelerations, '', 'accelerations')}
+                                            </div>
+                                            <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
+                                                {renderMetricWithPct('Dcc +3', externalLoad.decelerations, '', 'decelerations')}
+                                            </div>
+                                            <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30 col-span-2">
+                                                {renderMetricWithPct('HMLD', externalLoad.hmld, 'm', 'hmld')}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm flex flex-col justify-between">
+                                        <div>
+                                            <div className="flex items-center gap-2 mb-4">
+                                                <Heart className="w-4 h-4 text-red-500" />
+                                                <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">Salud & Biomecánica</span>
+                                            </div>
+                                            <div className="space-y-4">
+                                                <div className="flex items-center justify-between">
+                                                    {renderMetricWithPct('F.C. Máxima', externalLoad.hr_max, 'bpm', 'hr_max')}
+                                                    <div className="self-center min-w-[50px]">
+                                                        {renderMetricWithPct('%', externalLoad.hr_max_percent, '%', 'hr_max_percent', true)}
+                                                    </div>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-700/50">
+                                                    {renderMetricWithPct('Red Zone', externalLoad.red_zone, 'min', 'red_zone')}
+                                                    {renderMetricWithPct('Imbalance', externalLoad.running_imbalance, '%', 'running_imbalance')}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </fieldset>
 
             {/* BOTÓN FINAL - Botones de Acción al final del formulario */}
@@ -1072,6 +1256,8 @@ export default function SessionForm({
                                     fieldExercises={fieldExercises}
                                     library={localLibrary}
                                     clubSettings={clubSettings}
+                                    externalLoad={externalLoad}
+                                    gpsMaxValues={gpsMaxValues}
                                 />
                             </div>
                         </div>
@@ -1290,8 +1476,6 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
     const [loading, setLoading] = useState(false)
     const supabase = createClient()
 
-    if (!isOpen) return null
-
     useEffect(() => {
         if (isOpen && exerciseTypes.length > 0 && !type) {
             setType(exerciseTypes[0].type_es)
@@ -1307,8 +1491,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                 type,
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
-                media_url: mediaUrl || null,
-                photo_url: photoUrl || null
+                media_url: mediaUrl || photoUrl || null
             }
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
             if (error) throw error
@@ -1326,6 +1509,8 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             setLoading(false)
         }
     }
+
+    if (!isOpen) return null
 
     return (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">

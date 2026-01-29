@@ -1,11 +1,13 @@
+
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useDropzone } from 'react-dropzone'
 import * as XLSX from 'xlsx'
-import { UploadCloud, FileSpreadsheet, Check, AlertTriangle, ArrowRight, Save, X } from 'lucide-react'
+import { UploadCloud, FileSpreadsheet, Check, AlertTriangle, ArrowRight, Save, X, Activity } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import CatapultSyncManager from './CatapultSyncManager'
 
 interface ParsedRow {
     [key: string]: any
@@ -13,23 +15,24 @@ interface ParsedRow {
 
 // Standard Metrics Mapping (Updated)
 const METRICS_MAP = [
-    { id: 'total_distance', label: 'Distancia Total (m)', keywords: ['total distance', 'distancia total', 'volumen', 'odometer'] },
-    { id: 'total_distance_min', label: 'Distancia/min (m/min)', keywords: ['dist/min', 'distance/min', 'intensity'] },
-    { id: 'max_speed', label: 'Max Vel (km/h)', keywords: ['max speed', 'vmax', 'top speed', 'vel max'] },
-    { id: 'hsr_total', label: 'SAI (Suma Alta Intensidad >21)', keywords: ['sai', 'high speed total', 'hsr total', 'hsd total'] },
-    { id: 'hsr_21_24', label: 'HSR 21-24 km/h', keywords: ['21-24', 'z4', 'zone 4'] },
-    { id: 'hsr_24_28', label: 'HSR 24-28 km/h', keywords: ['24-28', 'z5', 'zone 5'] },
-    { id: 'hsr_plus_28', label: 'HSR >28 km/h', keywords: ['>28', '28+', 'z6', 'sprint'] },
-    { id: 'hsr_efforts', label: 'HSR Efforts (Count)', keywords: ['hsr efforts', 'esfuerzos hsr'] },
-    { id: 'player_load', label: 'Player Load (Arb)', keywords: ['player load', 'load', 'carga'] },
-    { id: 'hmld', label: 'HMLD (m)', keywords: ['hmld', 'high metabolic'] },
+    { id: 'total_distance', label: 'Distancia Total (m)', keywords: ['total distance', 'distancia total', 'volumen', 'odometer', 'distancia'] },
+    { id: 'total_distance_min', label: 'Distancia/min (m/min)', keywords: ['dist/min', 'distance/min', 'intensity', 'meterage per minute', 'm/min', 'meterage_per_minute'] },
+    { id: 'max_speed', label: 'Max Vel (km/h)', keywords: ['max speed', 'vmax', 'top speed', 'vel max', 'velocity max', 'max_vel'] },
+    { id: 'hsr_total', label: 'SAI (Suma Alta Intensidad >21)', keywords: ['sai', 'high speed total', 'hsr total', 'hsd total', 'hs distance', 'high_speed_distance'] },
+    { id: 'hsr_21_24', label: 'HSR 21-24 km/h', keywords: ['21-24', 'z4', 'zone 4', 'hsr21-24', 'velocity_band4_total_distance'] },
+    { id: 'hsr_24_28', label: 'HSR 24-28 km/h', keywords: ['24-28', 'z5', 'zone 5', 'sp24-28', 'velocity_band5_total_distance'] },
+    { id: 'hsr_plus_28', label: 'HSR >28 km/h', keywords: ['>28', '28+', '+28', 'z6', 'sprint', 'velocity_band6_total_distance'] },
+    { id: 'hsr_efforts', label: 'HSR Efforts (Count)', keywords: ['hsr efforts', 'esfuerzos hsr', 'hs effort', 'high_speed_efforts'] },
+    { id: 'player_load', label: 'Player Load (Arb)', keywords: ['player load', 'load', 'carga', 'pl', 'total_player_load', 'average_player_load_session'] },
+    { id: 'hmld', label: 'HMLD (m)', keywords: ['hmld', 'high metabolic', 'hmld_gen2'] },
     { id: 'explosive_efforts', label: 'Explosive Efforts', keywords: ['explosive', 'explosivos'] },
-    { id: 'accelerations', label: 'Acc3 (Count)', keywords: ['acc3', 'acc >3', 'aceleraciones', 'accel'] },
-    { id: 'decelerations', label: 'Dcc3 (Count)', keywords: ['dec3', 'dec >3', 'desaceleraciones', 'decel'] },
-    { id: 'hr_max', label: 'HR Max (bpm)', keywords: ['hr max', 'fc max', 'heart rate max'] },
-    { id: 'hr_max_percent', label: 'HR Max %', keywords: ['%hr', '%fc', 'heart rate %'] },
+    { id: 'accelerations', label: 'Acc3 (Count)', keywords: ['acc3', 'acc >3', 'aceleraciones', 'accel', 'acceleration', 'band7plus'] },
+    { id: 'decelerations', label: 'Dcc3 (Count)', keywords: ['dec3', 'dec >3', 'desaceleraciones', 'decel', 'deceleration', 'band2plus'] },
+    { id: 'hr_max', label: 'HR Max (bpm)', keywords: ['hr max', 'fc max', 'heart rate max', 'maximum heart rate', 'max_heart_rate'] },
+    { id: 'hr_max_percent', label: 'HR Max %', keywords: ['%hr', '%fc', 'heart rate %', 'hr max %', 'heart_rate_max_percent'] },
     { id: 'red_zone', label: 'Red Zone (mins)', keywords: ['red zone', 'zona roja'] },
-    { id: 'running_imbalance', label: 'Running Imbalance (%)', keywords: ['imbalance', 'asimetria'] },
+    { id: 'running_imbalance', label: 'Running Imbalance (%)', keywords: ['imbalance', 'asimetria', 'desbalance', 'running_imbalance'] },
+    { id: 'start_time', label: 'Hora Inicio (HH:MM:SS)', keywords: ['start time', 'hora inicio', 'hora', 'start'] },
 ]
 
 export default function ImportGPSClient() {
@@ -46,6 +49,10 @@ export default function ImportGPSClient() {
 
     const supabase = createClient()
     const router = useRouter()
+
+    useEffect(() => {
+        loadDbPlayers()
+    }, [])
 
     // --- Step 1: File Drop ---
     const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -80,7 +87,6 @@ export default function ImportGPSClient() {
                 setHeaders(head)
                 setRawData(parsedData)
                 autoMapColumns(head)
-                loadDbPlayers()
                 setStep(2)
             }
         }
@@ -141,7 +147,6 @@ export default function ImportGPSClient() {
     const handleUpload = async () => {
         setLoading(true)
         try {
-            // Use a Map to ensure uniqueness by player_id
             const uniquePayloadMap: Record<string, any> = {}
 
             for (const row of rawData) {
@@ -149,7 +154,6 @@ export default function ImportGPSClient() {
                 const playerId = playersMap[csvName]
 
                 if (playerId) {
-                    // Calculate HSR Total (SAI) if missing, but bands are present
                     let hsrTotal = parseFloat(row[mapping['hsr_total']] || 0)
                     const hsr21 = parseFloat(row[mapping['hsr_21_24']] || 0)
                     const hsr24 = parseFloat(row[mapping['hsr_24_28']] || 0)
@@ -162,14 +166,14 @@ export default function ImportGPSClient() {
                     uniquePayloadMap[playerId] = {
                         player_id: playerId,
                         date: uploadDate,
+                        start_time: row[mapping['start_time']] || '00:00:00',
                         session_type: sessionType,
 
-                        // NEW METRICS
                         total_distance: parseFloat(row[mapping['total_distance']] || 0),
                         total_distance_min: parseFloat(row[mapping['total_distance_min']] || 0),
                         max_speed: parseFloat(row[mapping['max_speed']] || 0),
 
-                        hsr_total: hsrTotal, // SAI
+                        hsr_total: hsrTotal,
                         hsr_21_24: hsr21,
                         hsr_24_28: hsr24,
                         hsr_plus_28: hsr28,
@@ -191,11 +195,9 @@ export default function ImportGPSClient() {
             }
 
             const payload = Object.values(uniquePayloadMap)
-
             if (payload.length === 0) throw new Error('No hay jugadores vinculados válidos.')
 
-            const { error } = await supabase.from('external_load').upsert(payload, { onConflict: 'player_id, date, session_type' })
-
+            const { error } = await supabase.from('external_load').upsert(payload, { onConflict: 'player_id, date, start_time' })
             if (error) throw error
 
             alert(`Importación completada: ${payload.length} registros guardados.`)
@@ -217,36 +219,48 @@ export default function ImportGPSClient() {
                 </div>
                 <div>
                     <h1 className="text-3xl font-bold text-foreground">Importar Carga Externa (GPS)</h1>
-                    <p className="text-muted-foreground">Sube tus archivos de Catapult, StatSports o Wimu.</p>
+                    <p className="text-muted-foreground">Sincroniza vía API o sube tus archivos manuales.</p>
                 </div>
             </div>
 
-            {/* --- STEP 1: UPLOAD --- */}
+            {/* --- STEP 1: OPTIONS --- */}
             {step === 1 && (
-                <div
-                    {...getRootProps()}
-                    className={`
-                        border-3 border-dashed rounded-[2rem] p-20 text-center cursor-pointer transition-all
-                        ${isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 bg-card'}
-                    `}
-                >
-                    <input {...getInputProps()} />
-                    <FileSpreadsheet className="w-16 h-16 text-muted-foreground mx-auto mb-6" />
-                    <p className="text-xl font-bold text-foreground">Arrastra tu archivo aquí</p>
-                    <p className="text-muted-foreground mt-2">Soporta .xlsx, .xls y .csv</p>
-                </div>
+                <>
+                    <div className="animate-in slide-in-from-top-4 duration-500">
+                        <CatapultSyncManager />
+                    </div>
+
+                    <div className="relative py-4">
+                        <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border"></span></div>
+                        <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-4 text-muted-foreground font-black tracking-widest">O IMPORTACIÓN MANUAL POR ARCHIVO</span></div>
+                    </div>
+
+                    <div
+                        {...getRootProps()}
+                        className={`
+                            border-3 border-dashed rounded-[2rem] p-20 text-center cursor-pointer transition-all
+                            ${isDragActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 bg-card'}
+                        `}
+                    >
+                        <input {...getInputProps()} />
+                        <FileSpreadsheet className="w-16 h-16 text-muted-foreground mx-auto mb-6" />
+                        <p className="text-xl font-bold text-foreground">Arrastra tu archivo aquí</p>
+                        <p className="text-muted-foreground mt-2">Soporta .xlsx, .xls y .csv</p>
+                    </div>
+                </>
             )}
 
             {/* --- STEP 2: MAPPING --- */}
             {step === 2 && (
                 <div className="bg-card p-8 rounded-[2rem] shadow-sm border border-border">
-                    <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-foreground">
-                        <Save className="w-5 h-5 text-primary" />
-                        Mapeo de Columnas
-                    </h2>
+                    <div className="flex items-center justify-between mb-8">
+                        <h2 className="text-2xl font-black flex items-center gap-2 text-foreground">
+                            <Save className="w-6 h-6 text-primary" />
+                            Mapeo de Columnas del Archivo
+                        </h2>
+                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {/* Player Name Map */}
                         <div className="p-4 bg-muted/40 rounded-xl border border-border">
                             <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">Nombre del Jugador</label>
                             <select
@@ -274,12 +288,12 @@ export default function ImportGPSClient() {
                         ))}
                     </div>
 
-                    <div className="flex justify-end mt-8 gap-4">
-                        <button onClick={() => setStep(1)} className="btn bg-muted text-muted-foreground hover:bg-muted/80">Atrás</button>
+                    <div className="flex justify-end mt-12 gap-4">
+                        <button onClick={() => setStep(1)} className="px-8 py-3 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80">Atrás</button>
                         <button
                             onClick={matchPlayers}
                             disabled={!mapping['player_name']}
-                            className="btn btn-primary bg-primary text-primary-foreground shadow-lg flex items-center gap-2"
+                            className="px-10 py-3 rounded-xl bg-primary text-primary-foreground font-black shadow-lg flex items-center gap-2 hover:scale-105 transition-all"
                         >
                             Continuar <ArrowRight className="w-4 h-4" />
                         </button>
@@ -290,93 +304,107 @@ export default function ImportGPSClient() {
             {/* --- STEP 3: PREVIEW & CONFIRM --- */}
             {step === 3 && (
                 <div className="space-y-6">
-                    {/* Config */}
-                    <div className="card bg-card p-6 shadow-sm border border-border flex flex-wrap gap-6 items-center">
-                        <div>
-                            <label className="label">Fecha de Sesión</label>
-                            <input type="date" value={uploadDate} onChange={e => setUploadDate(e.target.value)} className="input" />
+                    <div className="card bg-card p-6 shadow-sm border border-border flex flex-wrap gap-8 items-center justify-between rounded-[2rem]">
+                        <div className="flex gap-8">
+                            <div>
+                                <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">Fecha de Sesión</label>
+                                <input type="date" value={uploadDate} onChange={e => setUploadDate(e.target.value)} className="input" />
+                            </div>
+                            <div>
+                                <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">Tipo de Sesión</label>
+                                <select value={sessionType} onChange={e => setSessionType(e.target.value)} className="input">
+                                    <option value="training">Entrenamiento</option>
+                                    <option value="match">Partido</option>
+                                </select>
+                            </div>
                         </div>
-                        <div>
-                            <label className="label">Tipo de Sesión</label>
-                            <select value={sessionType} onChange={e => setSessionType(e.target.value)} className="input">
-                                <option value="training">Entrenamiento</option>
-                                <option value="match">Partido</option>
-                                <option value="readaptation">Readaptación</option>
-                            </select>
+                        <div className="flex items-center gap-4 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-2xl border border-blue-100 dark:border-blue-900/30">
+                            <Check className="text-blue-500" />
+                            <span className="text-sm font-bold text-blue-700 dark:text-blue-400">
+                                {Object.keys(playersMap).length} jugadores vinculados de {rawData.length} detectados
+                            </span>
                         </div>
                     </div>
 
-                    {/* Preview Table */}
-                    <div className="card bg-card shadow-sm border border-border overflow-hidden">
-                        <div className="p-4 border-b border-border bg-muted/40 flex justify-between items-center">
-                            <h3 className="font-bold text-foreground">Vista Previa ({rawData.length} filas)</h3>
-                        </div>
-                        <div className="overflow-x-auto max-h-[500px]">
-                            <table className="w-full text-left text-sm">
-                                <thead className="bg-card sticky top-0 shadow-sm z-10">
-                                    <tr>
-                                        <th className="p-3 font-bold text-muted-foreground">Jugador (CSV)</th>
-                                        <th className="p-3 font-bold text-muted-foreground">Vinculado a (BD)</th>
-                                        {METRICS_MAP.map(m => mapping[m.id] && (
-                                            <th key={m.id} className="p-3 font-bold text-gray-500">{m.label}</th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                    {rawData.map((row, i) => {
-                                        const csvName = row[mapping['player_name']]
-                                        const dbId = playersMap[csvName]
-                                        const dbPlayer = dbPlayers.find(p => p.id === dbId)
-
-                                        return (
-                                            <tr key={i} className={!dbId ? 'bg-destructive/10' : 'hover:bg-muted/50 border-b border-border'}>
-                                                <td className="p-3 font-medium text-foreground">{csvName}</td>
-                                                <td className="p-3">
-                                                    {dbId ? (
-                                                        <span className="flex items-center gap-1 text-emerald-600 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full w-fit text-xs">
-                                                            <Check className="w-3 h-3" /> {dbPlayer?.name}
-                                                        </span>
-                                                    ) : (
-                                                        <div className="flex items-center gap-2">
-                                                            <AlertTriangle className="w-4 h-4 text-destructive" />
-                                                            <select
-                                                                className="text-xs border-border bg-background rounded py-1"
-                                                                onChange={(e) => setPlayersMap({ ...playersMap, [csvName]: e.target.value })}
-                                                                defaultValue=""
-                                                            >
-                                                                <option value="">-- Vincular --</option>
-                                                                {dbPlayers.map(p => (
-                                                                    <option key={p.id} value={p.id}>{p.name}</option>
-                                                                ))}
-                                                            </select>
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                {METRICS_MAP.map(m => mapping[m.id] && (
-                                                    <td key={m.id} className="p-3 text-gray-600">
-                                                        {parseFloat(row[mapping[m.id]]).toFixed(1) || '-'}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        )
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                    <div className="bg-card rounded-[2rem] border border-border overflow-hidden shadow-xl">
+                        <table className="w-full text-left">
+                            <thead className="bg-muted/50 text-[10px] uppercase font-black tracking-widest text-muted-foreground border-b border-border">
+                                <tr>
+                                    <th className="p-4">Jugador (CSV)</th>
+                                    <th className="p-4">Vinculado a</th>
+                                    <th className="p-4">Cargar</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                                {rawData.map((row, i) => {
+                                    const csvName = row[mapping['player_name']]
+                                    const playerId = playersMap[csvName]
+                                    return (
+                                        <tr key={i} className="hover:bg-muted/30 transition-colors">
+                                            <td className="p-4 font-bold">{csvName}</td>
+                                            <td className="p-4">
+                                                <select
+                                                    className="input py-1 text-sm bg-background"
+                                                    value={playerId || ''}
+                                                    onChange={(e) => setPlayersMap({ ...playersMap, [csvName]: e.target.value })}
+                                                >
+                                                    <option value="">-- No vincular --</option>
+                                                    {dbPlayers.map(p => <option key={p.id} value={p.id}>{p.name} (#{p.number})</option>)}
+                                                </select>
+                                            </td>
+                                            <td className="p-4">
+                                                {playerId ? (
+                                                    <div className="w-8 h-8 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
+                                                        <Check size={16} />
+                                                    </div>
+                                                ) : (
+                                                    <div className="w-8 h-8 bg-muted text-muted-foreground rounded-full flex items-center justify-center">
+                                                        <X size={16} />
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    )
+                                })}
+                            </tbody>
+                        </table>
                     </div>
 
                     <div className="flex justify-end gap-4 pb-10">
-                        <button onClick={() => setStep(2)} className="btn bg-gray-100 text-gray-600">Atrás</button>
+                        <button onClick={() => setStep(2)} className="px-8 py-3 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80">Atrás</button>
                         <button
                             onClick={handleUpload}
                             disabled={loading}
-                            className="btn btn-primary bg-green-600 hover:bg-green-700 text-white shadow-lg flex items-center gap-2 py-3 px-8 text-lg"
+                            className="px-12 py-4 rounded-2xl bg-primary text-primary-foreground font-black shadow-xl flex items-center gap-2 hover:scale-105 transition-all shadow-primary/20"
                         >
-                            {loading ? 'Subiendo...' : 'Confirmar Importación'}
+                            {loading ? <RefreshCw className="animate-spin" /> : <Save />}
+                            Confirmar y Guardar Todo
                         </button>
                     </div>
                 </div>
             )}
         </div>
+    )
+}
+
+function RefreshCw(props: any) {
+    return (
+        <svg
+            {...props}
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+            <path d="M3 21v-5h5" />
+        </svg>
     )
 }

@@ -51,6 +51,7 @@ export default function EditSessionClient({ session, players, activeInjuries, ex
                     staff={staff}
                     initialData={session}
                     onSuccess={() => window.location.href = '/sessions'}
+                    externalLoad={externalLoad}
                     readOnly={readOnly}
                 />
             )}

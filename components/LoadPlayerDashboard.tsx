@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Activity, TrendingUp, Zap, Gauge, Target, Calendar } from 'lucide-react'
+import { ArrowLeft, Activity, TrendingUp, Zap, Gauge, Target, Calendar, Heart } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -54,7 +54,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
             hsr_efforts: { sum: sum('hsr_efforts'), avg: avg('hsr_efforts') },
             hr_max: { sum: sum('hr_max'), avg: avg('hr_max') },
             hr_max_percent: { sum: sum('hr_max_percent'), avg: avg('hr_max_percent') },
-            running_imbalance: { sum: sum('running_imbalance'), avg: avg('running_imbalance') },
+            running_imbalance: { avg: avg('running_imbalance') },
             sessionCount: recentSessions.length
         }
     }, [sessions])
@@ -73,17 +73,77 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
         const metrics = [
             'total_distance', 'total_distance_min', 'hsr_total', 'hsr_21_24', 'hsr_24_28',
             'hsr_plus_28', 'max_speed', 'player_load', 'hmld', 'accelerations',
-            'decelerations', 'red_zone', 'hsr_efforts', 'hr_max', 'hr_max_percent', 'running_imbalance'
+            'decelerations', 'red_zone', 'hsr_efforts', 'hr_max', 'hr_max_percent'
         ]
 
         const result: any = { match: {}, training: {} }
+
+        // Max values for most metrics
         metrics.forEach(metric => {
             result.match[metric] = getMax(matchSessions, metric)
             result.training[metric] = getMax(trainingSessions, metric)
         })
 
+        // Average for running_imbalance
+        const getAvg = (sessions: any[], key: string) => {
+            if (sessions.length === 0) return { value: 0, date: null }
+            const validSessions = sessions.filter(s => s[key] !== null && s[key] !== undefined)
+            if (validSessions.length === 0) return { value: 0, date: null }
+            const avg = validSessions.reduce((acc, s) => acc + (Number(s[key]) || 0), 0) / validSessions.length
+            return { value: avg, date: null } // Date is not relevant for average
+        }
+
+        result.match['running_imbalance'] = getAvg(matchSessions, 'running_imbalance')
+        result.training['running_imbalance'] = getAvg(trainingSessions, 'running_imbalance')
+
         return result
     }, [sessions])
+
+    // Helper para el semáforo de intensidad (Porcentaje respecto al Máximo en Partido)
+    const getIntensityColor = (pct: number) => {
+        if (pct >= 40 && pct <= 60) return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20'
+        if ((pct > 20 && pct < 40) || (pct > 60 && pct < 80)) return 'text-orange-400 bg-orange-400/10 border-orange-400/20'
+        return 'text-red-400 bg-red-400/10 border-red-400/20'
+    }
+
+    const renderMetricWithPct = (label: string, value: any, unit: string, Icon: any, key: string) => {
+        let valNum = Number(value || 0)
+
+        // Corrección para imbalance si viene multiplicado (error común en Catapult Gen2)
+        if (key === 'running_imbalance' && valNum > 100) {
+            valNum = valNum / 100
+        }
+
+        let pct: number | null = null
+
+        // Solo mostrar porcentaje si no es un partido y tenemos un máximo de partido registrado
+        if (selectedSession.session_type !== 'match' && maxValues.match[key]?.value > 0) {
+            const referenceValue = key === 'running_imbalance' && maxValues.match[key].value > 100
+                ? maxValues.match[key].value / 100
+                : maxValues.match[key].value
+            pct = (valNum / referenceValue) * 100
+        }
+
+        return (
+            <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20 flex flex-col justify-between h-full group transition-all hover:bg-white/15">
+                <div className="flex justify-between items-center mb-1">
+                    <Icon className="w-3 h-3 text-white/50" />
+                    {pct !== null && (
+                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full border border-white/5 ${getIntensityColor(pct)} leading-none`}>
+                            {pct.toFixed(0)}%
+                        </span>
+                    )}
+                </div>
+                <div>
+                    <p className="text-lg font-black leading-tight">
+                        {valNum.toFixed(unit === 'km/h' || unit === 'm/min' || key === 'running_imbalance' ? 1 : 0)}
+                        <span className="text-[10px] text-white/60 ml-1 font-medium">{unit}</span>
+                    </p>
+                    <p className="text-[9px] uppercase font-bold text-white/40 tracking-tight mt-0.5 truncate">{label}</p>
+                </div>
+            </div>
+        )
+    }
 
     // Datos para gráficas (últimas 10 sesiones)
     const chartData = useMemo(() => {
@@ -315,21 +375,10 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 Intensidad y Velocidad
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                {[
-                                    { label: 'Distancia', value: selectedSession.total_distance, unit: 'm', icon: Activity },
-                                    { label: 'Dist/min', value: selectedSession.total_distance_min, unit: 'm/min', icon: TrendingUp },
-                                    { label: 'Vmax', value: selectedSession.max_speed, unit: 'km/h', icon: Gauge },
-                                    { label: 'P. Load', value: selectedSession.player_load, unit: 'ua', icon: Target },
-                                ].map((metric, idx) => (
-                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
-                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
-                                        <p className="text-xl font-black">
-                                            {Number(metric.value || 0).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
-                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
-                                        </p>
-                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
-                                    </div>
-                                ))}
+                                {renderMetricWithPct('Distancia', selectedSession.total_distance, 'm', Activity, 'total_distance')}
+                                {renderMetricWithPct('Dist/min', selectedSession.total_distance_min, 'm/min', TrendingUp, 'total_distance_min')}
+                                {renderMetricWithPct('Vmax', selectedSession.max_speed, 'km/h', Gauge, 'max_speed')}
+                                {renderMetricWithPct('P. Load', selectedSession.player_load, 'ua', Target, 'player_load')}
                             </div>
                         </div>
 
@@ -340,22 +389,11 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 High Speed Running
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                                {[
-                                    { label: 'HSR Total', value: selectedSession.hsr_total, unit: 'm', icon: Zap },
-                                    { label: 'HSR 21-24', value: selectedSession.hsr_21_24, unit: 'm', icon: Zap },
-                                    { label: 'HSR 24-28', value: selectedSession.hsr_24_28, unit: 'm', icon: Zap },
-                                    { label: 'HSR +28', value: selectedSession.hsr_plus_28, unit: 'm', icon: Zap },
-                                    { label: 'Esf. HSR', value: selectedSession.hsr_efforts, unit: '', icon: Zap },
-                                ].map((metric, idx) => (
-                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
-                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
-                                        <p className="text-xl font-black">
-                                            {Number(metric.value || 0).toFixed(0)}
-                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
-                                        </p>
-                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
-                                    </div>
-                                ))}
+                                {renderMetricWithPct('HSR Total', selectedSession.hsr_total, 'm', Zap, 'hsr_total')}
+                                {renderMetricWithPct('HSR 21-24', selectedSession.hsr_21_24, 'm', Zap, 'hsr_21_24')}
+                                {renderMetricWithPct('HSR 24-28', selectedSession.hsr_24_28, 'm', Zap, 'hsr_24_28')}
+                                {renderMetricWithPct('HSR +28', selectedSession.hsr_plus_28, 'm', Zap, 'hsr_plus_28')}
+                                {renderMetricWithPct('Esf. HSR', selectedSession.hsr_efforts, '', Zap, 'hsr_efforts')}
                             </div>
                         </div>
 
@@ -366,20 +404,9 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 Neuromuscular
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {[
-                                    { label: 'HMLD', value: selectedSession.hmld, unit: 'm', icon: Target },
-                                    { label: 'Acc', value: selectedSession.accelerations, unit: '', icon: TrendingUp },
-                                    { label: 'Dec', value: selectedSession.decelerations, unit: '', icon: TrendingUp },
-                                ].map((metric, idx) => (
-                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
-                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
-                                        <p className="text-xl font-black">
-                                            {Number(metric.value || 0).toFixed(0)}
-                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
-                                        </p>
-                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
-                                    </div>
-                                ))}
+                                {renderMetricWithPct('HMLD', selectedSession.hmld, 'm', Target, 'hmld')}
+                                {renderMetricWithPct('Acc', selectedSession.accelerations, '', TrendingUp, 'accelerations')}
+                                {renderMetricWithPct('Dec', selectedSession.decelerations, '', TrendingUp, 'decelerations')}
                             </div>
                         </div>
 
@@ -390,21 +417,10 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 Salud y Biomecánica
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                {[
-                                    { label: 'Z. Roja', value: selectedSession.red_zone, unit: 'min', icon: Activity },
-                                    { label: 'FC Max', value: selectedSession.hr_max, unit: 'bpm', icon: Activity },
-                                    { label: 'FC Max %', value: selectedSession.hr_max_percent, unit: '%', icon: Activity },
-                                    { label: 'R. Imbalance', value: selectedSession.running_imbalance, unit: '%', icon: Activity },
-                                ].map((metric, idx) => (
-                                    <div key={idx} className="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-white/20">
-                                        <metric.icon className="w-4 h-4 text-white/80 mb-1" />
-                                        <p className="text-xl font-black">
-                                            {Number(metric.value || 0).toFixed(metric.unit === '%' || metric.unit === 'min' ? 1 : 0)}
-                                            <span className="text-xs text-white/70 ml-1">{metric.unit}</span>
-                                        </p>
-                                        <p className="text-[9px] uppercase font-bold text-white/60 mt-1">{metric.label}</p>
-                                    </div>
-                                ))}
+                                {renderMetricWithPct('Z. Roja', selectedSession.red_zone, 'min', Activity, 'red_zone')}
+                                {renderMetricWithPct('FC Max', selectedSession.hr_max, 'bpm', Heart, 'hr_max')}
+                                {renderMetricWithPct('FC Max %', selectedSession.hr_max_percent, '%', Activity, 'hr_max_percent')}
+                                {renderMetricWithPct('R. Imbalance', selectedSession.running_imbalance, '%', Activity, 'running_imbalance')}
                             </div>
                         </div>
                     </div>
@@ -440,11 +456,11 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                     { label: 'Esfuerzos HSR', value: weeklyData.hsr_efforts.sum, unit: '' },
                                     { label: 'FC Max', value: weeklyData.hr_max.sum, unit: 'bpm' },
                                     { label: 'FC Max %', value: weeklyData.hr_max_percent.sum, unit: '%' },
-                                    { label: 'R. Imbalance', value: weeklyData.running_imbalance.sum, unit: '%' },
+                                    { label: 'R. Imbalance (Medio)', value: weeklyData.running_imbalance.avg, unit: '%' },
                                 ].map((metric, idx) => (
                                     <div key={idx} className="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30">
                                         <p className="text-lg font-black text-foreground">
-                                            {metric.value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            {metric.value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.label.includes('Imbalance') ? 1 : 0)}
                                             <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
                                         </p>
                                         <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
@@ -519,13 +535,15 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: 'Esfuerzos HSR', key: 'hsr_efforts', unit: '' },
                                 { label: 'FC Max', key: 'hr_max', unit: 'bpm' },
                                 { label: 'FC Max %', key: 'hr_max_percent', unit: '%' },
-                                { label: 'R. Imbalance', key: 'running_imbalance', unit: '%' },
+                                { label: 'R. Imbalance (Medio)', key: 'running_imbalance', unit: '%' },
                             ].map((metric, idx) => (
                                 <div key={idx} className="bg-red-50/50 dark:bg-red-900/10 p-3 rounded-xl border border-red-100 dark:border-red-800/30 flex justify-between items-center">
                                     <div>
                                         <p className="text-xs font-bold text-muted-foreground uppercase">{metric.label}</p>
                                         <p className="text-xl font-black text-foreground">
-                                            {maxValues.match[metric.key].value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            {(metric.key === 'running_imbalance' && maxValues.match[metric.key].value > 100
+                                                ? maxValues.match[metric.key].value / 100
+                                                : maxValues.match[metric.key].value).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.key === 'running_imbalance' ? 1 : 0)}
                                             <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
                                         </p>
                                     </div>
@@ -561,13 +579,15 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: 'Esfuerzos HSR', key: 'hsr_efforts', unit: '' },
                                 { label: 'FC Max', key: 'hr_max', unit: 'bpm' },
                                 { label: 'FC Max %', key: 'hr_max_percent', unit: '%' },
-                                { label: 'R. Imbalance', key: 'running_imbalance', unit: '%' },
+                                { label: 'R. Imbalance (Medio)', key: 'running_imbalance', unit: '%' },
                             ].map((metric, idx) => (
                                 <div key={idx} className="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30 flex justify-between items-center">
                                     <div>
                                         <p className="text-xs font-bold text-muted-foreground uppercase">{metric.label}</p>
                                         <p className="text-xl font-black text-foreground">
-                                            {maxValues.training[metric.key].value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            {(metric.key === 'running_imbalance' && maxValues.training[metric.key].value > 100
+                                                ? maxValues.training[metric.key].value / 100
+                                                : maxValues.training[metric.key].value).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.key === 'running_imbalance' ? 1 : 0)}
                                             <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
                                         </p>
                                     </div>

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
 import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Line, LineChart, Legend } from 'recharts'
 import Link from 'next/link'
 
 export default function InternalLoadPage() {
@@ -12,6 +12,7 @@ export default function InternalLoadPage() {
     const [period, setPeriod] = useState<'day' | 'week' | 'month'>('week')
     const [view, setView] = useState<'internal' | 'external'>('internal')
     const [playersData, setPlayersData] = useState<any[]>([])
+    const [teamStats, setTeamStats] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
@@ -54,7 +55,36 @@ export default function InternalLoadPage() {
             .select('*')
             .gte('date', dateStr)
 
-        // 4. Aggregate Data
+        // 6. Calculate Team Stats over time
+        if (gps) {
+            const daysMap: Record<string, any> = {}
+            gps.forEach(entry => {
+                const d = entry.date
+                if (!daysMap[d]) {
+                    daysMap[d] = { date: d, dist: 0, hsr: 0, acc: 0, dec: 0, count: 0 }
+                }
+                daysMap[d].dist += Number(entry.total_distance || 0)
+                daysMap[d].hsr += Number(entry.hsr_total || 0)
+                daysMap[d].acc += Number(entry.accelerations || 0)
+                daysMap[d].dec += Number(entry.decelerations || 0)
+                daysMap[d].count++
+            })
+
+            const sortedStats = Object.values(daysMap)
+                .map((day: any) => ({
+                    ...day,
+                    avgDist: Math.round(day.dist / day.count),
+                    avgHsr: Math.round(day.hsr / day.count),
+                    avgAcc: Math.round(day.acc / day.count),
+                    avgDec: Math.round(day.dec / day.count),
+                    label: new Date(day.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })
+                }))
+                .sort((a, b) => a.date.localeCompare(b.date))
+
+            setTeamStats(sortedStats)
+        }
+
+        // 7. Aggregate Player Data
         const aggregated = players?.map(p => {
             const pWellness = wellness?.filter(w => w.player_id === p.id) || []
             const pRpeLogs = (rpeLogsData as any[])?.filter(r => r.player_id === p.id) || []
@@ -144,13 +174,77 @@ export default function InternalLoadPage() {
                 </div>
             </div>
 
+            {/* Team Average Charts - Only in External View */}
+            {view === 'external' && teamStats.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+                    {/* Chart 1: Total Distance */}
+                    <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                        <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                            <Activity className="w-4 h-4 text-emerald-500" />
+                            Media Equipo: Distancia Total
+                        </h3>
+                        <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={teamStats}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                    <Line type="monotone" dataKey="avgDist" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* Chart 2: SAI (HSR) */}
+                    <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                        <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                            <Zap className="w-4 h-4 text-orange-500" />
+                            Media Equipo: SAI (HSR)
+                        </h3>
+                        <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={teamStats}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                    <Line type="monotone" dataKey="avgHsr" stroke="#f59e0b" strokeWidth={3} dot={{ r: 4, fill: '#f59e0b' }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* Chart 3: Acc/Dec */}
+                    <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                        <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                            <TrendingUp className="w-4 h-4 text-blue-500" />
+                            Media Equipo: Acc / Dec (+3g)
+                        </h3>
+                        <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={teamStats}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                    <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                    <Bar name="Acc (+3g)" dataKey="avgAcc" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                    <Bar name="Dec (-3g)" dataKey="avgDec" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Global Stats Row (Optional, maybe avg team load) */}
 
             {/* Players Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {playersData.map(player => (
                     <Link
-                        href={view === 'internal' ? `/players/${player.id}?tab=load` : `/load/player/${player.id}`}
+                        href={view === 'internal' ? `/load/internal/${player.id}` : `/load/player/${player.id}`}
                         key={player.id}
                         className="card group hover:border-primary/30 transition-all hover:-translate-y-1 duration-300"
                     >

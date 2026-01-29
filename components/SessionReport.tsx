@@ -18,13 +18,14 @@ import {
     Clock,
     Box,
     Check,
-    Target,
     Users,
     ChevronDown,
-    Weight
+    Weight,
+    Target as TargetIcon
 } from 'lucide-react'
 import { FACILITIES, MATERIALS } from '@/lib/constants'
 import ExerciseImage from './ExerciseImage'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface Exercise {
     id: string
@@ -49,6 +50,7 @@ interface SessionReportProps {
     injury: any
     staff: any
     externalLoad?: any
+    gpsMaxValues?: any
     gymExercises: Exercise[]
     fieldExercises: Exercise[]
     library?: any[]
@@ -63,12 +65,14 @@ export default function SessionReport({
     injury,
     staff,
     externalLoad,
+    gpsMaxValues = { match: {} },
     gymExercises,
     fieldExercises,
     library = [],
     clubSettings = { name: '', logo: null }
 }: SessionReportProps) {
     const { t } = useI18n()
+    const { phases, getTranslatedName: translatePhase } = useMethodology()
 
     // Helper: Find Image
     const findImage = (name: string) => {
@@ -95,13 +99,83 @@ export default function SessionReport({
 
     // Helper: Phase Color (explicit hex) for Header Background
     const getPhaseColor = (p: string) => {
-        const ph = (p || '').toLowerCase()
+        const phName = (p || '').toLowerCase()
+
+
+        // Find phase in methodology
+        const phase = phases.find(ph =>
+            translatePhase(ph).toLowerCase() === phName ||
+            ph.name_es.toLowerCase() === phName ||
+            ph.name_en.toLowerCase() === phName
+        )
+
+        if (phase?.color) {
+            // If we have a color from DB, use it as a solid background or try to build a gradient
+            // For report aesthetics, we use the hex color but can apply a slight darkening for gradient
+            return `bg-[${phase.color}]`
+        }
+
         if (type === 'prevention') return 'bg-gradient-to-r from-zinc-900 to-zinc-800'
-        if (ph.includes('rehabilitacion') || ph.includes('rehabilitación')) return 'bg-gradient-to-r from-red-700 to-red-600 shadow-red-900/20'
-        if (ph.includes('field') || ph.includes('campo')) return 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-900/20'
-        if (ph.includes('training') || ph.includes('entrenamiento')) return 'bg-gradient-to-r from-blue-600 to-blue-500 shadow-blue-900/20'
-        if (ph.includes('competition') || ph.includes('competición')) return 'bg-gradient-to-r from-purple-700 to-purple-600 shadow-purple-900/20'
-        return 'bg-gradient-to-r from-rose-800 to-rose-700' // Default fixed red for readaptation as per screenshot
+
+        // Fallback or specific hardcoding if needed
+        if (phName.includes('rehabilitacion') || phName.includes('rehabilitación')) return 'bg-gradient-to-r from-red-700 to-red-600 shadow-red-900/20'
+        if (phName.includes('field') || phName.includes('campo')) return 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-900/20'
+        if (phName.includes('training') || phName.includes('entrenamiento')) return 'bg-gradient-to-r from-blue-600 to-blue-500 shadow-blue-900/20'
+        return 'bg-gradient-to-r from-blue-600 to-blue-500'
+    }
+
+    const getPhaseStyles = (p: string) => {
+        const phName = (p || '').toLowerCase()
+        const phase = phases.find(ph =>
+            translatePhase(ph).toLowerCase() === phName ||
+            ph.name_es.toLowerCase() === phName ||
+            ph.name_en.toLowerCase() === phName
+        )
+        if (phase?.color) {
+            return { backgroundColor: phase.color }
+        }
+        return {}
+    }
+
+    // GPS Percentage Helper
+    const renderMetricWithPct = (label: string, value: any, unit: string, key: string, isSmall = false) => {
+        if (!externalLoad) return null
+        let valNum = Number(value || 0)
+        if (key === 'running_imbalance' && valNum > 100) valNum = valNum / 100
+
+        let pct: number | null = null
+        const referenceValue = key === 'running_imbalance' && gpsMaxValues?.match?.[key] > 100
+            ? gpsMaxValues.match[key] / 100
+            : gpsMaxValues?.match?.[key]
+
+        if (referenceValue && referenceValue > 0) {
+            pct = (valNum / referenceValue) * 100
+        }
+
+        const getIntensityColor = (p: number) => {
+            if (p >= 40 && p <= 60) return 'bg-emerald-600'
+            if ((p > 20 && p < 40) || (p > 60 && p < 80)) return 'bg-orange-500'
+            return 'bg-red-600'
+        }
+
+        return (
+            <div className={`flex flex-col ${isSmall ? 'gap-0.5' : 'gap-1'} w-full`}>
+                <div className="flex items-center justify-between w-full pr-1">
+                    <p className="text-[6px] font-black text-slate-400 uppercase tracking-tighter truncate max-w-[70%]">{label}</p>
+                    {pct !== null && (
+                        <span className={`text-[7px] font-black px-1 py-0.5 rounded-full text-white ${getIntensityColor(pct)} leading-none shadow-sm shrink-0`}>
+                            {pct.toFixed(0)}%
+                        </span>
+                    )}
+                </div>
+                <div className="flex items-baseline gap-0.5">
+                    <span className={`${isSmall ? 'text-[9px]' : 'text-xs'} font-black text-slate-800 leading-none`}>
+                        {valNum.toFixed(key === 'total_distance' || key === 'player_load' ? 2 : (unit === 'km/h' || unit === 'm/min' || key === 'running_imbalance' ? 1 : 0))}
+                    </span>
+                    <span className="text-[6px] text-slate-400 font-bold uppercase">{unit}</span>
+                </div>
+            </div>
+        )
     }
 
     // Days since injury
@@ -153,7 +227,10 @@ export default function SessionReport({
             </div>
 
             {/* 1. TOP HEADER CARD (Player + Injury) */}
-            <div className={`rounded-[1.5rem] shadow-lg text-white overflow-hidden relative ${getPhaseColor(session.phase)} shrink-0 border border-white/10`}>
+            <div
+                className={`rounded-[1.5rem] shadow-lg text-white overflow-hidden relative shrink-0 border border-white/10 ${getPhaseColor(session.phase)}`}
+                style={getPhaseStyles(session.phase)}
+            >
                 <div className="absolute inset-0 bg-black/5"></div>
 
                 {type === 'readaptation' ? (
@@ -279,7 +356,7 @@ export default function SessionReport({
                 {/* Card 2: Objetivos y Fase */}
                 <div className="card bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex flex-col shadow-sm h-full overflow-hidden">
                     <div className="flex items-center gap-1.5 mb-1.5 opacity-50">
-                        <Target className="w-2.5 h-2.5" />
+                        <TargetIcon className="w-2.5 h-2.5" />
                         <span className="text-[7px] font-black uppercase tracking-widest">{t('report.objectives_phase')}</span>
                     </div>
                     <div className="flex-1 space-y-1.5 overflow-hidden">
@@ -426,14 +503,12 @@ export default function SessionReport({
                                 <p className="text-slate-400 text-[8px] italic">{t('report.auto_sync')}</p>
                             </div>
                         </div>
-                        <div className="flex gap-4">
-                            <div className="text-right">
-                                <p className="text-[7px] uppercase font-black text-slate-400 tracking-widest leading-none mb-0.5">{t('report.total_volume')}</p>
-                                <div className="text-lg font-black leading-none text-slate-800">{externalLoad.total_distance} <span className="text-[9px] font-medium text-slate-500">m</span></div>
+                        <div className="flex gap-6">
+                            <div className="text-right min-w-[80px]">
+                                {renderMetricWithPct(t('report.total_volume'), externalLoad.total_distance, 'm', 'total_distance')}
                             </div>
-                            <div className="text-right">
-                                <p className="text-[7px] uppercase font-black text-slate-400 tracking-widest leading-none mb-0.5">{t('report.player_load')}</p>
-                                <div className="text-lg font-black leading-none text-slate-800">{externalLoad.player_load} <span className="text-[9px] font-medium text-slate-500">ua</span></div>
+                            <div className="text-right min-w-[80px]">
+                                {renderMetricWithPct(t('report.player_load'), externalLoad.player_load, 'ua', 'player_load')}
                             </div>
                         </div>
                     </div>
@@ -444,89 +519,76 @@ export default function SessionReport({
                         <div className="bg-white rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between shadow-sm">
                             <div className="flex items-center gap-1.5 mb-1">
                                 <Zap className="w-3 h-3 text-yellow-500" />
-                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider">{t('report.intensity')}</span>
+                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider font-sans">{t('report.intensity')}</span>
                             </div>
-                            <div className="space-y-2">
-                                <div>
-                                    <p className="text-[7px] font-bold text-slate-400 uppercase">{t('report.dist_min')}</p>
-                                    <p className="text-sm font-bold text-slate-800">{externalLoad.total_distance_min} <span className="text-[8px] text-slate-500">m/min</span></p>
-                                </div>
-                                <div>
-                                    <p className="text-[7px] font-bold text-slate-400 uppercase">{t('report.max_speed')}</p>
-                                    <p className="text-sm font-bold text-orange-600">{externalLoad.max_speed} <span className="text-[8px] text-slate-500">km/h</span></p>
-                                </div>
+                            <div className="space-y-2 flex-1 flex flex-col justify-center">
+                                {renderMetricWithPct(t('report.dist_min'), externalLoad.total_distance_min, 'm/min', 'total_distance_min', true)}
+                                {renderMetricWithPct(t('report.max_speed'), externalLoad.max_speed, 'km/h', 'max_speed', true)}
                             </div>
                         </div>
 
                         {/* Block 2: HSR */}
-                        <div className="bg-white rounded-xl p-2.5 border border-slate-200 col-span-1 shadow-sm">
+                        <div className="bg-white rounded-xl p-2.5 border border-slate-200 col-span-1 shadow-sm flex flex-col">
                             <div className="flex items-center gap-1.5 mb-2">
                                 <Flame className="w-3 h-3 text-orange-600" />
-                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider">{t('report.hsr')}</span>
+                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider font-sans">{t('report.hsr')}</span>
                             </div>
-                            <div className="flex justify-between items-end border-b border-slate-100 pb-1 mb-2">
-                                <span className="text-[8px] font-black text-orange-400">SAI (Total)</span>
-                                <span className="text-sm font-black text-orange-600">{externalLoad.hsr_total}<span className="text-[8px] text-slate-500 ml-0.5">m</span></span>
+                            <div className="mb-2">
+                                {renderMetricWithPct('SAI (Total)', externalLoad.hsr_total, 'm', 'hsr_total', true)}
                             </div>
-                            <div className="grid grid-cols-3 gap-1">
-                                <div className="bg-slate-50 rounded p-1 text-center border border-slate-100">
-                                    <p className="text-[6px] font-bold text-slate-400">21-24</p>
-                                    <p className="text-[9px] font-bold text-slate-700">{externalLoad.hsr_21_24}</p>
+                            <div className="grid grid-cols-3 gap-1 mt-auto">
+                                <div className="bg-slate-50 rounded p-1 text-center border border-slate-100 flex flex-col items-center">
+                                    <p className="text-[5px] font-black text-slate-400 uppercase leading-none mb-0.5">21-24</p>
+                                    <p className="text-[8px] font-black text-slate-700 leading-none">{externalLoad.hsr_21_24}</p>
                                 </div>
-                                <div className="bg-slate-50 rounded p-1 text-center border border-slate-100">
-                                    <p className="text-[6px] font-bold text-slate-400">24-28</p>
-                                    <p className="text-[9px] font-bold text-slate-700">{externalLoad.hsr_24_28}</p>
+                                <div className="bg-slate-50 rounded p-1 text-center border border-slate-100 flex flex-col items-center">
+                                    <p className="text-[5px] font-black text-slate-400 uppercase leading-none mb-0.5">24-28</p>
+                                    <p className="text-[8px] font-black text-slate-700 leading-none">{externalLoad.hsr_24_28}</p>
                                 </div>
-                                <div className="bg-slate-50 rounded p-1 text-center border border-slate-100">
-                                    <p className="text-[6px] font-bold text-slate-400">+28</p>
-                                    <p className="text-[9px] font-bold text-slate-900">{externalLoad.hsr_plus_28}</p>
+                                <div className="bg-slate-50 rounded p-1 text-center border border-slate-100 flex flex-col items-center">
+                                    <p className="text-[5px] font-black text-slate-400 uppercase leading-none mb-0.5">+28</p>
+                                    <p className="text-[8px] font-black text-slate-900 leading-none">{externalLoad.hsr_plus_28}</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Block 3: Neuromuscular */}
-                        <div className="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm">
+                        <div className="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm flex flex-col">
                             <div className="flex items-center gap-1.5 mb-2">
-                                <Target className="w-3 h-3 text-purple-600" />
-                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider">{t('report.neuromuscular')}</span>
+                                <TargetIcon className="w-3 h-3 text-purple-600" />
+                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider font-sans">{t('report.neuromuscular')}</span>
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-100 text-center">
-                                    <p className="text-[6px] font-bold text-slate-400 uppercase">Acc</p>
-                                    <p className="text-xs font-bold text-slate-800">{externalLoad.accelerations}</p>
-                                </div>
-                                <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-100 text-center">
-                                    <p className="text-[6px] font-bold text-slate-400 uppercase">Dcc</p>
-                                    <p className="text-xs font-bold text-slate-800">{externalLoad.decelerations}</p>
-                                </div>
-                                <div className="col-span-2 bg-slate-50 p-1.5 rounded-lg border border-slate-100 flex justify-between items-center px-2">
-                                    <p className="text-[6px] font-bold text-slate-400 uppercase">HMLD</p>
-                                    <p className="text-xs font-bold text-slate-800">{externalLoad.hmld}<span className="text-[6px] text-slate-400 ml-0.5">m</span></p>
+                            <div className="grid grid-cols-2 gap-2 flex-1">
+                                {renderMetricWithPct('Acc', externalLoad.accelerations, '', 'accelerations', true)}
+                                {renderMetricWithPct('Dcc', externalLoad.decelerations, '', 'decelerations', true)}
+                                <div className="col-span-2 mt-auto">
+                                    {renderMetricWithPct('HMLD', externalLoad.hmld, 'm', 'hmld', true)}
                                 </div>
                             </div>
                         </div>
 
                         {/* Block 4: Health */}
-                        <div className="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm">
+                        <div className="bg-white rounded-xl p-2.5 border border-slate-200 shadow-sm flex flex-col">
                             <div className="flex items-center gap-1.5 mb-2">
                                 <Heart className="w-3 h-3 text-red-500" />
-                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider">{t('report.health')}</span>
+                                <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider font-sans">{t('report.health')}</span>
                             </div>
-                            <div className="flex justify-between items-center mb-2">
-                                <div>
-                                    <p className="text-[6px] font-bold text-slate-400 uppercase">F.C. Max</p>
-                                    <p className="text-sm font-black text-red-600">{externalLoad.hr_max} <span className="text-[6px] text-slate-400">bpm</span></p>
+                            <div className="space-y-3 flex-1 flex flex-col justify-between">
+                                <div className="flex justify-between items-center group">
+                                    <div>
+                                        <p className="text-[6px] font-black text-slate-400 uppercase leading-none mb-1">F.C. Max</p>
+                                        <p className="text-sm font-black text-red-600 leading-none">{externalLoad.hr_max} <span className="text-[7px] text-slate-400 font-bold uppercase">bpm</span></p>
+                                    </div>
+                                    <div className="bg-red-600 px-1.5 py-0.5 rounded-full text-white font-black text-[8px] leading-none shadow-sm">{externalLoad.hr_max_percent}%</div>
                                 </div>
-                                <div className="bg-red-50 px-1.5 py-0.5 rounded border border-red-100 text-red-600 font-black text-[8px]">{externalLoad.hr_max_percent}%</div>
-                            </div>
-                            <div className="flex gap-2">
-                                <div className="flex-1 text-center">
-                                    <p className="text-[6px] font-bold text-slate-400 uppercase">Red</p>
-                                    <p className="text-[9px] font-bold text-slate-800">{externalLoad.red_zone} m</p>
-                                </div>
-                                <div className="flex-1 text-center">
-                                    <p className="text-[6px] font-bold text-slate-400 uppercase">{t('report.imbalance')}</p>
-                                    <p className={`text-[9px] font-bold ${externalLoad.running_imbalance > 5 ? 'text-red-500' : 'text-green-600'}`}>{externalLoad.running_imbalance}%</p>
+                                <div className="grid grid-cols-2 gap-2 mt-auto pt-2 border-t border-slate-100">
+                                    {renderMetricWithPct('Red Zone', externalLoad.red_zone, 'm', 'red_zone', true)}
+                                    <div className="flex flex-col gap-1 items-center">
+                                        <p className="text-[6px] font-black text-slate-400 uppercase tracking-tighter leading-none">{t('report.imbalance')}</p>
+                                        <p className={`text-[8px] font-black px-1.5 py-0.5 rounded-full text-white leading-none shadow-sm ${externalLoad.running_imbalance > 5 || externalLoad.running_imbalance < -5 ? 'bg-red-600' : 'bg-emerald-600'}`}>
+                                            {(Number(externalLoad.running_imbalance) > 100 ? Number(externalLoad.running_imbalance) / 100 : Number(externalLoad.running_imbalance)).toFixed(1)}%
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
                         </div>

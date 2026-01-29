@@ -88,6 +88,7 @@ export default function ReadaptationSessionForm({
 
     // Historical Sessions for Load Metrics
     const [playerSessions, setPlayerSessions] = useState<any[]>([])
+    const [gpsMaxValues, setGpsMaxValues] = useState<any>({ match: {} })
 
     // Form Data
     const [formData, setFormData] = useState({
@@ -220,6 +221,33 @@ export default function ReadaptationSessionForm({
         }
 
         fetchPlayerSessions()
+
+        const fetchGpsMax = async () => {
+            if (!selectedPlayerId) {
+                setGpsMaxValues({ match: {} })
+                return
+            }
+            const { data } = await supabase
+                .from('external_load')
+                .select('*')
+                .eq('player_id', selectedPlayerId)
+                .eq('session_type', 'match')
+
+            if (data && data.length > 0) {
+                const metrics = [
+                    'total_distance', 'total_distance_min', 'hsr_total', 'hsr_21_24', 'hsr_24_28',
+                    'hsr_plus_28', 'max_speed', 'player_load', 'hmld', 'accelerations',
+                    'decelerations', 'red_zone', 'hsr_efforts', 'hr_max', 'hr_max_percent', 'running_imbalance'
+                ]
+                const maxes: any = {}
+                metrics.forEach(m => {
+                    const values = data.map(d => Number(d[m]) || 0)
+                    maxes[m] = Math.max(...values)
+                })
+                setGpsMaxValues({ match: maxes })
+            }
+        }
+        fetchGpsMax()
     }, [selectedPlayerId])
 
     // --- Load Metrics Calculation ---
@@ -254,6 +282,9 @@ export default function ReadaptationSessionForm({
             ratio: parseFloat(ratio.toFixed(2))
         }
     }, [playerSessions, selectedPlayerId, formData.rpe, formData.duration_minutes])
+
+    const showGym = formData.work_type === 'gym' || formData.work_type === 'mixed'
+    const showField = formData.work_type === 'field' || formData.work_type === 'mixed'
 
     // --- Helpers ---
     const toggleFacility = (item: string) => {
@@ -489,378 +520,500 @@ export default function ReadaptationSessionForm({
 
     // ... helpers and state ...
 
+    // Helper para el semáforo de intensidad (Porcentaje respecto al Máximo en Partido)
+    const getIntensityColor = (pct: number) => {
+        if (pct >= 40 && pct <= 60) return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20'
+        if ((pct > 20 && pct < 40) || (pct > 60 && pct < 80)) return 'text-orange-400 bg-orange-400/10 border-orange-400/20'
+        return 'text-red-400 bg-red-400/10 border-red-400/20'
+    }
+
+    const renderMetricWithPct = (label: string, value: any, unit: string, key: string, isSmall = false) => {
+        if (!externalLoad) return null
+        let valNum = Number(value || 0)
+
+        // Corrección de escala para imbalance (error de Catapult Gen2)
+        if (key === 'running_imbalance' && valNum > 100) valNum = valNum / 100
+
+        let pct: number | null = null
+        const referenceValue = key === 'running_imbalance' && gpsMaxValues.match[key] > 100
+            ? gpsMaxValues.match[key] / 100
+            : gpsMaxValues.match[key]
+
+        if (referenceValue > 0) {
+            pct = (valNum / referenceValue) * 100
+        }
+
+        return (
+            <div className={`flex flex-col ${isSmall ? 'gap-0.5' : 'gap-1'} w-full overflow-hidden`}>
+                <div className="flex items-center justify-between w-full gap-2">
+                    <p className={`${isSmall ? 'text-[8px]' : 'text-[9px]'} font-bold text-slate-500 uppercase truncate tracking-tight`}>
+                        {label}
+                    </p>
+                    {pct !== null && (
+                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full border border-white/5 ${getIntensityColor(pct)} shrink-0 shadow-sm leading-none`}>
+                            {pct.toFixed(0)}%
+                        </span>
+                    )}
+                </div>
+                <p className={`${isSmall ? 'text-xs font-black' : 'text-lg font-black'} ${key === 'max_speed' ? 'text-yellow-50' : ''} truncate leading-none`}>
+                    {valNum.toFixed(key === 'total_distance' || key === 'player_load' ? 2 : (unit === 'km/h' || unit === 'm/min' || key === 'running_imbalance' ? 1 : 0))}
+                    <span className={`${isSmall ? 'text-[8px]' : 'text-xs'} text-slate-500 ml-1 font-medium`}>{unit}</span>
+                </p>
+            </div>
+        )
+    }
+
     return (
-        <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in max-w-7xl mx-auto">
-            <fieldset disabled={readOnly} className="contents">
+        <>
+            <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in max-w-7xl mx-auto">
+                <fieldset disabled={readOnly} className="contents">
 
-                {/* --- ERROR MESSAGE --- */}
-                {errorMsg && (
-                    <div className="bg-destructive/10 text-destructive p-4 rounded-xl border border-destructive/20 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <span className="font-bold">Error:</span> {errorMsg}
+                    {/* --- ERROR MESSAGE --- */}
+                    {errorMsg && (
+                        <div className="bg-destructive/10 text-destructive p-4 rounded-xl border border-destructive/20 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <span className="font-bold">Error:</span> {errorMsg}
+                            </div>
+                            <button type="button" onClick={() => setErrorMsg(null)} className="text-sm underline hover:text-red-800">{t('common.close')}</button>
                         </div>
-                        <button type="button" onClick={() => setErrorMsg(null)} className="text-sm underline hover:text-red-800">{t('common.close')}</button>
-                    </div>
-                )}
+                    )}
 
-                {/* --- SELECTION STEP (If no player selected) --- */}
-                {!selectedPlayerId && (
-                    <div className="card bg-blue-900 text-white p-12 md:p-20 text-center border border-blue-800 rounded-[3rem] shadow-2xl relative overflow-hidden">
-                        {/* Decorative background element */}
-                        <div className="absolute top-0 right-0 p-40 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+                    {/* --- SELECTION STEP (If no player selected) --- */}
+                    {!selectedPlayerId && (
+                        <div className="card bg-blue-900 text-white p-12 md:p-20 text-center border border-blue-800 rounded-[3rem] shadow-2xl relative overflow-hidden">
+                            {/* Decorative background element */}
+                            <div className="absolute top-0 right-0 p-40 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
-                        <div className="relative">
-                            <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-[2rem] flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-inner">
-                                <User className="w-12 h-12 text-blue-300" />
-                            </div>
-                            <h2 className="text-4xl font-black mb-4 tracking-tight">{t('sessions.readapt_select_player')}</h2>
-                            <p className="text-blue-200/60 mb-12 text-xl max-w-lg mx-auto">{t('sessions.readapt_select_subtitle')}</p>
-
-                            <div className="max-w-lg mx-auto relative group">
-                                <ChevronDown className="absolute right-6 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none group-hover:text-white transition-colors z-10" />
-                                <select
-                                    className="w-full text-2xl py-6 pl-10 pr-16 text-white bg-blue-800/40 border border-blue-700/50 rounded-[2rem] appearance-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-400 transition-all cursor-pointer shadow-xl backdrop-blur-sm font-bold hover:bg-blue-800/60"
-                                    onChange={(e) => setSelectedPlayerId(e.target.value)}
-                                    defaultValue=""
-                                >
-                                    <option value="" disabled className="text-foreground dark:bg-zinc-900">-- {t('sessions.choose_player')} --</option>
-                                    {players.map(p => (
-                                        <option key={p.id} value={p.id} className="text-foreground dark:bg-zinc-900">{p.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {selectedPlayerId && (
-                    <>
-                        {/* --- TOP HEADER CARD --- */}
-                        <div
-                            className="rounded-3xl shadow-lg text-white overflow-hidden relative transition-colors duration-500"
-                            style={{ backgroundColor: phases.find(p => getTranslatedName(p) === formData.phase || p.name_es === formData.phase)?.color || '#3B82F6' }}
-                        >
-                            <div className="absolute inset-0 bg-black/10"></div> {/* Overlay */}
-                            <div className="relative p-6 flex flex-col md:flex-row items-center gap-6 justify-between">
-
-                                {/* --- PLAYER INFO --- */}
-                                {!readOnly && (
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/20 backdrop-blur border-2 border-white/50 overflow-hidden shadow-inner shrink-0 text-white">
-                                            {selectedPlayer?.photo_url ? (
-                                                <Image src={selectedPlayer.photo_url} alt={selectedPlayer.name} width={80} height={80} className="object-cover w-full h-full" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-xl font-bold">
-                                                    {selectedPlayer?.name?.charAt(0)}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="text-left">
-                                            <p className="text-white/80 font-bold text-xs md:text-sm uppercase tracking-wider">#{selectedPlayer?.number || '-'}</p>
-                                            <h2 className="text-xl md:text-3xl font-bold leading-none">{selectedPlayer?.name}</h2>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* CENTER: Injury Info (Selector if multiple, or Display) */}
-                                <div className="flex-1 text-center bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10 mx-4 max-w-xl relative">
-                                    {!formData.rpe && (
-                                        <div className="absolute -top-1 -right-1 bg-red-600 p-1.5 rounded-full shadow-lg border-2 border-white animate-pulse">
-                                            <Bell className="w-4 h-4 text-white" />
-                                        </div>
-                                    )}
-                                    {playerInjuries.length > 0 ? (
-                                        <div className="space-y-1">
-                                            {/* If multiple injuries, allow switch? For now simple display of selected */}
-                                            <select
-                                                value={selectedInjuryId}
-                                                onChange={(e) => setSelectedInjuryId(e.target.value)}
-                                                className="bg-transparent border-none text-white font-bold text-xl text-center focus:ring-0 cursor-pointer w-full"
-                                            >
-                                                {playerInjuries.map(i => (
-                                                    <option key={i.id} value={i.id} className="text-foreground dark:bg-zinc-900">
-                                                        {i.diagnosis}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <p className="text-white/70 text-sm">
-                                                {selectedInjury ? new Date(selectedInjury.injury_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona lesión'}
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        <div className="text-white/60 italic">Este jugador no tiene lesiones activas.</div>
-                                    )}
+                            <div className="relative">
+                                <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-[2rem] flex items-center justify-center mx-auto mb-8 border border-white/20 shadow-inner">
+                                    <User className="w-12 h-12 text-blue-300" />
                                 </div>
+                                <h2 className="text-4xl font-black mb-4 tracking-tight">{t('sessions.readapt_select_player')}</h2>
+                                <p className="text-blue-200/60 mb-12 text-xl max-w-lg mx-auto">{t('sessions.readapt_select_subtitle')}</p>
 
-                                {/* RIGHT: Days counter */}
-                                <div className="text-center min-w-[100px]">
-                                    <div className="text-4xl font-bold mb-0 leading-none">{daysSinceInjury}</div>
-                                    <div className="text-[10px] uppercase tracking-widest opacity-80">{t('sessions.days_out')}</div>
-                                </div>
-                            </div>
-
-                            {/* PHASE Footer Strip */}
-                            <div className="bg-black/20 px-6 py-2 flex justify-between items-center text-sm font-medium text-white/90">
-                                <span>{t('sessions.readapt_current_phase')}: {formData.phase || t('sessions.phase_undefined')}</span>
-                                {/* Can add update phase button or display logic */}
-                            </div>
-                        </div>
-
-
-                        {/* --- GRID ROW 1: INFO & OPTIONS --- */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
-
-                            {/* TARJETA 1: Detalles de Sesión (lg:col-span-3) */}
-                            <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 text-foreground p-5 flex flex-col gap-3 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full">
-                                <div className="flex items-center justify-between mb-1">
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">{t('session_form.general_data')}</label>
-                                    <Calendar className="w-3.5 h-3.5 text-primary opacity-50" />
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-3">
-                                    <input type="date" value={formData.session_date} onChange={e => setFormData({ ...formData, session_date: e.target.value })} className="input w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl transition-all text-xs font-medium py-1.5 h-9 px-3" />
-
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <div className="relative">
-                                            <Clock className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
-                                            <input type="time" value={formData.session_time} onChange={e => setFormData({ ...formData, session_time: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent hover:border-border focus:border-primary h-9 pl-8 pr-2 rounded-xl" />
-                                        </div>
-                                        <div className="relative">
-                                            <Activity className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
-                                            <input type="number" value={formData.duration_minutes} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent hover:border-border focus:border-primary h-9 pl-8 pr-2 rounded-xl font-bold" placeholder="Min" />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl" placeholder="Micro" />
-                                        <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl text-center font-bold" placeholder="Sesión Nº" title="Número de Sesión" />
-                                    </div>
-                                </div>
-
-                                <div className="mt-auto pt-2 border-t border-black/5 dark:border-white/5 space-y-3">
-                                    <div>
-                                        <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">{t('session_form.responsible')}</label>
-                                        <select
-                                            value={formData.staff_id}
-                                            onChange={e => setFormData({ ...formData, staff_id: e.target.value })}
-                                            className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 text-foreground h-9 px-2 rounded-xl font-bold"
-                                        >
-                                            <option value="">{t('session_form.select')}...</option>
-                                            {staff.map(s => (
-                                                <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-
-                                </div>
-                            </div>
-
-                            {/* TARJETA 2: Objetivo (lg:col-span-3 - REDUCIDO) */}
-                            <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full flex flex-col">
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">{t('session_form.objectives_phase')}</label>
-
-                                <div className="space-y-3 flex-1 flex flex-col">
-                                    <textarea
-                                        value={formData.objective}
-                                        onChange={e => setFormData({ ...formData, objective: e.target.value })}
-                                        className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug min-h-[80px] overflow-y-auto custom-scrollbar"
-                                        placeholder={t('session_form.session_objective')}
-                                    />
-                                    <textarea
-                                        value={formData.observations}
-                                        onChange={e => setFormData({ ...formData, observations: e.target.value })}
-                                        className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug flex-1 min-h-[80px] overflow-y-auto custom-scrollbar"
-                                        placeholder="Observaciones de la sesión..."
-                                    />
-                                </div>
-
-                                <div className="space-y-2 mt-3">
-                                    <select value={formData.work_type} onChange={e => setFormData({ ...formData, work_type: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 h-8 text-[11px] font-medium rounded-lg">
-                                        <option value="gym">{t('session_form.work_gym')}</option>
-                                        <option value="field">{t('session_form.work_field')}</option>
-                                        <option value="mixed">{t('session_form.work_mixed')}</option>
-                                    </select>
-                                    <select value={formData.phase} onChange={e => setFormData({ ...formData, phase: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 h-8 text-[11px] font-medium rounded-lg">
-                                        <option value="">{t('session_form.phase_select')}</option>
-                                        {phases.map(p => (
-                                            <option key={p.id} value={getTranslatedName(p)} className="text-foreground dark:bg-zinc-900">
-                                                {getTranslatedName(p)}
-                                            </option>
+                                <div className="max-w-lg mx-auto relative group">
+                                    <ChevronDown className="absolute right-6 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none group-hover:text-white transition-colors z-10" />
+                                    <select
+                                        className="w-full text-2xl py-6 pl-10 pr-16 text-white bg-blue-800/40 border border-blue-700/50 rounded-[2rem] appearance-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-400 transition-all cursor-pointer shadow-xl backdrop-blur-sm font-bold hover:bg-blue-800/60"
+                                        onChange={(e) => setSelectedPlayerId(e.target.value)}
+                                        defaultValue=""
+                                    >
+                                        <option value="" disabled className="text-foreground dark:bg-zinc-900">-- {t('sessions.choose_player')} --</option>
+                                        {players.map(p => (
+                                            <option key={p.id} value={p.id} className="text-foreground dark:bg-zinc-900">{p.name}</option>
                                         ))}
                                     </select>
                                 </div>
                             </div>
+                        </div>
+                    )}
 
-                            {/* TARJETA 3: Recursos (lg:col-span-3 - REDISEÑADO) */}
-                            <div className="lg:col-span-3 space-y-4 flex flex-col">
-                                <div className="card bg-slate-100 dark:bg-zinc-900 overflow-hidden flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-fit">
-                                    <div className="bg-slate-200/50 dark:bg-zinc-800/50 p-3 border-b border-border/50 font-bold text-foreground text-[10px] flex items-center justify-between uppercase tracking-wider">
-                                        <div className="flex items-center gap-2">
-                                            <Box className="w-3 h-3 text-primary" /> {t('session_form.resources_title')}
+                    {selectedPlayerId && (
+                        <>
+                            {/* --- TOP HEADER CARD --- */}
+                            <div
+                                className="rounded-3xl shadow-lg text-white overflow-hidden relative transition-colors duration-500"
+                                style={{ backgroundColor: phases.find(p => getTranslatedName(p) === formData.phase || p.name_es === formData.phase || p.name_en === formData.phase)?.color }}
+                            >
+                                <div className="absolute inset-0 bg-black/10"></div> {/* Overlay */}
+                                <div className="relative p-6 flex flex-col md:flex-row items-center gap-6 justify-between">
+
+                                    {/* --- PLAYER INFO --- */}
+                                    {!readOnly && (
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/20 backdrop-blur border-2 border-white/50 overflow-hidden shadow-inner shrink-0 text-white">
+                                                {selectedPlayer?.photo_url ? (
+                                                    <Image src={selectedPlayer.photo_url} alt={selectedPlayer.name} width={80} height={80} className="object-cover w-full h-full" />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center text-xl font-bold">
+                                                        {selectedPlayer?.name?.charAt(0)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="text-left">
+                                                <p className="text-white/80 font-bold text-xs md:text-sm uppercase tracking-wider">#{selectedPlayer?.number || '-'}</p>
+                                                <h2 className="text-xl md:text-3xl font-bold leading-none">{selectedPlayer?.name}</h2>
+                                            </div>
                                         </div>
-                                        {formData.facility.length + formData.material.length > 0 && (
-                                            <span className="bg-primary text-white text-[8px] px-1.5 py-0.5 rounded-full font-black">
-                                                {formData.facility.length + formData.material.length}
-                                            </span>
+                                    )}
+
+                                    {/* CENTER: Injury Info (Selector if multiple, or Display) */}
+                                    <div className="flex-1 text-center bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10 mx-4 max-w-xl relative">
+                                        {!formData.rpe && (
+                                            <div className="absolute -top-1 -right-1 bg-red-600 p-1.5 rounded-full shadow-lg border-2 border-white animate-pulse">
+                                                <Bell className="w-4 h-4 text-white" />
+                                            </div>
+                                        )}
+                                        {playerInjuries.length > 0 ? (
+                                            <div className="space-y-1">
+                                                {/* If multiple injuries, allow switch? For now simple display of selected */}
+                                                <select
+                                                    value={selectedInjuryId}
+                                                    onChange={(e) => setSelectedInjuryId(e.target.value)}
+                                                    className="bg-transparent border-none text-white font-bold text-xl text-center focus:ring-0 cursor-pointer w-full"
+                                                >
+                                                    {playerInjuries.map(i => (
+                                                        <option key={i.id} value={i.id} className="text-foreground dark:bg-zinc-900">
+                                                            {i.diagnosis}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <p className="text-white/70 text-sm">
+                                                    {selectedInjury ? new Date(selectedInjury.injury_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona lesión'}
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <div className="text-white/60 italic">Este jugador no tiene lesiones activas.</div>
                                         )}
                                     </div>
-                                    <div className="p-4 space-y-4">
-                                        {/* Instalación */}
-                                        <div>
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowFacList(!showFacList)}
-                                                className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
-                                            >
-                                                <span>{t('session_form.facility_label')}</span>
-                                                {showFacList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
-                                            </button>
 
-                                            {showFacList ? (
-                                                <div className="max-h-32 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
-                                                    {FACILITIES.map(fac => (
-                                                        <label key={fac} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-primary/5 rounded-lg transition-colors">
-                                                            <input type="checkbox" className="hidden" checked={formData.facility.includes(fac)} onChange={() => toggleFacility(fac)} />
-                                                            <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.facility.includes(fac) ? 'bg-primary border-primary text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
-                                                                {formData.facility.includes(fac) && <Check className="w-2 h-2" />}
-                                                            </div>
-                                                            <span className={`text-[10px] truncate ${formData.facility.includes(fac) ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{fac}</span>
-                                                        </label>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                <div className="flex flex-wrap gap-1">
-                                                    {formData.facility.length > 0 ? formData.facility.map(fac => (
-                                                        <span key={fac} className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-lg font-bold border border-primary/10">{fac}</span>
-                                                    )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.facility_select')}</span>}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Material */}
-                                        <div>
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowMatList(!showMatList)}
-                                                className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
-                                            >
-                                                <span>{t('session_form.material_label')}</span>
-                                                {showMatList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
-                                            </button>
-
-                                            {showMatList ? (
-                                                <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
-                                                    {MATERIALS.map(mat => (
-                                                        <label key={mat} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-orange-500/5 rounded-lg transition-colors">
-                                                            <input type="checkbox" className="hidden" checked={formData.material.includes(mat)} onChange={() => toggleMaterial(mat)} />
-                                                            <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.material.includes(mat) ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
-                                                                {formData.material.includes(mat) && <Check className="w-2 h-2" />}
-                                                            </div>
-                                                            <span className={`text-[10px] truncate ${formData.material.includes(mat) ? 'font-bold text-orange-600' : 'text-muted-foreground'}`}>{mat}</span>
-                                                        </label>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                <div className="flex flex-wrap gap-1">
-                                                    {formData.material.length > 0 ? formData.material.map(mat => (
-                                                        <span key={mat} className="text-[9px] bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-lg font-bold border border-orange-500/10">{mat}</span>
-                                                    )) : <span className="text-[9px] text-muted-foreground italic opacity-50">Sin material registrado</span>}
-                                                </div>
-                                            )}
-                                        </div>
+                                    {/* RIGHT: Days counter */}
+                                    <div className="text-center min-w-[100px]">
+                                        <div className="text-4xl font-bold mb-0 leading-none">{daysSinceInjury}</div>
+                                        <div className="text-[10px] uppercase tracking-widest opacity-80">{t('sessions.days_out')}</div>
                                     </div>
                                 </div>
 
-                                {/* TARJETA INFERIOR: Volumen de Carga (Gimnasio) */}
-                                {gymExercises.length > 0 && (
-                                    <div className="card bg-gradient-to-br from-indigo-600 to-indigo-700 p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
-                                        <div className="absolute top-0 right-0 p-12 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none group-hover:scale-125 transition-transform duration-500"></div>
-                                        <div className="relative z-10 flex flex-col h-full justify-between">
-                                            <div className="flex items-center gap-2 mb-4">
-                                                <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center border border-white/30">
-                                                    <Weight className="w-4 h-4 text-white" />
-                                                </div>
-                                                <div>
-                                                    <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">Volumen Readaptación</h4>
-                                                    <p className="text-[8px] opacity-60 italic">Esfuerzo mecánico total</p>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-baseline gap-2">
-                                                <span className="text-4xl font-black">{gymVolume.toLocaleString()}</span>
-                                                <span className="text-xs font-bold opacity-60 uppercase tracking-widest">kg</span>
-                                            </div>
-                                            <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest opacity-80">
-                                                <span>{gymExercises.length} Ejercicios</span>
-                                                <span>V = Σ (sets * reps * kg)</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
+                                {/* PHASE Footer Strip */}
+                                <div className="bg-black/20 px-6 py-2 flex justify-between items-center text-sm font-medium text-white/90">
+                                    <span>{t('sessions.readapt_current_phase')}: {formData.phase || t('sessions.phase_undefined')}</span>
+                                    {/* Can add update phase button or display logic */}
+                                </div>
                             </div>
 
-                            {/* TARJETA 4: Métricas de Carga (lg:col-span-3 - NUEVA) */}
-                            <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full flex flex-col relative overflow-hidden group">
-                                {/* ... (contenido existente de tarjeta 4) ... */}
-                                {!formData.rpe && (
-                                    <div className="absolute top-4 right-4 animate-bounce">
-                                        <div className="relative">
-                                            <Bell className="w-5 h-5 text-red-500 fill-red-500/10" />
-                                            <div className="absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full border-2 border-white dark:border-zinc-900"></div>
-                                        </div>
+
+                            {/* --- GRID ROW 1: INFO & OPTIONS --- */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
+
+                                {/* TARJETA 1: Detalles de Sesión (lg:col-span-3) */}
+                                <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 text-foreground p-5 flex flex-col gap-3 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">{t('session_form.general_data')}</label>
+                                        <Calendar className="w-3.5 h-3.5 text-primary opacity-50" />
                                     </div>
-                                )}
 
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">Carga y Rendimiento</label>
+                                    <div className="grid grid-cols-1 gap-3">
+                                        <input type="date" value={formData.session_date} onChange={e => setFormData({ ...formData, session_date: e.target.value })} className="input w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl transition-all text-xs font-medium py-1.5 h-9 px-3" />
 
-                                <div className="flex-1 space-y-4">
-                                    {/* RPE Manual / Semaforo */}
-                                    <div className="bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-slate-100 dark:border-zinc-700 shadow-sm">
-                                        <div className="flex justify-between items-center mb-2">
-                                            <span className="text-[10px] font-bold text-muted-foreground">RPE Percibido</span>
-                                            <div className={`
-                                            px-2 py-0.5 rounded-full text-[10px] font-black
-                                            ${!formData.rpe ? 'bg-slate-100 text-slate-400' :
-                                                    formData.rpe <= 3 ? 'bg-green-100 text-green-700' :
-                                                        formData.rpe <= 6 ? 'bg-yellow-100 text-yellow-700' :
-                                                            'bg-red-100 text-red-700'}
-                                        `}>
-                                                {!formData.rpe ? 'PENDIENTE' : `${formData.rpe}/10`}
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div className="relative">
+                                                <Clock className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+                                                <input type="time" value={formData.session_time} onChange={e => setFormData({ ...formData, session_time: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent hover:border-border focus:border-primary h-9 pl-8 pr-2 rounded-xl" />
+                                            </div>
+                                            <div className="relative">
+                                                <Activity className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+                                                <input type="number" value={formData.duration_minutes} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent hover:border-border focus:border-primary h-9 pl-8 pr-2 rounded-xl font-bold" placeholder="Min" />
                                             </div>
                                         </div>
-                                        <input
-                                            type="range" min="0" max="10" step="1"
-                                            value={formData.rpe || 0}
-                                            onChange={e => setFormData({ ...formData, rpe: parseInt(e.target.value) })}
-                                            className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-primary ${!formData.rpe ? 'opacity-50' : ''}`}
+
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl" placeholder="Micro" />
+                                            <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl text-center font-bold" placeholder="Sesión Nº" title="Número de Sesión" />
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-auto pt-2 border-t border-black/5 dark:border-white/5 space-y-3">
+                                        <div>
+                                            <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">{t('session_form.responsible')}</label>
+                                            <select
+                                                value={formData.staff_id}
+                                                onChange={e => setFormData({ ...formData, staff_id: e.target.value })}
+                                                className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 text-foreground h-9 px-2 rounded-xl font-bold"
+                                            >
+                                                <option value="">{t('session_form.select')}...</option>
+                                                {staff.map(s => (
+                                                    <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+
+                                    </div>
+                                </div>
+
+                                {/* TARJETA 2: Objetivo (lg:col-span-3 - REDUCIDO) */}
+                                <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full flex flex-col">
+                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">{t('session_form.objectives_phase')}</label>
+
+                                    <div className="space-y-3 flex-1 flex flex-col">
+                                        <textarea
+                                            value={formData.objective}
+                                            onChange={e => setFormData({ ...formData, objective: e.target.value })}
+                                            className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug min-h-[80px] overflow-y-auto custom-scrollbar"
+                                            placeholder={t('session_form.session_objective')}
+                                        />
+                                        <textarea
+                                            value={formData.observations}
+                                            onChange={e => setFormData({ ...formData, observations: e.target.value })}
+                                            className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug flex-1 min-h-[80px] overflow-y-auto custom-scrollbar"
+                                            placeholder="Observaciones de la sesión..."
                                         />
                                     </div>
 
-                                    {/* Métricas Calculadas */}
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div className="bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-slate-100 dark:border-zinc-700 shadow-sm text-center">
-                                            <div className="text-[8px] font-bold text-muted-foreground uppercase mb-1">Carga Sesión</div>
-                                            <div className="text-lg font-black text-foreground">
-                                                {(formData.rpe || 0) * formData.duration_minutes}
-                                                <span className="text-[9px] text-muted-foreground ml-1">ua</span>
+                                    <div className="space-y-2 mt-3">
+                                        <select value={formData.work_type} onChange={e => setFormData({ ...formData, work_type: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 h-8 text-[11px] font-medium rounded-lg">
+                                            <option value="gym">{t('session_form.work_gym')}</option>
+                                            <option value="field">{t('session_form.work_field')}</option>
+                                            <option value="mixed">{t('session_form.work_mixed')}</option>
+                                        </select>
+                                        <select value={formData.phase} onChange={e => setFormData({ ...formData, phase: e.target.value })} className="input w-full bg-white dark:bg-zinc-800 border-slate-200 h-8 text-[11px] font-medium rounded-lg">
+                                            <option value="">{t('session_form.phase_select')}</option>
+                                            {phases.map(p => (
+                                                <option key={p.id} value={getTranslatedName(p)} className="text-foreground dark:bg-zinc-900">
+                                                    {getTranslatedName(p)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* TARJETA 3: Recursos (lg:col-span-3 - REDISEÑADO) */}
+                                <div className="lg:col-span-3 space-y-4 flex flex-col">
+                                    <div className="card bg-slate-100 dark:bg-zinc-900 overflow-hidden flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-fit">
+                                        <div className="bg-slate-200/50 dark:bg-zinc-800/50 p-3 border-b border-border/50 font-bold text-foreground text-[10px] flex items-center justify-between uppercase tracking-wider">
+                                            <div className="flex items-center gap-2">
+                                                <Box className="w-3 h-3 text-primary" /> {t('session_form.resources_title')}
+                                            </div>
+                                            {formData.facility.length + formData.material.length > 0 && (
+                                                <span className="bg-primary text-white text-[8px] px-1.5 py-0.5 rounded-full font-black">
+                                                    {formData.facility.length + formData.material.length}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="p-4 space-y-4">
+                                            {/* Instalación */}
+                                            <div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowFacList(!showFacList)}
+                                                    className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
+                                                >
+                                                    <span>{t('session_form.facility_label')}</span>
+                                                    {showFacList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                                </button>
+
+                                                {showFacList ? (
+                                                    <div className="max-h-32 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                                        {FACILITIES.map(fac => (
+                                                            <label key={fac} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-primary/5 rounded-lg transition-colors">
+                                                                <input type="checkbox" className="hidden" checked={formData.facility.includes(fac)} onChange={() => toggleFacility(fac)} />
+                                                                <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.facility.includes(fac) ? 'bg-primary border-primary text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
+                                                                    {formData.facility.includes(fac) && <Check className="w-2 h-2" />}
+                                                                </div>
+                                                                <span className={`text-[10px] truncate ${formData.facility.includes(fac) ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{fac}</span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {formData.facility.length > 0 ? formData.facility.map(fac => (
+                                                            <span key={fac} className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-lg font-bold border border-primary/10">{fac}</span>
+                                                        )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.facility_select')}</span>}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Material */}
+                                            <div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowMatList(!showMatList)}
+                                                    className="w-full flex items-center justify-between text-[8px] uppercase font-black text-muted-foreground mb-2 group"
+                                                >
+                                                    <span>{t('session_form.material_label')}</span>
+                                                    {showMatList ? <ChevronUp className="w-2.5 h-2.5" /> : <ChevronDown className="w-2.5 h-2.5" />}
+                                                </button>
+
+                                                {showMatList ? (
+                                                    <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                                        {MATERIALS.map(mat => (
+                                                            <label key={mat} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-orange-500/5 rounded-lg transition-colors">
+                                                                <input type="checkbox" className="hidden" checked={formData.material.includes(mat)} onChange={() => toggleMaterial(mat)} />
+                                                                <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.material.includes(mat) ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
+                                                                    {formData.material.includes(mat) && <Check className="w-2 h-2" />}
+                                                                </div>
+                                                                <span className={`text-[10px] truncate ${formData.material.includes(mat) ? 'font-bold text-orange-600' : 'text-muted-foreground'}`}>{mat}</span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {formData.material.length > 0 ? formData.material.map(mat => (
+                                                            <span key={mat} className="text-[9px] bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-lg font-bold border border-orange-500/10">{mat}</span>
+                                                        )) : <span className="text-[9px] text-muted-foreground italic opacity-50">Sin material registrado</span>}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
-                                        <div className={`
+                                    </div>
+
+                                    {/* TARJETA INFERIOR: Volumen de Carga (Gimnasio) */}
+                                    {gymExercises.length > 0 && (
+                                        <div className="card bg-gradient-to-br from-indigo-600 to-indigo-700 p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
+                                            <div className="absolute top-0 right-0 p-12 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none group-hover:scale-125 transition-transform duration-500"></div>
+                                            <div className="relative z-10 flex flex-col h-full justify-between">
+                                                <div className="flex items-center gap-2 mb-4">
+                                                    <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center border border-white/30">
+                                                        <Weight className="w-4 h-4 text-white" />
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">Volumen Readaptación</h4>
+                                                        <p className="text-[8px] opacity-60 italic">Esfuerzo mecánico total</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-baseline gap-2">
+                                                    <span className="text-4xl font-black">{gymVolume.toLocaleString()}</span>
+                                                    <span className="text-xs font-bold opacity-60 uppercase tracking-widest">kg</span>
+                                                </div>
+                                                <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest opacity-80">
+                                                    <span>{gymExercises.length} Ejercicios</span>
+                                                    <span>V = Σ (sets * reps * kg)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* TARJETA 4: Métricas de Carga (lg:col-span-3 - NUEVA) */}
+                                <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full flex flex-col relative overflow-hidden group">
+                                    {/* ... (contenido existente de tarjeta 4) ... */}
+                                    {!formData.rpe && (
+                                        <div className="absolute top-4 right-4 animate-bounce">
+                                            <div className="relative">
+                                                <Bell className="w-5 h-5 text-red-500 fill-red-500/10" />
+                                                <div className="absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full border-2 border-white dark:border-zinc-900"></div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">Carga y Rendimiento</label>
+
+                                    <div className="flex-1 space-y-4">
+                                        {/* RPE Manual / Semaforo */}
+                                        <div className="bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-slate-100 dark:border-zinc-700 shadow-sm">
+                                            <div className="flex justify-between items-center mb-2">
+                                                <span className="text-[10px] font-bold text-muted-foreground">RPE Percibido</span>
+                                                <div className={`
+                                            px-2 py-0.5 rounded-full text-[10px] font-black
+                                            ${!formData.rpe ? 'bg-slate-100 text-slate-400' :
+                                                        formData.rpe <= 3 ? 'bg-green-100 text-green-700' :
+                                                            formData.rpe <= 6 ? 'bg-yellow-100 text-yellow-700' :
+                                                                'bg-red-100 text-red-700'}
+                                        `}>
+                                                    {!formData.rpe ? 'PENDIENTE' : `${formData.rpe}/10`}
+                                                </div>
+                                            </div>
+                                            <input
+                                                type="range" min="0" max="10" step="1"
+                                                value={formData.rpe || 0}
+                                                onChange={e => setFormData({ ...formData, rpe: parseInt(e.target.value) })}
+                                                className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-primary ${!formData.rpe ? 'opacity-50' : ''}`}
+                                            />
+                                        </div>
+
+                                        {/* Métricas Calculadas */}
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-slate-100 dark:border-zinc-700 shadow-sm text-center">
+                                                <div className="text-[8px] font-bold text-muted-foreground uppercase mb-1">Carga Sesión</div>
+                                                <div className="text-lg font-black text-foreground">
+                                                    {(formData.rpe || 0) * formData.duration_minutes}
+                                                    <span className="text-[9px] text-muted-foreground ml-1">ua</span>
+                                                </div>
+                                            </div>
+                                            <div className={`
                                         bg-white dark:bg-zinc-800 p-3 rounded-2xl border shadow-sm text-center transition-colors
                                         ${loadMetrics.ratio > 1.3 ? 'border-red-200' : loadMetrics.ratio < 0.8 ? 'border-blue-200' : 'border-green-200'}
                                     `}>
-                                            <div className="text-[8px] font-bold text-muted-foreground uppercase mb-1">Ratio A/C</div>
-                                            <div className="flex items-center justify-center gap-1">
-                                                <TrendingUp className={`w-3 h-3 ${loadMetrics.ratio > 1.3 ? 'text-red-500' : 'text-green-500'}`} />
-                                                <span className="text-lg font-black text-foreground">{loadMetrics.ratio}</span>
+                                                <div className="text-[8px] font-bold text-muted-foreground uppercase mb-1">Ratio A/C</div>
+                                                <div className="flex items-center justify-center gap-1">
+                                                    <TrendingUp className={`w-3 h-3 ${loadMetrics.ratio > 1.3 ? 'text-red-500' : 'text-green-500'}`} />
+                                                    <span className="text-lg font-black text-foreground">{loadMetrics.ratio}</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
+                            </div>
 
-                                <p className="text-[8px] text-muted-foreground mt-3 italic text-center">
-                                    {loadMetrics.ratio > 1.3 ? '⚠️ Riesgo de lesión elevado' : '✅ Carga óptima de trabajo'}
-                                </p>
+                            <p className="text-[8px] text-muted-foreground mt-3 italic text-center">
+                                {loadMetrics.ratio > 1.3 ? '⚠️ Riesgo de lesión elevado' : '✅ Carga óptima de trabajo'}
+                            </p>
+
+                            {/* --- SECCIÓN DE EJERCICIOS --- */}
+                            <div className="lg:col-span-12 space-y-6 mt-8">
+                                <div className="flex items-center justify-between px-2">
+                                    <h3 className="text-base font-bold uppercase tracking-widest flex items-center gap-2">
+                                        <Dumbbell className="w-5 h-5 text-primary" /> Plan de Trabajo
+                                    </h3>
+                                    <div className="flex gap-2">
+                                        {showGym && (
+                                            <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                                Añadir Gimnasio
+                                            </button>
+                                        )}
+                                        {showField && (
+                                            <button type="button" onClick={() => addExercise('field')} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                                Añadir Campo
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    {/* Ejercicios de Gimnasio */}
+                                    {showGym && gymExercises.length > 0 && (
+                                        <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm">
+                                            <div className="p-3 bg-blue-50 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-blue-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                                <div className="w-2 h-2 rounded-full bg-blue-600" /> Trabajo de Gimnasio
+                                            </div>
+                                            <div className="p-3 space-y-2">
+                                                {gymExercises.map((ex, idx) => (
+                                                    <ExerciseRow
+                                                        key={ex.id}
+                                                        ex={ex}
+                                                        onUpdate={(field: keyof Exercise, val: any) => updateExercise('gym', idx, field, val)}
+                                                        onRemove={() => removeExercise('gym', idx)}
+                                                        library={localLibrary}
+                                                        onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                        type="gym"
+                                                        exerciseTypes={exerciseTypes}
+                                                        getTranslatedName={getTranslatedName}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Ejercicios de Campo */}
+                                    {showField && fieldExercises.length > 0 && (
+                                        <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm">
+                                            <div className="p-3 bg-emerald-50 dark:bg-emerald-900/10 border-b border-emerald-100 dark:border-emerald-900/20 text-emerald-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                                <div className="w-2 h-2 rounded-full bg-emerald-600" /> Trabajo de Campo
+                                            </div>
+                                            <div className="p-3 space-y-2">
+                                                {fieldExercises.map((ex, idx) => (
+                                                    <ExerciseRow
+                                                        key={ex.id}
+                                                        ex={ex}
+                                                        onUpdate={(field: keyof Exercise, val: any) => updateExercise('field', idx, field, val)}
+                                                        onRemove={() => removeExercise('field', idx)}
+                                                        library={localLibrary}
+                                                        onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                        type="field"
+                                                        exerciseTypes={exerciseTypes}
+                                                        getTranslatedName={getTranslatedName}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {!gymExercises.length && !fieldExercises.length && (
+                                        <div className="text-center py-12 border-2 border-dashed border-slate-200 dark:border-zinc-800 rounded-[2rem] text-muted-foreground text-xs italic bg-slate-50/50">
+                                            No se han añadido ejercicios a esta sesión
+                                        </div>
+                                    )}
+                                </div>
                             </div>
 
                             {/* --- GPS FULL WIDTH CARD (REDESIGNED) --- */}
@@ -880,40 +1033,29 @@ export default function ReadaptationSessionForm({
                                                 <p className="text-slate-400 text-xs mt-1 font-medium italic">Sincronización automática de carga externa</p>
                                             </div>
                                         </div>
-                                        <div className="flex bg-slate-800/50 backdrop-blur-sm rounded-2xl p-4 border border-slate-700/50 items-center gap-4">
+                                        <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl p-4 border border-slate-700/50 flex flex-row items-center gap-4">
                                             <div className="text-right">
-                                                <p className="text-[10px] uppercase font-black text-blue-400 tracking-widest mb-1">Volumen Total</p>
-                                                <div className="text-3xl font-black">{Number(externalLoad.total_distance).toFixed(2)} <span className="text-sm font-medium text-slate-500">m</span></div>
+                                                {renderMetricWithPct('Volumen Total', externalLoad.total_distance, 'm', 'total_distance')}
                                             </div>
                                             <div className="w-px h-10 bg-slate-700"></div>
                                             <div className="text-right">
-                                                <p className="text-[10px] uppercase font-black text-purple-400 tracking-widest mb-1">Player Load</p>
-                                                <div className="text-3xl font-black">{Number(externalLoad.player_load).toFixed(2)} <span className="text-sm font-medium text-slate-500">ua</span></div>
+                                                {renderMetricWithPct('Player Load', externalLoad.player_load, 'ua', 'player_load')}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-
-                                        {/* BLOQUE 1: INTENSIDAD Y VELOCIDAD */}
                                         <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm space-y-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Zap className="w-4 h-4 text-yellow-400" />
                                                 <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">Intensidad & Velocidad</span>
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-1">
-                                                    <p className="text-[9px] font-bold text-slate-500 uppercase">Distancia/min</p>
-                                                    <p className="text-xl font-bold">{Number(externalLoad.total_distance_min).toFixed(2)} <span className="text-xs text-slate-500">m/min</span></p>
-                                                </div>
-                                                <div className="space-y-1">
-                                                    <p className="text-[9px] font-bold text-slate-500 uppercase">V. Máxima</p>
-                                                    <p className="text-xl font-bold text-yellow-50">{Number(externalLoad.max_speed).toFixed(2)} <span className="text-xs text-slate-500">km/h</span></p>
-                                                </div>
+                                                {renderMetricWithPct('Distancia/min', externalLoad.total_distance_min, 'm/min', 'total_distance_min')}
+                                                {renderMetricWithPct('V. Máxima', externalLoad.max_speed, 'km/h', 'max_speed')}
                                             </div>
                                         </div>
 
-                                        {/* BLOQUE 2: ALTA INTENSIDAD (HSR) */}
                                         <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm flex flex-col justify-between">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <Flame className="w-4 h-4 text-orange-500" />
@@ -921,29 +1063,23 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="grid grid-cols-2 gap-y-4 gap-x-2">
                                                 <div className="col-span-2 flex items-end justify-between border-b border-slate-700/50 pb-2 mb-1">
-                                                    <span className="text-[11px] font-black text-orange-200 uppercase">SAI (Total HSR)</span>
-                                                    <span className="text-xl font-black text-orange-500">{Number(externalLoad.hsr_total).toFixed(2)}<span className="text-[10px] ml-1 text-slate-500">m</span></span>
+                                                    {renderMetricWithPct('SAI (Total HSR)', externalLoad.hsr_total, 'm', 'hsr_total')}
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
-                                                    <p className="text-[8px] font-bold text-slate-500">HSR 21-24</p>
-                                                    <p className="text-sm font-bold">{Number(externalLoad.hsr_21_24).toFixed(2)}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
+                                                    {renderMetricWithPct('HSR 21-24', externalLoad.hsr_21_24, 'm', 'hsr_21_24', true)}
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
-                                                    <p className="text-[8px] font-bold text-slate-500">HSR 24-28</p>
-                                                    <p className="text-sm font-bold">{Number(externalLoad.hsr_24_28).toFixed(2)}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
+                                                    {renderMetricWithPct('HSR 24-28', externalLoad.hsr_24_28, 'm', 'hsr_24_28', true)}
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
-                                                    <p className="text-[8px] font-bold text-slate-500">HSR +28</p>
-                                                    <p className="text-sm font-bold text-white">{Number(externalLoad.hsr_plus_28).toFixed(2)}<span className="text-[8px] ml-0.5 text-slate-600">m</span></p>
+                                                    {renderMetricWithPct('HSR +28', externalLoad.hsr_plus_28, 'm', 'hsr_plus_28', true)}
                                                 </div>
                                                 <div className="text-center bg-orange-500/10 rounded-xl py-2 border border-orange-500/20">
-                                                    <p className="text-[8px] font-bold text-orange-400">HSR Efforts</p>
-                                                    <p className="text-sm font-bold text-orange-200">{externalLoad.hsr_efforts}</p>
+                                                    {renderMetricWithPct('Esfuerzos HSR', externalLoad.hsr_efforts, '', 'hsr_efforts', true)}
                                                 </div>
                                             </div>
                                         </div>
 
-                                        {/* BLOQUE 3: NEUROMUSCULAR */}
                                         <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm space-y-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Target className="w-4 h-4 text-purple-400" />
@@ -951,25 +1087,20 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Acc +3</p>
-                                                    <p className="text-xl font-bold">{externalLoad.accelerations}</p>
+                                                    {renderMetricWithPct('Acc +3', externalLoad.accelerations, '', 'accelerations')}
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Dcc +3</p>
-                                                    <p className="text-xl font-bold">{externalLoad.decelerations}</p>
+                                                    {renderMetricWithPct('Dcc +3', externalLoad.decelerations, '', 'decelerations')}
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Explosivos</p>
-                                                    <p className="text-xl font-bold text-purple-300">{externalLoad.explosive_efforts}</p>
+                                                    {renderMetricWithPct('Explosivos', externalLoad.explosive_efforts, '', 'explosive_efforts')}
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">HMLD</p>
-                                                    <p className="text-lg font-bold">{Number(externalLoad.hmld).toFixed(2)}<span className="text-[9px] ml-1 text-slate-500">m</span></p>
+                                                    {renderMetricWithPct('HMLD', externalLoad.hmld, 'm', 'hmld')}
                                                 </div>
                                             </div>
                                         </div>
 
-                                        {/* BLOQUE 4: CARDIO & BIOMECÁNICA */}
                                         <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm flex flex-col justify-between">
                                             <div>
                                                 <div className="flex items-center gap-2 mb-4">
@@ -978,25 +1109,14 @@ export default function ReadaptationSessionForm({
                                                 </div>
                                                 <div className="space-y-4">
                                                     <div className="flex items-center justify-between">
-                                                        <div>
-                                                            <p className="text-[9px] font-bold text-slate-500 uppercase">F.C. Máxima</p>
-                                                            <p className="text-2xl font-black text-red-50">{externalLoad.hr_max} <span className="text-xs font-medium text-slate-500">bpm</span></p>
-                                                        </div>
-                                                        <div className="bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-                                                            <span className="text-red-400 font-black text-sm">{Number(externalLoad.hr_max_percent).toFixed(2)}%</span>
+                                                        {renderMetricWithPct('F.C. Máxima', externalLoad.hr_max, 'bpm', 'hr_max')}
+                                                        <div className="self-center min-w-[50px]">
+                                                            {renderMetricWithPct('%', externalLoad.hr_max_percent, '%', 'hr_max_percent', true)}
                                                         </div>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-700/50">
-                                                        <div>
-                                                            <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Red Zone</p>
-                                                            <p className="text-lg font-bold">{Number(externalLoad.red_zone).toFixed(2)} <span className="text-xs text-slate-500">min</span></p>
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[9px] font-bold text-slate-500 uppercase mb-1">Imbalance</p>
-                                                            <p className={`text-lg font-bold ${externalLoad.running_imbalance > 5 ? 'text-red-400' : 'text-green-400'}`}>
-                                                                {Number(externalLoad.running_imbalance).toFixed(2)}%
-                                                            </p>
-                                                        </div>
+                                                        {renderMetricWithPct('Red Zone', externalLoad.red_zone, 'min', 'red_zone')}
+                                                        {renderMetricWithPct('Imbalance', externalLoad.running_imbalance, '%', 'running_imbalance')}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1004,178 +1124,61 @@ export default function ReadaptationSessionForm({
                                     </div>
                                 </div>
                             )}
-                        </div>
 
+                            {/* --- ACTION BUTTONS --- */}
+                            <div className="flex flex-col md:flex-row items-center justify-end gap-4 pt-12 border-t border-border mt-12 pb-24">
+                                {/* Delete Button */}
+                                {!readOnly && isEditing && initialData?.id && (
+                                    <button
+                                        type="button"
+                                        onClick={handleDelete}
+                                        disabled={loading}
+                                        className="w-full md:w-auto flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-xl font-black text-lg group hover:scale-[1.05] active:scale-95"
+                                    >
+                                        <Trash2 className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+                                        <span>ELIMINAR SESIÓN</span>
+                                    </button>
+                                )}
 
-                        {/* --- EXERCISES SECTION --- */}
-                        <div className="space-y-6">
-                            {(formData.work_type === 'gym' || formData.work_type === 'mixed') && (
-                                <div className="card border-l-4 border-blue-500 bg-card border border-border/50 rounded-3xl shadow-sm animate-fade-in">
-                                    <div className="p-4 border-b border-border/50 flex justify-between items-center bg-blue-500/5">
-                                        <h4 className="font-bold text-blue-600 flex items-center gap-2">
-                                            <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600"><Dumbbell className="w-4 h-4" /></div>
-                                            TRABAJO DE GIMNASIO
-                                        </h4>
-                                        <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-blue-50 text-blue-600 hover:bg-blue-100 border-none rounded-xl px-3">
-                                            <Plus className="h-4 w-4 mr-1" /> Añadir
-                                        </button>
-                                    </div>
-                                    <div className="p-4 space-y-3">
-                                        {gymExercises.map((ex, idx) => (
-                                            <div key={ex.id} className="grid grid-cols-12 gap-2 items-center bg-muted/50 p-3 rounded-lg border border-border">
-                                                {/* Parte Sesion */}
-                                                <div className="col-span-12 lg:col-span-2">
-                                                    <select
-                                                        value={ex.session_part || ''}
-                                                        onChange={e => updateExercise('gym', idx, 'session_part', e.target.value)}
-                                                        className="input h-8 text-[10px] font-bold w-full bg-white dark:bg-zinc-800 border-border text-foreground px-1"
-                                                    >
-                                                        <option value="">Parte...</option>
-                                                        {SESSION_PARTS.map(p => <option key={p} value={p}>{p}</option>)}
-                                                    </select>
-                                                </div>
-
-                                                <div className="col-span-12 lg:col-span-5">
-                                                    <ExerciseInput
-                                                        value={ex.name}
-                                                        onChange={(val: string) => updateExercise('gym', idx, 'name', val)}
-                                                        placeholder="Nombre del ejercicio"
-                                                        library={localLibrary}
-                                                        onAddNew={() => setIsNewExerciseModalOpen(true)}
-                                                        photoUrl={ex.photo_url}
-                                                        mediaUrl={ex.media_url}
-                                                        exerciseTypes={exerciseTypes}
-                                                        getTranslatedName={getTranslatedName}
-                                                        onSelect={(selected: any) => {
-                                                            updateExercise('gym', idx, 'name', selected.name)
-                                                            if (selected.photo_url) updateExercise('gym', idx, 'photo_url', selected.photo_url)
-                                                            if (selected.media_url) updateExercise('gym', idx, 'media_url', selected.media_url)
-                                                        }}
-                                                    />
-                                                </div>
-                                                <div className="col-span-3 lg:col-span-1"><input type="number" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Series" value={ex.sets} onChange={(e) => updateExercise('gym', idx, 'sets', e.target.value)} /></div>
-                                                <div className="col-span-3 lg:col-span-1"><input type="text" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Reps" value={ex.reps} onChange={(e) => updateExercise('gym', idx, 'reps', e.target.value)} /></div>
-                                                <div className="col-span-3 lg:col-span-1"><input type="text" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Kg" value={ex.kg} onChange={(e) => updateExercise('gym', idx, 'kg', e.target.value)} /></div>
-                                                <div className="col-span-2 lg:col-span-1"><input type="text" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Rec." value={ex.rest} onChange={(e) => updateExercise('gym', idx, 'rest', e.target.value)} /></div>
-                                                <div className="col-span-1 flex justify-end"><button type="button" onClick={() => removeExercise('gym', idx)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button></div>
-                                            </div>
-                                        ))}
-                                        {gymExercises.length === 0 && <p className="text-sm text-muted-foreground italic text-center py-4">Sin ejercicios de gimnasio</p>}
-                                    </div>
-                                </div>
-                            )}
-
-                            {(formData.work_type === 'field' || formData.work_type === 'mixed') && (
-                                <div className="card border-l-4 border-green-500 bg-card border border-border/50 rounded-3xl shadow-sm animate-fade-in">
-                                    <div className="p-4 border-b border-border/50 flex justify-between items-center bg-green-500/5">
-                                        <h4 className="font-bold text-green-600 flex items-center gap-2">
-                                            <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600"><Tractor className="w-4 h-4" /></div>
-                                            TRABAJO DE CAMPO
-                                        </h4>
-                                        <button type="button" onClick={() => addExercise('field')} className="btn btn-sm bg-green-50 text-green-600 hover:bg-green-100 border-none rounded-xl px-3">
-                                            <Plus className="h-4 w-4 mr-1" /> Añadir
-                                        </button>
-                                    </div>
-                                    <div className="p-4 space-y-3">
-                                        {fieldExercises.map((ex, idx) => (
-                                            <div key={ex.id} className="grid grid-cols-12 gap-2 items-center bg-muted/50 p-3 rounded-lg border border-border">
-                                                {/* Parte Sesion */}
-                                                <div className="col-span-12 lg:col-span-2">
-                                                    <select
-                                                        value={ex.session_part || ''}
-                                                        onChange={e => updateExercise('field', idx, 'session_part', e.target.value)}
-                                                        className="input h-8 text-[10px] font-bold w-full bg-white dark:bg-zinc-800 border-border text-foreground px-1"
-                                                    >
-                                                        <option value="">Parte...</option>
-                                                        {SESSION_PARTS.map(p => <option key={p} value={p}>{p}</option>)}
-                                                    </select>
-                                                </div>
-
-                                                <div className="col-span-12 lg:col-span-5">
-                                                    <ExerciseInput
-                                                        value={ex.name}
-                                                        onChange={(val: string) => updateExercise('field', idx, 'name', val)}
-                                                        placeholder="Nombre del ejercicio"
-                                                        library={localLibrary}
-                                                        onAddNew={() => setIsNewExerciseModalOpen(true)}
-                                                        photoUrl={ex.photo_url}
-                                                        mediaUrl={ex.media_url}
-                                                        exerciseTypes={exerciseTypes}
-                                                        getTranslatedName={getTranslatedName}
-                                                        onSelect={(selected: any) => {
-                                                            updateExercise('field', idx, 'name', selected.name)
-                                                            if (selected.photo_url) updateExercise('field', idx, 'photo_url', selected.photo_url)
-                                                            if (selected.media_url) updateExercise('field', idx, 'media_url', selected.media_url)
-                                                        }}
-                                                    />
-                                                </div>
-                                                <div className="col-span-3 lg:col-span-1"><input type="number" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Series" value={ex.sets} onChange={(e) => updateExercise('field', idx, 'sets', e.target.value)} /></div>
-                                                <div className="col-span-3 lg:col-span-1"><input type="text" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Dist/Reps" value={ex.reps} onChange={(e) => updateExercise('field', idx, 'reps', e.target.value)} /></div>
-                                                <div className="col-span-3 lg:col-span-1"><input type="text" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Duración" value={ex.duration} onChange={(e) => updateExercise('field', idx, 'duration', e.target.value)} /></div>
-                                                <div className="col-span-2 lg:col-span-1"><input type="text" className="input h-8 text-xs bg-white dark:bg-zinc-800 border-border text-foreground px-1 text-center" placeholder="Rec." value={ex.rest} onChange={(e) => updateExercise('field', idx, 'rest', e.target.value)} /></div>
-                                                <div className="col-span-1 flex justify-end"><button type="button" onClick={() => removeExercise('field', idx)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button></div>
-                                            </div>
-                                        ))}
-                                        {fieldExercises.length === 0 && <p className="text-sm text-muted-foreground italic text-center py-4">Sin ejercicios de campo</p>}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-
-
-
-                        {/* --- ACTION BUTTONS --- */}
-                        <div className="flex flex-col md:flex-row items-center justify-end gap-4 pt-12 border-t border-border mt-12 pb-24">
-                            {/* Delete Button */}
-                            {!readOnly && isEditing && initialData?.id && (
+                                {/* Preview Button */}
                                 <button
                                     type="button"
-                                    onClick={handleDelete}
-                                    disabled={loading}
-                                    className="w-full md:w-auto flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-xl font-black text-lg group hover:scale-[1.05] active:scale-95"
+                                    onClick={() => setShowReportPreview(true)}
+                                    className="w-full md:w-auto flex items-center justify-center gap-3 bg-slate-100 hover:bg-slate-200 text-slate-700 px-8 py-5 h-16 rounded-2xl transition-all border border-slate-200 font-black text-lg group hover:scale-[1.05] active:scale-95"
                                 >
-                                    <Trash2 className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-                                    <span>ELIMINAR SESIÓN</span>
+                                    <FileText className="w-6 h-6 text-blue-500" />
+                                    <span>VISTA PREVIA</span>
                                 </button>
-                            )}
 
-                            {/* Preview Button */}
-                            <button
-                                type="button"
-                                onClick={() => setShowReportPreview(true)}
-                                className="w-full md:w-auto flex items-center justify-center gap-3 bg-slate-100 hover:bg-slate-200 text-slate-700 px-8 py-5 h-16 rounded-2xl transition-all border border-slate-200 font-black text-lg group hover:scale-[1.05] active:scale-95"
-                            >
-                                <FileText className="w-6 h-6 text-blue-500" />
-                                <span>VISTA PREVIA</span>
-                            </button>
+                                {/* Submit Button */}
+                                {!readOnly && (
+                                    <button
+                                        type="submit"
+                                        disabled={loading}
+                                        className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
+                                    >
+                                        {loading ? (
+                                            <>
+                                                <Activity className="w-6 h-6 animate-spin" />
+                                                <span>GUARDANDO...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Check className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                                                <span>{isEditing ? 'GUARDAR CAMBIOS' : 'GUARDAR SESIÓN'}</span>
+                                            </>
+                                        )}
+                                    </button>
+                                )}
+                            </div>
+                        </>
+                    )}
+                </fieldset >
+            </form >
 
-                            {/* Submit Button */}
-                            {!readOnly && (
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
-                                >
-                                    {loading ? (
-                                        <>
-                                            <Activity className="w-6 h-6 animate-spin" />
-                                            <span>GUARDANDO...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Check className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                                            <span>{isEditing ? 'GUARDAR CAMBIOS' : 'GUARDAR SESIÓN'}</span>
-                                        </>
-                                    )}
-                                </button>
-                            )}
-                        </div>
-                    </>
-                )}
-
-                {/* --- PDF REPORT PREVIEW MODAL --- */}
-                {showReportPreview && (
+            {/* --- PDF REPORT PREVIEW MODAL --- */}
+            {
+                showReportPreview && (
                     <div className="fixed inset-0 z-[150] flex flex-col bg-slate-900/90 backdrop-blur-md animate-fade-in p-4 md:p-8">
                         {/* Toolbar */}
                         <div className="max-w-4xl mx-auto w-full flex justify-between items-center mb-6 bg-white/10 p-4 rounded-3xl backdrop-blur-xl border border-white/10 shadow-2xl">
@@ -1229,13 +1232,13 @@ export default function ReadaptationSessionForm({
                                     fieldExercises={fieldExercises}
                                     library={localLibrary}
                                     clubSettings={clubSettings}
+                                    gpsMaxValues={gpsMaxValues}
                                 />
                             </div>
                         </div>
-
                     </div>
-                )}
-            </fieldset>
+                )
+            }
 
             <NewExerciseModal
                 isOpen={isNewExerciseModalOpen}
@@ -1246,12 +1249,12 @@ export default function ReadaptationSessionForm({
                 exerciseTypes={exerciseTypes}
                 getTranslatedName={getTranslatedName}
             />
-        </form >
-    )
+        </>
+    );
 }
 
-// --- Quick Exercise Modal ---
-// --- Quick Exercise Modal ---
+{/* --- Quick Exercise Modal --- */ }
+
 function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '' }: any) {
     const { t } = useI18n()
     const [name, setName] = useState('')
@@ -1264,8 +1267,6 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 
     const [loading, setLoading] = useState(false)
     const supabase = createClient()
-
-    if (!isOpen) return null
 
     useEffect(() => {
         if (isOpen && exerciseTypes.length > 0 && !type) {
@@ -1282,8 +1283,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                 type,
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
-                media_url: mediaUrl || null,
-                photo_url: photoUrl || null
+                media_url: mediaUrl || photoUrl || null
             }
 
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
@@ -1303,6 +1303,8 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             setLoading(false)
         }
     }
+
+    if (!isOpen) return null
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
@@ -1508,6 +1510,84 @@ const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoU
                         </button>
                     </div>
                 )}
+            </div>
+        </div>
+    )
+}
+
+function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exerciseTypes = [], getTranslatedName = () => '' }: {
+    ex: Exercise,
+    onUpdate: (field: keyof Exercise, val: any) => void,
+    onRemove: () => void,
+    library: any[],
+    onAddNew: () => void,
+    type: 'gym' | 'field',
+    exerciseTypes: any[],
+    getTranslatedName: (et: any, type?: string) => string
+}) {
+    const { t } = useI18n()
+
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start bg-slate-50 dark:bg-zinc-800/50 p-4 rounded-2xl border border-border group relative">
+            {/* Exercise Selector */}
+            <div className="lg:col-span-4">
+                <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">
+                    {type === 'gym' ? 'Ejercicio de Gimnasio' : 'Tarea de Campo'}
+                </label>
+                <ExerciseInput
+                    value={ex.name}
+                    onChange={(val: string) => onUpdate('name', val)}
+                    placeholder="Buscar o crear..."
+                    library={library}
+                    onAddNew={onAddNew}
+                    photoUrl={ex.photo_url}
+                    mediaUrl={ex.media_url}
+                    onSelect={(selected: any) => {
+                        onUpdate('name', selected.name)
+                        onUpdate('photo_url', selected.photo_url)
+                        onUpdate('media_url', selected.media_url)
+                    }}
+                    exerciseTypes={exerciseTypes}
+                    getTranslatedName={getTranslatedName}
+                />
+            </div>
+
+            {/* Metrics */}
+            <div className="lg:col-span-7 grid grid-cols-4 gap-2">
+                <div>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Series</label>
+                    <input type="number" value={ex.sets} onChange={e => onUpdate('sets', parseInt(e.target.value) || 0)} className="input h-8 text-xs w-full font-bold" />
+                </div>
+                <div>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Reps/Tiem</label>
+                    <input type="text" value={ex.reps} onChange={e => onUpdate('reps', e.target.value)} className="input h-8 text-xs w-full font-bold" />
+                </div>
+                {type === 'gym' ? (
+                    <div>
+                        <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Carga (kg)</label>
+                        <input type="text" value={ex.kg || ''} onChange={e => onUpdate('kg', e.target.value)} className="input h-8 text-xs w-full font-bold" placeholder="kg" />
+                    </div>
+                ) : (
+                    <div>
+                        <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Descripción</label>
+                        <input type="text" value={ex.duration || ''} onChange={e => onUpdate('duration', e.target.value)} className="input h-8 text-xs w-full font-bold" placeholder="Detalle" />
+                    </div>
+                )}
+                <div>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Descanso</label>
+                    <input type="text" value={ex.rest} onChange={e => onUpdate('rest', e.target.value)} className="input h-8 text-xs w-full font-bold" />
+                </div>
+            </div>
+
+            {/* Remove Button */}
+            <div className="lg:col-span-1 pt-4">
+                <button
+                    type="button"
+                    onClick={onRemove}
+                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all"
+                >
+                    <Trash2 className="w-4 h-4" />
+                </button>
             </div>
         </div>
     )

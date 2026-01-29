@@ -3,7 +3,8 @@ CREATE TABLE IF NOT EXISTS public.exercises (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,
     type TEXT NOT NULL CHECK (type IN ('strength', 'cardio', 'mobility', 'proprioception', 'technical', 'other')),
-    media_url TEXT, -- URL for photo or video
+    media_url TEXT, -- External URL (YouTube, etc)
+    photo_url TEXT, -- Internal storage path
     material TEXT, -- Can be comma separated or single string
     description TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),

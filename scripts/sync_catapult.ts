@@ -61,7 +61,25 @@ async function syncCatapult() {
             const statsBody = {
                 filters: [{ name: 'activity_id', values: [activity.id], comparison: '=' }],
                 group_by: ['athlete'],
-                parameters: ['total_distance', 'velocity_max', 'player_load', 'distance_per_minute'],
+                parameters: [
+                    'total_distance', 'heart_rate_max_percent',
+                    'athlete_max_velocity', 'max_velocity', 'velocity_max',
+                    'b82539ce-8484-11e2-97f1-53b3868817d9', // Maximum Velocity (VMAX)
+                    'b28ff378-92e5-11e3-b9b6-22000af8166b', // Meterage Per Minute (Dist/min)
+                    'f677e2a5-3476-11ef-8148-06e64249fcaf', // HSR Distance Custom
+                    '0e645c24-c15e-4a2c-a2c1-20faec4c86e7', // Hsr21-24 B4 TtDist
+                    'a375d4f1-02a9-4eef-852b-535c026dc5e1', // Sp24-28 B5 TtDist
+                    '6d82ed8c-fae1-48d3-b0b0-d2662799dd62', // Distancia+28 km/h
+                    'f679e0bc-3476-11ef-8148-06e64249fcaf', // HSR Efforts Custom
+                    '8b6301f3-3e04-11ef-8148-06e64249fcaf', // HMLD (Gen 2)
+                    '34c3bcc4-3477-11ef-8148-06e64249fcaf', // Acc +3 Total
+                    '34c15f3c-3477-11ef-8148-06e64249fcaf', // Dec +3 Total
+                    'gen2_acceleration_band3plus_total_effort_count',
+                    'gen2_deceleration_band3plus_total_effort_count',
+                    'f67f1fae-3476-11ef-8148-06e64249fcaf', // Red Zone
+                    'b8253b86-8484-11e2-97f1-53b3868817d9', // Max HR
+                    '350e0f6f-3477-11ef-8148-06e64249fcaf'  // Running Imbalance
+                ],
                 source: 'cached_stats'
             }
 
@@ -84,14 +102,52 @@ async function syncCatapult() {
                         const internalPlayerId = playerMap.get(stat.athlete_id)
                         if (!internalPlayerId) return null
 
+                        // Helper para intentar múltiples nombres de métricas
+                        const getVal = (candidates: string[]) => {
+                            for (const key of candidates) {
+                                if (stat[key] !== undefined && stat[key] !== null && stat[key] !== 0) {
+                                    return stat[key]
+                                }
+                            }
+                            return 0
+                        }
+
+                        // Formatear hora de inicio
+                        const startTime = new Date(activity.start_time * 1000).toLocaleTimeString('es-ES', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: false
+                        })
+
                         return {
                             player_id: internalPlayerId,
                             date: new Date(activity.start_time * 1000).toISOString().split('T')[0],
+                            start_time: startTime,
                             session_type: activity.name.toLowerCase().includes('partido') ? 'match' : 'training',
+
+                            // Core
                             total_distance: stat.total_distance || 0,
-                            max_speed: stat.velocity_max || 0,
+                            max_speed: getVal(['b82539ce-8484-11e2-97f1-53b3868817d9', 'athlete_max_velocity', 'max_velocity']),
                             player_load: stat.player_load || 0,
-                            total_distance_min: stat.distance_per_minute || 0,
+                            total_distance_min: getVal(['b28ff378-92e5-11e3-b9b6-22000af8166b', 'distance_per_minute']),
+
+                            // Advanced
+                            hsr_total: getVal(['f677e2a5-3476-11ef-8148-06e64249fcaf', 'hs_distance']),
+                            hsr_21_24: getVal(['0e645c24-c15e-4a2c-a2c1-20faec4c86e7', 'velocity_band4_total_distance']),
+                            hsr_24_28: getVal(['a375d4f1-02a9-4eef-852b-535c026dc5e1', 'velocity_band5_total_distance']),
+                            hsr_plus_28: getVal(['6d82ed8c-fae1-48d3-b0b0-d2662799dd62', 'velocity_band6_total_distance']),
+                            hsr_efforts: getVal(['f679e0bc-3476-11ef-8148-06e64249fcaf', 'hs_effort_count']),
+
+                            accelerations: getVal(['34c3bcc4-3477-11ef-8148-06e64249fcaf', 'gen2_acceleration_band3plus_total_effort_count']),
+                            decelerations: getVal(['34c15f3c-3477-11ef-8148-06e64249fcaf', 'gen2_deceleration_band3plus_total_effort_count']),
+                            hmld: getVal(['8b6301f3-3e04-11ef-8148-06e64249fcaf', 'high_metabolic_load_distance']),
+
+                            red_zone: getVal(['f67f1fae-3476-11ef-8148-06e64249fcaf', 'red_zone']),
+                            running_imbalance: getVal(['350e0f6f-3477-11ef-8148-06e64249fcaf', 'running_imbalance']),
+                            hr_max: getVal(['b8253b86-8484-11e2-97f1-53b3868817d9', 'max_heart_rate']),
+                            hr_max_percent: stat.heart_rate_max_percent || 0,
+
                             updated_at: new Date().toISOString()
                         }
                     }).filter(Boolean)
