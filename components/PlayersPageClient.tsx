@@ -307,7 +307,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
             {/* --- AVAILABILITY MODAL --- */}
             {showAvailabilityModal && (
                 <div id="availability-report-id" className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in print:p-0 print:static print:bg-white print:block">
-                    <div className="bg-card w-full max-w-6xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-border print:shadow-none print:border-none print:max-h-none print:rounded-none print:w-full print:overflow-visible print:block">
+                    <div className="bg-white dark:bg-zinc-950 w-full max-w-6xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-border print:shadow-none print:border-none print:max-h-none print:rounded-none print:w-full print:overflow-visible print:block">
 
                         {/* Modal Header */}
                         <div className="p-6 border-b border-border bg-muted/30 flex items-center gap-4 print:bg-white print:border-b-2 print:border-black print:p-0 print:pb-4 print:mb-6">
@@ -385,7 +385,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                             'duda': 'bg-amber-500 text-white border-amber-500/20 print:bg-amber-50 print:text-amber-700 print:border-amber-200',
                                             'disponible': 'bg-emerald-500 text-white border-emerald-500/20 print:bg-emerald-50 print:text-emerald-700 print:border-emerald-200'
                                         }
-                                        const rowBg = avail.status === 'lesionado' ? 'bg-rose-500/5' : avail.status === 'duda' ? 'bg-amber-500/5' : 'bg-emerald-500/5'
+                                        const rowBg = avail.status === 'lesionado' ? 'bg-rose-50/50 dark:bg-rose-900/10' : avail.status === 'duda' ? 'bg-amber-50/50 dark:bg-amber-900/10' : 'bg-emerald-50/50 dark:bg-emerald-900/10'
 
                                         let statusLabel = avail.status
                                         if (avail.status === 'lesionado') statusLabel = t('players.not_available')
@@ -393,7 +393,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                         else if (avail.status === 'duda') statusLabel = t('players.doubt')
 
                                         return (
-                                            <div key={player.id} className={`group flex items-center gap-4 p-2.5 rounded-xl border border-border transition-all print:border-b print:border-gray-200 print:rounded-none print:bg-white print:py-1 print:px-0 ${rowBg} print:bg-transparent`}>
+                                            <div key={player.id} className={`group flex items-center gap-4 p-2.5 rounded-xl border border-border/50 transition-all print:border-b print:border-gray-200 print:rounded-none print:bg-white print:py-1 print:px-0 ${rowBg} print:bg-transparent shadow-sm mb-1`}>
                                                 {/* Photo & Name */}
                                                 <div className="flex items-center gap-3 min-w-[180px] shrink-0 print:min-w-[150px]">
                                                     <div className="w-10 h-10 rounded-full bg-muted overflow-hidden border border-border shrink-0 print:w-8 print:h-8 print:border-gray-200">

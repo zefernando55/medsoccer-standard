@@ -30,6 +30,7 @@ export default function PlayerAssessmentsDashboard({
 }: PlayerAssessmentsDashboardProps) {
     const { t } = useI18n()
     const [selectedHistory, setSelectedHistory] = useState<{ type: string, data: any[] } | null>(null)
+    const [selectedAssessment, setSelectedAssessment] = useState<{ type: string, data: any } | null>(null)
     const [mounted, setMounted] = useState(false)
 
     useEffect(() => {
@@ -83,7 +84,7 @@ export default function PlayerAssessmentsDashboard({
 
                     <Link
                         href="/assessments/new"
-                        className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold backdrop-blur-sm border border-white/20"
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold border border-blue-500/30"
                     >
                         <Plus className="w-5 h-5" />
                         {t('assessments.new_btn')}
@@ -103,7 +104,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'field', data: fieldTests })}
-                                className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -150,7 +151,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'strength', data: strengthTests })}
-                                className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -191,7 +192,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'sprint', data: sprintKinematics })}
-                                className="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -229,7 +230,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'jump', data: jumpTests })}
-                                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -270,7 +271,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'mobility', data: mobilityTests })}
-                                className="text-xs font-bold text-pink-600 dark:text-pink-400 hover:underline"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -297,15 +298,21 @@ export default function PlayerAssessmentsDashboard({
 
                 {/* Tarjeta: Composición Corporal */}
                 {latestBody && (
-                    <div className="card bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900 p-6 rounded-2xl shadow-lg border-2 border-cyan-200 dark:border-cyan-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'body', data: latestBody })}
+                        className="card bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900 p-6 rounded-2xl shadow-lg border-2 border-cyan-200 dark:border-cyan-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Scale className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
                                 <h3 className="text-lg font-black text-cyan-900 dark:text-cyan-100">{t('assessments.body_comp')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'body', data: bodyComposition })}
-                                className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'body', data: bodyComposition });
+                                }}
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -313,25 +320,31 @@ export default function PlayerAssessmentsDashboard({
                         <p className="text-xs text-cyan-700 dark:text-cyan-300 mb-4">
                             {new Date(latestBody.assessment_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </p>
-                        <div className="space-y-2">
-                            {latestBody.weight && (
-                                <div className="flex justify-between items-center">
-                                    <span className="text-sm text-cyan-700 dark:text-cyan-300">{t('assessments.weight')}</span>
-                                    <span className="text-lg font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.weight).toFixed(1)}kg</span>
+                        <div className="space-y-3 mt-4">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
+                                    <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">Grasa Carter</p>
+                                    <p className="text-xl font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.carter_fat_percent || 0).toFixed(1)}%</p>
                                 </div>
-                            )}
-                            {latestBody.body_fat_percentage && (
-                                <div className="flex justify-between items-center">
-                                    <span className="text-sm text-cyan-700 dark:text-cyan-300">{t('assessments.body_fat')}</span>
-                                    <span className="text-lg font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.body_fat_percentage).toFixed(1)}%</span>
+                                <div className="bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
+                                    <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">Grasa Faulkner</p>
+                                    <p className="text-xl font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.faulkner_fat_percent || 0).toFixed(1)}%</p>
                                 </div>
-                            )}
-                            {latestBody.muscle_mass && (
-                                <div className="flex justify-between items-center">
-                                    <span className="text-sm text-cyan-700 dark:text-cyan-300">{t('assessments.muscle_mass')}</span>
-                                    <span className="text-lg font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.muscle_mass).toFixed(1)}kg</span>
-                                </div>
-                            )}
+                            </div>
+
+                            <div className="bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
+                                <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">Variación % (Carter)</p>
+                                <p className={`text-xl font-black ${bodyComposition[1] && (Number(latestBody.carter_fat_percent) - Number(bodyComposition[1].carter_fat_percent)) > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                                    {bodyComposition[1]
+                                        ? `${(Number(latestBody.carter_fat_percent) - Number(bodyComposition[1].carter_fat_percent)).toFixed(1)}%`
+                                        : '--'}
+                                </p>
+                            </div>
+
+                            <div className="flex justify-between items-center bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
+                                <span className="text-xs font-bold text-cyan-700 dark:text-cyan-300">Sumatorio 6</span>
+                                <span className="text-sm font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.skinfold_sum || 0).toFixed(1)} mm</span>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -346,7 +359,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'vald', data: valdTests })}
-                                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -418,7 +431,9 @@ export default function PlayerAssessmentsDashboard({
                                                 />
                                                 <Tooltip
                                                     labelFormatter={(val) => new Date(val).toLocaleDateString('es-ES')}
-                                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
+                                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', padding: '12px', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                                    itemStyle={{ color: '#0f172a' }}
+                                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
                                                     formatter={(val: any) => [`${Number(val).toFixed(2)}${isJump ? ' cm' : ' N'}`, '']}
                                                 />
                                                 <Legend iconType="circle" />
@@ -426,8 +441,8 @@ export default function PlayerAssessmentsDashboard({
                                                     <Line type="monotone" dataKey="left_value" name="Salto (cm)" stroke="#10b981" strokeWidth={3} dot={{ r: 4 }} />
                                                 ) : (
                                                     <>
-                                                        <Line type="monotone" dataKey="left_value" name="Izquierda" stroke="#6366f1" strokeWidth={3} dot={{ r: 4 }} />
-                                                        <Line type="monotone" dataKey="right_value" name="Derecha" stroke="#f43f5e" strokeWidth={3} dot={{ r: 4 }} />
+                                                        <Line type="monotone" dataKey="left_value" name="Izquierda" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4 }} />
+                                                        <Line type="monotone" dataKey="right_value" name="Derecha" stroke="#f97316" strokeWidth={3} dot={{ r: 4 }} />
                                                     </>
                                                 )}
                                             </LineChart>
@@ -462,24 +477,63 @@ export default function PlayerAssessmentsDashboard({
                     <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto border border-white/20" onClick={(e) => e.stopPropagation()}>
                         <h3 className="text-xl font-black mb-4 uppercase tracking-tight">{t('assessments.modal.history_title')}</h3>
                         <div className="space-y-2">
-                            {selectedHistory.data.map((item, idx) => (
-                                <div key={idx} className="p-4 bg-muted rounded-xl flex items-center justify-between">
-                                    <div>
-                                        <p className="font-black text-sm">{new Date(item.assessment_date || item.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                                        <p className="text-[10px] text-muted-foreground font-bold uppercase">{item.movement || item.type || selectedHistory.type}</p>
-                                    </div>
-                                    <div className="flex gap-4">
-                                        {(item.left_value || item.sprint_10m || item.cmj_height) && (
-                                            <div className="text-right">
-                                                <p className="text-[10px] text-muted-foreground uppercase">Resultado</p>
-                                                <p className="text-sm font-black">
-                                                    {Number(item.left_value || item.sprint_10m || item.cmj_height).toFixed(2)}
-                                                </p>
+                            {selectedHistory.data.map((item, idx) => {
+                                const isBody = selectedHistory.type === 'body';
+                                let variation = null;
+                                if (isBody && selectedHistory.data[idx + 1]) {
+                                    variation = Number(item.carter_fat_percent) - Number(selectedHistory.data[idx + 1].carter_fat_percent);
+                                }
+
+                                return (
+                                    <div
+                                        key={idx}
+                                        className="p-4 bg-muted rounded-2xl border border-border/50 flex flex-col md:flex-row md:items-center justify-between cursor-pointer hover:bg-muted/80 transition-all gap-4"
+                                        onClick={() => {
+                                            setSelectedAssessment({ type: selectedHistory.type, data: item });
+                                            setSelectedHistory(null);
+                                        }}
+                                    >
+                                        <div className="flex flex-col">
+                                            <p className="font-black text-sm">{new Date(item.assessment_date || item.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{item.movement || item.type || selectedHistory.type}</p>
+                                        </div>
+
+                                        {isBody ? (
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1 md:ml-8">
+                                                <div className="text-center md:text-left">
+                                                    <p className="text-[10px] text-slate-400 font-bold uppercase">Carter</p>
+                                                    <p className="text-sm font-black text-cyan-600">{Number(item.carter_fat_percent).toFixed(1)}%</p>
+                                                </div>
+                                                <div className="text-center md:text-left">
+                                                    <p className="text-[10px] text-slate-400 font-bold uppercase">Faulkner</p>
+                                                    <p className="text-sm font-black text-emerald-600">{Number(item.faulkner_fat_percent).toFixed(1)}%</p>
+                                                </div>
+                                                <div className="text-center md:text-left">
+                                                    <p className="text-[10px] text-slate-400 font-bold uppercase">Sum. 6</p>
+                                                    <p className="text-sm font-black text-slate-900 dark:text-white">{Number(item.skinfold_sum).toFixed(1)}mm</p>
+                                                </div>
+                                                <div className="text-center md:text-left">
+                                                    <p className="text-[10px] text-slate-400 font-bold uppercase">Var.</p>
+                                                    <p className={`text-sm font-black ${variation === null ? 'text-slate-400' : variation > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                                                        {variation !== null ? `${variation.toFixed(1)}%` : '--'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="flex gap-4">
+                                                {(item.left_value || item.sprint_10m || item.cmj_height) && (
+                                                    <div className="text-right">
+                                                        <p className="text-[10px] text-muted-foreground uppercase">Resultado</p>
+                                                        <p className="text-sm font-black text-primary">
+                                                            {Number(item.left_value || item.sprint_10m || item.cmj_height).toFixed(2)}
+                                                        </p>
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                         <button
                             onClick={() => setSelectedHistory(null)}
@@ -487,6 +541,195 @@ export default function PlayerAssessmentsDashboard({
                         >
                             {t('assessments.modal.close')}
                         </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal de Detalle (Ficha Completa) */}
+            {selectedAssessment && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[60] p-4 md:p-10" onClick={() => setSelectedAssessment(null)}>
+                    <div
+                        className="bg-white dark:bg-slate-950 rounded-[3rem] shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden border border-white/10 flex flex-col animate-in fade-in zoom-in duration-300"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Header Ficha */}
+                        <div className="p-8 border-b border-border bg-gradient-to-r from-slate-50 to-white dark:from-slate-900 dark:to-slate-950 flex justify-between items-center">
+                            <div>
+                                <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
+                                    {selectedAssessment.type === 'body' ? 'Ficha de Composición Corporal' : 'Detalle de Valoración'}
+                                </h2>
+                                <p className="text-sm font-bold text-slate-500 uppercase tracking-widest mt-1">
+                                    {new Date(selectedAssessment.data.assessment_date || selectedAssessment.data.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => setSelectedAssessment(null)}
+                                className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all text-slate-500"
+                            >
+                                <ArrowLeft className="rotate-180" />
+                            </button>
+                        </div>
+
+                        {/* Content Scrollable */}
+                        <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30 dark:bg-transparent">
+                            {selectedAssessment.type === 'body' && (
+                                <div className="space-y-8 pb-10">
+                                    {/* Grid Principal */}
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        {/* Col 1: Antropometría */}
+                                        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                            <h3 className="text-[10px] font-black uppercase text-cyan-600 mb-4 tracking-widest">Antropometría</h3>
+                                            <div className="space-y-4">
+                                                <div className="flex justify-between items-end border-b border-border pb-2">
+                                                    <span className="text-xs font-bold text-slate-400">Peso</span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.weight).toFixed(1)} <span className="text-[10px] text-slate-400">kg</span></span>
+                                                </div>
+                                                <div className="flex justify-between items-end border-b border-border pb-2">
+                                                    <span className="text-xs font-bold text-slate-400">Talla</span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.height).toFixed(0)} <span className="text-[10px] text-slate-400">cm</span></span>
+                                                </div>
+                                                <div className="flex justify-between items-end border-b border-border pb-2">
+                                                    <span className="text-xs font-bold text-slate-400">IMC</span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.bmi).toFixed(1)}</span>
+                                                </div>
+                                                <div className="flex justify-between items-end">
+                                                    <span className="text-xs font-bold text-slate-400">I. Ponderal</span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.ponderal_index).toFixed(2)}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Col 2: Pliegues */}
+                                        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                            <h3 className="text-[10px] font-black uppercase text-cyan-600 mb-4 tracking-widest">Pliegues (mm)</h3>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                {[
+                                                    { label: 'Tríceps', val: selectedAssessment.data.skinfold_triceps_mean },
+                                                    { label: 'Subesc.', val: selectedAssessment.data.skinfold_subscapular_mean },
+                                                    { label: 'Supraesp.', val: selectedAssessment.data.skinfold_suprailiac_mean },
+                                                    { label: 'Abdom.', val: selectedAssessment.data.skinfold_abdominal_mean },
+                                                    { label: 'Muslo F.', val: selectedAssessment.data.skinfold_thigh_anterior_mean },
+                                                    { label: 'Pierna M.', val: selectedAssessment.data.skinfold_medial_calf_mean },
+                                                ].map((p, i) => (
+                                                    <div key={i} className="bg-slate-50 dark:bg-slate-800/50 p-2 rounded-xl text-center">
+                                                        <p className="text-[9px] font-bold text-slate-400 uppercase">{p.label}</p>
+                                                        <p className="text-sm font-black">{Number(p.val || 0).toFixed(1)}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="mt-4 pt-4 border-t border-border flex justify-between items-center text-primary">
+                                                <span className="text-[10px] font-black uppercase">Sumatorio 6</span>
+                                                <span className="text-xl font-black">{Number(selectedAssessment.data.skinfold_sum).toFixed(1)} mm</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Col 3: Objetivos */}
+                                        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                            <h3 className="text-[10px] font-black uppercase text-cyan-600 mb-4 tracking-widest">Objetivos (10%)</h3>
+                                            <div className="space-y-4">
+                                                <div className="bg-blue-500/10 p-4 rounded-2xl border border-blue-500/20">
+                                                    <p className="text-[9px] font-black text-blue-600 uppercase mb-1 text-center">KG a Perder</p>
+                                                    <p className="text-2xl font-black text-blue-700 text-center">{selectedAssessment.data.kg_to_lose} kg</p>
+                                                </div>
+                                                <div className="bg-orange-500/10 p-4 rounded-2xl border border-orange-500/20">
+                                                    <p className="text-[9px] font-black text-orange-600 uppercase mb-1 text-center">MM a Perder</p>
+                                                    <p className="text-2xl font-black text-orange-700 text-center">{selectedAssessment.data.mm_to_lose} mm</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Comparativa Fórmulas */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                        <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-lg border border-border relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+                                            <h4 className="text-sm font-black text-blue-600 uppercase tracking-[0.2em] mb-6 flex items-center justify-between">
+                                                Fórmula de Carter
+                                                <div className="text-slate-900 dark:text-white flex items-baseline gap-1">
+                                                    <span className="text-2xl font-black">{selectedAssessment.data.carter_fat_percent}%</span>
+                                                    <span className="text-[10px] font-bold uppercase opacity-60">grasa</span>
+                                                </div>
+                                            </h4>
+                                            <div className="grid grid-cols-2 gap-6">
+                                                {[
+                                                    { label: 'Masa Grasa', val: selectedAssessment.data.carter_fat_kg, pct: selectedAssessment.data.carter_fat_percent },
+                                                    { label: 'Masa Muscular', val: selectedAssessment.data.carter_muscle_kg, pct: selectedAssessment.data.carter_muscle_percent },
+                                                    { label: 'Masa Ósea', val: selectedAssessment.data.carter_bone_kg, pct: selectedAssessment.data.carter_bone_percent },
+                                                    { label: 'Residual', val: selectedAssessment.data.carter_residual_kg, pct: selectedAssessment.data.carter_residual_percent },
+                                                ].map((item, idx) => (
+                                                    <div key={idx} className="space-y-0.5">
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{item.label}</p>
+                                                        <p className="text-xl font-black text-blue-600">{item.pct}%</p>
+                                                        <p className="text-[10px] font-bold text-slate-500">{item.val} <span className="font-medium text-slate-400">kg</span></p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* Faulkner */}
+                                        <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-lg border border-border relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+                                            <h4 className="text-sm font-black text-emerald-600 uppercase tracking-[0.2em] mb-6 flex items-center justify-between">
+                                                Fórmula de Faulkner
+                                                <div className="text-slate-900 dark:text-white flex items-baseline gap-1">
+                                                    <span className="text-2xl font-black">{selectedAssessment.data.faulkner_fat_percent}%</span>
+                                                    <span className="text-[10px] font-bold uppercase opacity-60">grasa</span>
+                                                </div>
+                                            </h4>
+                                            <div className="grid grid-cols-2 gap-6">
+                                                {[
+                                                    { label: 'Masa Grasa', val: selectedAssessment.data.faulkner_fat_kg, pct: selectedAssessment.data.faulkner_fat_percent },
+                                                    { label: 'Masa Muscular', val: selectedAssessment.data.faulkner_muscle_kg, pct: selectedAssessment.data.faulkner_muscle_percent },
+                                                    { label: 'Masa Ósea', val: selectedAssessment.data.faulkner_bone_kg, pct: selectedAssessment.data.faulkner_bone_percent },
+                                                    { label: 'Residual', val: selectedAssessment.data.faulkner_residual_kg, pct: selectedAssessment.data.faulkner_residual_percent },
+                                                ].map((item, idx) => (
+                                                    <div key={idx} className="space-y-0.5">
+                                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{item.label}</p>
+                                                        <p className="text-xl font-black text-emerald-600">{item.pct}%</p>
+                                                        <p className="text-[10px] font-bold text-slate-500">{item.val} <span className="font-medium text-slate-400">kg</span></p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Observaciones */}
+                                    {selectedAssessment.data.notes && (
+                                        <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                            <h3 className="text-[10px] font-black uppercase text-slate-400 mb-4 tracking-widest">Observaciones Clínicas</h3>
+                                            <p className="text-sm text-slate-600 dark:text-slate-300 italic">"{selectedAssessment.data.notes}"</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Detalle genérico para otros tests si se desea */}
+                            {selectedAssessment.type !== 'body' && (
+                                <div className="p-8 text-center space-y-4">
+                                    <Activity className="w-16 h-16 mx-auto opacity-20" />
+                                    <p className="text-lg font-black">Detalle Completo Disponible en Historial</p>
+                                    <div className="bg-slate-100 dark:bg-slate-800 p-6 rounded-2xl text-left font-mono text-xs whitespace-pre-wrap">
+                                        {JSON.stringify(selectedAssessment.data, null, 2)}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Footer Ficha */}
+                        <div className="p-6 border-t border-border bg-slate-50 dark:bg-slate-900 flex justify-between items-center px-10">
+                            <button
+                                onClick={() => setSelectedHistory({ type: selectedAssessment.type, data: selectedAssessment.type === 'body' ? bodyComposition : [] })}
+                                className="text-xs font-black uppercase text-primary hover:underline"
+                            >
+                                Ver Historial Completo
+                            </button>
+                            <button
+                                onClick={() => setSelectedAssessment(null)}
+                                className="px-10 py-3 bg-slate-900 dark:bg-white dark:text-slate-900 text-white rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-all text-sm shadow-xl"
+                            >
+                                Cerrar Ficha
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

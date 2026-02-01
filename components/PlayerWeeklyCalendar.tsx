@@ -70,7 +70,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                 label = t('players.detail.readaptation')
             } else if (s.work_type?.includes('grupal')) {
                 type = 'team'
-                color = 'bg-purple-500'
+                color = 'bg-emerald-500'
                 label = t('players.detail.group_session')
             }
 
@@ -96,7 +96,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                 time: t.treatment_time || '12:00',
                 title: t.technique || 'Tratamiento',
                 type: 'treatment',
-                color: 'bg-emerald-500',
+                color: 'bg-red-500',
                 staffName: t.staff?.first_name ? `${t.staff.first_name} ${t.staff.last_name || ''}` : (t.profiles?.full_name || 'Fisioterapeuta')
             })
         })
@@ -186,8 +186,8 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                                             p-2.5 rounded-xl border-l-[3px] shadow-sm transition-all duration-200 cursor-default
                                             ${event.type === 'readaptation' ? 'bg-orange-50 border-orange-500 hover:bg-orange-100' :
                                                 event.type === 'prevention' ? 'bg-blue-50 border-blue-500 hover:bg-blue-100' :
-                                                    event.type === 'team' ? 'bg-purple-50 border-purple-500 hover:bg-purple-100' :
-                                                        'bg-emerald-50 border-emerald-500 hover:bg-emerald-100'}
+                                                    event.type === 'team' ? 'bg-emerald-50 border-emerald-500 hover:bg-emerald-100' :
+                                                        'bg-red-50 border-red-500 hover:bg-red-100'}
                                             dark:bg-opacity-10 dark:hover:bg-opacity-20
                                         `}>
                                             <div className="flex flex-col gap-1">
@@ -303,11 +303,11 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('players.detail.prevention')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-purple-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('players.detail.group_session')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('nav.treatments')}</span>
                 </div>
             </div>

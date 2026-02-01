@@ -355,9 +355,9 @@ export default function CalendarPage() {
 
                                             <div className="flex-1 space-y-1 overflow-y-auto max-h-[120px] custom-scrollbar">
                                                 {dayEvents.map((event) => {
-                                                    // Solo marcamos como fisioterapia SI es explícitamente de ese tipo. 
-                                                    // Si es 'prevention' o cualquier otro, usamos su propio tipo.
-                                                    const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
+                                                    // REGLA DE ORO: Si tiene treatment_id, es ROJO (physiotherapy) sí o sí
+                                                    const effectiveType = event.treatment_id ? 'physiotherapy' : event.event_type;
+                                                    const eventType = EVENT_TYPES[effectiveType as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
 
                                                     return (
                                                         <div

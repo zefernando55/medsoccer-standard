@@ -1,0 +1,49 @@
+[dotenv@17.2.3] injecting env (3) from .env.local -- tip: 🔐 encrypt with Dotenvx: https://dotenvx.com
+--- LISTADO DE VINCULACIÓN DE JUGADORES (Catapult) ---
+┌─────────┬────────────────────┬────────────────────────────────────────┬─────────────────────┐
+│ (index) │ Jugador Medsoccer  │ ID Catapult (Largo)                    │ ID Catapult (Corto) │
+├─────────┼────────────────────┼────────────────────────────────────────┼─────────────────────┤
+│ 0       │ 'Mario Soriano'    │ '04d916cb-66e0-412d-830a-7a722858e453' │ 'N/A'               │
+│ 1       │ 'Mella'            │ '27f79fb6-3242-4446-ae4e-8b5c609fec4b' │ 'N/A'               │
+│ 2       │ 'Ximo'             │ '2c3039c3-87ec-47d2-8daf-af5a82614dea' │ 'N/A'               │
+│ 3       │ 'Dani Barcia'      │ '5d8139d4-1b10-4984-900c-5904334ad793' │ 'N/A'               │
+│ 4       │ 'Jose Angel'       │ '6d11f385-9d58-4d5f-8dc2-3162cb4fe5f8' │ 'N/A'               │
+│ 5       │ 'Mulattieri'       │ '84b143ed-4e23-4fa3-a0d4-4add5e569720' │ 'N/A'               │
+│ 6       │ 'Stoichkov'        │ 'a0360cba-2ca0-46f0-b511-e70addb99b56' │ 'N/A'               │
+│ 7       │ 'German Parreño'   │ 'a72cb652-9f35-4bb8-be4a-c57c09e56aad' │ 'N/A'               │
+│ 8       │ 'Lucas Noubi'      │ 'aaa56032-0088-4c2d-b751-40c79d6e6cc9' │ 'N/A'               │
+│ 9       │ 'Luismi'           │ 'acd21173-498d-49d9-befc-72b88f819077' │ 'N/A'               │
+│ 10      │ 'Quagliata'        │ 'b45c6e49-d11b-4416-ada7-2cfc769b88ae' │ 'N/A'               │
+│ 11      │ 'Loureiro'         │ 'bc354f1e-66e2-4a4f-8f94-c118cf02e998' │ 'N/A'               │
+│ 12      │ 'Sergio Escudero'  │ 'bc573a14-516b-4b3c-bfd2-50ea3ddbe49d' │ 'N/A'               │
+│ 13      │ 'Yeremay'          │ 'bfff8758-1a3e-476f-941b-494bb506603f' │ 'N/A'               │
+│ 14      │ 'Cristian Herrera' │ 'cdb8d78d-6812-496b-a106-8e2beb3ceee2' │ 'N/A'               │
+│ 15      │ 'Altimira'         │ 'd27889fe-246d-4384-a959-aecee0495954' │ 'N/A'               │
+│ 16      │ 'Ferllo'           │ '993a6f02-f5aa-4658-aece-3f5764a92b72' │ 'N/A'               │
+│ 17      │ 'Charlie Patiño'   │ 'ddf4455a-2942-4ef4-95d5-0be4559f3aec' │ 'N/A'               │
+│ 18      │ 'Gragera'          │ 'e4dfa289-7cf6-4102-bbda-d01f110306aa' │ 'N/A'               │
+│ 19      │ 'Arnau Comas'      │ 'e7f6baac-b114-4cb0-a09b-41dc427d3e00' │ 'N/A'               │
+│ 20      │ 'Eric Puerto'      │ 'e8ca4613-0b33-4faf-bb58-b2462499cc8b' │ 'N/A'               │
+│ 21      │ 'Diego Villares'   │ 'f0f09005-0ab2-4373-81d0-2da070c22694' │ 'N/A'               │
+│ 22      │ 'Zaka'             │ 'f9b2820c-c68c-4b64-b630-e24520f08dd5' │ 'N/A'               │
+└─────────┴────────────────────┴────────────────────────────────────────┴─────────────────────┘
+
+--- EQUIVALENCIAS DE MÉTRICAS ACTUALES ---
+{
+  "hmld": "8b6301f3-3e04-11ef-8148-06e64249fcaf",
+  "hr_max": "a1118536-d2ad-11e4-b293-22000afc007c",
+  "red_zone": "f67f1fae-3476-11ef-8148-06e64249fcaf",
+  "hsr_21_24": "788bd12b-8c8c-40b3-8708-76291cbfc33e",
+  "hsr_24_28": "7514226d-68b5-486b-a7c4-16b720082bc3",
+  "hsr_total": "b6c13c3d-27e2-4199-a336-678378dc5cac",
+  "max_speed": "athlete_max_velocity",
+  "hsr_efforts": "f67c3000-3476-11ef-8148-06e64249fcaf",
+  "hsr_plus_28": "6d82ed8c-fae1-48d3-b0b0-d2662799dd62",
+  "player_load": "b82534f6-8484-11e2-97f1-53b3868817d9",
+  "accelerations": "34c3bcc4-3477-11ef-8148-06e64249fcaf",
+  "decelerations": "34c15f3c-3477-11ef-8148-06e64249fcaf",
+  "hr_max_percent": "11d5314a-86f1-11e7-97a0-e5a382a19e37",
+  "total_distance": "total_distance",
+  "running_imbalance": "350e0f6f-3477-11ef-8148-06e64249fcaf",
+  "total_distance_min": "b28ff378-92e5-11e3-b9b6-22000af8166b"
+}

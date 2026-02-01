@@ -30,10 +30,10 @@ export default function LoadEvolutionChart({ data }: LoadEvolutionChartProps) {
                         tick={{ fontSize: 10, fill: '#94a3b8' }}
                     />
                     <Tooltip
-                        cursor={{ fill: '#334155', opacity: 0.2 }}
-                        contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '12px', color: '#fff', fontSize: '12px' }}
-                        itemStyle={{ color: '#fff' }}
-                        labelStyle={{ color: '#94a3b8', marginBottom: '0.25rem' }}
+                        cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
+                        contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                        itemStyle={{ color: '#0f172a' }}
+                        labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
                     />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
 

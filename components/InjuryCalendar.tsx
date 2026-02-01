@@ -215,7 +215,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                         <button
                             key={m}
                             onClick={() => { setView(m); setBaseDate(new Date()) }}
-                            className={`px-3 py-1 rounded-md text-xs font-bold capitalize transition-all ${view === m ? 'bg-card shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'
+                            className={`px-3 py-1 rounded-md text-xs font-bold capitalize transition-all ${view === m ? 'bg-blue-600 shadow-sm text-white' : 'text-muted-foreground hover:text-foreground'
                                 }`}
                         >
                             {m === 'week' ? t('calendar.week') : m === 'month' ? t('calendar.month') : t('calendar.year')}

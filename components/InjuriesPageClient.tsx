@@ -171,7 +171,11 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                                         <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                                     ))}
                                 </Pie>
-                                <Tooltip />
+                                <Tooltip
+                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
+                                />
                                 <Legend />
                             </PieChart>
                         </ResponsiveContainer>
@@ -187,7 +191,12 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                                 <BarChart data={barData}>
                                     <XAxis dataKey="name" axisLine={false} tickLine={false} />
                                     <YAxis axisLine={false} tickLine={false} />
-                                    <Tooltip cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
+                                    <Tooltip
+                                        cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
+                                        contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                                        itemStyle={{ color: '#0f172a' }}
+                                        labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
+                                    />
                                     <Bar dataKey="count" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={40} />
                                 </BarChart>
                             </ResponsiveContainer>

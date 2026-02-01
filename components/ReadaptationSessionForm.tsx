@@ -29,6 +29,7 @@ interface Exercise {
     duration?: string
     rest: string
     type: string // Dynamic types now
+    category?: string // Para filtrado
     session_part?: string
     photo_url?: string
     media_url?: string
@@ -1259,6 +1260,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
     const { t } = useI18n()
     const [name, setName] = useState('')
     const [type, setType] = useState('')
+    const [subtype, setSubtype] = useState('')
     // Additional fields
     const [mediaUrl, setMediaUrl] = useState('')
     const [photoUrl, setPhotoUrl] = useState('')
@@ -1281,6 +1283,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             const payload = {
                 name,
                 type,
+                subtype,
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
                 media_url: mediaUrl || photoUrl || null
@@ -1321,10 +1324,18 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                         </div>
 
                         <div>
-                            <label className="label text-xs font-bold mb-1.5 block">Tipo</label>
-                            <select value={type} onChange={e => setType(e.target.value)} className="input w-full bg-slate-50 dark:bg-zinc-800 border-border">
+                            <label className="label text-xs font-bold mb-1.5 block">Categoría</label>
+                            <select
+                                value={`${type}${subtype ? `:${subtype}` : ''}`}
+                                onChange={e => {
+                                    const [t, s] = e.target.value.split(':')
+                                    setType(t)
+                                    setSubtype(s || '')
+                                }}
+                                className="input w-full bg-slate-50 dark:bg-zinc-800 border-border"
+                            >
                                 {exerciseTypes.map((et) => (
-                                    <option key={et.id} value={et.type_es}>
+                                    <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>
                                         {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
                                     </option>
                                 ))}
@@ -1387,10 +1398,9 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 }
 
 // --- Components ---
-const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoUrl, mediaUrl, onSelect, exerciseTypes = [], getTranslatedName = () => '' }: any) => {
+const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoUrl, mediaUrl, onSelect, exerciseTypes = [], getTranslatedName = () => '', currentCategory = '' }: any) => {
     const { t } = useI18n()
     const [isOpen, setIsOpen] = useState(false)
-    const [filterType, setFilterType] = useState('') // New Type Filter
     const wrapperRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
@@ -1409,108 +1419,94 @@ const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoU
     const filteredLib = library
         .filter((e: any) => {
             const matchesName = e.name.toLowerCase().includes(value.toLowerCase())
-            const matchesType = filterType ? e.type === filterType : true
+            const [filterType, filterSubtype] = (currentCategory || '').split(':')
+            const matchesType = !filterType || (e.type === filterType && (!filterSubtype || e.subtype === filterSubtype))
             return matchesName && matchesType
         })
         .slice(0, 50)
 
     return (
-        <div className="flex gap-2 items-center" ref={wrapperRef}>
-            {/* Type Filter (Mini) */}
-            <select
-                value={filterType}
-                onChange={e => setFilterType(e.target.value)}
-                className="h-8 w-32 text-[10px] bg-white dark:bg-zinc-800 border border-input rounded-lg focus:ring-1 focus:ring-primary text-muted-foreground truncate"
-                title="Filtrar por tipo"
-            >
-                <option value="">Todos</option>
-                {exerciseTypes.map((et) => (
-                    <option key={et.id} value={et.type_es}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
-                ))}
-            </select>
+        <div className="relative flex-1" ref={wrapperRef}>
+            <div className="relative">
+                <input
+                    type="text" value={value}
+                    onChange={(e) => { onChange(e.target.value); setIsOpen(true) }}
+                    onFocus={(e) => {
+                        e.target.select();
+                        setIsOpen(true);
+                    }}
+                    className="input h-8 text-xs w-full pr-16" placeholder={placeholder}
+                />
 
-            <div className="relative flex-1">
-                <div className="relative">
-                    <input
-                        type="text" value={value}
-                        onChange={(e) => { onChange(e.target.value); setIsOpen(true) }}
-                        onFocus={(e) => {
-                            e.target.select(); // Select all text to allow easy overwrite
-                            setIsOpen(true);
-                        }}
-                        className="input h-8 text-xs w-full pr-16" placeholder={placeholder} // pr-16 for icons
-                    />
-
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                        {/* Clear Button */}
-                        {value && (
-                            <button
-                                type="button"
-                                onClick={() => { onChange(''); setIsOpen(true); }}
-                                className="p-0.5 rounded-full hover:bg-slate-200 text-slate-400 z-30"
-                            >
-                                <X className="w-3 h-3" />
-                            </button>
-                        )}
-
-                        {/* Hover Preview Icon */}
-                        {(photoUrl || mediaUrl || matchedEx) && (
-                            <div className="group/preview cursor-help z-20">
-                                <Eye className={`w-3 h-3 ${(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) ? 'text-blue-500' : 'text-slate-400'}`} />
-
-                                {(photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)) ? (
-                                    <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 w-48 aspect-video bg-black rounded-lg shadow-xl overflow-hidden border border-white/20 z-[99] animate-in fade-in zoom-in-95 duration-200 pointer-events-none flex items-center justify-center">
-                                        <ExerciseImage src={photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)} name={value} />
-                                        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-2 text-[10px] text-white font-medium truncate">
-                                            {value}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 px-2 py-1 bg-black text-white text-[10px] rounded whitespace-nowrap z-[99] pointer-events-none">
-                                        Sin vista previa
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {isOpen && (
-                    <div className="absolute z-50 w-full mt-1 bg-white dark:bg-zinc-800 border border-slate-100 dark:border-zinc-700 rounded-lg shadow-xl max-h-60 overflow-y-auto">
-                        {filteredLib.length > 0 ? filteredLib.map((ex: any) => (
-                            <button
-                                key={ex.id}
-                                type="button"
-                                onClick={() => {
-                                    if (onSelect) onSelect(ex)
-                                    else onChange(ex.name)
-                                    setIsOpen(false)
-                                }}
-                                className="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-blue-900/20 text-foreground flex justify-between group"
-                            >
-                                <span>{ex.name}</span>
-                                <span className="text-[10px] text-muted-foreground capitalize bg-muted px-1.5 py-0.5 rounded group-hover:bg-white">{ex.type}</span>
-                            </button>
-                        )) : (
-                            <div className="px-3 py-4 text-center text-muted-foreground italic text-[10px]">
-                                {t('library.no_results') || 'Sin resultados'}
-                            </div>
-                        )}
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {/* Clear Button */}
+                    {value && (
                         <button
                             type="button"
-                            onMouseDown={(e) => {
-                                e.preventDefault(); // Prevent blur
-                                e.stopPropagation();
-                                setIsOpen(false);
-                                onAddNew();
-                            }}
-                            className="w-full text-left px-3 py-3 text-xs text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 sticky bottom-0 backdrop-blur-sm"
+                            onClick={() => { onChange(''); setIsOpen(true); }}
+                            className="p-0.5 rounded-full hover:bg-slate-200 text-slate-400 z-30"
                         >
-                            <Plus className="w-3 h-3" /> Crear Nuevo...
+                            <X className="w-3 h-3" />
                         </button>
-                    </div>
-                )}
+                    )}
+
+                    {/* Hover Preview Icon */}
+                    {(photoUrl || mediaUrl || matchedEx) && (
+                        <div className="group/preview cursor-help z-20">
+                            <Eye className={`w-3 h-3 ${(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) ? 'text-blue-500' : 'text-slate-400'}`} />
+
+                            {(photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)) ? (
+                                <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 w-48 aspect-video bg-black rounded-lg shadow-xl overflow-hidden border border-white/20 z-[99] animate-in fade-in zoom-in-95 duration-200 pointer-events-none flex items-center justify-center">
+                                    <ExerciseImage src={photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)} name={value} />
+                                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-2 text-[10px] text-white font-medium truncate">
+                                        {value}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 px-2 py-1 bg-black text-white text-[10px] rounded whitespace-nowrap z-[99] pointer-events-none">
+                                    Sin vista previa
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
+
+            {isOpen && (
+                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-zinc-800 border border-slate-100 dark:border-zinc-700 rounded-lg shadow-xl max-h-60 overflow-y-auto">
+                    {filteredLib.length > 0 ? filteredLib.map((ex: any) => (
+                        <button
+                            key={ex.id}
+                            type="button"
+                            onClick={() => {
+                                if (onSelect) onSelect(ex)
+                                else onChange(ex.name)
+                                setIsOpen(false)
+                            }}
+                            className="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 dark:hover:bg-blue-900/20 text-foreground flex justify-between group"
+                        >
+                            <span>{ex.name}</span>
+                            <span className="text-[10px] text-muted-foreground capitalize bg-muted px-1.5 py-0.5 rounded group-hover:bg-white">{ex.type}</span>
+                        </button>
+                    )) : (
+                        <div className="px-3 py-4 text-center text-muted-foreground italic text-[10px]">
+                            {t('library.no_results') || 'Sin resultados'}
+                        </div>
+                    )}
+                    <button
+                        type="button"
+                        onMouseDown={(e) => {
+                            e.preventDefault(); // Prevent blur
+                            e.stopPropagation();
+                            setIsOpen(false);
+                            onAddNew();
+                        }}
+                        className="w-full text-left px-3 py-3 text-xs text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 sticky bottom-0 backdrop-blur-sm"
+                    >
+                        <Plus className="w-3 h-3" /> Crear Nuevo...
+                    </button>
+                </div>
+            )}
         </div>
     )
 }
@@ -1530,18 +1526,31 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exercise
     return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start bg-slate-50 dark:bg-zinc-800/50 p-4 rounded-2xl border border-border group relative">
             {/* Exercise Selector */}
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-3">
+                <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Categoría</label>
+                <select
+                    value={ex.category || ''}
+                    onChange={e => onUpdate('category', e.target.value)}
+                    className="h-8 text-[10px] bg-white dark:bg-zinc-800 border border-input rounded-lg focus:ring-1 focus:ring-primary w-full"
+                >
+                    <option value="">Todas</option>
+                    {exerciseTypes.map((et) => (
+                        <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
+                    ))}
+                </select>
+            </div>
+
+            <div className="lg:col-span-3">
                 <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">
-                    {type === 'gym' ? 'Ejercicio de Gimnasio' : 'Tarea de Campo'}
+                    {type === 'gym' ? 'Ejercicio' : 'Tarea'}
                 </label>
                 <ExerciseInput
                     value={ex.name}
                     onChange={(val: string) => onUpdate('name', val)}
-                    placeholder="Buscar o crear..."
+                    placeholder="Buscar..."
                     library={library}
                     onAddNew={onAddNew}
-                    photoUrl={ex.photo_url}
-                    mediaUrl={ex.media_url}
+                    currentCategory={ex.category}
                     onSelect={(selected: any) => {
                         onUpdate('name', selected.name)
                         onUpdate('photo_url', selected.photo_url)

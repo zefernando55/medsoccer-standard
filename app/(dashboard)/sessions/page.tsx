@@ -27,7 +27,7 @@ export default async function SessionsPage() {
         .from('sessions')
         .select(`
             *,
-            player:players(id, name, number),
+            player:players(id, name, number, photo_url),
             injury:injuries(id, diagnosis)
         `)
         .order('session_date', { ascending: false })
@@ -36,7 +36,7 @@ export default async function SessionsPage() {
     // Get Active Players
     const { data: players } = await supabase
         .from('players')
-        .select('id, name, number')
+        .select('id, name, number, photo_url')
         .is('deleted_at', null)
         .order('name')
 

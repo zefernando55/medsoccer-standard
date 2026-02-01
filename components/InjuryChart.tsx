@@ -54,7 +54,9 @@ export default function InjuryChart({ data }: InjuryChartProps) {
                         ))}
                     </Pie>
                     <Tooltip
-                        contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                        contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                        itemStyle={{ color: '#0f172a' }}
+                        labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
                     />
                     <Legend verticalAlign="bottom" height={36} />
                 </PieChart>

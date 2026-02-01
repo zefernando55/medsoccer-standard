@@ -19,7 +19,8 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
     const { exerciseTypes, getTranslatedName } = useMethodology()
     const [formData, setFormData] = useState({
         name: '',
-        type: '', // Will be set in useEffect or on first available type
+        type: '',
+        subtype: '',
         media_url: '',
         material: '',
         description: ''
@@ -33,12 +34,17 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
             setFormData({
                 name: initialData.name || '',
                 type: initialData.type || '',
+                subtype: initialData.subtype || '',
                 media_url: initialData.media_url || '',
                 material: initialData.material || '',
                 description: initialData.description || ''
             })
         } else if (exerciseTypes.length > 0 && !formData.type) {
-            setFormData(prev => ({ ...prev, type: exerciseTypes[0].type_es }))
+            setFormData(prev => ({
+                ...prev,
+                type: exerciseTypes[0].type_es,
+                subtype: exerciseTypes[0].subtype_es || ''
+            }))
         }
     }, [initialData, exerciseTypes])
 
@@ -90,13 +96,16 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                 <div>
                     <label className="label">Tipo *</label>
                     <select
-                        value={formData.type}
-                        onChange={e => setFormData({ ...formData, type: e.target.value })}
+                        value={`${formData.type}${formData.subtype ? `:${formData.subtype}` : ''}`}
+                        onChange={e => {
+                            const [type, subtype] = e.target.value.split(':')
+                            setFormData({ ...formData, type, subtype: subtype || '' })
+                        }}
                         className="input"
                         disabled={readOnly}
                     >
                         {exerciseTypes.map((et) => (
-                            <option key={et.id} value={et.type_es}>
+                            <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>
                                 {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
                             </option>
                         ))}

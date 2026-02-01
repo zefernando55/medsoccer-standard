@@ -50,7 +50,7 @@ export default function HistoryDetailScreen() {
                 case 'tratamientos':
                     response = await supabase
                         .from('treatments')
-                        .select('*, profile:fisio_id(full_name)')
+                        .select('*, profile:fisio_id(first_name, last_name)')
                         .eq('player_id', player.id)
                         .is('deleted_at', null)
                         .order('treatment_date', { ascending: false })
@@ -69,7 +69,7 @@ export default function HistoryDetailScreen() {
                     if (sessionIds.length > 0) {
                         response = await supabase
                             .from('sessions')
-                            .select('*, profile:staff_id(full_name)')
+                            .select('*, profile:staff_id(first_name, last_name)')
                             .in('id', sessionIds)
                             .is('deleted_at', null)
                             .order('created_at', { ascending: false });
@@ -179,7 +179,31 @@ export default function HistoryDetailScreen() {
                             <View className="w-8 h-8 rounded-full bg-blue-100 items-center justify-center dark:bg-blue-900/50">
                                 <User size={14} color={iconColor} />
                             </View>
-                            <Text className="text-xs font-black text-slate-600 dark:text-slate-300">Fisio: {item.profile?.full_name || 'Staff Técnico'}</Text>
+                            <Text className="text-xs font-black text-slate-600 dark:text-slate-300">
+                                Fisio: {item.profile ? `${item.profile.first_name} ${item.profile.last_name}` : 'Staff Técnico'}
+                            </Text>
+                        </View>
+                    </View>
+                );
+            case 'sesiones':
+                return (
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2">
+                                <Dumbbell size={16} color={iconColor} />
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Entrenamiento</Text>
+                            </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
+                        </View>
+                        <Text className="text-base font-black text-slate-900 dark:text-white mb-1">{item.objective || 'Sesión de Entrenamiento'}</Text>
+                        <Text className="text-xs font-semibold text-slate-500 mb-3 dark:text-slate-400 capitalize">{item.session_type?.replace('_', ' ')} • {item.duration_minutes} min</Text>
+                        <View className="flex-row items-center gap-2.5 bg-slate-50 p-3 rounded-2xl dark:bg-slate-800/50">
+                            <View className="w-8 h-8 rounded-full bg-blue-100 items-center justify-center dark:bg-blue-900/50">
+                                <User size={14} color={iconColor} />
+                            </View>
+                            <Text className="text-xs font-black text-slate-600 dark:text-slate-300">
+                                Responsable: {item.profile ? `${item.profile.first_name} ${item.profile.last_name}` : 'Staff Técnico'}
+                            </Text>
                         </View>
                     </View>
                 );

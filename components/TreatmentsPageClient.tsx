@@ -156,7 +156,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                                 key={tab.id}
                                 onClick={() => setFilter(tab.id as any)}
                                 className={`px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${filter === tab.id
-                                    ? 'bg-primary text-primary-foreground shadow-md'
+                                    ? 'bg-blue-600 text-white shadow-md'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
                             >
@@ -218,8 +218,10 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
                                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: 'hsl(var(--card))', borderRadius: '12px', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                    cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }}
+                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
+                                    cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
                                 />
                                 <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={40} />
                             </BarChart>
@@ -247,7 +249,11 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                                         <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                                     ))}
                                 </Pie>
-                                <Tooltip />
+                                <Tooltip
+                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
+                                />
                                 <Legend verticalAlign="bottom" height={36} iconType="circle" />
                             </PieChart>
                         </ResponsiveContainer>
@@ -303,7 +309,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                                     <td className="py-4 px-6 text-foreground font-bold">{treatment.player?.name}</td>
                                     <td className="py-4 px-6">
                                         <div className="flex flex-col">
-                                            <span className={`text-[10px] font-bold uppercase mb-1 w-fit px-1.5 py-0.5 rounded ${treatment.treatment_type === 'lesion' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                                            <span className={`text-[10px] font-bold uppercase mb-1 w-fit px-1.5 py-0.5 rounded bg-red-500/10 text-red-500`}>
                                                 {treatment.treatment_type === 'lesion' ? t('treatments.types.injury') : t('treatments.types.preventive')}
                                             </span>
                                             <span className="text-sm text-foreground font-medium">{treatment.technique}</span>

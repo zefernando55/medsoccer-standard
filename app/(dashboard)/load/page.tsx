@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
-import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Line, LineChart, Legend } from 'recharts'
+import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge, Heart } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Line, LineChart, Legend, ReferenceArea, ReferenceLine, ComposedChart } from 'recharts'
 import Link from 'next/link'
 
 export default function InternalLoadPage() {
@@ -13,6 +13,7 @@ export default function InternalLoadPage() {
     const [view, setView] = useState<'internal' | 'external'>('internal')
     const [playersData, setPlayersData] = useState<any[]>([])
     const [teamStats, setTeamStats] = useState<any[]>([])
+    const [teamInternalStats, setTeamInternalStats] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
@@ -55,7 +56,7 @@ export default function InternalLoadPage() {
             .select('*')
             .gte('date', dateStr)
 
-        // 6. Calculate Team Stats over time
+        // 6. Calculate Team Stats (GPS)
         if (gps) {
             const daysMap: Record<string, any> = {}
             gps.forEach(entry => {
@@ -84,7 +85,79 @@ export default function InternalLoadPage() {
             setTeamStats(sortedStats)
         }
 
-        // 7. Aggregate Player Data
+        // 7. Calculate Internal Team Stats
+        if (wellness || rpeLogsData || sessionRpe) {
+            const internalMap: Record<string, any> = {}
+
+            const allInternalDates = new Set([
+                ...(wellness?.map(w => w.log_date) || []),
+                ...(rpeLogsData?.map(r => r.created_at.split('T')[0]) || []),
+                ...(sessionRpe?.map(s => s.session_date) || [])
+            ])
+
+            allInternalDates.forEach(date => {
+                if (!date) return
+                if (!internalMap[date]) {
+                    internalMap[date] = { date, load: 0, wellness: 0, loadCount: 0, wellnessCount: 0 }
+                }
+
+                const dayRpeLogs = (rpeLogsData as any[])?.filter(r => r.created_at.split('T')[0] === date) || []
+                const daySessionRpe = (sessionRpe as any[])?.filter(s => s.session_date === date) || []
+
+                dayRpeLogs.forEach(r => {
+                    internalMap[date].load += (r.rpe_value * (r.session_duration || 90))
+                    internalMap[date].loadCount++
+                })
+                daySessionRpe.forEach(s => {
+                    internalMap[date].load += (s.rpe * (s.duration_minutes || 90))
+                    internalMap[date].loadCount++
+                })
+
+                const dayWellness = wellness?.filter(w => w.log_date === date) || []
+                dayWellness.forEach(w => {
+                    internalMap[date].wellness += ((w.sleep_quality + (6 - w.stress_level) + (6 - w.fatigue_level) + (6 - w.pain_level)) / 4)
+                    internalMap[date].wellnessCount++
+                })
+            })
+
+            const sortedInternalDates = Array.from(allInternalDates).sort()
+            const internalStats: any[] = []
+
+            let acuteEWMA = 0
+            let chronicEWMA = 0
+            const lambdaAcute = 2 / (7 + 1)
+            const lambdaChronic = 2 / (28 + 1)
+
+            sortedInternalDates.forEach((date, i) => {
+                const day = internalMap[date]
+                const avgDayLoad = day.loadCount > 0 ? day.load / day.loadCount : 0
+                const avgDayWellness = day.wellnessCount > 0 ? (day.wellness / day.wellnessCount) : 0
+
+                if (i === 0) {
+                    acuteEWMA = avgDayLoad
+                    chronicEWMA = avgDayLoad
+                } else {
+                    acuteEWMA = (avgDayLoad * lambdaAcute) + ((1 - lambdaAcute) * acuteEWMA)
+                    chronicEWMA = (avgDayLoad * lambdaChronic) + ((1 - lambdaChronic) * chronicEWMA)
+                }
+
+                const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
+
+                internalStats.push({
+                    date,
+                    label: new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+                    avgLoad: Math.round(avgDayLoad),
+                    avgWellness: Number(avgDayWellness.toFixed(1)),
+                    acuteLoad: Math.round(acuteEWMA),
+                    chronicLoad: Math.round(chronicEWMA),
+                    acwr
+                })
+            })
+
+            setTeamInternalStats(internalStats.filter(s => s.date >= dateStr))
+        }
+
+        // 8. Aggregate Player Data
         const aggregated = players?.map(p => {
             const pWellness = wellness?.filter(w => w.player_id === p.id) || []
             const pRpeLogs = (rpeLogsData as any[])?.filter(r => r.player_id === p.id) || []
@@ -159,14 +232,14 @@ export default function InternalLoadPage() {
                     )}
 
                     <div className="flex bg-muted p-1 rounded-xl">
-                        <button onClick={() => setView('internal')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'internal' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>INTERNA</button>
-                        <button onClick={() => setView('external')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'external' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>EXTERNA</button>
+                        <button onClick={() => setView('internal')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'internal' ? 'bg-white text-blue-600 shadow-md border border-blue-600' : 'text-muted-foreground'}`}>INTERNA</button>
+                        <button onClick={() => setView('external')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'external' ? 'bg-white text-blue-600 shadow-md border border-blue-600' : 'text-muted-foreground'}`}>EXTERNA</button>
                     </div>
                     {(['day', 'week', 'month'] as const).map(p => (
                         <button
                             key={p}
                             onClick={() => setPeriod(p)}
-                            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${period === p ? 'bg-card text-primary shadow-sm border border-border' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${period === p ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {p === 'day' ? 'Día' : p === 'week' ? 'Semana' : 'Mes'}
                         </button>
@@ -238,7 +311,79 @@ export default function InternalLoadPage() {
                 </div>
             )}
 
-            {/* Global Stats Row (Optional, maybe avg team load) */}
+            {/* Team Internal Charts - Only in Internal View */}
+            {view === 'internal' && teamInternalStats.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+                    {/* Chart 1: ACWR Risk */}
+                    <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                        <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                            <Activity className="w-4 h-4 text-red-500" />
+                            Media Equipo: ACWR (Riesgo)
+                        </h3>
+                        <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <ComposedChart data={teamInternalStats}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+
+                                    {/* Zones Background */}
+                                    <ReferenceArea y1={0.8} y2={1.3} fill="#10b981" fillOpacity={0.1} strokeOpacity={0} /> {/* Green Zone */}
+                                    <ReferenceArea y1={1.5} y2={3.0} fill="#ef4444" fillOpacity={0.05} strokeOpacity={0} /> {/* Red Zone */}
+
+                                    <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis domain={[0, 'auto']} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+
+                                    <ReferenceLine y={1.5} stroke="#ef4444" strokeDasharray="3 3" strokeOpacity={0.5} />
+                                    <ReferenceLine y={0.8} stroke="#10b981" strokeDasharray="3 3" strokeOpacity={0.5} />
+                                    <ReferenceLine y={1.3} stroke="#10b981" strokeDasharray="3 3" strokeOpacity={0.5} />
+
+                                    <Line type="monotone" dataKey="acwr" stroke="#ef4444" strokeWidth={3} dot={{ r: 4, fill: '#ef4444' }} />
+                                </ComposedChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* Chart 2: Load Evolution */}
+                    <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                        <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                            <TrendingUp className="w-4 h-4 text-blue-500" />
+                            Media Equipo: Evolución Carga
+                        </h3>
+                        <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={teamInternalStats}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                    <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                    <Line name="Carga Aguda" type="monotone" dataKey="acuteLoad" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6' }} />
+                                    <Line name="Carga Crónica" type="monotone" dataKey="chronicLoad" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* Chart 3: Wellness Trend */}
+                    <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                        <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
+                            <Heart className="w-4 h-4 text-emerald-500" />
+                            Media Equipo: Tendencia Wellness
+                        </h3>
+                        <div className="h-48">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={teamInternalStats}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis domain={[1, 5]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                    <Line type="monotone" dataKey="avgWellness" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Players Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

@@ -1315,7 +1315,7 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exercise
                 >
                     <option value="">{t('session_form.any_type')}</option>
                     {exerciseTypes.map((et) => (
-                        <option key={et.id} value={et.type_es}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
+                        <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
                     ))}
                 </select>
             </div>
@@ -1389,7 +1389,8 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
     // Filtrar por categoría si existe, además del texto
     const filteredLib = library.filter((e: any) => {
         const matchesText = e.name.toLowerCase().includes(value.toLowerCase())
-        const matchesCategory = !category || e.type === category
+        const [filterType, filterSubtype] = (category || '').split(':')
+        const matchesCategory = !filterType || (e.type === filterType && (!filterSubtype || e.subtype === filterSubtype))
         return matchesText && matchesCategory
     }).slice(0, 15)
 
@@ -1468,6 +1469,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
     const { t } = useI18n()
     const [name, setName] = useState('')
     const [type, setType] = useState('')
+    const [subtype, setSubtype] = useState('')
     const [mediaUrl, setMediaUrl] = useState('')
     const [photoUrl, setPhotoUrl] = useState('')
     const [material, setMaterial] = useState('')
@@ -1489,6 +1491,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             const payload = {
                 name,
                 type,
+                subtype,
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
                 media_url: mediaUrl || photoUrl || null
@@ -1527,10 +1530,20 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                         </div>
 
                         <div>
-                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.category_label')}</label>
-                            <select value={type} onChange={e => setType(e.target.value)} className="w-full h-10 px-3 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl">
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">Categoría</label>
+                            <select
+                                value={`${type}${subtype ? `:${subtype}` : ''}`}
+                                onChange={e => {
+                                    const [t, s] = e.target.value.split(':')
+                                    setType(t)
+                                    setSubtype(s || '')
+                                }}
+                                className="w-full h-10 px-3 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl text-primary font-bold"
+                            >
                                 {exerciseTypes.map((et) => (
-                                    <option key={et.id} value={et.type_es}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
+                                    <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>
+                                        {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
+                                    </option>
                                 ))}
                                 <option value="other">{t('session_form.other')}</option>
                             </select>

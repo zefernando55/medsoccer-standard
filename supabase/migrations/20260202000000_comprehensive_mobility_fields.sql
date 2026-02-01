@@ -1,0 +1,37 @@
+-- Add comprehensive mobility and kinematic fields to mobility_assessments
+ALTER TABLE mobility_assessments
+ADD COLUMN IF NOT EXISTS aspecto_postural_anterior_glide TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS aspecto_postural_anteversion_pelvica TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS aspecto_postural_retroversion_pelvica TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS aspecto_postural_hiperextension_rodillas TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS aspecto_postural_hipercifosis_toracica TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS aspecto_postural_alteracion_frontal TEXT DEFAULT 'NO',
+
+ADD COLUMN IF NOT EXISTS hip_kfot_left NUMERIC,
+ADD COLUMN IF NOT EXISTS hip_kfot_right NUMERIC,
+ADD COLUMN IF NOT EXISTS hip_adduction_left NUMERIC,
+ADD COLUMN IF NOT EXISTS hip_adduction_right NUMERIC,
+
+ADD COLUMN IF NOT EXISTS hip_jurdan_left NUMERIC,
+ADD COLUMN IF NOT EXISTS hip_jurdan_right NUMERIC,
+ADD COLUMN IF NOT EXISTS knee_jurdan_left NUMERIC,
+ADD COLUMN IF NOT EXISTS knee_jurdan_right NUMERIC,
+ADD COLUMN IF NOT EXISTS angle_jurdan_left NUMERIC,
+ADD COLUMN IF NOT EXISTS angle_jurdan_right NUMERIC,
+ADD COLUMN IF NOT EXISTS ankle_sdt_left NUMERIC,
+ADD COLUMN IF NOT EXISTS ankle_sdt_right NUMERIC,
+
+ADD COLUMN IF NOT EXISTS cinematic_lateral_swift_sdt_left TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_lateral_swift_sdt_right TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_drop_pelvico_sdt_left TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_drop_pelvico_sdt_right TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_valgo_rodilla_sdt_left TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_valgo_rodilla_sdt_right TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_knee_flexion_sdt_left NUMERIC,
+ADD COLUMN IF NOT EXISTS cinematic_knee_flexion_sdt_right NUMERIC,
+ADD COLUMN IF NOT EXISTS cinematic_knee_flexion_sq_left NUMERIC,
+ADD COLUMN IF NOT EXISTS cinematic_knee_flexion_sq_right NUMERIC,
+ADD COLUMN IF NOT EXISTS cinematic_trunk_inclination_sq NUMERIC,
+ADD COLUMN IF NOT EXISTS cinematic_asimetria_side_bend TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS cinematic_single_leg_stand_left TEXT DEFAULT 'OK',
+ADD COLUMN IF NOT EXISTS cinematic_single_leg_stand_right TEXT DEFAULT 'OK';

@@ -45,7 +45,35 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const [strengthData, setStrengthData] = useState({ squat_1rm: '', bench_press_1rm: '', deadlift_1rm: '', hip_ext_left: '', hip_ext_right: '', knee_ext_left: '', knee_ext_right: '', ankle_ext_left: '', ankle_ext_right: '', bilateral_asymmetry: '', notes: '' })
     const [sprintData, setSprintData] = useState({ butt_kicking_left: '', butt_kicking_right: '', hip_recovery_left: '', hip_recovery_right: '', trunk_inclination_left: '', trunk_inclination_right: '', alpha_tandem_left: '', alpha_tandem_right: '', foot_distance_left: '', foot_distance_right: '', alpha_knee_support_left: '', alpha_knee_support_right: '', alpha_ankle_support_left: '', alpha_ankle_support_right: '', heel_strike_left: 'NO', heel_strike_right: 'NO', notes: '' })
     const [jumpData, setJumpData] = useState({ cmj_height: '', cmj_peak_power: '', cmj_peak_power_kg: '', cmj_rsi_mod: '', cmj_contraction_time: '', cmj_ft_ct_ratio: '', sj_height: '', sj_peak_power: '', sj_peak_power_kg: '', dj_height: '', dj_contact_time: '', dj_rsi: '', notes: '' })
-    const [mobilityData, setMobilityData] = useState({ hip_flexion_left: '', hip_flexion_right: '', hip_ri_90_left: '', hip_ri_90_right: '', hip_re_90_left: '', hip_re_90_right: '', hip_total_90_left: '', hip_total_90_right: '', ankle_dorsiflexion_left: '', ankle_dorsiflexion_right: '', lunge_test_left: '', lunge_test_right: '', ake_test_left: '', ake_test_right: '', sit_and_reach: '', toe_touch: '', notes: '' })
+    const [mobilityData, setMobilityData] = useState({
+        aspecto_postural_anterior_glide: 'NO', aspecto_postural_anteversion_pelvica: 'NO', aspecto_postural_retroversion_pelvica: 'NO', aspecto_postural_hiperextension_rodillas: 'NO', aspecto_postural_hipercifosis_toracica: 'NO', aspecto_postural_alteracion_frontal: 'NO',
+        hip_flexion_left: '', hip_flexion_right: '',
+        hip_ri_90_left: '', hip_ri_90_right: '',
+        hip_re_90_left: '', hip_re_90_right: '',
+        hip_ri_prono_left: '', hip_ri_prono_right: '',
+        hip_re_prono_left: '', hip_re_prono_right: '',
+        hip_total_90_left: '', hip_total_90_right: '',
+        hip_total_prono_left: '', hip_total_prono_right: '',
+        hip_kfot_left: '', hip_kfot_right: '',
+        hip_adduction_left: '', hip_adduction_right: '',
+        ake_test_left: '', ake_test_right: '',
+        hip_jurdan_left: '', hip_jurdan_right: '',
+        knee_jurdan_left: '', knee_jurdan_right: '',
+        angle_jurdan_left: '', angle_jurdan_right: '',
+        lunge_test_left: '', lunge_test_right: '',
+        ankle_sdt_left: '', ankle_sdt_right: '',
+        cinematic_lateral_swift_sdt_left: 'NO', cinematic_lateral_swift_sdt_right: 'NO',
+        cinematic_drop_pelvico_sdt_left: 'NO', cinematic_drop_pelvico_sdt_right: 'NO',
+        cinematic_valgo_rodilla_sdt_left: 'NO', cinematic_valgo_rodilla_sdt_right: 'NO',
+        cinematic_knee_flexion_sdt_left: '', cinematic_knee_flexion_sdt_right: '',
+        cinematic_knee_flexion_sq_left: '', cinematic_knee_flexion_sq_right: '',
+        cinematic_trunk_inclination_sq: '',
+        toe_touch: 'OK',
+        global_extension: 'OK',
+        cinematic_asimetria_side_bend: 'NO',
+        cinematic_single_leg_stand_left: 'OK', cinematic_single_leg_stand_right: 'OK',
+        notes: ''
+    })
     const [valdData, setValdData] = useState({ device: 'ForceFrame', test_type: 'Strength', movement: 'Hip Adduction', direction: 'Squeeze', position: 'Hip AD/AB - 45', left_value: '', right_value: '', neutral_value: '', imbalance_pct: '', left_rfd: '', right_rfd: '', notes: '' })
 
     const [bodyData, setBodyData] = useState({
@@ -141,7 +169,12 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const saveGeneric = async (table: string, data: any) => {
         setLoading(true)
         try {
-            const stringFields = ['notes', 'heel_strike_left', 'heel_strike_right', 'toe_touch', 'device', 'test_type', 'movement', 'direction', 'position']
+            const stringFields = [
+                'notes', 'heel_strike_left', 'heel_strike_right', 'toe_touch', 'global_extension', 'device', 'test_type', 'movement', 'direction', 'position',
+                'aspecto_postural_anterior_glide', 'aspecto_postural_anteversion_pelvica', 'aspecto_postural_retroversion_pelvica', 'aspecto_postural_hiperextension_rodillas', 'aspecto_postural_hipercifosis_toracica', 'aspecto_postural_alteracion_frontal',
+                'cinematic_lateral_swift_sdt_left', 'cinematic_lateral_swift_sdt_right', 'cinematic_drop_pelvico_sdt_left', 'cinematic_drop_pelvico_sdt_right', 'cinematic_valgo_rodilla_sdt_left', 'cinematic_valgo_rodilla_sdt_right',
+                'cinematic_asimetria_side_bend', 'cinematic_single_leg_stand_left', 'cinematic_single_leg_stand_right'
+            ]
             const payload = {
                 player_id: selectedPlayer,
                 assessment_date: selectedDate,
@@ -249,7 +282,19 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     if (step === 1) {
         return (
             <div className="space-y-6 pb-12 animate-fade-in">
-                <div><h1 className="text-3xl font-black text-foreground">Nueva Valoración</h1><p className="text-muted-foreground">Selecciona detalles de la prueba</p></div>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-3xl font-black text-foreground">Nueva Valoración</h1>
+                        <p className="text-muted-foreground">Selecciona detalles de la prueba</p>
+                    </div>
+                    <button
+                        onClick={() => router.push('/assessments')}
+                        className="px-4 py-2 rounded-xl bg-muted/50 hover:bg-muted font-bold transition-all flex items-center gap-2"
+                    >
+                        <ArrowLeft size={16} />
+                        Volver
+                    </button>
+                </div>
                 <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><Calendar size={16} />Fecha</label><input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none" /></div>
@@ -286,7 +331,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     <div className="flex gap-4">
                         <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">Cancelar</button>
                         <button onClick={calculateBodyStats} className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center gap-2"><Calculator size={18} />Calcular</button>
-                        <button onClick={handleSaveBody} disabled={loading} className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-black shadow-lg flex items-center gap-2"><Save size={18} />Guardar</button>
+                        <button onClick={handleSaveBody} disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-primary-foreground font-black shadow-lg flex items-center gap-2"><Save size={18} />Guardar</button>
                     </div>
                 </div>
 
@@ -444,7 +489,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                             </div>
                         </div>
                     </div>
-                    <button onClick={() => saveGeneric('field_tests', fieldData)} disabled={loading} className="w-full bg-primary text-primary-foreground py-5 rounded-[2rem] font-black text-xl transition-all hover:scale-[1.01] shadow-2xl flex items-center justify-center gap-3">{loading ? 'Procesando...' : <><Save size={24} /> Registrar Valoración</>}</button>
+                    <button onClick={() => saveGeneric('field_tests', fieldData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl transition-all hover:scale-[1.01] shadow-2xl flex items-center justify-center gap-3">{loading ? 'Procesando...' : <><Save size={24} /> Registrar Valoración</>}</button>
                 </div>
             </div>
         )
@@ -481,7 +526,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                         </div>
                     </div>
                 </div>
-                <button onClick={() => saveGeneric('strength_assessments', strengthData)} disabled={loading} className="w-full bg-purple-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Fuerza'}</button>
+                <button onClick={() => saveGeneric('strength_assessments', strengthData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Fuerza'}</button>
             </div>
         )
     }
@@ -519,34 +564,208 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                         </div>
                     </div>
                 </div>
-                <button onClick={() => saveGeneric('jump_tests', jumpData)} disabled={loading} className="w-full bg-emerald-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Saltos'}</button>
+                <button onClick={() => saveGeneric('jump_tests', jumpData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Saltos'}</button>
             </div>
         )
     }
 
     if (selectedType === 'mobility') {
+        const toggleOKKO = (current: string) => current === 'OK' ? 'KO' : 'OK'
+        const toggleSINO = (current: string) => current === 'SÍ' ? 'NO' : 'SÍ'
+
+        const SelectOKKO = ({ value, onChange, label }: { value: string, onChange: (v: string) => void, label?: string }) => (
+            <button
+                onClick={() => onChange(toggleOKKO(value))}
+                className={`w-full py-2 rounded-lg font-black text-xs transition-all shadow-sm border border-black/10 ${value === 'OK' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}
+            >
+                {label || value}
+            </button>
+        )
+
+        const SelectSINO = ({ value, onChange, label, inverse = false }: { value: string, onChange: (v: string) => void, label?: string, inverse?: boolean }) => {
+            // inverse = true means SÍ is good (green), false means SÍ is bad (red)
+            // Based on images: Anterior Glide SÍ is RED.
+            const isBad = value === 'SÍ'
+            const bgColor = isBad ? (inverse ? 'bg-green-500' : 'bg-red-500') : (inverse ? 'bg-red-500' : 'bg-green-500')
+            return (
+                <button
+                    onClick={() => onChange(toggleSINO(value))}
+                    className={`w-full py-2 rounded-lg font-black text-xs transition-all shadow-sm border border-black/10 ${bgColor} text-white`}
+                >
+                    {label || value}
+                </button>
+            )
+        }
+
         return (
-            <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
-                <FormHeader title="Movilidad y ROM" color="pink" />
-                <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div>
-                            <h3 className="text-xs font-black uppercase text-pink-600 mb-4 border-b-2 border-pink-100 pb-2">Cadera (Flexión)</h3>
-                            <div className="flex gap-4">
-                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Izq (°)</label><input type="number" value={mobilityData.hip_flexion_left} onChange={e => setMobilityData({ ...mobilityData, hip_flexion_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
-                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Der (°)</label><input type="number" value={mobilityData.hip_flexion_right} onChange={e => setMobilityData({ ...mobilityData, hip_flexion_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
-                            </div>
+            <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
+                <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-20 py-4 border-b border-border/50">
+                    <div><h1 className="text-3xl font-black">Movilidad y ROM</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
+                    <div className="flex gap-4">
+                        <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">Cancelar</button>
+                        <button onClick={() => saveGeneric('mobility_assessments', mobilityData)} disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-lg flex items-center gap-2"><Save size={18} />Guardar</button>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Aspectos Posturales */}
+                    <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                            <h3 className="font-black text-sm text-foreground uppercase">Aspectos Posturales</h3>
                         </div>
-                        <div>
-                            <h3 className="text-xs font-black uppercase text-pink-600 mb-4 border-b-2 border-pink-100 pb-2">Tobillo (Dorsiflexión)</h3>
-                            <div className="flex gap-4">
-                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Izq (°)</label><input type="number" value={mobilityData.ankle_dorsiflexion_left} onChange={e => setMobilityData({ ...mobilityData, ankle_dorsiflexion_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
-                                <div className="flex-1"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Der (°)</label><input type="number" value={mobilityData.ankle_dorsiflexion_right} onChange={e => setMobilityData({ ...mobilityData, ankle_dorsiflexion_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-center" /></div>
+                        <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
+                            {[
+                                { id: 'aspecto_postural_anterior_glide', name: 'Anterior glide' },
+                                { id: 'aspecto_postural_anteversion_pelvica', name: 'Anteversión pélvica' },
+                                { id: 'aspecto_postural_retroversion_pelvica', name: 'Retroversión pélvica' },
+                                { id: 'aspecto_postural_hiperextension_rodillas', name: 'Hiperextensión rodillas' },
+                                { id: 'aspecto_postural_hipercifosis_toracica', name: 'Hipercifosis torácica' },
+                                { id: 'aspecto_postural_alteracion_frontal', name: 'Alteración frontal' },
+                            ].map(item => (
+                                <div key={item.id} className="grid grid-cols-3 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                    <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
+                                    <SelectSINO
+                                        value={(mobilityData as any)[item.id]}
+                                        onChange={v => setMobilityData({ ...mobilityData, [item.id]: v })}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Movilidad de Caderas */}
+                    <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                            <h3 className="font-black text-sm text-foreground uppercase">Movilidad de Caderas</h3>
+                        </div>
+                        <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
+                            {[
+                                { name: 'Flexión', id: 'hip_flexion' },
+                                { name: 'RI 90', id: 'hip_ri_90' },
+                                { name: 'RE 90', id: 'hip_re_90' },
+                                { name: 'RI Prono', id: 'hip_ri_prono' },
+                                { name: 'RE prono', id: 'hip_re_prono' },
+                                { name: 'Total 90', id: 'hip_total_90' },
+                                { name: 'Total prono', id: 'hip_total_prono' },
+                                { name: 'KFOT', id: 'hip_kfot' },
+                                { name: 'Aducción', id: 'hip_adduction' },
+                            ].map(item => (
+                                <div key={item.id} className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                    <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
+                                    <input
+                                        type="number"
+                                        value={(mobilityData as any)[`${item.id}_left`]}
+                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_left`]: e.target.value })}
+                                        className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        placeholder="L"
+                                    />
+                                    <input
+                                        type="number"
+                                        value={(mobilityData as any)[`${item.id}_right`]}
+                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_right`]: e.target.value })}
+                                        className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        placeholder="R"
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Otras Movilidades */}
+                    <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                            <h3 className="font-black text-sm text-foreground uppercase">Otras Movilidades</h3>
+                        </div>
+                        <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
+                            {[
+                                { name: 'AKE test (Jurdan)', id: 'ake_test' },
+                                { name: 'Hip Jurdan', id: 'hip_jurdan' },
+                                { name: 'Knee Jurdan', id: 'knee_jurdan' },
+                                { name: 'Ángulo Jurdan', id: 'angle_jurdan' },
+                                { name: 'Lunge test', id: 'lunge_test' },
+                                { name: 'Ankle SDT', id: 'ankle_sdt' },
+                            ].map(item => (
+                                <div key={item.id} className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                    <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
+                                    <input
+                                        type="number"
+                                        value={(mobilityData as any)[`${item.id}_left`]}
+                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_left`]: e.target.value })}
+                                        className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        placeholder="L"
+                                    />
+                                    <input
+                                        type="number"
+                                        value={(mobilityData as any)[`${item.id}_right`]}
+                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_right`]: e.target.value })}
+                                        className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        placeholder="R"
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Aspectos Cinemáticos */}
+                    <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                            <h3 className="font-black text-sm text-foreground uppercase">Aspectos Cinemáticos</h3>
+                        </div>
+                        <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Lateral Swift SDT</span>
+                                <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_lateral_swift_sdt_left: v })} />
+                                <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_lateral_swift_sdt_right: v })} inverse={true} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Drop pélvico SDT</span>
+                                <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_drop_pelvico_sdt_left: v })} />
+                                <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_drop_pelvico_sdt_right: v })} inverse={true} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Valgo rodilla SDT</span>
+                                <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_valgo_rodilla_sdt_left: v })} />
+                                <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_valgo_rodilla_sdt_right: v })} inverse={true} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Knee flexión SDT</span>
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_left} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sdt_left: e.target.value })} className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_right} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sdt_right: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Knee flexión SQ</span>
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sq_left} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sq_left: e.target.value })} className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sq_right} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sq_right: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Trunk inclination SQ</span>
+                                <input type="number" value={mobilityData.cinematic_trunk_inclination_sq} onChange={e => setMobilityData({ ...mobilityData, cinematic_trunk_inclination_sq: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Toe touch</span>
+                                <SelectOKKO value={mobilityData.toe_touch} onChange={v => setMobilityData({ ...mobilityData, toe_touch: v })} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Global extension</span>
+                                <SelectOKKO value={mobilityData.global_extension} onChange={v => setMobilityData({ ...mobilityData, global_extension: v })} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Asimetría side bend</span>
+                                <SelectSINO value={mobilityData.cinematic_asimetria_side_bend} onChange={v => setMobilityData({ ...mobilityData, cinematic_asimetria_side_bend: v })} inverse={true} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Single leg stand</span>
+                                <SelectOKKO value={mobilityData.cinematic_single_leg_stand_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_single_leg_stand_left: v })} />
+                                <SelectOKKO value={mobilityData.cinematic_single_leg_stand_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_single_leg_stand_right: v })} />
                             </div>
                         </div>
                     </div>
                 </div>
-                <button onClick={() => saveGeneric('mobility_assessments', mobilityData)} disabled={loading} className="w-full bg-pink-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Movilidad'}</button>
+
+                <div className="bg-card rounded-[2rem] border border-border p-8 mt-6 shadow-lg">
+                    <label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">Observaciones</label>
+                    <textarea value={mobilityData.notes} onChange={e => setMobilityData({ ...mobilityData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder="Añade notas de movilidad..." />
+                </div>
             </div>
         )
     }
@@ -661,7 +880,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                             notes
                         };
                         saveGeneric('vald_tests', dataToSave);
-                    }} disabled={loading} className="w-full bg-indigo-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl flex items-center justify-center gap-3">
+                    }} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl flex items-center justify-center gap-3">
                         {loading ? 'Sincronizando...' : <><Shield size={24} /> Registrar en VALD Hub</>}
                     </button>
                 </div>
@@ -697,7 +916,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                             </tbody>
                         </table>
                     </div>
-                    <button onClick={() => saveGeneric('sprint_kinematics', sprintData)} disabled={loading} className="w-full bg-orange-500 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-8">{loading ? 'Procesando...' : 'Finalizar Biomecánica'}</button>
+                    <button onClick={() => saveGeneric('sprint_kinematics', sprintData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-8">{loading ? 'Procesando...' : 'Finalizar Biomecánica'}</button>
                 </div>
             </div>
         )

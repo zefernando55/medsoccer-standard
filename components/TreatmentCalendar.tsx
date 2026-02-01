@@ -121,19 +121,19 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                     <div className="flex bg-muted p-1 rounded-xl ml-2">
                         <button
                             onClick={() => onViewChange?.('day')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'day' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'day' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('treatments.filters.today' as any) || 'DÍA'}
                         </button>
                         <button
                             onClick={() => onViewChange?.('week')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'week' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'week' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('treatments.filters.week' as any) || 'SEM'}
                         </button>
                         <button
                             onClick={() => onViewChange?.('month')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'month' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'month' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('treatments.filters.month' as any) || 'MES'}
                         </button>
@@ -183,10 +183,7 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                                                 className={`
                                                     min-w-[180px] flex-1 max-w-[300px]
                                                     p-2 rounded-lg border-l-4 shadow-sm cursor-pointer hover:shadow-md transition-all flex flex-col justify-center
-                                                    ${treatment.treatment_type === 'lesion'
-                                                        ? 'bg-red-500/10 border-red-500 text-red-500'
-                                                        : 'bg-blue-500/10 border-blue-500 text-blue-500'
-                                                    }
+                                                    bg-red-500/10 border-red-500 text-red-500
                                                 `}
                                             >
                                                 <div className="flex items-center gap-2 mb-1">
@@ -262,10 +259,7 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                                                 onClick={(e) => { e.stopPropagation(); onEventClick(treatment) }}
                                                 className={`
                                             p-1.5 rounded border border-l-2 text-[10px] font-medium truncate cursor-pointer shadow-sm hover:shadow-md transition-all
-                                            ${treatment.treatment_type === 'lesion'
-                                                        ? 'bg-red-500/10 text-red-500 border-red-500/20 border-l-red-500'
-                                                        : 'bg-blue-500/10 text-blue-500 border-blue-500/20 border-l-blue-500'
-                                                    }
+                                            bg-red-500/10 text-red-500 border-red-500/20 border-l-red-500
                                         `}
                                                 title={`${treatment.player?.name} - ${treatment.technique}\n${treatment.notes || ''}`}
                                             >

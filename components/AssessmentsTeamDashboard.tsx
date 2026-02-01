@@ -125,27 +125,27 @@ export default function AssessmentsTeamDashboard({
                     <Users className="w-5 h-5 text-primary" />
                     {t('assessments.players_title')}
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4">
+                <div className="flex overflow-x-auto pb-4 gap-4 no-scrollbar snap-x snap-mandatory">
                     {players.map(player => (
                         <Link
                             key={player.id}
                             href={`/assessments/player/${player.id}`}
-                            className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-muted transition-all group"
+                            className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-muted transition-all group min-w-[100px] shrink-0 snap-start"
                         >
-                            <div className="w-16 h-16 rounded-full bg-muted overflow-hidden relative ring-2 ring-border group-hover:ring-primary transition-all">
+                            <div className="w-14 h-14 rounded-full bg-muted overflow-hidden relative ring-2 ring-border group-hover:ring-primary transition-all">
                                 {player.photo_url ? (
                                     <Image src={player.photo_url} alt={player.name} fill className="object-cover" />
                                 ) : (
-                                    <div className="flex items-center justify-center h-full text-xl font-bold text-muted-foreground">
+                                    <div className="flex items-center justify-center h-full text-lg font-bold text-muted-foreground">
                                         {player.name.charAt(0)}
                                     </div>
                                 )}
                             </div>
                             <div className="text-center">
-                                <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                                <p className="text-[10px] font-black text-foreground group-hover:text-primary transition-colors">
                                     #{player.number}
                                 </p>
-                                <p className="text-[10px] text-muted-foreground line-clamp-1">{player.name}</p>
+                                <p className="text-[10px] text-muted-foreground line-clamp-1 w-20">{player.name}</p>
                             </div>
                         </Link>
                     ))}
@@ -225,11 +225,16 @@ export default function AssessmentsTeamDashboard({
                                 />
                                 <Tooltip
                                     contentStyle={{
-                                        borderRadius: '8px',
+                                        borderRadius: '12px',
                                         border: '1px solid hsl(var(--border))',
-                                        backgroundColor: 'hsl(var(--card))',
-                                        fontSize: '12px'
+                                        backgroundColor: 'white',
+                                        color: '#0f172a',
+                                        fontSize: '12px',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
                                     }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Bar dataKey="value" fill="#3b82f6" radius={[8, 8, 0, 0]} />
                             </BarChart>
@@ -260,11 +265,16 @@ export default function AssessmentsTeamDashboard({
                                 />
                                 <Tooltip
                                     contentStyle={{
-                                        borderRadius: '8px',
+                                        borderRadius: '12px',
                                         border: '1px solid hsl(var(--border))',
-                                        backgroundColor: 'hsl(var(--card))',
-                                        fontSize: '12px'
+                                        backgroundColor: 'white',
+                                        color: '#0f172a',
+                                        fontSize: '12px',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
                                     }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Bar dataKey="value" fill="#9333ea" radius={[8, 8, 0, 0]} />
                             </BarChart>
@@ -295,11 +305,16 @@ export default function AssessmentsTeamDashboard({
                                 />
                                 <Tooltip
                                     contentStyle={{
-                                        borderRadius: '8px',
+                                        borderRadius: '12px',
                                         border: '1px solid hsl(var(--border))',
-                                        backgroundColor: 'hsl(var(--card))',
-                                        fontSize: '12px'
+                                        backgroundColor: 'white',
+                                        color: '#0f172a',
+                                        fontSize: '12px',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
                                     }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
                             </BarChart>
@@ -328,7 +343,9 @@ export default function AssessmentsTeamDashboard({
                                 />
                                 <Tooltip
                                     formatter={(val: any) => [`${Number(val).toFixed(2)}%`, 'Asimetría']}
-                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))' }}
+                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Bar
                                     dataKey="asymmetry"

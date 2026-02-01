@@ -1,0 +1,1619 @@
+IMA Accel Medium | 00025054-617c-45f1-ae03-a768ebfcd893
+Velocity Band 2 Average Effort Count | 003eb200-194c-4bce-8573-756f8df67adc
+Activity Name | 02231043-8631-4b95-9793-c531a45bdf08
+Velocity Band 1 Duration % | 0232570c-949d-4bf8-9719-9a29ee8761d3
+Player Load Band 3 Average Duration (Session) | 03684411-df83-4330-bea4-66edbcfef888
+Player Load Band 8 Total Distance | 03ad76d8-b742-47ea-bf11-6ec474754194
+IMA CoD Right Medium | 042eb2c9-3e03-4dd7-8960-d116cb5bacf7
+Unix Start Time | 0456f567-92e8-11e3-b9b6-22000af8166b
+Acceleration Band 3 Average Effort Count (Session) | 045b5fa2-8fba-442a-8125-82a964e4bd4b
+Unix End Time | 045cfe20-92e8-11e3-b9b6-22000af8166b
+Heart Rate Band 3 Total Distance | 04bcd0b8-ce6d-48a3-a016-49a96b0671a0
+Time To Feet Low Right Average Count (Session) | 05717b3e-c5c8-11e7-8ba1-22000af90d91
+Time To Feet Low Left Average Count (Session) | 0574e489-c5c8-11e7-8ba1-22000af90d91
+Time To Feet Low Centre Average Count (Session) | 0578ce00-c5c8-11e7-8ba1-22000af90d91
+Time To Feet Med Right Average Count (Session) | 057cba3c-c5c8-11e7-8ba1-22000af90d91
+Time To Feet Med Left Average Count (Session) | 05809917-c5c8-11e7-8ba1-22000af90d91
+Time To Feet Med Centre Average Count (Session) | 058481ab-c5c8-11e7-8ba1-22000af90d91
+Time To Feet High Right Average Count (Session) | 058a1913-c5c8-11e7-8ba1-22000af90d91
+Time To Feet High Left Average Count (Session) | 058e14ea-c5c8-11e7-8ba1-22000af90d91
+Time To Feet High Centre Average Count (Session) | 059225da-c5c8-11e7-8ba1-22000af90d91
+Sprint Max Distance | 0614db0c-e14b-4c8b-b7a8-b5ca1aefc000
+Heart Rate Band 3 Total Effort Count | 0638e920-a6c3-48be-8db8-56c85749391d
+Acceleration Band 6 Total Distance | 06749f38-5a00-4886-9eb6-9c20de6b6a84
+Metabolic Power Band 3 Average Power | 06eadfbb-035c-40fb-b800-58e343e4b404
+Velocity Band 7 Total Effort Count | 071d1aed-2f2c-4b97-b76c-f7a229a59f17
+Acceleration Band 1 Average Effort Count | 07296c16-db51-41dc-97fc-b276851a9aea
+Player Load Band 4 Average Distance (Session) | 080332c5-8488-4247-9997-12de8cdfa478
+Acceleration Band 2 Duration % | 0809b98d-c16b-4b8c-bb05-836450c3c7f5
+Player Load Band 7 Average Effort Count (Session) | 0884016f-c3e7-4ebb-ad90-a9cfa9d726bd
+Velocity Band 3 Max Effort Duration | 08a10638-4f68-44c2-8ee1-3effda82d5c7
+IMA Decel Low | 092f65ea-22e4-4263-8075-30d300ac8fa9
+Average Distance (Session) | 09e3053c-f887-477d-b461-02a173145f6e
+Velocity Band 2 Min Effort Duration | 0a6cbf29-edf0-4ee5-9b9b-66a91b86f479
+IMA 12 O'Clock Low | 0ab4b1a5-563c-4092-bf72-7937dae9e5cd
+Metabolic Power Band 5 Total Duration % | 0b1967fc-cdec-4439-800c-728ab9ba9741
+Player Load Band 8 Average Distance (Session) | 0bd8c57b-b13e-4a3e-93a0-f5041e8bf13c
+Player Load Band 2 Average Distance | 0c0f510c-0fa1-45b2-8693-ad4e86322a5b
+Velocity Band 4 Avg Effort Duration | 0d9eae38-158d-461d-b004-087fb8a13c40
+Dive Right Count | 0db192d2-c5cb-11e7-8ba1-22000af90d91
+Dive Left Count | 0db549b5-c5cb-11e7-8ba1-22000af90d91
+Dive Centre Count | 0db8fba1-c5cb-11e7-8ba1-22000af90d91
+Velocity Band 7 Distance Band 4 Total # Efforts | 0e58679b-bec5-49c5-9693-f53eee93265e
+Hsr21-24 B4 TtDist | 0e645c24-c15e-4a2c-a2c1-20faec4c86e7
+Velocity Band 3 Distance Band 2 Total # Efforts | 0f09c9d4-35c5-4fa7-9595-3024ff9b1229
+Total Activities | 0fd1db72-39ad-11e6-897d-22000af50121
+Velocity Band 2 Max Effort Distance | 0fec982e-6941-42ac-9c2b-197adf72ae60
+Velocity Band 2 Total Duration | 106b15a3-24ea-4b28-997d-47be031f0122
+Heart Rate Band 3 Total Duration | 1075e665-c419-48cb-b43e-addd6e5f3656
+Velocity Band 7 Distance Band 6 Total # Efforts | 1085c166-db31-44d9-8ca8-927a0a34c0d8
+Acceleration Density | 10b53eef-78d9-11e8-be6f-024ae7887b90
+Acceleration Density Index | 10b592bd-78d9-11e8-be6f-024ae7887b90
+Total Acceleration Load | 10b59557-78d9-11e8-be6f-024ae7887b90
+Velocity Band 3 Recovery Band 3 Total # Efforts | 111cee86-5185-4dcc-96b9-fb0ca42b1680
+Velocity Band 8 Distance Band 6 Total # Efforts | 11228e1f-9f6e-4e43-b0ef-3f9a08adcc30
+Average Velocity | 11d43fa6-86f1-11e7-97a0-e5a382a19e37
+Max Vel (% Max) | 11d4abf8-86f1-11e7-97a0-e5a382a19e37
+Max HR (% Max) | 11d5314a-86f1-11e7-97a0-e5a382a19e37
+Velocity Band 8 Distance % | 12b96c84-1008-439c-91d1-18a91d693ec4
+Acceleration Band 8 Average Effort Count (Session) | 13d706dd-9060-43d0-92a6-abd109fee17d
+Avg HR (% Max) | 13ed8578-cc8e-11e8-b31c-02eb19eaed60
+Acceleration Band 2 Average Effort Count (Session) | 14321bda-3128-4f84-a65d-8194a9a02e70
+Dive Load Med Right Count | 1432a48f-c5c4-11e7-8ba1-22000af90d91
+Dive Load Med Left Count | 14473f6e-c5c4-11e7-8ba1-22000af90d91
+Velocity Band 5 Average Distance | 147f71bc-9570-47f7-a1cf-cb008ed805e2
+Velocity Band 6 Distance Band 2 Total # Efforts | 14a8b7b9-c232-4119-8896-d34c07f68845
+Acceleration Band 6 Total Duration | 1637de45-ce2c-4635-84df-0550c2827d74
+Metabolic Power Band 1 Total Duration % | 16f34d7a-39fe-4c56-a749-792170a918ea
+Metabolic Power Band 2 Total # Efforts | 1719756a-2ca1-4eee-bcd2-a6ec5a11ea9f
+Velocity Band 2 Avg Effort Duration | 171b4519-fe00-4264-919a-43f69e67e794
+Peak Meta Power | 1744b4f3-92de-11e3-b9b6-22000af8166b
+Meta Energy (KJ/kg) | 174d4e5a-92de-11e3-b9b6-22000af8166b
+Acceleration Band 2 Total Duration | 175268a3-8dbf-4b80-bbaf-2bfc77c7ec28
+Meta Energy (Cal/kg) | 17536893-92de-11e3-b9b6-22000af8166b
+Equivalent Distance | 175a00d5-92de-11e3-b9b6-22000af8166b
+EDI | 175eea4a-92de-11e3-b9b6-22000af8166b
+Velocity Band 7 Average Duration | 18287bf5-b166-4d4f-944b-89ff9a80a7ae
+High Metabolic Power Efforts | 18734d30-36ec-4772-a057-a8e95f3870f4
+Acceleration Band 8 Average Distance (Session) | 18e80584-7d23-4e60-bf76-f635b5fdb8e7
+Heart Rate Band 3 Average Effort Count (Session) | 197add98-2c50-4285-95d6-022ce661641c
+Velocity Band 4 Distance Band 7 Total # Efforts | 19d0dccb-db21-47ba-b1ea-4a31a67b53d6
+Velocity Band 6 Average Distance | 19dbb60b-bf6c-430c-aa05-329f43e2321b
+Metabolic Power Band 5 Total Duration | 1a3a67ca-3208-44ba-8c57-183120ed1f38
+Velocity Band 4 Recovery Band 8 Total # Efforts | 1ade7007-ee8a-41ba-b013-033e461c768e
+Player Load Band 4 Average Duration | 1aebf22a-8318-4ad3-bc6f-c9d457214f3c
+Heart Rate Band 6 Average Duration (Session) | 1b3e1070-cd1c-40a2-89dd-51b0dfdc8f00
+Metabolic Power Total Distance | 1b4a1b31-a6ff-4e1e-baee-08e1bf622f3a
+Player Load Band 1 Average Duration (Session) | 1b73a907-b2a0-4027-91ad-939ab1fa4694
+Velocity Band 6 Average Duration (Session) | 1b798de3-f7f8-4868-9f4d-c0b6f93ab6b1
+14-21 B3 TtDist | 1c63b86d-f2be-4175-b3e3-f9cfb68204be
+Velocity Band 3 Distance % | 1c792827-1245-43a6-8f2d-7538cdb1a365
+Acceleration Band 3 Distance % | 1c8827a8-96e9-4f11-9039-a57e5eaabbe1
+Metabolic Power Band 8 Total Duration % | 1cfe434f-4c62-40f8-b77b-c1291976ae62
+Velocity Band 7 Distance % | 1d06bb44-fd0f-40fa-8c19-eecd9ae990f3
+Acceleration Band 6 Average Duration | 1d081432-2d4d-44ad-b2b9-bd0f49416b71
+Velocity Band 2 Average Distance (Session) | 1d1cefe9-a8a3-4595-a57a-aa5ca71ee589
+Velocity Band 7 Recovery Band 8 Total # Efforts | 1db6c533-be0f-4a53-83f0-edf89ceccc60
+Acceleration Band 7 Average Effort Count (Session) | 1e0bf0a7-de45-45b0-892a-3aac7b1aa729
+Acceleration Band 7 Average Duration (Session) | 1e5055fd-ff80-4015-b1a3-d955ff25fedb
+IMA 6 O'Clock Medium | 1e6c60bd-fbce-4420-b529-0d3b9fa1e74c
+Velocity Band 8 Max Effort Duration | 1eded4ef-48fa-45ab-9d5f-e4705a4037b4
+Player Load Band 2 Average Effort Count | 1f72d7fd-9b51-4c81-855f-fe4acf5663a4
+Player Load Band 8 Average Distance | 1fa5a73e-7b95-4b94-9257-617ca7b7635f
+Velocity Band 3 Recovery Band 4 Total # Efforts | 208c3b7c-ec03-4325-a05d-9beec82af8ee
+Total Right Dives | 20908672-2cc4-4340-833b-bb7a639731b5
+Average Duration (Session) | 20d8d63f-2b37-407a-bfbd-6ff6614c4b29
+Heart Rate Band 1 Average Duration (Session) | 20db1428-46c3-4681-8c72-050636b06712
+Heart Rate Band 8 Average Distance | 2163f066-bb49-41a0-b358-4d1badf27b79
+Player Load Band 2 Total Duration | 21717a55-c41b-4507-a19a-a779cae53245
+Player Load Band 3 Total Distance | 22590d51-d86b-4b78-b8b7-51bb9a06b9aa
+Metabolic Power Band 4 Total Duration | 22b4aa72-dd7a-4735-bfd0-5b64db1b5f76
+Velocity Band 5 Recovery Band 2 Total # Efforts | 22e73e83-633d-4109-9ea2-11fab4b44785
+Player Load Band 8 Duration % | 23d936f5-dc1e-481a-b37a-c3358c2ca683
+Velocity Band 7 Average Effort Count (Session) | 23e50bf9-756a-4da2-91a3-c765626c7818
+Velocity Band 5 Average Duration (Session) | 2414f77e-8e73-4bd7-abbc-c8823377b7ba
+Acc + Dec +3 Total | 2470dcb7-eee5-4d8c-b038-347f902abb26
+Acceleration Band 6 Total Effort Count | 24eb5178-b08b-4c6d-af02-1c8abcbbb846
+Acceleration Band 3 Average Effort Count | 25e5c393-0325-4512-9f71-61543c81ce54
+Velocity Band 7 Avg Effort Duration | 26016ae7-768e-468e-8afe-ded45e5d4c06
+Velocity Band 7 Total Duration | 26112313-1333-435c-a874-feec2a858ffa
+Heart Rate Band 3 Average Distance | 2659100d-27fa-4b0a-aff5-3878dec2c70b
+Heart Rate Band 8 Total Duration | 26903de3-3fb0-4620-9f44-dbca64d90906
+Acceleration Band 4 Average Distance | 26d216b3-fb5f-455c-a109-041da14981a9
+Start Time | 26dd4d6b-d9b8-11e5-897d-22000af50121
+End Time | 26e2859c-d9b8-11e5-897d-22000af50121
+Velocity Band 7 Recovery Band 2 Total # Efforts | 273bd941-5eb3-452b-8831-7b2e507414f1
+IMA CoD Left High | 2757c01f-bd62-4f06-921d-6424182e6b74
+Velocity Band 7 Distance Band 5 Total # Efforts | 2844381f-707b-44a8-bed5-ff7e747da721
+Heart Rate Band 7 Total Duration | 28691f15-1c71-4d71-a67a-5b98dde1482f
+Velocity Band 5 Recovery Band 4 Total # Efforts | 28e07bd0-ac80-44be-8cf9-26614b5e45d3
+Acceleration Band 8 Average Duration (Session) | 2986d2f8-4d83-4c90-9c16-c0482598a467
+Velocity Band 5 Recovery Band 7 Total # Efforts | 298f904e-79d2-4a5f-801b-3665dea88d6c
+Metabolic Power Band 3 Total Duration % | 2a309377-a6d4-4e79-99ef-8503fa7ed3fc
+Velocity Band 5 Min Effort Distance | 2a9c9701-4c96-4f08-8aaf-a58b35ae54f7
+Acceleration Band 5 Average Distance (Session) | 2ad77226-0a5a-483c-9b54-4396ccf53a41
+Velocity Band 3 Average Effort Count (Session) | 2ae6a3bc-7f84-45f5-95f8-0f0eb53b7671
+Player Load Band 5 Total Distance | 2b24264c-784b-4ad0-82be-26cb744dc928
+Player Load Band 7 Average Effort Count | 2bdbe05a-1725-4117-9bd7-c0434536ce1f
+Heart Rate Band 7 Total Effort Count | 2bfb81e5-ee2a-42a8-a9f3-0d0bf067000a
+PL Depor | 2bfc129e-6076-4ca9-843f-11444e2d2bc7
+Heart Rate Band 8 Average Duration | 2c36b145-ba35-44f3-95d0-f8039d7546f4
+Acceleration Band 2 Total Distance | 2c38c2f8-48aa-4374-8b0e-71d172298aed
+Velocity Band 6 Min Effort Duration | 2cceb1c2-d3d8-4e0c-b221-230a9ae0ff94
+Acceleration Band 1 Average Distance (Session) | 2ce4cc1e-7e62-4762-8e58-7fc984b6df12
+Heart Rate Band 8 Distance % | 2cedf9a2-e560-4171-a9ba-f3d280bd9a78
+Acceleration Band 4 Average Duration | 2cf621c8-b6c4-4e66-b5e1-e9f545a31e4f
+Velocity Band 8 Avg Effort Duration | 2d518f87-f160-4f03-9675-b4b44c3064a3
+Velocity Band 1 Average Duration | 2db17364-40e8-4f55-ac0a-415f52da22bd
+Metabolic Power Band 7 Total Duration | 2e19493f-f788-4a9e-8e3b-c4c86bfc779d
+Acceleration Band 2 Average Effort Count | 2eb76951-50be-4ccb-b2af-1faa112b5cec
+Velocity Band 5 Distance Band 3 Total # Efforts | 2eb996b6-2660-4d04-98da-49e186a6d8a4
+Velocity Band 7 Distance Band 7 Total # Efforts | 2f47d379-10e1-4f1a-ac5e-482bee1f7773
+Velocity Band 8 Distance Band 4 Total # Efforts | 2f8601f1-28b9-4a9e-87e8-473e810b2298
+Player Load Band 4 Average Effort Count | 3078bfe4-dc9f-4da7-9ec5-044bac543f67
+Acceleration Band 7 Average Distance | 30e1d4f0-f10f-4656-a6ac-a442cafab3ce
+Player Load Band 5 Total Duration | 30f1f0cd-39e1-4608-a569-990fc9e2a986
+IMA Accel High | 31b4888c-8eb5-48b5-946a-cbe679b13701
+Velocity Band 8 Avg Effort Distance | 3228fca2-3604-434d-9cac-be77e4c41763
+Velocity Band 5 Distance Band 4 Total # Efforts | 323ee04d-ea84-4f16-adee-0d304b3633d1
+IMA CoD Right Low | 32464cfb-506b-42a7-87f7-9b40fd1f1234
+Player Load Band 4 Total Duration | 32eff6ed-625a-449a-9f09-a4d5076e26e9
+Velocity Band 8 Distance Band 8 Total # Efforts | 33632d77-9818-42d3-89dd-04d26d2cf0c4
+Velocity Band 5 Total Effort Count | 33d5f3b0-163f-4f80-95d6-c02dda580b36
+IMA 4 O'Clock High | 341f5467-b111-4792-8e10-999e91f06fef
+FMP Very Low Duration | 34b617f1-3477-11ef-8148-06e64249fcaf
+FMP Low Duration | 34b62243-3477-11ef-8148-06e64249fcaf
+FMP Running Medium Duration | 34b6265c-3477-11ef-8148-06e64249fcaf
+FMP Running High Duration | 34b6298a-3477-11ef-8148-06e64249fcaf
+FMP Total Running Duration | 34b62cc7-3477-11ef-8148-06e64249fcaf
+FMP Dynamic Medium Duration | 34b630fe-3477-11ef-8148-06e64249fcaf
+FMP Dynamic High Duration | 34b63482-3477-11ef-8148-06e64249fcaf
+FMP Total Dynamic Duration | 34b63a67-3477-11ef-8148-06e64249fcaf
+FMP Very Low Duration Average (Session) | 34b63deb-3477-11ef-8148-06e64249fcaf
+FMP Low Duration Average (Session) | 34b6417b-3477-11ef-8148-06e64249fcaf
+FMP Running Medium Duration Average (Session) | 34b644f6-3477-11ef-8148-06e64249fcaf
+FMP Running High Duration Average (Session) | 34b6483c-3477-11ef-8148-06e64249fcaf
+FMP Total Running Duration Average (Session) | 34b64b5d-3477-11ef-8148-06e64249fcaf
+FMP Dynamic Medium Duration Average (Session) | 34b65013-3477-11ef-8148-06e64249fcaf
+FMP Dynamic High Duration Average (Session) | 34b6536f-3477-11ef-8148-06e64249fcaf
+FMP Total Dynamic Duration Average (Session) | 34b6567f-3477-11ef-8148-06e64249fcaf
+FMP Very Low Duration % | 34b65c1d-3477-11ef-8148-06e64249fcaf
+FMP Low Duration % | 34b664af-3477-11ef-8148-06e64249fcaf
+FMP Running Medium Duration % | 34b66918-3477-11ef-8148-06e64249fcaf
+FMP Running High Duration % | 34b66c83-3477-11ef-8148-06e64249fcaf
+FMP Total Running Duration % | 34b66fec-3477-11ef-8148-06e64249fcaf
+FMP Dynamic Medium Duration % | 34b6735a-3477-11ef-8148-06e64249fcaf
+FMP Dynamic High Duration % | 34b67665-3477-11ef-8148-06e64249fcaf
+FMP Total Dynamic Duration % | 34b679c7-3477-11ef-8148-06e64249fcaf
+Deceleration B1 Efforts (Gen 2) | 34b96828-3477-11ef-8148-06e64249fcaf
+Deceleration B2 Efforts (Gen 2) | 34ba9b64-3477-11ef-8148-06e64249fcaf
+Deceleration B3 Efforts (Gen 2) | 34bbb6c1-3477-11ef-8148-06e64249fcaf
+Acceleration B1 Efforts (Gen 2) | 34bcc473-3477-11ef-8148-06e64249fcaf
+Acceleration B2 Efforts (Gen 2) | 34bdd63d-3477-11ef-8148-06e64249fcaf
+Acceleration B3 Efforts (Gen 2) | 34bef141-3477-11ef-8148-06e64249fcaf
+Deceleration B1-3 Total Efforts (Gen 2) | 34c017e6-3477-11ef-8148-06e64249fcaf
+Dec +3 Total | 34c15f3c-3477-11ef-8148-06e64249fcaf
+Acceleration B1-3 Total Efforts (Gen 2) | 34c27e18-3477-11ef-8148-06e64249fcaf
+Acc +3 Total | 34c3bcc4-3477-11ef-8148-06e64249fcaf
+Deceleration B1 Average Efforts (Session) (Gen 2) | 34c4c441-3477-11ef-8148-06e64249fcaf
+Deceleration B2 Average Efforts (Session) (Gen 2) | 34c5e0fe-3477-11ef-8148-06e64249fcaf
+Deceleration B3 Average Efforts (Session) (Gen 2) | 34c70257-3477-11ef-8148-06e64249fcaf
+Acceleration B1 Average Efforts (Session) (Gen 2) | 34c814b9-3477-11ef-8148-06e64249fcaf
+Acceleration B2 Average Efforts (Session) (Gen 2) | 34c93e56-3477-11ef-8148-06e64249fcaf
+Acceleration B3 Average Efforts (Session) (Gen 2) | 34caa2c3-3477-11ef-8148-06e64249fcaf
+Dec +3 (Session) | 34cbb8ee-3477-11ef-8148-06e64249fcaf
+Deceleration B1-3 Average Efforts (Session) (Gen 2) | 34ccc528-3477-11ef-8148-06e64249fcaf
+Acceleration B1-3 Average Efforts (Session) (Gen 2) | 34cdd262-3477-11ef-8148-06e64249fcaf
+Acc +3 (Session) | 34cee8b3-3477-11ef-8148-06e64249fcaf
+Deceleration B1 Duration (Gen 2) | 34cffdcb-3477-11ef-8148-06e64249fcaf
+Deceleration B2 Duration (Gen 2) | 34d0fa02-3477-11ef-8148-06e64249fcaf
+Deceleration B3 Duration (Gen 2) | 34d1f26a-3477-11ef-8148-06e64249fcaf
+Acceleration B1 Duration (Gen 2) | 34d2e534-3477-11ef-8148-06e64249fcaf
+Acceleration B2 Duration (Gen 2) | 34d3da61-3477-11ef-8148-06e64249fcaf
+Acceleration B3 Duration (Gen 2) | 34d4fe89-3477-11ef-8148-06e64249fcaf
+Deceleration B1 Distance (Gen 2) | 34d5efe1-3477-11ef-8148-06e64249fcaf
+Deceleration B2 Distance (Gen 2) | 34d6e99b-3477-11ef-8148-06e64249fcaf
+Deceleration B3 Distance (Gen 2) | 34d7d170-3477-11ef-8148-06e64249fcaf
+Acceleration B1 Distance (Gen 2) | 34d8c9fc-3477-11ef-8148-06e64249fcaf
+Acceleration B2 Distance (Gen 2) | 34d9bb8d-3477-11ef-8148-06e64249fcaf
+Acceleration B3 Distance (Gen 2) | 34da9f5f-3477-11ef-8148-06e64249fcaf
+Deceleration B1-3 Duration (Gen 2) | 34dba4c3-3477-11ef-8148-06e64249fcaf
+Deceleration B2-3 Duration (Gen 2) | 34dc8f88-3477-11ef-8148-06e64249fcaf
+Acceleration B1-3 Duration (Gen 2) | 34dd8108-3477-11ef-8148-06e64249fcaf
+Acceleration B2-3 Duration (Gen 2) | 34deaea7-3477-11ef-8148-06e64249fcaf
+Deceleration B1-3 Distance (Gen 2) | 34dfcbcd-3477-11ef-8148-06e64249fcaf
+Deceleration B2-3 Distance (Gen 2) | 34e0c262-3477-11ef-8148-06e64249fcaf
+Acceleration B1-3 Distance (Gen 2) | 34e1b654-3477-11ef-8148-06e64249fcaf
+Acceleration B2-3 Distance (Gen 2) | 34e2a220-3477-11ef-8148-06e64249fcaf
+Max Acceleration | 34e39496-3477-11ef-8148-06e64249fcaf
+Max Deceleration | 34e485a5-3477-11ef-8148-06e64249fcaf
+Velocity B2+ Average Effort Distance (Gen 2) | 34e6325c-3477-11ef-8148-06e64249fcaf
+Velocity B2+ Total # Efforts (Gen 2) | 34e63a03-3477-11ef-8148-06e64249fcaf
+Velocity B3+ Average Effort Distance (Gen 2) | 34e63cdc-3477-11ef-8148-06e64249fcaf
+Velocity B3+ Total # Efforts (Gen 2) | 34e63f57-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Average Effort Distance (Gen 2) | 34e641d5-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Maximum Effort Distance (Gen 2) | 34e64440-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Minimum Effort Distance (Gen 2) | 34e6467f-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Total # Efforts (Gen 2) | 34e648a8-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Average Effort Distance (Gen 2) | 34e64acc-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Maximum Effort Distance (Gen 2) | 34e64cf7-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Minimum Effort Distance (Gen 2) | 34e64f1a-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Total # Efforts (Gen 2) | 34e65149-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Average Effort Distance (Gen 2) | 34e65368-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Maximum Effort Distance (Gen 2) | 34e6558a-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Minimum Effort Distance (Gen 2) | 34e657a3-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Total # Efforts (Gen 2) | 34e65c12-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Average Effort Distance (Gen 2) | 34e65ece-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Maximum Effort Distance (Gen 2) | 34e6615e-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Minimum Effort Distance (Gen 2) | 34e6639c-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Total # Efforts (Gen 2) | 34e665d2-3477-11ef-8148-06e64249fcaf
+Velocity B8 Average Effort Distance (Gen 2) | 34e6682d-3477-11ef-8148-06e64249fcaf
+Velocity B8 Maximum Effort Distance (Gen 2) | 34e66a5b-3477-11ef-8148-06e64249fcaf
+Velocity B8 Minimum Effort Distance (Gen 2) | 34e66c88-3477-11ef-8148-06e64249fcaf
+Velocity B8 Total # Efforts (Gen 2) | 34e66eaf-3477-11ef-8148-06e64249fcaf
+Dive Load Med Centre Count | 34e94cd1-3477-11ef-8148-06e64249fcaf
+Dive Load High Right Count | 34e95545-3477-11ef-8148-06e64249fcaf
+Dive Load High Left Count | 34e9585d-3477-11ef-8148-06e64249fcaf
+Dive Load High Centre Count | 34e95acd-3477-11ef-8148-06e64249fcaf
+Dive Right Average Count (Session) | 34e95d21-3477-11ef-8148-06e64249fcaf
+Dive Left Average Count (Session) | 34e95f53-3477-11ef-8148-06e64249fcaf
+Dive Centre Average Count (Session) | 34e96189-3477-11ef-8148-06e64249fcaf
+Median Time To Feet | 34e963dd-3477-11ef-8148-06e64249fcaf
+Time To Feet Low Right Count | 34e9660b-3477-11ef-8148-06e64249fcaf
+Time To Feet Low Left Count | 34e9683d-3477-11ef-8148-06e64249fcaf
+Time To Feet Low Centre Count | 34e96a6c-3477-11ef-8148-06e64249fcaf
+Time To Feet Med Right Count | 34e96caf-3477-11ef-8148-06e64249fcaf
+Time To Feet Med Left Count | 34e96ed3-3477-11ef-8148-06e64249fcaf
+Time To Feet Med Centre Count | 34e971b7-3477-11ef-8148-06e64249fcaf
+Time To Feet High Right Count | 34e9743c-3477-11ef-8148-06e64249fcaf
+Time To Feet High Left Count | 34e9773e-3477-11ef-8148-06e64249fcaf
+Time To Feet High Centre Count | 34e97a29-3477-11ef-8148-06e64249fcaf
+Dive Load Low Right Count | 34e97c85-3477-11ef-8148-06e64249fcaf
+Dive Load Low Left Count | 34e97ee1-3477-11ef-8148-06e64249fcaf
+Dive Load Low Centre Count | 34e9815d-3477-11ef-8148-06e64249fcaf
+Total Dive Load | 34e9837c-3477-11ef-8148-06e64249fcaf
+Dive Load / min | 34e985a6-3477-11ef-8148-06e64249fcaf
+Dive Load Low Right Average Count (Session) | 34e987d3-3477-11ef-8148-06e64249fcaf
+Dive Load Low Left Average Count (Session) | 34e98a01-3477-11ef-8148-06e64249fcaf
+Dive Load Low Centre Average Count (Session) | 34e98c22-3477-11ef-8148-06e64249fcaf
+Dive Load Med Right Average Count (Session) | 34e98e5b-3477-11ef-8148-06e64249fcaf
+Dive Load Med Left Average Count (Session) | 34e9924e-3477-11ef-8148-06e64249fcaf
+Dive Load Med Centre Average Count (Session) | 34e994c3-3477-11ef-8148-06e64249fcaf
+Dive Load High Right Average Count (Session) | 34e99705-3477-11ef-8148-06e64249fcaf
+Dive Load High Left Average Count (Session) | 34e99944-3477-11ef-8148-06e64249fcaf
+Dive Load High Centre Average Count (Session) | 34e99cc5-3477-11ef-8148-06e64249fcaf
+Average Time To Feet | 34e9a104-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Right Low Intensity | 34ef2a0f-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Right Med Intensity | 34ef33d8-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Right High Intensity | 34ef37e5-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Right Low Intensity | 34ef3b32-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Right Med Intensity | 34ef3e39-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Right High Intensity | 34ef41a9-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Right Low Intensity | 34ef4486-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Right Med Intensity | 34ef47a4-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Right High Intensity | 34ef4b04-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Left Low Intensity | 34ef50fa-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Left Med Intensity | 34ef5400-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Left High Intensity | 34ef5758-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Left Low Intensity | 34ef5a57-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Left Med Intensity | 34ef5cf6-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Left High Intensity | 34ef5fb9-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Left Low Intensity | 34ef626b-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Left Med Intensity | 34ef6686-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Left High Intensity | 34ef69cd-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Centre Low Intensity | 34ef6c45-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Centre Med Intensity | 34ef6f35-3477-11ef-8148-06e64249fcaf
+Total Pre Dive Load Centre High Intensity | 34ef71d0-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Centre Low Intensity | 34ef743e-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Centre Med Intensity | 34ef777a-3477-11ef-8148-06e64249fcaf
+Total Impact Dive Load Centre High Intensity | 34ef7a39-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Centre Low Intensity | 34ef7edd-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Centre Med Intensity | 34ef81a8-3477-11ef-8148-06e64249fcaf
+Total Post Dive Load Centre High Intensity | 34ef846e-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Right Low Intensity | 34ef889a-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Right Med Intensity | 34ef8b47-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Right High Intensity | 34ef8dfe-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Right Low Intensity | 34ef909d-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Right Med Intensity | 34ef9360-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Right High Intensity | 34ef97c9-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Right Low Intensity | 34ef9bea-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Right Med Intensity | 34efa057-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Right High Intensity | 34efa368-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Left Low Intensity | 34efa61e-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Left Med Intensity | 34efa8ff-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Left High Intensity | 34efac19-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Left Low Intensity | 34efaed6-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Left Med Intensity | 34efb3ab-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Left High Intensity | 34efb7d8-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Left Low Intensity | 34efbade-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Left Med Intensity | 34efbe5a-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Left High Intensity | 34efc15c-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Centre Low Intensity | 34efc44b-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Centre Med Intensity | 34efc71a-3477-11ef-8148-06e64249fcaf
+Average Pre Dive Load Centre High Intensity | 34efc9a7-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Centre Low Intensity | 34efcc2a-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Centre Med Intensity | 34efced0-3477-11ef-8148-06e64249fcaf
+Average Impact Dive Load Centre High Intensity | 34efd17f-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Centre Low Intensity | 34efd429-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Centre Med Intensity | 34efd6f7-3477-11ef-8148-06e64249fcaf
+Average Post Dive Load Centre High Intensity | 34efd970-3477-11ef-8148-06e64249fcaf
+Average Time to Feet Left | 34f10499-3477-11ef-8148-06e64249fcaf
+Average Time to Feet Right | 34f10e7a-3477-11ef-8148-06e64249fcaf
+Average Time to Feet Centre | 34f111fd-3477-11ef-8148-06e64249fcaf
+Total Dive Load Left | 34f11501-3477-11ef-8148-06e64249fcaf
+Total Dive Load Right | 34f11793-3477-11ef-8148-06e64249fcaf
+Total Dive Load Centre | 34f11a51-3477-11ef-8148-06e64249fcaf
+Total Dive Count | 34f24354-3477-11ef-8148-06e64249fcaf
+Average Dive Count | 34f24cda-3477-11ef-8148-06e64249fcaf
+Total Dive Load Low Intensity | 34f37b5d-3477-11ef-8148-06e64249fcaf
+Total Dive Load Med Intensity | 34f38555-3477-11ef-8148-06e64249fcaf
+Total Dive Load High Intensity | 34f388f1-3477-11ef-8148-06e64249fcaf
+Total Dive Load Right Low Intensity | 34f53636-3477-11ef-8148-06e64249fcaf
+Total Dive Load Right Med Intensity | 34f53f5c-3477-11ef-8148-06e64249fcaf
+Total Dive Load Right High Intensity | 34f542a3-3477-11ef-8148-06e64249fcaf
+Heart Rate Band 5 Average Effort Count (Session) | 34f5ef5b-7798-4585-ac7d-702eed3aaeb5
+Total Dive Load Left Low Intensity | 34f6a82e-3477-11ef-8148-06e64249fcaf
+Total Dive Load Left Med Intensity | 34f6b227-3477-11ef-8148-06e64249fcaf
+Total Dive Load Left High Intensity | 34f6b69b-3477-11ef-8148-06e64249fcaf
+Total Dive Load Centre Low Intensity | 34f81303-3477-11ef-8148-06e64249fcaf
+Total Dive Load Centre Med Intensity | 34f81d98-3477-11ef-8148-06e64249fcaf
+Total Dive Load Centre High Intensity | 34f821e6-3477-11ef-8148-06e64249fcaf
+Average Dive Load Low Intensity (Session) | 34f95101-3477-11ef-8148-06e64249fcaf
+Average Dive Load Med Intensity (Session) | 34f95a2f-3477-11ef-8148-06e64249fcaf
+Average Dive Load High Intensity (Session) | 34f95e21-3477-11ef-8148-06e64249fcaf
+Average Dive Load Right Low Intensity (Session) | 34faa80d-3477-11ef-8148-06e64249fcaf
+Average Dive Load Right Med Intensity (Session) | 34fab15a-3477-11ef-8148-06e64249fcaf
+Average Dive Load Right High Intensity (Session) | 34fab541-3477-11ef-8148-06e64249fcaf
+Average Dive Load Left Low Intensity (Session) | 34fbe2d1-3477-11ef-8148-06e64249fcaf
+Average Dive Load Left Med Intensity (Session) | 34fbed9c-3477-11ef-8148-06e64249fcaf
+Average Dive Load Left High Intensity (Session) | 34fbf127-3477-11ef-8148-06e64249fcaf
+Average Dive Load Centre Low Intensity (Session) | 34fd2c3e-3477-11ef-8148-06e64249fcaf
+Average Dive Load Centre Med Intensity (Session) | 34fd36d9-3477-11ef-8148-06e64249fcaf
+Average Dive Load Centre High Intensity (Session) | 34fd3b6f-3477-11ef-8148-06e64249fcaf
+Minimum GNSS Quality | 35009b85-3477-11ef-8148-06e64249fcaf
+Maximum GNSS Quality | 3501f2e2-3477-11ef-8148-06e64249fcaf
+Minimum HDOP | 350307bb-3477-11ef-8148-06e64249fcaf
+Maximum HDOP | 350422c7-3477-11ef-8148-06e64249fcaf
+Minimum Satellite Count | 350552e5-3477-11ef-8148-06e64249fcaf
+Maximum Satellite Count | 3506a127-3477-11ef-8148-06e64249fcaf
+Average GNSS Quality | 3507d4ea-3477-11ef-8148-06e64249fcaf
+Average HDOP | 350918df-3477-11ef-8148-06e64249fcaf
+Average Satellite Count | 350a345b-3477-11ef-8148-06e64249fcaf
+Footstrikes | 350ce34b-3477-11ef-8148-06e64249fcaf
+Running Imbalance | 350e0f6f-3477-11ef-8148-06e64249fcaf
+Running Series Count | 350f6655-3477-11ef-8148-06e64249fcaf
+Running Deviation | 35109bbf-3477-11ef-8148-06e64249fcaf
+Heart Rate Band 8 Average Distance (Session) | 3513b2b2-1934-4069-8e2b-530a0bab531b
+Velocity Band 1 Average Distance (Session) (Set 2) | 35150c2a-3477-11ef-8148-06e64249fcaf
+Velocity Band 1 Average Distance (Set 2) | 351514eb-3477-11ef-8148-06e64249fcaf
+Velocity Band 1 Distance % (Set 2) | 35151836-3477-11ef-8148-06e64249fcaf
+Velocity Band 1 Total Distance (Set 2) | 35151ac1-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Average Distance (Session) (Set 2) | 35151d52-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Average Distance (Set 2) | 35151fc7-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Average Effort Count (Session) (Set 2) | 351524e5-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Average Effort Count (Set 2) | 351527d3-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Distance % (Set 2) | 35152a5c-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Total Distance (Set 2) | 35152ce3-3477-11ef-8148-06e64249fcaf
+Velocity Band 2 Total Effort Count (Set 2) | 35152f5d-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Average Distance (Session) (Set 2) | 35153505-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Average Distance (Set 2) | 351538e2-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Average Effort Count (Session) (Set 2) | 35153be2-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Average Effort Count (Set 2) | 35153e8c-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Distance % (Set 2) | 35154124-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Total Distance (Set 2) | 35154497-3477-11ef-8148-06e64249fcaf
+Velocity Band 3 Total Effort Count (Set 2) | 35154719-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Average Distance (Session) (Set 2) | 35154979-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Average Distance (Set 2) | 35154d28-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Average Effort Count (Session) (Set 2) | 35155048-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Average Effort Count (Set 2) | 351552d9-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Distance % (Set 2) | 35155541-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Total Distance (Set 2) | 351557b0-3477-11ef-8148-06e64249fcaf
+Velocity Band 4 Total Effort Count (Set 2) | 35155b6a-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Average Distance (Session) (Set 2) | 35155e8b-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Average Distance (Set 2) | 351560f1-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Average Effort Count (Session) (Set 2) | 35156343-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Average Effort Count (Set 2) | 351566d8-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Distance % (Set 2) | 3515696c-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Total Distance (Set 2) | 35156bf3-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Total Effort Count (Set 2) | 35156e6a-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Average Distance (Session) (Set 2) | 351570e4-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Average Distance (Set 2) | 35157348-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Average Effort Count (Session) (Set 2) | 351575a3-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Average Effort Count (Set 2) | 351577ec-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Distance % (Set 2) | 35157c2c-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Total Distance (Set 2) | 35157fc8-3477-11ef-8148-06e64249fcaf
+Velocity Band 6 Total Effort Count (Set 2) | 35158384-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Average Distance (Session) (Set 2) | 35158646-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Average Distance (Set 2) | 351588b1-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Average Effort Count (Session) (Set 2) | 35158b0f-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Average Effort Count (Set 2) | 35158d78-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Distance % (Set 2) | 35158fce-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Total Distance (Set 2) | 3515922d-3477-11ef-8148-06e64249fcaf
+Velocity Band 7 Total Effort Count (Set 2) | 351595f6-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Average Distance (Session) (Set 2) | 351598bd-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Average Distance (Set 2) | 35159b58-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Average Effort Count (Session) (Set 2) | 35159dd7-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Average Effort Count (Set 2) | 3515a044-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Distance % (Set 2) | 3515a322-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Total Distance (Set 2) | 3515a58e-3477-11ef-8148-06e64249fcaf
+Velocity Band 8 Total Effort Count (Set 2) | 3515a7f0-3477-11ef-8148-06e64249fcaf
+Velocity B2+ Average Effort Distance (Gen 2) (Set 2) | 3516feb2-3477-11ef-8148-06e64249fcaf
+Velocity B2+ Total # Efforts (Gen 2) (Set 2) | 3517085d-3477-11ef-8148-06e64249fcaf
+Velocity B3+ Average Effort Distance (Gen 2) (Set 2) | 35170c0f-3477-11ef-8148-06e64249fcaf
+Velocity B3+ Total # Efforts (Gen 2) (Set 2) | 35170f4b-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Average Effort Distance (Gen 2) (Set 2) | 3517123e-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Total # Efforts (Gen 2) (Set 2) | 351714f5-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Minimum Effort Distance (Gen 2) (Set 2) | 35171767-3477-11ef-8148-06e64249fcaf
+Velocity B4+ Maximum Effort Distance (Gen 2) (Set 2) | 351719bb-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Average Effort Distance (Gen 2) (Set 2) | 35171c01-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Total # Efforts (Gen 2) (Set 2) | 35171e5c-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Minimum Effort Distance (Gen 2) (Set 2) | 351720a8-3477-11ef-8148-06e64249fcaf
+Velocity B5+ Maximum Effort Distance (Gen 2) (Set 2) | 351722e9-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Average Effort Distance (Gen 2) (Set 2) | 3517253c-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Total # Efforts (Gen 2) (Set 2) | 3517278a-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Minimum Effort Distance (Gen 2) (Set 2) | 351729ca-3477-11ef-8148-06e64249fcaf
+Velocity B6+ Maximum Effort Distance (Gen 2) (Set 2) | 35172c11-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Average Effort Distance (Gen 2) (Set 2) | 35172e69-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Total # Efforts (Gen 2) (Set 2) | 351730be-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Minimum Effort Distance (Gen 2) (Set 2) | 35173308-3477-11ef-8148-06e64249fcaf
+Velocity B7+ Maximum Effort Distance (Gen 2) (Set 2) | 35173598-3477-11ef-8148-06e64249fcaf
+Velocity B8 Average Effort Distance (Gen 2) (Set 2) | 351737de-3477-11ef-8148-06e64249fcaf
+Velocity B8 Total # Efforts (Gen 2) (Set 2) | 35173a3b-3477-11ef-8148-06e64249fcaf
+Velocity B8 Minimum Effort Distance (Gen 2) (Set 2) | 35173e44-3477-11ef-8148-06e64249fcaf
+Velocity B8 Maximum Effort Distance (Gen 2) (Set 2) | 35174197-3477-11ef-8148-06e64249fcaf
+Velocity Band 5 Recovery Band 3 Total # Efforts | 357cd5e0-deef-43ec-bfad-01844f3cbede
+Acceleration Band 1 Total Distance | 35ef67b5-9cab-4060-8030-40315d34e340
+Acceleration Band 4 Average Distance (Session) | 35fd34d1-2cd3-4844-8221-2d8c444778c5
+Velocity Band 1 Total Distance | 361bc333-b73e-489d-a879-a2856628a72f
+IMA Free Running Band 1 Total Distance | 368fcbdc-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Total Distance | 36930681-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Total Distance | 36954151-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Total Distance | 3696e0c0-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Total Distance | 3697edef-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Total Distance | 3698fac3-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Total Distance | 369a3e21-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Total Distance | 369b4110-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Total Duration | 369c829f-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Total Duration | 369d7fdb-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Total Duration | 369e6f11-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Total Duration | 369f625d-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Total Duration | 36a061e3-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Total Duration | 36a16061-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Total Duration | 36a24c84-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Total Duration | 36a38cc4-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Total Player Load | 36a48126-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Total Player Load | 36a5933c-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Total Player Load | 36a6ac33-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Total Player Load | 36a7dadc-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Total Player Load | 36a9051a-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Total Player Load | 36aa6050-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Total Player Load | 36ab7da1-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Total Player Load | 36ac93c1-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Average Distance (Session) | 36ada2b6-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Average Distance (Session) | 36af1898-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Average Distance (Session) | 36b07cc8-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Average Distance (Session) | 36b19cc3-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Average Distance (Session) | 36b2b371-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Average Distance (Session) | 36b3d27a-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Average Distance (Session) | 36b508f1-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Average Distance (Session) | 36b65e59-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Average Duration (Session) | 36b77b34-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Average Duration (Session) | 36b8a28d-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Average Duration (Session) | 36b9fe44-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Average Duration (Session) | 36bb1bf5-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Average Duration (Session) | 36bc7b0a-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Average Duration (Session) | 36bda50d-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Average Duration (Session) | 36bf3b1d-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Average Duration (Session) | 36c056e8-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Average Player Load (Session) | 36c17230-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Average Player Load (Session) | 36c2906c-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Average Player Load (Session) | 36c3b116-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Average Player Load (Session) | 36c4dfed-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Average Player Load (Session) | 36c64f04-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Average Player Load (Session) | 36c7c613-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Average Player Load (Session) | 36c936a2-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Average Player Load (Session) | 36caa29e-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Player Load Per Minute | 36cbb818-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Player Load Per Minute | 36cccc76-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Player Load Per Minute | 36cde454-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Player Load Per Minute | 36cee473-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Player Load Per Minute | 36d017ac-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Player Load Per Minute | 36d11010-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Player Load Per Minute | 36d211a5-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Player Load Per Minute | 36d30a0f-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Stride Count | 36d4020a-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Stride Count | 36d51484-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Stride Count | 36d60d34-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Stride Count | 36d75bad-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Stride Count | 36d85f43-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Stride Count | 36d99f71-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Stride Count | 36daa872-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Stride Count | 36dbac1c-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 1 Stride Count (Session) | 36dcb1b8-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 2 Stride Count (Session) | 36ddb763-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 3 Stride Count (Session) | 36dec86d-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 4 Stride Count (Session) | 36dfcb54-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 5 Stride Count (Session) | 36e0ce5e-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 6 Stride Count (Session) | 36e1bafb-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 7 Stride Count (Session) | 36e2fd48-3477-11ef-8148-06e64249fcaf
+IMA Free Running Band 8 Stride Count (Session) | 36e4133f-3477-11ef-8148-06e64249fcaf
+Metabolic Power Band 8 Average Power | 37f8f93c-8b9f-4128-a9bc-5c141b31a989
+Player Load Band 7 Average Duration (Session) | 388cdb64-32be-491c-afdc-b391c792cdfc
+Hsr21-24 DistSs | 394ae3d5-077a-49fe-a5bc-e8ab0a03dde6
+Explosive Efforts | 3a1ff6f8-028a-4ff9-b028-c0e11a218a79
+Player Load Band 4 Total Effort Count | 3b6780af-a105-4440-b1f4-17e5aafcbde1
+Acceleration Band 6 Distance % | 3c51ee7e-8768-4eec-b76f-177062acebd0
+Acceleration Band 7 Total Effort Count | 3c696ab7-4bca-4cf6-951f-591e845ddf09
+Velocity Band 5 Average Effort Count (Session) | 3ce15c69-bb21-4555-b7f0-8852f35c5a64
+Velocity Band 5 Distance Band 8 Total # Efforts | 3d512290-9f5b-4eda-94d2-4b6cd4bda15d
+Player Load Band 6 Total Distance | 3da9214a-36b8-42ac-ae62-7af23d7a6787
+Metabolic Power Band 4 Total Duration % | 3e330ee5-1539-4339-b797-585dcb9903dd
+Velocity Band 8 Duration % | 3e8dab2d-97db-4699-8b67-bf14dae7b48b
+Player Load Band 8 Average Effort Count | 3fabc6d0-5346-4bb0-9031-8e7bccd46533
+Acceleration Band 4 Distance % | 40ade863-58db-4f6d-8862-207b4164d395
+Player Load Band 1 Distance % | 40b8f0c2-7a9c-4b8b-a70d-12d78f91c9b1
+IMA 10 O'Clock Medium | 40f78103-b09e-4938-bb28-e8df87cdffb5
+Acceleration Band 3 Average Distance | 4120b529-5ec2-4c04-ad77-65c0de20b5ab
+IMA CoD Left Low | 421aa981-f366-4385-8188-1c3dc47ddb92
+Acceleration Band 5 Average Effort Count | 422b1f8f-ebb7-4669-8853-a66369554105
+Velocity Band 1 Average Distance | 42550dc7-5b66-49ca-a9c9-e1e1c4eeb8c6
+Velocity Band 2 Recovery Band 3 Total # Efforts | 4278ef44-c61c-4b95-8a42-30910706e099
+Heart Rate Band 2 Duration % | 42a78574-5483-4e75-a842-f3941916a1d7
+Velocity Band 6 Duration % | 4387cdec-d269-4ad3-9ab7-e78f606f44d7
+Velocity Band 5 Distance Band 2 Total # Efforts | 442babc6-e9a9-45e9-b237-50cfe63e950a
+Heart Rate Band 5 Duration % | 44aebaaa-9509-4fa8-8f7d-0a1249f5e494
+Velocity Band 4 Average Effort Count (Session) | 4537127f-2a9b-4f05-bb81-ff0ca0ebd121
+Velocity Band 8 Average Duration (Session) | 4565b553-45db-4d56-ab7f-a834319c535e
+Velocity Band 6 Recovery Band 4 Total # Efforts | 4580b224-a918-4946-9792-740c450876ac
+Velocity Band 3 Duration % | 45f17dc1-d3f7-4854-82fb-fef76d512250
+IMA 7 O'Clock Medium | 464f9c00-8992-47f7-acf6-7354a113848d
+Velocity Band 6 Distance Band 7 Total # Efforts | 4701b814-5b7f-43d0-948c-8516c73ba33e
+IMA 11 O'Clock Low | 470e0f5f-940c-4194-8aef-40bcb177fbb7
+Heart Rate Band 6 Distance % | 475e44b7-08fc-4655-94c4-fb97b591757f
+Metabolic Power Band 8 Total Duration | 4772eeb0-8bcc-4568-ae28-21455482c83c
+Acceleration Band 1 Duration % | 47caa95f-c8d3-49ef-9f87-76454dc84d6a
+IMA Decel High | 47f967da-c043-4c20-8dbc-2ef890311bf1
+Acceleration Band 1 Average Duration | 48a1e8dd-ebc9-43ab-99e5-b4c39d7d15ad
+Velocity Band 5 Average Duration | 48d080b4-8f27-40e0-a0ca-502484dfacc4
+Heart Rate Band 2 Average Duration | 48d6333c-bf48-40c9-9f09-5e6ea0ee40a7
+RHIE Bout Recovery - Min | 491fd7f6-92e2-11e3-b9b6-22000af8166b
+RHIE Bout Recovery - Max | 492841ff-92e2-11e3-b9b6-22000af8166b
+RHIE Bout Recovery - Mean | 492d797c-92e2-11e3-b9b6-22000af8166b
+IMA 6 O'Clock High | 498efb4d-4a9e-4f57-84dc-11adf61f6021
+Player Load Band 6 Total Effort Count | 499a5cb4-817a-495b-b16a-a9ed2f3e618b
+Acceleration Band 6 Average Distance | 49ddf281-d8c8-48a3-abb0-e9a786279f1e
+Velocity Band 2 Distance Band 7 Total # Efforts | 4b459978-da4c-4870-a422-27945eb7e534
+IMA CoD Right High | 4b6cabd5-32cd-4e08-a25e-cd3b3c70b15f
+Velocity Band 3 Distance Band 4 Total # Efforts | 4b896bec-8516-4ee0-9f05-2aabf618f835
+Velocity Band 2 Distance Band 8 Total # Efforts | 4c61440d-e044-4f23-a612-d10816ccd70b
+Velocity Band 3 Recovery Band 7 Total # Efforts | 4d449887-51ea-40fc-b66d-8048e36e24c6
+Velocity Band 2 Distance % | 4d5323ef-3e51-4c20-a4d2-7aaa92689b2e
+Heart Rate Band 5 Distance % | 4eb3d1ef-1038-49a9-9633-1fa45f3a31da
+Velocity Band 5 Max Effort Duration | 4ec65b45-6725-4223-9d55-9c52a8d0e8e0
+Velocity Band 7 Recovery Band 7 Total # Efforts | 4f203773-06a8-4be7-a20c-48ef2588d692
+Velocity Band 3 Average Distance (Session) | 4f35cc4e-41b4-4e55-bc2c-7d431cf78c71
+Velocity Band 6 Max Effort Duration | 4f976350-fee8-4a9f-9255-e68758b6d3de
+Heart Rate Band 2 Distance % | 4ffb13eb-dfeb-4bcc-bfc9-5adb6b330b06
+Acceleration Band 7 Average Duration | 5010afd0-de2c-4159-b797-7cf6bde9d980
+Team Name | 5175b0e8-b15a-11e2-ba3b-d8eb0f8779c9
+Day Name | 5176c816-b15a-11e2-ba3b-d8eb0f8779c9
+Month Name | 5178d25a-b15a-11e2-ba3b-d8eb0f8779c9
+Period Name | 5179c142-b15a-11e2-ba3b-d8eb0f8779c9
+Heart Rate Band 4 Total Effort Count | 52275353-0f35-45da-b34e-a7e353e99431
+IMA 9 O'Clock Low | 52447b9f-15e4-46e5-a750-7b7ff9272454
+Velocity Band 4 Distance % | 5353e766-957e-43f7-88a5-d67cff7f2778
+Velocity Band 8 Distance Band 2 Total # Efforts | 53dd3702-78be-4ca9-9a5d-b2617e966f79
+Velocity Band 4 Recovery Band 2 Total # Efforts | 546b0798-64ba-4ae3-a120-2569cafd1aa7
+Velocity Band 2 Average Duration (Session) | 54a88f1a-d2e8-44a7-925e-99d12cd51fb3
+Player Load Band 6 Average Duration | 54ce5030-2081-49a5-a2db-dd999a065093
+Heart Rate Band 2 Total Duration | 54f09930-5802-45c8-99a8-f32f1baf593d
+Velocity Band 6 Total Duration | 55594dfd-9d92-40c9-8808-f70cc870bb75
+Heart Rate Band 1 Total Duration | 557079fa-051b-43e2-8cd2-3a87f5f4a6e8
+Acceleration Band 3 Total Distance | 55c66800-fb40-4ea7-820a-83e24534e665
+Velocity Band 5 Total Duration | 560703d6-6038-4b31-ae5c-5a90e951cb1e
+Metabolic Power Band 7 Total # Efforts | 561a07bf-ab26-483b-837d-fbeb68a6c2ad
+Acceleration Band 8 Total Distance | 5674eeaf-66dc-4331-bed4-9bb58448fbc2
+Acceleration Band 1 Total Duration | 568c569f-0ac7-4ad7-a357-65a1de5ddf30
+Acceleration Band 8 Total Effort Count | 58b78a1a-3b4a-4db7-9f13-88ebc42ace07
+IMA 8 O'Clock Medium | 59e4ee4d-c4dd-4599-8134-6ee15b96c1ff
+Heart Rate Band 4 Average Distance | 5a3faa44-3f40-4d93-b163-77e145187c44
+Heart Rate Band 6 Total Duration | 5b05bc98-4d20-4792-991d-b108877d2f34
+Velocity Band 3 Average Duration | 5b3eeed5-70f6-4cf1-a9c7-6c6e5542c0a8
+Velocity Band 6 Distance Band 4 Total # Efforts | 5b9eb6f3-7068-459e-bed5-d36cb54866b0
+Velocity Band 4 Total Effort Count | 5be019e9-fc66-4c3b-9b99-05680a567c46
+Player Load Band 4 Duration % | 5c6e8c03-36b1-4eb8-af67-967aa061d092
+Velocity Band 3 Avg Effort Duration | 5c9ca5a0-fa75-4e09-9d52-476c6787e88a
+Velocity Band 6 Average Duration | 5d143437-4827-4ff9-9337-cff633f50dbf
+Heart Rate Band 4 Average Effort Count | 5dfa59dd-30dd-4009-9e32-70b11292228f
+Acc + Dec +3 (Session) | 5dfddbd4-6ec3-4fe0-9b99-72c98604cdbe
+Player Load Band 2 Total Distance | 5e353928-b28b-4baf-89ab-5006afb2073e
+SpMx28 B6 TtDist | 5e518beb-d70f-4351-a390-82355b578451
+Velocity Band 6 Distance Band 8 Total # Efforts | 5ecc41b8-0339-4f4d-a992-c951b74ea538
+Player Load Band 6 Average Effort Count (Session) | 5f815eac-48dd-4c68-94f8-3bed9680ade7
+Acceleration Band 8 Distance % | 600803cf-338a-4274-9cc9-ab2b3c8615e6
+Velocity Band 7 Recovery Band 5 Total # Efforts | 60ab0cde-0664-4af1-859e-4fa5b2c221b3
+Acceleration Band 4 Total Distance | 60eceba0-d44e-4485-a0d6-5cf67b05dffd
+Velocity Band 8 Average Distance (Session) | 6108b5da-a4d1-46f3-a3d2-ea12ea9ff08d
+Acceleration Band 8 Average Effort Count | 6125d417-fd9a-42d9-a2cb-c7671b3b480b
+Velocity Band 8 Distance Band 7 Total # Efforts | 619925c0-98aa-4b44-b4e2-385d7c7c7301
+Player Load Band 4 Distance % | 61f489a1-f2e2-404d-b406-49d5cd2beae5
+Velocity Band 5 Distance Band 7 Total # Efforts | 623d7323-a8fb-468f-a18a-598f155cb547
+Heart Rate Band 5 Total Effort Count | 628cdf63-312d-4e87-bee3-cf1b4aabf3be
+Heart Rate Band 7 Average Effort Count (Session) | 6336ed1a-7181-4657-92e2-61020cfbc587
+Total Jumps | 63fb3308-55be-4ae4-8947-fd936041e1d9
+Player Load Band 1 Average Distance | 6434d4e5-510b-4037-8d09-6a599f967ef4
+Velocity Band 8 Recovery Band 3 Total # Efforts | 64ac8c44-3e96-4705-9fde-2a55466d9a41
+Velocity Band 5 Recovery Band 5 Total # Efforts | 64cbddcf-d7d1-455d-bfd0-a1afab5ddbd7
+Heart Rate Band 7 Total Distance | 65068f0d-5690-4c32-86f6-965256721408
+Sp24-28 B5 DistSs | 653658ec-b34a-4c8d-9a08-9d0275daa1d6
+Velocity Band 3 Min Effort Duration | 65c1f5eb-b91d-4026-873c-30c55de82dd1
+Velocity Band 6 Average Effort Count | 65c3c91a-798e-4eac-9bed-b1e78026de4f
+Velocity Band 3 Recovery Band 6 Total # Efforts | 67c3873e-539b-4f13-966e-78390ba302d5
+Velocity Band 3 Max Effort Distance | 69e402e2-bfca-4f8c-abe9-c005c59a5f59
+Velocity Band 2 Distance Band 2 Total # Efforts | 6a259f82-7a68-4bb7-b41b-3277d2cc5d8d
+Heart Rate Band 6 Average Effort Count | 6a6dbe3e-622b-476e-9a03-bbb2c1428bd8
+Velocity Band 7 Avg Effort Distance | 6a85ea56-43fc-4e39-9ddc-e1f6b20ed24e
+IMA 5 O'Clock Low | 6a90c110-bd8a-4f32-866f-73b1f062de1e
+Acceleration Band 7 Average Distance (Session) | 6aed0c5c-64a8-44dc-a908-98755dcba399
+Player Load Band 6 Total Duration | 6b2abd1c-504c-41fc-b170-8ccad48dffd3
+Metabolic Power Band 7 Average Power | 6b89672d-bbe8-4f9d-bb02-ff1a49b2da51
+Heart Rate Band 2 Average Duration (Session) | 6bab86ae-c9d2-467b-9897-9aae81d8e278
+Acceleration Band 5 Duration % | 6beed1e5-fa3f-46f8-b86d-1ac30be0c340
+Player Load Band 1 Duration % | 6c1ec067-be2d-4722-a685-c60d783bcd36
+Player Load Band 7 Average Duration | 6c25e5c9-b191-44fd-bb0c-e8a3f1b081b7
+Player Load Band 5 Average Distance (Session) | 6d3ce9a6-e102-40e7-a6c4-4c35c8cc8f39
+Distancia+28 km/h (m) | 6d82ed8c-fae1-48d3-b0b0-d2662799dd62
+Sprint Distance | 6db3f94c-dcd8-407a-a8af-9c7b26c5ba5d
+Metabolic Power Band 6 Average Power | 6e30f7de-f4b2-484b-9c52-5d1c94ba955b
+Velocity Band 2 Total Distance | 6f3452cb-2a64-4037-969a-5fb91270d3e3
+Player Load Band 3 Average Distance | 70873148-b69c-43ba-b740-f1df44f7b290
+RHIE Total Bouts | 70ae1912-a8ab-11e2-98ca-000c296e460b
+Velocity Band 4 Min Effort Duration | 710c491f-f960-42d9-b622-4bb34fb40e6b
+Velocity Band 3 Distance Band 6 Total # Efforts | 7165d389-8722-4877-873d-0fca8f6b0b8c
+Metabolic Power Band 4 Total # Efforts | 716c000e-d8c3-4c8b-ad44-11e53b703d21
+Metabolic Power Band 7 Total Duration % | 720f858b-3fa4-4908-b042-126e44396188
+IMA 5 O'Clock Medium | 72135b46-ba5d-440d-a70d-5e62ac725779
+Heart Rate Band 4 Total Duration | 72434be5-d323-4414-af6f-c338c98abede
+Velocity Band 8 Recovery Band 4 Total # Efforts | 735012df-f72b-4568-8d42-a006ba72c819
+Heart Rate Band 2 Total Effort Count | 73f2b1c9-8696-42fe-a8ca-02f4f9443e7e
+IMA 10 O'Clock High | 73f49d31-e2e4-499f-80f2-35f1c01e7a08
+Velocity Band 3 Distance Band 8 Total # Efforts | 73f97cec-398e-42a6-a818-0d1a98cfb112
+Acceleration Band 8 Average Distance | 742c96b3-6d32-4907-8d08-f31eec2dd8cd
+SAI Session | 74a0e5bb-9090-460e-afb4-734c09031b17
+Heart Rate Band 5 Total Distance | 74a8c7fb-5544-4412-93a1-f2d7f6acabae
+Distancia +24 km/h (m) | 7514226d-68b5-486b-a7c4-16b720082bc3
+Velocity Band 7 Recovery Band 4 Total # Efforts | 75225c1e-0dbf-47b7-aa24-d14fb8c95dc1
+Velocity Band 6 Average Effort Count (Session) | 7552596d-149c-4241-9e87-81e1d3ac99f0
+Acceleration Band 5 Total Distance | 75618726-dcc8-475d-ae1d-0a15e6718afd
+Velocity Band 4 Recovery Band 6 Total # Efforts | 7630cd62-4079-40f0-b574-b2c5c2b19f05
+Acceleration Band 7 Distance % | 7658ce72-54ad-4c79-bdae-7ef7e96c39eb
+Velocity Band 4 Recovery Band 4 Total # Efforts | 768e9b9b-be53-47e0-8eba-b94af2b8b684
+Heart Rate Band 6 Average Duration | 771ec60b-e644-4fcc-a978-a0c30dc10df0
+Velocity Band 3 Average Distance | 77725700-6c73-41c4-b12e-d837046196db
+Player Load Band 8 Distance % | 7787b8f7-70b6-4e4a-8c0a-02882752db63
+Velocity Band 4 Distance Band 4 Total # Efforts | 78498d60-5edb-4992-852d-522e33609d9e
+Distancia +21 km/h (m) | 788bd12b-8c8c-40b3-8708-76291cbfc33e
+Velocity Band 2 Recovery Band 7 Total # Efforts | 79010dfb-bff2-4d98-818f-4b4a9c400dad
+Metabolic Power Band 4 Average Power | 790f8375-3e9f-4cd2-a7e0-21e0fc3763f1
+Velocity Band 3 Average Duration (Session) | 79137e8c-d7e4-4bd5-8da3-f7a00a6b7e61
+Player Load Band 3 Average Distance (Session) | 7a163989-f083-43e7-bae8-82f7b6c1ac55
+Velocity Band 7 Max Effort Duration | 7b9ab949-20b8-4b80-8290-933c91e8b203
+Acceleration Band 1 Average Duration (Session) | 7bbc182c-39ae-4f2b-81bd-8e83a5c85bb7
+Acceleration Band 3 Total Duration | 7c818876-ce1e-40a9-a200-552580141557
+Velocity Band 2 Avg Effort Distance | 7c9e3bb7-b7cc-45ab-b7cb-b3997991c86b
+Acceleration Band 4 Average Effort Count | 7d2a28ff-b6bc-4252-aca5-0670a8f6aabe
+RHIE Effort Duration - Max | 7d2a2c4d-7d9c-11e3-86c6-22000af83ce3
+RHIE Effort Duration - Mean | 7d31d5bc-7d9c-11e3-86c6-22000af83ce3
+Velocity Band 1 Total Duration | 7d63b0c2-2c68-42d1-861f-c6c6650d1f72
+Player Load Band 1 Total Distance | 7e6812e3-f45c-4cad-8cbf-1741bc3c6eac
+Velocity Band 2 Recovery Band 8 Total # Efforts | 7f16e030-e0d3-4ceb-ac3c-28be23dbcf6b
+Heart Rate Band 7 Average Distance | 7f6c3feb-ce6e-408e-bd54-3dabed361139
+IMA Jump Count Low Band | 7f8bebf7-fa89-11e3-b9b6-22000af8166b
+IMA Jump Count Med Band | 7f9afc29-fa89-11e3-b9b6-22000af8166b
+Metabolic Power Band 6 Total Duration % | 7f9d73d3-551f-4d5e-8a8d-55b0603ff56a
+IMA Jump Count High Band | 7fb2fc61-fa89-11e3-b9b6-22000af8166b
+Avg Acceleration Load (Session) | 7fd04688-ed35-11e8-8bfe-023d9aefe642
+Metabolic Power Band 6 Total # Efforts | 800552ee-d135-456b-8cc9-2fc8622e5f50
+Metabolic Power Band 6 Total Duration | 802f8b76-69df-4e55-861e-774ff3b22f97
+Velocity Band 5 Distance % | 803b03c0-6c4c-421f-be11-892e48ffdc67
+Velocity Band 4 Average Distance | 8077db51-eb04-44e5-85fa-2ea899f0bdb5
+Heart Rate Band 2 Average Effort Count | 80c8b8a2-6450-4863-880a-93164f1f7fee
+IMA 5 O'Clock High | 815b5dc0-bb21-40be-9782-e73b92cb84df
+Player Load Band 1 Total Duration | 81ff2662-591f-40e5-98bd-803b285f2231
+Heart Rate Band 1 Total Distance | 823ed61d-ccef-46e4-b2c7-853e53d2056c
+Velocity Band 6 Avg Effort Duration | 82474a00-2dc3-4f91-8968-c42c6c7c79f3
+Metabolic Power Band 3 Total Duration | 837066d6-cd70-4462-9323-4774c2ec4c2f
+Velocity Band 7 Distance Band 3 Total # Efforts | 84830b9b-343f-4d6a-8960-3c4fc8a3d65f
+Metabolic Power Band 2 Total Duration | 8505ae65-21b4-48f1-b83b-53c8419531a3
+Acceleration Band 5 Average Distance | 85cf5b67-637c-4700-bb5d-ff854810e1a1
+Velocity Band 7 Recovery Band 6 Total # Efforts | 865852e0-8607-4c96-92c7-bd2bb304cca3
+Player Load Band 3 Total Duration | 86afb28f-ded2-4cf7-bb42-12e80113e3af
+Heart Rate Band 4 Average Duration | 872d9048-68d8-4bb2-b0b0-dedff3eade1b
+Player Load Band 2 Average Effort Count (Session) | 886f3b5d-9fe6-423a-acab-bfe24320d25e
+IMA 2 O'Clock Medium | 894fb52a-43af-4064-b6aa-3296bf69f3e2
+IMA 6 O'Clock Low | 89550232-15a9-44e4-8e2c-227f3e46e037
+Metabolic Power Band 1 Total Duration | 89f5d39f-3750-4d5c-a739-850cdfa0b3dc
+Acceleration Band 2 Distance % | 89f989a5-03c0-4c77-bee5-8b8b86352a27
+Heart Rate Band 7 Duration % | 8a3889fa-7559-4c47-93f8-3f01e55db717
+Velocity Band 5 Distance Band 6 Total # Efforts | 8a4ebdcc-c4c6-4341-9eb0-3b9c51f11b08
+Velocity Band 4 Max Effort Distance | 8abbcec4-7188-4ebe-9500-d621eef9ca9d
+IMA 3 O'Clock High | 8ada8426-fc2a-4e57-8d54-3bcce94c9365
+Heart Rate Band 7 Average Effort Count | 8b0c0345-9108-4c5b-b35d-34d08e436a27
+Metabolic Power Band 1 Total Distance % | 8b6266aa-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 2 Total Distance % | 8b62a866-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 3 Total Distance % | 8b62b440-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 4 Total Distance % | 8b62b914-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 5 Total Distance % | 8b62bce8-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 6 Total Distance % | 8b62c079-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 7 Total Distance % | 8b62c703-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 8 Total Distance % | 8b62fcd6-3e04-11ef-8148-06e64249fcaf
+HMLD (Gen 2) | 8b6301f3-3e04-11ef-8148-06e64249fcaf
+HMLD / Min (Gen 2) | 8b630511-3e04-11ef-8148-06e64249fcaf
+Average Metabolic Power | 8b6307f5-3e04-11ef-8148-06e64249fcaf
+Metabolic Power Band 3 Total # Efforts | 8b8a0248-eb85-42a6-8451-13e27a3b637a
+Heart Rate Band 6 Average Effort Count (Session) | 8c0a42ad-8087-4893-bcd3-bfe75817ebd2
+Accel + Decel Efforts | 8c19c630-2db3-4314-afcf-07a2e20037e2
+Acceleration Band 6 Average Distance (Session) | 8d16d460-049b-4bf5-bae6-fa11b58a0786
+Velocity Band 3 Total Effort Count | 8d926dc1-133f-4cc7-89a7-df19cb1e5506
+Velocity Band 3 Min Effort Distance | 8db6697f-a227-4deb-ad7b-b1952da5d94c
+Acceleration Band 3 Average Distance (Session) | 8e0c193c-290b-4d7a-add6-fbc910df3f4c
+Acceleration Band 5 Average Duration | 8e4798c1-85c2-4431-b5df-f2963bc4aeee
+Heart Rate Band 3 Duration % | 8ec28d8f-4203-4b69-b559-83f382d4b88d
+Heart Rate Band 6 Duration % | 90179592-2557-41f8-b51c-1a28a54a63d3
+Velocity Band 3 Average Effort Count | 90a9fb2d-ed52-4433-bb62-27f1a285a3d1
+Velocity Band 8 Total Effort Count | 9148098c-f8dc-4020-a04e-6a9302b0b3c7
+Player Load Band 7 Duration % | 918c27f5-57b6-4908-bcc5-d69c6d286a9f
+Acceleration Band 4 Average Effort Count (Session) | 91f1543f-c411-4a7e-bf44-8f9cfbe6ded1
+Player Load Band 1 Average Distance (Session) | 92092924-7947-48f5-81ba-7abd6853a5d4
+IMA 1 O'Clock Medium | 92de57ba-f50a-4392-b6eb-70332c0c8078
+Heart Rate Band 7 Average Duration (Session) | 93f152bb-9fed-4950-ac11-72955193a311
+Heart Rate Band 5 Average Duration | 9453d38d-26b1-4405-b2b0-115cc72754fb
+Player Load Band 8 Total Effort Count | 9468c020-6ac7-4c6c-a2ce-2adfce7ddef6
+Heart Rate Band 2 Average Distance | 94919450-fffb-42fd-9835-94cd3dc09285
+Acceleration Band 3 Total Effort Count | 95230aee-1530-40ce-baf1-e94453cad00a
+Heart Rate Band 2 Average Effort Count (Session) | 956af20f-0eea-4f07-ac29-c1c469d24d91
+Heart Rate Band 1 Average Distance | 960804e4-aa63-4d8f-b3eb-1a0b4d9b8a17
+Metabolic Power Band 1 Total Distance | 962291e3-680e-11e6-897d-22000af50121
+Metabolic Power Band 2 Total Distance | 96229868-680e-11e6-897d-22000af50121
+Metabolic Power Band 3 Total Distance | 96229b0e-680e-11e6-897d-22000af50121
+Metabolic Power Band 4 Total Distance | 96229d72-680e-11e6-897d-22000af50121
+Metabolic Power Band 5 Total Distance | 96229fc2-680e-11e6-897d-22000af50121
+Metabolic Power Band 6 Total Distance | 9622a26d-680e-11e6-897d-22000af50121
+Metabolic Power Band 7 Total Distance | 9622a462-680e-11e6-897d-22000af50121
+Metabolic Power Band 8 Total Distance | 9622a6b0-680e-11e6-897d-22000af50121
+Velocity Band 4 Min Effort Distance | 9640baf2-a87b-49ef-8d0c-09ad0e421630
+Velocity Band 3 Avg Effort Distance | 971124f9-7437-4ddb-b112-d2981303e59b
+Acceleration Band 3 Average Duration (Session) | 9713b5ef-2377-4f2f-a212-7a7f81167236
+Player Load Band 3 Average Effort Count | 9a185f72-4319-4d3a-9d8a-f8d82424cc43
+Field Time | 9a6f4d57-d2ad-11e4-b293-22000afc007c
+Bench Time | 9a713a4f-d2ad-11e4-b293-22000afc007c
+Date | 9a731cbe-d2ad-11e4-b293-22000afc007c
+Session Count | 9a75f859-d2ad-11e4-b293-22000afc007c
+Player Load Band 6 Duration % | 9ad1c642-eb84-44f8-9d42-ca1d3eb14145
+Player Load Band 8 Average Duration (Session) | 9b416e89-e013-471a-8791-352dcbff53e5
+Velocity Band 4 Distance Band 8 Total # Efforts | 9bd677b1-0878-42d7-b590-d7e0b369fb50
+Player Load Band 7 Total Duration | 9caa069f-8418-499d-884e-2ea012a6785e
+Acceleration Band 2 Average Distance (Session) | 9d62c97f-cfbb-4735-8dc2-dded4f99c906
+Velocity Band 6 Total Effort Count | 9dd6f901-4aea-4215-87f9-4f45ee009d0d
+Player Load Band 7 Total Effort Count | 9df60f81-83a5-4bfe-9c74-a029a71339b7
+Velocity Band 1 Distance % | 9e35e6e9-68da-467b-8cc3-72e033bd8734
+IMA 7 O'Clock High | 9e73a95c-b0e3-4ab0-8364-160322b0e76a
+Velocity Band 7 Max Effort Distance | 9e7ef0b3-eec7-43a0-9706-5ee22ea0425f
+IMA 1 O'Clock High | 9f1c6812-d2ad-11e4-b293-22000afc007c
+Player Load Band 8 Average Duration | 9f57a1c1-456b-46d1-8971-01f201ef7d67
+Player Load Band 4 Average Effort Count (Session) | 9f5b7321-4fda-4fb1-b4fa-4a7517e3ebb6
+Total Dives | a00765b5-f6d8-4fd9-80a3-f84b674c3b93
+Velocity Band 7 Average Distance | a00ffe06-334b-4b77-8cf7-f5eab920bbe3
+Jersey | a05086cf-d2ad-11e4-b293-22000afc007c
+Player Load (2D) | a0525ba4-d2ad-11e4-b293-22000afc007c
+Player Load Band 6 Average Duration (Session) | a0558803-bb9e-426a-92d2-0cbcadf24353
+Player Load (Slow) | a057681c-d2ad-11e4-b293-22000afc007c
+Player Load (1D Fwd) | a05bf999-d2ad-11e4-b293-22000afc007c
+Player Load (1D Side) | a05dbe03-d2ad-11e4-b293-22000afc007c
+Player Load (1D Up) | a05f83e7-d2ad-11e4-b293-22000afc007c
+Average Player Load (2D) | a0614b22-d2ad-11e4-b293-22000afc007c
+Average Player Load (Slow) | a0631a1e-d2ad-11e4-b293-22000afc007c
+Average Player Load (1D Fwd) | a0651ab4-d2ad-11e4-b293-22000afc007c
+Average Player Load (1D Side) | a066e911-d2ad-11e4-b293-22000afc007c
+Average Player Load (1D Up) | a068ae55-d2ad-11e4-b293-22000afc007c
+Average Player Load (2D) (Session) | a06aa417-d2ad-11e4-b293-22000afc007c
+Average Player Load (Slow) (Session) | a06c8a7a-d2ad-11e4-b293-22000afc007c
+Average Player Load (1D Fwd) (Session) | a0706944-d2ad-11e4-b293-22000afc007c
+Average Player Load (1D Side) (Session) | a072ca55-d2ad-11e4-b293-22000afc007c
+Average Player Load (1D Up) (Session) | a0749f0e-d2ad-11e4-b293-22000afc007c
+Player Load (1D Fwd %) | a076739e-d2ad-11e4-b293-22000afc007c
+Player Load (1D Side %) | a0783d8e-d2ad-11e4-b293-22000afc007c
+Player Load (1D Up %) | a07a14f9-d2ad-11e4-b293-22000afc007c
+IMA Free Running Total Event Count 1.0 | a07be3b3-d2ad-11e4-b293-22000afc007c
+IMA Free Running Total Time 1.0 | a07e59c5-d2ad-11e4-b293-22000afc007c
+IMA Free Running Total Time % 1.0 | a08043ea-d2ad-11e4-b293-22000afc007c
+IMA Free Running Mean Stride Rate 1.0 | a0828eb7-d2ad-11e4-b293-22000afc007c
+IMA Free Running Total Event Count | a084c2af-d2ad-11e4-b293-22000afc007c
+IMA Free Running Total Time | a086bc13-d2ad-11e4-b293-22000afc007c
+IMA Free Running Total Time % | a088bb8b-d2ad-11e4-b293-22000afc007c
+Heart Rate Band 1 Distance % | a08966a2-04c4-4dae-8fd7-3217c644429e
+IMA Free Running Mean Stride Rate | a08ab129-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 1 Event Count 1.0 | a08c98ee-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 1 Average Stride Rate 1.0 | a08e7815-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 2 Event Count 1.0 | a091a24a-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 2 Average Stride Rate 1.0 | a0943970-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 3 Event Count 1.0 | a09605db-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 3 Average Stride Rate 1.0 | a097e764-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 4 Event Count 1.0 | a09a9531-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 4 Average Stride Rate 1.0 | a09c7e71-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 5 Event Count 1.0 | a09e5666-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 5 Average Stride Rate 1.0 | a0a01f55-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 6 Event Count 1.0 | a0a20930-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 6 Average Stride Rate 1.0 | a0a3f006-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 7 Event Count 1.0 | a0a5c139-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 7 Average Stride Rate 1.0 | a0a78706-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 8 Event Count 1.0 | a0a978d4-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 8 Average Stride Rate 1.0 | a0ac8522-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 1 Event Count | a0ae55e0-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 1 Average Stride Rate | a0b03516-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 2 Event Count | a0b1fa71-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 2 Average Stride Rate | a0b3dc6c-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 3 Event Count | a0b5cc2a-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 3 Average Stride Rate | a0b7a0e3-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 4 Event Count | a0ba308d-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 4 Average Stride Rate | a0bc7945-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 5 Event Count | a0be9833-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 5 Average Stride Rate | a0c12301-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 6 Event Count | a0c32c5b-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 6 Average Stride Rate | a0c51edc-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 7 Event Count | a0c7023e-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 7 Average Stride Rate | a0c8d860-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 8 Event Count | a0caad82-d2ad-11e4-b293-22000afc007c
+IMA Free Running Band 8 Average Stride Rate | a0cc82d4-d2ad-11e4-b293-22000afc007c
+Tackle Band 1 Count | a0ce60be-d2ad-11e4-b293-22000afc007c
+Tackle Band 1 Average Duration | a0d04e6c-d2ad-11e4-b293-22000afc007c
+Tackle Band 2 Count | a0d2172f-d2ad-11e4-b293-22000afc007c
+Tackle Band 2 Average Duration | a0d3fb2c-d2ad-11e4-b293-22000afc007c
+Tackle Band 3 Count | a0d5ee63-d2ad-11e4-b293-22000afc007c
+Tackle Band 3 Average Duration | a0d7d6fe-d2ad-11e4-b293-22000afc007c
+Tackle Band 4 Count | a0d9a7aa-d2ad-11e4-b293-22000afc007c
+Tackle Band 4 Average Duration | a0db859b-d2ad-11e4-b293-22000afc007c
+Tackle Band 5 Count | a0dd78ec-d2ad-11e4-b293-22000afc007c
+Tackle Band 5 Average Duration | a0df6406-d2ad-11e4-b293-22000afc007c
+Tackle Band 6 Count | a0e1bea5-d2ad-11e4-b293-22000afc007c
+Tackle Band 6 Average Duration | a0e3927a-d2ad-11e4-b293-22000afc007c
+Tackle Band 7 Count | a0e6ccba-d2ad-11e4-b293-22000afc007c
+Tackle Band 7 Average Duration | a0e8b002-d2ad-11e4-b293-22000afc007c
+Tackle Band 8 Count | a0eab5af-d2ad-11e4-b293-22000afc007c
+Tackle Band 8 Average Duration | a0ec8da2-d2ad-11e4-b293-22000afc007c
+Velocity Band 2 Recovery Band 1 Total # Efforts | a0ee7b48-d2ad-11e4-b293-22000afc007c
+Velocity Band 3 Recovery Band 1 Total # Efforts | a0f051bd-d2ad-11e4-b293-22000afc007c
+Velocity Band 4 Recovery Band 1 Total # Efforts | a0f220cf-d2ad-11e4-b293-22000afc007c
+Velocity Band 5 Recovery Band 1 Total # Efforts | a0f3f14f-d2ad-11e4-b293-22000afc007c
+Velocity Band 6 Recovery Band 1 Total # Efforts | a0f5c9a8-d2ad-11e4-b293-22000afc007c
+Velocity Band 7 Recovery Band 1 Total # Efforts | a0f7be62-d2ad-11e4-b293-22000afc007c
+Velocity Band 8 Recovery Band 1 Total # Efforts | a0f9be64-d2ad-11e4-b293-22000afc007c
+Velocity Band 2 Distance Band 1 Total # Efforts | a0fbb886-d2ad-11e4-b293-22000afc007c
+Velocity Band 3 Distance Band 1 Total # Efforts | a0fde1e1-d2ad-11e4-b293-22000afc007c
+Velocity Band 4 Distance Band 1 Total # Efforts | a0ffb617-d2ad-11e4-b293-22000afc007c
+Velocity Band 5 Distance Band 1 Total # Efforts | a101ae6f-d2ad-11e4-b293-22000afc007c
+Velocity Band 6 Distance Band 1 Total # Efforts | a103a568-d2ad-11e4-b293-22000afc007c
+Velocity Band 7 Distance Band 1 Total # Efforts | a1057035-d2ad-11e4-b293-22000afc007c
+Velocity Band 8 Distance Band 1 Total # Efforts | a107614a-d2ad-11e4-b293-22000afc007c
+Peak Player Load | a109c4e3-d2ad-11e4-b293-22000afc007c
+Velocity Work/Rest Ratio | a10bda52-d2ad-11e4-b293-22000afc007c
+Work/Rest Ratio | a10db336-d2ad-11e4-b293-22000afc007c
+Exertion Index | a10f8ed6-d2ad-11e4-b293-22000afc007c
+Heart Rate Exertion | a1118536-d2ad-11e4-b293-22000afc007c
+Exertion Index Per Minute | a1136777-d2ad-11e4-b293-22000afc007c
+Heart Rate Exertion Per Minute | a1153a1d-d2ad-11e4-b293-22000afc007c
+Heart Rate Exertion Per Metre | a117822c-d2ad-11e4-b293-22000afc007c
+Player Load Band 1 Total Player Load | a119c274-d2ad-11e4-b293-22000afc007c
+Player Load Band 2 Total Player Load | a11bda3a-d2ad-11e4-b293-22000afc007c
+Player Load Band 3 Total Player Load | a11dcd2d-d2ad-11e4-b293-22000afc007c
+Player Load Band 4 Total Player Load | a11fc4d8-d2ad-11e4-b293-22000afc007c
+Player Load Band 5 Total Player Load | a121c112-d2ad-11e4-b293-22000afc007c
+Player Load Band 6 Total Player Load | a123a4f9-d2ad-11e4-b293-22000afc007c
+Player Load Band 7 Total Player Load | a125898f-d2ad-11e4-b293-22000afc007c
+Player Load Band 8 Total Player Load | a1279176-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Count | a1c4ea99-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Count | a1c6c624-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Count | a1c8ba9d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Count | a1caea33-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Count | a1ccd18a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Count | a1cf0f34-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Count | a1d224a0-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Count | a1d4029d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Count | a1d6868e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Count | a1d866e4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Count | a1da5270-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Count | a1dc3258-d2ad-11e4-b293-22000afc007c
+Velocity Band 4 Max Effort Duration | a1dde9b2-dd36-4e8b-a43f-35931180e6aa
+IMA Dive Intensity Band 7 Left Count | a1de18a6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Count | a1e035fc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Count | a1e23fcd-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Count | a1e422c1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Average Intensity | a1e5f1cc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Average Intensity | a1e7d5a0-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Average Intensity | a1e9ca42-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Average Intensity | a1eddaa5-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Average Intensity | a1eff3b6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Average Intensity | a1f21b9c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Average Intensity | a1f42fe4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Average Intensity | a1f6a539-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Average Intensity | a1f89448-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Average Intensity | a1fa6345-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Average Intensity | a1fc4fb5-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Average Intensity | a1fe35f1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Average Intensity | a201e27a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Average Intensity | a203b9e4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Average Intensity | a2059392-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Average Intensity | a2077a8a-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 1 Left Count | a20963aa-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 1 Right Count | a20b3b9f-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 2 Left Count | a20d23d6-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 2 Right Count | a20f02af-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 3 Left Count | a210d5f6-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 3 Right Count | a212de01-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 4 Left Count | a215aab6-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 4 Right Count | a2178170-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 5 Left Count | a2195555-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 5 Right Count | a21bae40-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 6 Left Count | a21da26c-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 6 Right Count | a21fa140-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 7 Left Count | a2218d84-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 7 Right Count | a2236e3b-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 8 Left Count | a2256dc1-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 8 Right Count | a22743d2-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 1 Left Average Recovery | a2296b66-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 1 Right Average Recovery | a22ba46a-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 2 Left Average Recovery | a22d9b20-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 2 Right Average Recovery | a230b0d9-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 3 Left Average Recovery | a232a593-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 3 Right Average Recovery | a2348396-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 4 Left Average Recovery | a236731a-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 4 Right Average Recovery | a2387b74-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 5 Left Average Recovery | a23aba72-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 5 Right Average Recovery | a23c969c-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 6 Left Average Recovery | a23e7137-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 6 Right Average Recovery | a24056ac-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 7 Left Average Recovery | a242b04a-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 7 Right Average Recovery | a244ad8f-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 8 Left Average Recovery | a2468867-d2ad-11e4-b293-22000afc007c
+IMA Dive Return Band 8 Right Average Recovery | a2488556-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 1 Count | a24bfb63-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 1 Count | a24e32de-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 2 Count | a2500eba-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 2 Count | a2531980-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 3 Count | a2551d8b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 3 Count | a256efd8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 4 Count | a259957a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 4 Count | a25b90b1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 5 Count | a25ddbf9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 5 Count | a2603784-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 6 Count | a262129b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 6 Count | a263e594-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 7 Count | a265e868-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 7 Count | a267ba4c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 8 Count | a2697e56-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 8 Count | a26b81aa-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 1 Count | a26d9aaf-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 1 Count | a26f6ca4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 2 Count | a271dcd9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 2 Count | a27398af-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 3 Count | a275a5b6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 3 Count | a2777864-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 4 Count | a2795246-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 4 Count | a27bc4cf-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 5 Count | a27d9a10-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 5 Count | a27ffcfa-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 6 Count | a281e9dc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 6 Count | a283bfaa-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 7 Count | a285aa7d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 7 Count | a28807e1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 8 Count | a28e413c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 8 Count | a2905392-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 1 Count | a292462b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 1 Count | a294126d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 2 Count | a295d5e6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 2 Count | a297a107-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 3 Count | a29979c6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 3 Count | a29b63f8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 4 Count | a29d30dc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 4 Count | a29f8257-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 5 Count | a2a14022-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 5 Count | a2a31f50-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 6 Count | a2a6c3d5-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 6 Count | a2a889f2-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 7 Count | a2aa5931-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 7 Count | a2ac177b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 8 Count | a2ae40af-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 8 Count | a2b02392-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 1 Count | a2b2723e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 1 Count | a2b43ee9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 2 Count | a2b600e3-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 2 Count | a2b86e39-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 3 Count | a2ba6407-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 3 Count | a2bc62a0-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 4 Count | a2be2f1c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 4 Count | a2c00975-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 5 Count | a2c1c8db-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 5 Count | a2c4087e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 6 Count | a2c5d188-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 6 Count | a2c7eb7e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 7 Count | a2cae511-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 7 Count | a2ccc4a6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 8 Count | a2cf5d2c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 8 Count | a2d14b9c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 1 Count | a2d31d94-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 1 Count | a2d4eaf4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 2 Count | a2d71936-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 2 Count | a2d8ffdb-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 3 Count | a2dacad3-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 3 Count | a2dc9440-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 4 Count | a2de5d2d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 4 Count | a2e0385b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 5 Count | a2e22a7f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 5 Count | a2e400a9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 6 Count | a2e5fd2c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 6 Count | a2e7c246-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 7 Count | a2e99661-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 7 Count | a2eb5f77-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 8 Count | a2ed33b6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 8 Count | a2ef1ed8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 1 Count | a2f0e787-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 1 Count | a2f2ab96-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 2 Count | a2f556b0-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 2 Count | a2f72476-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 3 Count | a2f8f9a6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 3 Count | a2fadc7e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 4 Count | a2fcc36d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 4 Count | a2fe931b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 5 Count | a3005967-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 5 Count | a3023fd8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 6 Count | a3040d36-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 6 Count | a305d7a5-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 7 Count | a307b9e9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 7 Count | a3097b26-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 8 Count | a30b5a3a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 8 Count | a30d3d74-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 1 Count | a31006c7-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 1 Count | a311cf95-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 2 Count | a3139b23-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 2 Count | a3157abc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 3 Count | a3176528-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 3 Count | a3192f57-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 4 Count | a31b16d9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 4 Count | a31d14a2-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 5 Count | a31eff93-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 5 Count | a320e1fd-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 6 Count | a322e274-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 6 Count | a3255eec-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 7 Count | a3273d9e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 7 Count | a3290d4b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 8 Count | a32ae96b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 8 Count | a32cce86-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 1 Count | a32e9e2d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 1 Count | a330628f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 2 Count | a3322d22-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 2 Count | a333fb22-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 3 Count | a335dd16-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 3 Count | a337b51b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 4 Count | a33a2a8a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 4 Count | a33cfc62-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 5 Count | a33ee8e8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 5 Count | a340bcc7-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 6 Count | a3429a34-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 6 Count | a345fd0f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 7 Count | a347d123-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 7 Count | a3499387-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 8 Count | a34b67f2-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 8 Count | a34d31af-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 1 Average Return | a34f0a47-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 1 Average Return | a350d350-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 2 Average Return | a352af74-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 2 Average Return | a3547d6e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 3 Average Return | a3564b80-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 3 Average Return | a35820da-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 4 Average Return | a35a6ff1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 4 Average Return | a35c40dd-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 5 Average Return | a35e10f6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 5 Average Return | a36003a1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 6 Average Return | a361dbc8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 6 Average Return | a363b9b3-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 7 Average Return | a365b1db-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 7 Average Return | a368c2f4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Left Return Band 8 Average Return | a36aa5da-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 1 Right Return Band 8 Average Return | a36c76b0-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 1 Average Return | a36e6086-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 1 Average Return | a370308d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 2 Average Return | a3720fe3-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 2 Average Return | a373e4e8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 3 Average Return | a375b823-d2ad-11e4-b293-22000afc007c
+Sp24-28 B5 TtDist | a375d4f1-02a9-4eef-852b-535c026dc5e1
+IMA Dive Intensity Band 2 Right Return Band 3 Average Return | a378b785-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 4 Average Return | a37a95ac-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 4 Average Return | a37c731e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 5 Average Return | a37e4ae4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 5 Average Return | a38027be-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 6 Average Return | a38208a8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 6 Average Return | a38400ed-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 7 Average Return | a385f8ad-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 7 Average Return | a387f3e6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Left Return Band 8 Average Return | a38afe67-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 2 Right Return Band 8 Average Return | a38cfe69-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 1 Average Return | a38f0c6b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 1 Average Return | a390fcd4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 2 Average Return | a392debf-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 2 Average Return | a394b345-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 3 Average Return | a396b5a6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 3 Average Return | a398f515-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 4 Average Return | a39b101a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 4 Average Return | a39cf5fc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 5 Average Return | a39ed891-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 5 Average Return | a3a0b71d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 6 Average Return | a3a28056-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 6 Average Return | a3a4982e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 7 Average Return | a3a67834-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 7 Average Return | a3a88e9c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Left Return Band 8 Average Return | a3aa91bb-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 3 Right Return Band 8 Average Return | a3acab4d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 1 Average Return | a3ae9138-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 1 Average Return | a3b08b90-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 2 Average Return | a3b29ac7-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 2 Average Return | a3b55563-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 3 Average Return | a3b7e52e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 3 Average Return | a3bb00ca-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 4 Average Return | a3bd7a5d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 4 Average Return | a3bff8c0-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 5 Average Return | a3c2602c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 5 Average Return | a3c4dbe6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 6 Average Return | a3c6f243-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 6 Average Return | a3c8fc32-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 7 Average Return | a3caddc7-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 7 Average Return | a3ccae66-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Left Return Band 8 Average Return | a3ce95c7-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 4 Right Return Band 8 Average Return | a3d06079-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 1 Average Return | a3d3ab89-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 1 Average Return | a3d658da-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 2 Average Return | a3d830a2-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 2 Average Return | a3d9fa54-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 3 Average Return | a3dbe000-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 3 Average Return | a3ddb21e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 4 Average Return | a3df9b79-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 4 Average Return | a3e18460-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 5 Average Return | a3e3685f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 5 Average Return | a3e5424f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 6 Average Return | a3e713e3-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 6 Average Return | a3e91b68-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 7 Average Return | a3eb1dcc-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 7 Average Return | a3ecf3a9-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Left Return Band 8 Average Return | a3eec4d6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 5 Right Return Band 8 Average Return | a3f0a5c4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 1 Average Return | a3f27189-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 1 Average Return | a3f44c9b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 2 Average Return | a3f6205d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 2 Average Return | a3f88d45-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 3 Average Return | a3fc3488-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 3 Average Return | a3fe0c5f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 4 Average Return | a3fff2f7-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 4 Average Return | a4047171-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 5 Average Return | a4065e5b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 5 Average Return | a4084ae8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 6 Average Return | a40a399d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 6 Average Return | a40c52ff-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 7 Average Return | a40e361f-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 7 Average Return | a410756a-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Left Return Band 8 Average Return | a41264e8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 6 Right Return Band 8 Average Return | a4144ceb-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 1 Average Return | a4163177-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 1 Average Return | a4180d15-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 2 Average Return | a41a0b3b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 2 Average Return | a41c0084-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 3 Average Return | a41de919-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 3 Average Return | a41fd58b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 4 Average Return | a421ad38-d2ad-11e4-b293-22000afc007c
+Heart Rate Band 1 Average Duration | a422c5f0-1422-4484-bef8-dbc74a3a6810
+IMA Dive Intensity Band 7 Right Return Band 4 Average Return | a42395a8-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 5 Average Return | a42574fa-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 5 Average Return | a4274fa3-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 6 Average Return | a42960d4-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 6 Average Return | a42b2fe6-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 7 Average Return | a42d0375-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 7 Average Return | a42ef49e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Left Return Band 8 Average Return | a4310360-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 7 Right Return Band 8 Average Return | a432d0ce-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 1 Average Return | a434c4ff-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 1 Average Return | a436a218-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 2 Average Return | a4389811-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 2 Average Return | a43a922b-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 3 Average Return | a43c969e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 3 Average Return | a43e8195-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 4 Average Return | a44063f1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 4 Average Return | a4422bec-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 5 Average Return | a4440d3d-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 5 Average Return | a445ef96-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 6 Average Return | a447de0e-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 6 Average Return | a44a6f09-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 7 Average Return | a44cd983-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 7 Average Return | a44f483c-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Left Return Band 8 Average Return | a45222e1-d2ad-11e4-b293-22000afc007c
+IMA Dive Intensity Band 8 Right Return Band 8 Average Return | a454b13d-d2ad-11e4-b293-22000afc007c
+Velocity Band 2 Recovery Band 2 Total # Efforts | a5113b77-f447-44e9-9e76-16fc9410217c
+Acceleration Band 5 Distance % | a5365adf-70b7-48a4-8cd1-eb8ec7b5f381
+Velocity Band 4 Average Effort Count | a632f3e5-1ae4-4e22-858b-fd939627fc2c
+Velocity Band 4 Recovery Band 5 Total # Efforts | a6b3e5a9-23fa-4e6d-a2d7-cf8914f87108
+Velocity Band 4 Duration % | a76d7644-93de-4bb5-8bc2-b197b6174da3
+Position Name | a7b2be2a-b159-11e2-ba3b-d8eb0f8779c9
+Metabolic Power Band 1 Average Power | a81f596d-bc01-4ade-b348-4e2cc265fbcc
+Velocity Band 8 Average Distance | a832b45d-1e69-4872-8051-218ab50f9630
+Acceleration Band 2 Average Distance | a84204da-7a40-4b8b-8e6f-33bd4e123566
+Player Load Band 5 Average Effort Count | a93cbeb2-367d-48a1-bdc8-9fd434023b31
+Heart Rate Band 3 Average Duration (Session) | a98b0518-21bf-4a0b-8bdc-2977e5f62582
+Velocity Band 2 Distance Band 6 Total # Efforts | a99418b5-76e2-4034-8274-207f9e5d7588
+Heart Rate Band 4 Total Distance | a9c83832-07d9-4b57-9988-dc2fc9ce9464
+IMA 9 O'Clock Medium | aa5d372c-6fa2-47c5-8f1e-dc5763da54a0
+Velocity Band 2 Max Effort Duration | aa7deb31-4e80-4027-8130-c5f1440f8290
+Heart Rate Band 4 Average Distance (Session) | ab1a282c-d9c4-4dda-9521-e7e32b8b3f51
+Accel + Decel Efforts Per Minute | ab436200-aa39-4743-9943-c09a09d4784c
+IMA CoD Left Medium | ab60aa0a-84a4-46d3-a16c-248d252ffb70
+IMA 2 O'Clock High | abdbe7e5-2454-4448-be1f-43afa4ef2761
+Player Load Band 6 Distance % | ad69ad98-8edc-45fd-a094-932153843c73
+Player Load Band 3 Distance % | ae3977f4-d99b-48b3-b568-35fe2047200a
+Velocity Band 5 Recovery Band 6 Total # Efforts | ae50a001-3286-4dba-97df-3c172ea30c87
+Heart Rate Band 5 Total Duration | ae827d49-26ba-47db-b7d2-35f8eaa1c6c0
+Acceleration Band 6 Average Effort Count (Session) | aeb28b08-eb0f-4e4f-88d7-ca3b93dd68d0
+Heart Rate Band 5 Average Duration (Session) | aef27895-ba40-46ed-854f-486509abf161
+Acceleration Band 2 Average Duration | af2c2ca6-05a3-4791-8fdd-fe81094f286a
+IMA 4 O'Clock Low | af342531-a937-4b4a-96f8-46b87db5e059
+Acceleration Band 5 Average Duration (Session) | af6a6ec0-93c6-4a1e-809c-f096ec670a7c
+Velocity Band 1 Average Duration (Session) | b0dfda2c-5e82-4eaa-bd0b-4c86b887d6d1
+IMA 3 O'Clock Medium | b1382caf-8624-4378-8b2d-515f7a8e9dcc
+Heart Rate Band 7 Average Duration | b1fce835-60ba-42a5-9511-c59e51c043a3
+VAI 21+24+28 | b2432d97-bc96-4732-a0b0-e5410897f707
+Velocity Band 7 Min Effort Distance | b253b773-45cb-4321-8a25-15afba43b103
+Heart Rate Band 8 Average Duration (Session) | b2712d43-e1cc-4f29-b767-bcd7e665e38f
+Player Load Per Minute | b2808747-92e5-11e3-b9b6-22000af8166b
+Player Load Per Metre | b28ae756-92e5-11e3-b9b6-22000af8166b
+Meterage Per Minute | b28ff378-92e5-11e3-b9b6-22000af8166b
+Velocity Band 2 Min Effort Distance | b2b699c8-3c66-42a3-8c2b-054b0345009a
+Velocity Band 3 Distance Band 3 Total # Efforts | b31fbf10-ad13-4a71-88b4-497626c2418f
+Metabolic Power Band 2 Average Power | b368fb2b-0605-46bb-8d6c-613e8ad56d24
+SpMx28 B6 DistSs | b4088ff2-9252-4afa-945d-fe0457ad43c8
+Velocity Band 7 Recovery Band 3 Total # Efforts | b43622b5-8235-4e3e-b6ad-f26c19d8bae8
+Heart Rate Band 6 Average Distance (Session) | b4462ffc-3dfe-4522-bbb9-4e56058d0f6c
+Velocity Band 6 Recovery Band 7 Total # Efforts | b4d7ee99-d73c-40a1-a8c2-f2c659f2f706
+Velocity Band 8 Average Duration | b517af53-29ad-4819-a85d-4723e1a10e3e
+Velocity Band 2 Duration % | b59cb5c6-e52a-4476-bfdf-6362f7233aa8
+Velocity Band 7 Average Duration (Session) | b6817fb1-89b1-4e9d-a3c3-649fec39929a
+SAI | b6c13c3d-27e2-4199-a336-678378dc5cac
+Velocity Band 8 Max Effort Distance | b6de30e7-9a49-48b9-a917-befcf3cec03b
+Velocity Band 5 Avg Effort Distance | b7227319-318c-4e50-90d7-e5fe3e7daa10
+Velocity Band 3 Recovery Band 8 Total # Efforts | b802c0fe-351e-4061-a635-22c4eac0613f
+Total Distance | b824fe6e-8484-11e2-97f1-53b3868817d9
+Average Distance | b8252e8e-8484-11e2-97f1-53b3868817d9
+Total Duration | b8253186-8484-11e2-97f1-53b3868817d9
+Average Duration | b8253352-8484-11e2-97f1-53b3868817d9
+Total Player Load | b82534f6-8484-11e2-97f1-53b3868817d9
+Average Player Load | b8253780-8484-11e2-97f1-53b3868817d9
+Maximum Velocity | b82539ce-8484-11e2-97f1-53b3868817d9
+Maximum Heart Rate | b8253b86-8484-11e2-97f1-53b3868817d9
+Player Load Band 6 Average Distance | b87482e9-643d-4e15-9c46-8f8796ffd7b1
+Heart Rate Band 7 Distance % | b893d38c-1fe3-42a1-83d4-1cc0d5c4c1e7
+IMA 11 O'Clock Medium | b8fa2f9f-c614-4c07-a83b-22addbb6124f
+Velocity Band 8 Recovery Band 2 Total # Efforts | b914d7be-70ca-422d-812e-2069095cb15f
+Velocity Band 3 Distance Band 5 Total # Efforts | b91f45ef-ef1a-4da9-a95b-ba90de3e0bc8
+MII Distance Interval 1 | b94ee425-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 2 | b94f7e0d-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 3 | b94fd0cb-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 1 | b94fd747-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 2 | b94fdac3-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 3 | b94fdf01-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 1 Start Time | b9583465-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 1 End Time | b9584099-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 2 Start Time | b958476b-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 2 End Time | b9584e9c-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 3 Start Time | b9585e77-3533-11ef-8148-06e64249fcaf
+MII Distance Interval 3 End Time | b958653c-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 1 Start Time | b9589d51-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 1 End Time | b958a75c-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 2 Start Time | b958af22-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 2 End Time | b958b5c7-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 3 Start Time | b958bbe9-3533-11ef-8148-06e64249fcaf
+MII Player Load Interval 3 End Time | b958e06f-3533-11ef-8148-06e64249fcaf
+Heart Rate Band 6 Average Distance | b96d4045-3ad8-49e1-9f3c-225e7fe1f0c4
+Velocity Band 8 Distance Band 3 Total # Efforts | b9bb6869-633a-4bf2-8a25-239be02aa79b
+Velocity Band 4 Distance Band 2 Total # Efforts | b9cc4477-e327-4345-a8ae-3a1c1b8cb91c
+Velocity Band 3 Recovery Band 2 Total # Efforts | b9e7f45a-06f7-4f0e-8501-fe304f952903
+Acceleration Band 4 Duration % | ba029ad1-6f6a-4161-84e3-8e7f47cefaad
+Heart Rate Band 1 Duration % | ba4aff23-55f2-4458-8f44-3180d382ef86
+Velocity Band 6 Distance Band 5 Total # Efforts | ba94c2f1-5752-44e3-a438-0de0a3a92db6
+Acceleration Band 1 Average Effort Count (Session) | bad873f5-f45e-475f-be67-013f1b6a9f52
+IMA 11 O'Clock High | bb5d28dd-964c-4809-90e2-7b31d6458359
+Acceleration Band 7 Total Distance | bb641e21-c625-4dc9-ae99-5eabc8191096
+Player Load Band 6 Average Distance (Session) | bc2582d3-2e3c-434f-9f18-795b06f467e5
+Player Load Band 5 Duration % | bc6c293a-3c07-4188-ae36-4a0ec3a61f65
+Acceleration Band 7 Average Effort Count | bc9bb248-d9e5-4f66-8688-9a7a556962b0
+Velocity Band 6 Min Effort Distance | bd1ac5ca-6729-4eef-8e0f-34db2df05bb6
+Velocity Band 4 Recovery Band 3 Total # Efforts | bd53bf1b-510f-4962-9e07-03668aa4a9b1
+Velocity Band 2 Distance Band 5 Total # Efforts | bdaffafe-b695-4435-895e-777b3d0408d4
+Velocity Band 6 Recovery Band 5 Total # Efforts | bdbd72b1-d102-4f18-b338-a82d038f13d7
+Acceleration Band 7 Total Duration | be48f5f1-0709-4761-81d8-01d9059076ff
+Heart Rate Band 5 Average Distance | be86ae8f-d9c5-44a2-a606-ba1ae1293547
+Velocity Band 6 Avg Effort Distance | be9d682a-be3c-4497-8ea8-5e8d00d72d10
+Acceleration Band 8 Average Duration | bf00ad8d-aba8-40ea-952d-86b841f67750
+Velocity Band 2 Average Effort Count (Session) | bfdcd197-39ed-46b1-97fd-9e04df05c1cf
+Acceleration Band 2 Average Duration (Session) | c045f1ae-b3a3-4f93-a520-f5fc8cf06aac
+Velocity Band 2 Recovery Band 6 Total # Efforts | c05400f8-24f8-4323-9f69-73a749706897
+Metabolic Power High Intensity | c06d09da-8dbc-48fd-a157-18d7e630ca4b
+Heart Rate Band 4 Average Effort Count (Session) | c1ebe057-996f-43e8-914f-d95bd1536fa7
+Player Load Band 4 Average Duration (Session) | c2c5a17b-5756-4e3d-b674-0fa47e177a36
+Player Load Band 2 Average Distance (Session) | c3e2b65f-3a01-4bf9-a926-ea42dc0c03db
+Velocity Band 7 Distance Band 2 Total # Efforts | c411b0f8-f2c9-4dc3-88d9-09e532516fdd
+Velocity Band 8 Recovery Band 7 Total # Efforts | c47132a4-9002-4279-870a-819496b1902e
+Heart Rate Band 2 Total Distance | c4b28934-519c-4329-a19c-4fdaed3ce1be
+IMA Accel Low | c4dd94fb-ccfe-467c-a6be-e212db68496d
+Heart Rate Band 6 Total Distance | c4fc9605-2835-49d5-955f-ec43d639610e
+Profile Max Heart Rate | c581cc4f-27d1-11ec-8fec-065dcfba5f0d
+Profile Max Velocity | c584fe8a-27d1-11ec-8fec-065dcfba5f0d
+Player Load Band 2 Average Duration (Session) | c5e28196-4f89-4e54-9476-b0fff7419776
+Velocity Band 4 Distance Band 3 Total # Efforts | c66c04cf-d18a-4ab3-b928-27b7aabccc46
+Acceleration Band 5 Total Effort Count | c67ccf62-b6f4-4f97-b23d-90dd002f501f
+Player Load Band 2 Total Effort Count | c6ec765a-ba5e-45d9-81a4-64adfb5134aa
+Heart Rate Band 3 Distance % | c6f59e8e-744a-4163-afc4-5b5aaa6f96db
+Heart Rate Band 3 Average Duration | c7012ff7-eb74-4525-a39a-db5dd853cf94
+Acceleration Band 6 Average Effort Count | c7a0a10a-c6d1-4e09-bc83-fd3d70c4e849
+Velocity Band 8 Recovery Band 6 Total # Efforts | c836a6b2-fc90-41c5-b1ee-95e4e032336a
+Velocity Band 7 Distance Band 8 Total # Efforts | c8c3cde0-9b8e-4490-a338-648c09433991
+Athlete Weight | c92681d2-af75-11e6-897d-22000af50121
+Player Load Band 8 Average Effort Count (Session) | c9476296-b249-4af4-9f78-2c6e6b59a06c
+Velocity Band 8 Total Duration | c9542110-da75-4e1d-a6c3-d5932adfaf21
+Velocity Band 3 Total Duration | c986677e-fbc8-459e-b795-a2766edd75cb
+Velocity Band 4 Recovery Band 7 Total # Efforts | c9bf645b-8017-4b00-8661-da0ec5d6ff03
+Heart Rate Band 4 Duration % | c9da6f24-27f3-4445-9a93-918c7b4d4c15
+Acceleration Band 1 Total Effort Count | c9fac303-2a8d-4590-9e5e-2369c757740b
+Velocity Band 3 Recovery Band 5 Total # Efforts | ca2cc200-d413-495d-97bd-718fce86bf6b
+IMA Decel Medium | ca6bb5e9-68f5-42db-bc40-5cffc19d4320
+IMA 7 O'Clock Low | caee8318-60c7-4cc2-8e75-0992bf5e6845
+Player Load Band 3 Duration % | cb1ecb9e-fcb9-4265-8499-1f4926e80242
+Acceleration Band 3 Average Duration | cb5cb00d-8935-4995-ae89-9ac08e464120
+Player Load Band 2 Distance % | cbb3dfe6-fa8e-4365-bb05-1305feba7e8d
+Player Load Band 3 Total Effort Count | cc40ed60-0364-4617-8cf9-00738d77a4c0
+Player Load Band 5 Total Effort Count | cc4e0608-5427-4d1c-8148-204a7935df73
+Velocity Band 4 Total Duration | cc509cad-9d41-460b-bc73-c2b1d3de3595
+Heart Rate Band 2 Average Distance (Session) | ccb3364f-3a78-4faa-b74c-32a2ce41a9bf
+Acceleration Band 8 Duration % | ccba5a20-7047-410a-ad7e-a31ef4b39b39
+IMA 10 O'Clock Low | ccf8392f-60ba-4380-827e-3f419f6513e3
+Player Load Band 7 Average Distance (Session) | cd3aa554-e0fe-4177-a880-97ca72138669
+Velocity Band 6 Distance % | cd54c38c-0457-4a0e-9019-9a80fe49f909
+IMA 9 O'Clock High | cd7f2a88-2682-4067-8825-dabb1adc8ee4
+Velocity Band 4 Average Duration (Session) | ce685ab0-9218-4573-940f-fefed6c7cbd6
+Player Load Band 7 Total Distance | ce6f8a99-4068-41d8-956a-4c2290e8e454
+Velocity Band 6 Distance Band 3 Total # Efforts | cfc00bb6-c042-4585-8a12-403b512f85e2
+Velocity Band 6 Recovery Band 2 Total # Efforts | d0ce4c5b-a90c-4731-b8a9-7562b1f97965
+Acceleration Band 5 Average Effort Count (Session) | d16b8976-afe5-4ca2-9b55-ef2c253137d7
+Acceleration Band 3 Duration % | d1f49d8c-19c8-4485-96b2-0c896924910b
+Acceleration Band 4 Average Duration (Session) | d32a3162-4b8d-42be-8ef3-f3e6c2a720db
+Velocity Band 5 Avg Effort Duration | d358e1e4-9547-44d8-99ff-28ed0f62292a
+Acceleration Band 1 Distance % | d38f027d-8415-4eff-971f-d56458fad1e9
+Velocity Band 4 Average Duration | d3d60188-5d50-4147-9e78-5ddde95fed72
+Velocity Band 5 Distance Band 5 Total # Efforts | d5ae7077-e01e-4838-a1ca-b212a07b3452
+Velocity Band 6 Max Effort Distance | d5b2e9a4-18aa-4521-86b0-95e9b56197a5
+Heart Rate Band 1 Average BPM | d5c9f6a7-92e0-11e3-b9b6-22000af8166b
+Heart Rate Band 2 Average BPM | d5d1eb55-92e0-11e3-b9b6-22000af8166b
+Heart Rate Band 3 Average BPM | d5d95742-92e0-11e3-b9b6-22000af8166b
+Heart Rate Band 4 Average BPM | d5dff915-92e0-11e3-b9b6-22000af8166b
+Velocity Band 8 Average Effort Count (Session) | d5e1e27a-eef8-4a1a-9666-550a87f49543
+Heart Rate Band 5 Average BPM | d5e6a31b-92e0-11e3-b9b6-22000af8166b
+Heart Rate Band 6 Average BPM | d5ed783f-92e0-11e3-b9b6-22000af8166b
+Heart Rate Band 7 Average BPM | d5f4294b-92e0-11e3-b9b6-22000af8166b
+Heart Rate Band 8 Average BPM | d5fb0a8d-92e0-11e3-b9b6-22000af8166b
+Velocity Band 6 Recovery Band 6 Total # Efforts | d60efbf9-4001-47fc-be84-49fae248604d
+IMA Band 8 Left Count | d6405929-04ff-4103-889a-64fb04b773cb
+Velocity Band 8 Average Effort Count | d675ac19-835d-421b-99b6-cf6d89a8f203
+Velocity Band 7 Duration % | d6874f9f-621e-4e8e-a3ab-b68ebe4c5a81
+IMA 2 O'Clock Low | d6cc72b8-f9d6-461c-919c-39f06b34530e
+Velocity Band 2 Recovery Band 5 Total # Efforts | d7024cc2-2e5e-4654-bf9f-00f2b9054c1d
+Player Load Band 5 Average Duration | d740ea9d-d839-4f1d-b875-9257c683b012
+Acceleration Band 7 Duration % | d7411969-c18d-4169-8ff6-ff23f71b61fa
+Velocity Band 5 Recovery Band 8 Total # Efforts | d74c1f73-c18b-419a-9388-b4a67fbec4f7
+Velocity Band 7 Average Distance (Session) | d77cfb95-9caa-4866-b666-8f82a8d709b9
+Velocity Band 5 Max Effort Distance | d7bcd22d-0eda-4c73-b862-5d04a0ffc811
+Heart Rate Band 5 Average Effort Count | d89f2c92-c3b8-4501-8f2b-5c9dbb84a990
+Metabolic Power Band 5 Average Power | d9f220a5-d3fc-46a0-a2dd-8c83ee972fbb
+Acceleration Band 6 Duration % | da111ab2-7d43-4c7b-85a5-2c372e3072cf
+IMA 8 O'Clock High | da176dda-ac18-4aeb-a71f-f36bc7653dd6
+IMA 12 O'Clock High | db0c759a-109a-4e3f-ab87-14ed3d7cdc79
+IMA Accel Medium 1.0 | db50be0b-033b-11e4-b9b6-22000af8166b
+IMA CoD Right Medium 1.0 | db5b6c95-033b-11e4-b9b6-22000af8166b
+IMA Decel Low 1.0 | db6814d5-033b-11e4-b9b6-22000af8166b
+IMA 12 O'Clock Low 1.0 | db72c8a4-033b-11e4-b9b6-22000af8166b
+IMA Average RIGHT Low (Session) 1.0 | db7d1d8b-033b-11e4-b9b6-22000af8166b
+IMA Average DECEL Low (Session) 1.0 | db882027-033b-11e4-b9b6-22000af8166b
+IMA 6 O'Clock Medium 1.0 | db917392-033b-11e4-b9b6-22000af8166b
+IMA CoD Left High 1.0 | db9a6b6a-033b-11e4-b9b6-22000af8166b
+IMA Average ACCEL High (Session) 1.0 | dba371b8-033b-11e4-b9b6-22000af8166b
+IMA Accel High 1.0 | dbac445a-033b-11e4-b9b6-22000af8166b
+IMA CoD Right Low 1.0 | dbb570ad-033b-11e4-b9b6-22000af8166b
+IMA 4 O'Clock High 1.0 | dbbeb9ac-033b-11e4-b9b6-22000af8166b
+Player Load Band 2 Average Duration | dbc87f92-083f-4fcd-9cd2-063a7ef5f1a3
+IMA Average RIGHT High (Session) 1.0 | dbc996d0-033b-11e4-b9b6-22000af8166b
+IMA 10 O'Clock Medium 1.0 | dbd423a9-033b-11e4-b9b6-22000af8166b
+IMA CoD Left Low 1.0 | dbded128-033b-11e4-b9b6-22000af8166b
+IMA 7 O'Clock Medium 1.0 | dbe9cfcc-033b-11e4-b9b6-22000af8166b
+IMA 11 O'Clock Low 1.0 | dbf427e4-033b-11e4-b9b6-22000af8166b
+IMA Decel High 1.0 | dbfda586-033b-11e4-b9b6-22000af8166b
+IMA 6 O'Clock High 1.0 | dc058aa8-033b-11e4-b9b6-22000af8166b
+IMA CoD Right High 1.0 | dc0e767a-033b-11e4-b9b6-22000af8166b
+IMA 9 O'Clock Low 1.0 | dc160516-033b-11e4-b9b6-22000af8166b
+IMA 8 O'Clock Medium 1.0 | dc1fa38c-033b-11e4-b9b6-22000af8166b
+IMA Average ACCEL Low (Session) 1.0 | dc294cab-033b-11e4-b9b6-22000af8166b
+IMA 1 OClock High 1.0 | dc32e52f-033b-11e4-b9b6-22000af8166b
+IMA 5 O'Clock Low 1.0 | dc3c0da5-033b-11e4-b9b6-22000af8166b
+IMA 5 O'Clock Medium 1.0 | dc481039-033b-11e4-b9b6-22000af8166b
+IMA 10 O'Clock High 1.0 | dc531e66-033b-11e4-b9b6-22000af8166b
+IMA Average DECEL Medium (Session) 1.0 | dc5e5acb-033b-11e4-b9b6-22000af8166b
+IMA Average RIGHT Medium (Session) 1.0 | dc693796-033b-11e4-b9b6-22000af8166b
+IMA Average DECEL High (Session) 1.0 | dc731bb7-033b-11e4-b9b6-22000af8166b
+IMA 5 O'Clock High 1.0 | dc7e1bda-033b-11e4-b9b6-22000af8166b
+IMA 2 O'Clock Medium 1.0 | dc8cbdeb-033b-11e4-b9b6-22000af8166b
+IMA 6 O'Clock Low 1.0 | dcaad774-033b-11e4-b9b6-22000af8166b
+IMA 3 O'Clock High 1.0 | dcbf08f4-033b-11e4-b9b6-22000af8166b
+IMA 1 O'Clock Medium 1.0 | dccdb8d2-033b-11e4-b9b6-22000af8166b
+IMA 7 O'Clock High 1.0 | dcd7d441-033b-11e4-b9b6-22000af8166b
+IMA 9 O'Clock Medium 1.0 | dce589c9-033b-11e4-b9b6-22000af8166b
+IMA CoD Left Medium 1.0 | dcf7d7d9-033b-11e4-b9b6-22000af8166b
+IMA 2 O'Clock High 1.0 | dd08cfcb-033b-11e4-b9b6-22000af8166b
+IMA 4 O'Clock Low 1.0 | dd11c6dd-033b-11e4-b9b6-22000af8166b
+IMA 3 O'Clock Medium 1.0 | dd24bad2-033b-11e4-b9b6-22000af8166b
+IMA 11 O'Clock Medium 1.0 | dd30ec52-033b-11e4-b9b6-22000af8166b
+IMA 11 O'Clock High 1.0 | dd3ba388-033b-11e4-b9b6-22000af8166b
+Player Load Band 5 Average Distance | dd56551a-7034-43e9-8be0-e33369f25b3e
+IMA Accel Low 1.0 | dd5b3795-033b-11e4-b9b6-22000af8166b
+IMA Decel Medium 1.0 | dd6b7423-033b-11e4-b9b6-22000af8166b
+IMA 7 O'Clock Low 1.0 | dd743c72-033b-11e4-b9b6-22000af8166b
+Velocity Band 8 Distance Band 5 Total # Efforts | dd769650-5cc9-4eca-86e0-3f1f738a48c0
+IMA 10 O'Clock Low 1.0 | dd7d8b58-033b-11e4-b9b6-22000af8166b
+IMA 9 O'Clock High 1.0 | dd868f9a-033b-11e4-b9b6-22000af8166b
+Acceleration Band 4 Total Duration | dd8d7752-44e6-4b21-864a-33abf402c3f2
+IMA Average ACCEL Medium (Session) 1.0 | dda16d6a-033b-11e4-b9b6-22000af8166b
+IMA Band 8 Left Count 1.0 | ddb110ab-033b-11e4-b9b6-22000af8166b
+IMA 2 O'Clock Low 1.0 | ddba517a-033b-11e4-b9b6-22000af8166b
+Heart Rate Band 7 Average Distance (Session) | ddcdc14a-f302-44ed-9eb2-f3271bc9bcef
+IMA 8 O'Clock High 1.0 | ddceb5e3-033b-11e4-b9b6-22000af8166b
+IMA 12 O'Clock High 1.0 | dde36efd-033b-11e4-b9b6-22000af8166b
+IMA Average LEFT Medium (Session) 1.0 | ddecd430-033b-11e4-b9b6-22000af8166b
+Velocity Band 8 Recovery Band 8 Total # Efforts | ddfb825b-a8b7-448e-9b5e-4844bb09737d
+IMA 4 O'Clock Medium 1.0 | de15b3f9-033b-11e4-b9b6-22000af8166b
+IMA Average LEFT High (Session) 1.0 | de2c1788-033b-11e4-b9b6-22000af8166b
+IMA 12 O'Clock Medium 1.0 | de4326ae-033b-11e4-b9b6-22000af8166b
+IMA 1 O'Clock Low 1.0 | de59874e-033b-11e4-b9b6-22000af8166b
+IMA 3 O'Clock Low 1.0 | de68617a-033b-11e4-b9b6-22000af8166b
+IMA Band 8 Right Count 1.0 | de7cacbe-033b-11e4-b9b6-22000af8166b
+IMA 8 O'Clock Low 1.0 | de9592d7-033b-11e4-b9b6-22000af8166b
+IMA Average LEFT Low (Session) 1.0 | dea4cce6-033b-11e4-b9b6-22000af8166b
+IMA 4 O'Clock Medium | df5b04f2-8eef-4262-ab3e-19a6c8a52a53
+Player Load Band 7 Distance % | df702eb4-607e-44e9-9106-a2eee90773c1
+Heart Rate Band 8 Average Effort Count | e01b09ad-b136-43f1-8b40-5ebc8acb9e5e
+Velocity Band 3 Distance Band 7 Total # Efforts | e056cd4c-3d30-438f-80c3-550b69057dce
+Velocity Band 2 Distance Band 4 Total # Efforts | e0e69d18-6585-44a1-9789-0a1a12fa5447
+Velocity Band 2 Average Duration | e0ef5952-4284-49b1-8b4e-f4c046fe6841
+Player Load Band 7 Average Distance | e137d8eb-a307-45bf-89da-9562e580512e
+Player Load Band 3 Average Duration | e1ac0fff-ce0e-4085-87a8-12755402fdae
+Player Load Band 8 Total Duration | e219426e-9409-4214-861c-b217e26fb316
+Velocity Band 2 Average Distance | e22ab441-c6c8-4c9c-8e05-e2851641dade
+Velocity Band 4 Distance Band 6 Total # Efforts | e33dd688-e4f3-49cd-931c-5f11a29c5e63
+Acceleration Band 5 Total Duration | e4ad27f1-b0ae-4e23-895a-f8fa84014484
+RHIE Efforts Per Bout - Min | e5a12198-a8af-11e2-98ca-000c296e460b
+RHIE Efforts Per Bout - Max | e5a2b3dc-a8af-11e2-98ca-000c296e460b
+RHIE Efforts Per Bout - Mean | e5a489be-a8af-11e2-98ca-000c296e460b
+RHIE Effort Duration - Min | e5a6e6d2-a8af-11e2-98ca-000c296e460b
+Player Load Band 1 Average Duration | e5b72600-5d47-4cb7-8b3b-83b3b5fe9a45
+RHIE Effort Recovery - Min | e5ceb0a6-92e4-11e3-b9b6-22000af8166b
+RHIE Effort Recovery - Mean | e5db67fe-92e4-11e3-b9b6-22000af8166b
+RHIE Effort Recovery - Max | e5e13576-92e4-11e3-b9b6-22000af8166b
+Heart Rate Band 8 Total Distance | e68b98ff-43aa-4555-b187-d1d866b7e821
+Velocity Band 2 Total Effort Count | e6ea0ef4-af83-48e4-a5e7-e4b10b19b708
+Heart Rate Band 8 Total Effort Count | e7814245-b1cd-4c12-b4b4-a0bc073fc01c
+Acceleration Band 6 Average Duration (Session) | e78e1ee5-aa8b-41e4-95c2-34852148529e
+Player Load Band 5 Average Duration (Session) | e7a0ed97-938c-4c7d-89a8-5574cce9865c
+Velocity Band 7 Min Effort Duration | e7c1c5f5-864b-4f90-ab75-406c59510e4d
+Velocity Band 4 Avg Effort Distance | e7c84c2e-e8fe-458c-a5b8-a4ad1f64a56b
+Acceleration Band 1 Average Distance | e825952f-cb0f-4ca1-9e0c-529a04bda86e
+Velocity Band 8 Total Distance | e899df14-e93d-42d4-92b4-9d3015eff4ec
+Metabolic Power Band 8 Total # Efforts | e931c6bf-963d-4669-9eff-23479e46cc22
+Velocity Band 1 Average Distance (Session) | e983f957-e5a7-4052-8c48-69d53ec04158
+IMA 12 O'Clock Medium | ea85dbc7-4d2f-4adb-88fc-f27d63816bed
+Heart Rate Band 1 Average Distance (Session) | eaa6db6f-0ab0-465d-87a4-07081162348f
+Acceleration Band 2 Total Effort Count | eb71dd36-0c09-4e01-995f-cb12b603f3f4
+Velocity Band 5 Average Effort Count | ec00c8c0-f18a-477d-a8e7-9bb2af56adc5
+Player Load Band 5 Distance % | ed24bfc4-fe71-430e-bf6c-8ac94a60d29f
+Heart Rate Band 5 Average Distance (Session) | ed82af8b-2c29-45f2-b9ec-174dcd1f7a2f
+Heart Rate Band 4 Average Duration (Session) | ed8328c0-d6e5-494f-afae-ade2ad4b9384
+Velocity Band 5 Duration % | eea06e4f-e0b5-46c8-ad44-6e1a5c719c57
+Heart Rate Band 4 Distance % | eeaf8733-49d7-4730-b8f7-c9e6bc730cdb
+Velocity Band 8 Min Effort Distance | eec61b22-d709-4b80-ab4b-e02c9e971c32
+Velocity Band 7 Average Effort Count | eecc485c-f944-491a-9c43-07be9cf67baa
+Velocity Band 6 Recovery Band 8 Total # Efforts | f01cd9c9-7254-450c-b4e2-d5b828c2bbc1
+Velocity Band 2 Distance Band 3 Total # Efforts | f057eb6c-05fa-4ebf-a4ee-45d6af6798fc
+Velocity Band 7 Total Distance | f0d2933d-2c7d-43f1-935b-19d53070d5e4
+Velocity Band 4 Distance Band 5 Total # Efforts | f0f9c8b6-e66a-465a-b6e4-0fa989b8df4d
+Player Load Band 3 Average Effort Count (Session) | f1169dac-cbe3-4312-93d0-5111ac293d0e
+Minimum Heart Rate | f199374a-92de-11e3-b9b6-22000af8166b
+Avg Heart Rate | f1a16488-92de-11e3-b9b6-22000af8166b
+Player Load Band 4 Total Distance | f1be161c-27bb-487c-a7d1-588b696007b4
+Acceleration Band 8 Total Duration | f1d8302d-4a63-417b-ae94-cba8f4a680aa
+Average Player Load (Session) | f28cb536-29c4-4bbf-8d40-3fdf4f9f37e6
+IMA 1 O'Clock Low | f33ba7f8-e942-43c4-bce2-c1625c4dbd4d
+Heart Rate Band 6 Total Effort Count | f3539c00-3bb2-47e6-8925-0c43f3a2f011
+Velocity Band 8 Min Effort Duration | f3f7000c-05a8-4b49-b17c-cb2e66787c77
+IMA 3 O'Clock Low | f497d82b-d02b-4e62-aabd-a6c62b3c4b86
+Heart Rate Band 8 Duration % | f4ddabe8-73ce-43e7-88df-008e725b1aa3
+Velocity Band 2 Recovery Band 4 Total # Efforts | f5b9f107-fc9a-451f-a238-b1680fd6a428
+IMA Jump Count Band 4 | f651a099-3476-11ef-8148-06e64249fcaf
+IMA Jump Count Band 5 | f652a978-3476-11ef-8148-06e64249fcaf
+IMA Jump Count Band 6 | f6539f40-3476-11ef-8148-06e64249fcaf
+IMA Jump Count Band 7 | f6549b22-3476-11ef-8148-06e64249fcaf
+IMA Jump Count Band 8 | f65595cd-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 1 Count | f65695aa-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 2 Count | f6578c9d-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 3 Count | f6589292-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 4 Count | f6598e15-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 5 Count | f65a787c-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 6 Count | f65b5abe-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 7 Count | f65c4361-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 8 Count | f65d286f-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 1 Average Count | f65e748e-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 2 Average Count | f65f6208-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 3 Average Count | f660400e-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 4 Average Count | f6611eb1-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 5 Average Count | f6623c6f-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 6 Average Count | f6631bd2-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 7 Average Count | f663f271-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 8 Average Count | f6650018-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 1 Average Count (Session) | f665e73d-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 2 Average Count (Session) | f666cce2-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 3 Average Count (Session) | f667b3b5-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 4 Average Count (Session) | f668a079-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 5 Average Count (Session) | f66a50b7-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 6 Average Count (Session) | f66b3573-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 7 Average Count (Session) | f66c4b51-3476-11ef-8148-06e64249fcaf
+IMA Impacts Band 8 Average Count (Session) | f66d4a31-3476-11ef-8148-06e64249fcaf
+HSR Distance | f677e2a5-3476-11ef-8148-06e64249fcaf
+HSR Dist Per Min | f678dab8-3476-11ef-8148-06e64249fcaf
+HSR Efforts | f679e0bc-3476-11ef-8148-06e64249fcaf
+Sprint Dist Per Min | f67ae9c1-3476-11ef-8148-06e64249fcaf
+Sprint Efforts | f67c3000-3476-11ef-8148-06e64249fcaf
+High Metabolic Load Distance | f67d36d3-3476-11ef-8148-06e64249fcaf
+Energy | f67e318b-3476-11ef-8148-06e64249fcaf
+Red Zone | f67f1fae-3476-11ef-8148-06e64249fcaf
+Heart Rate Exertion | f6801a38-3476-11ef-8148-06e64249fcaf
+Player Load Band 6 Average Effort Count | f6b47010-f39a-4665-ac7c-4849bea97fe5
+Player Load Band 5 Average Effort Count (Session) | f6c6f15a-56d5-413f-8469-41e25ca36750
+Velocity Band 6 Recovery Band 3 Total # Efforts | f731ee19-c4f4-44b8-8fdd-d03736c44dfe
+IMA Dive Intensity Band 1 Average Left Count (Session) | f8149c93-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 1 Average Right Count (Session) | f8158428-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 2 Average Left Count (Session) | f8166a74-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 2 Average Right Count (Session) | f817502d-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 3 Average Left Count (Session) | f818f6e2-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 3 Average Right Count (Session) | f819fe99-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 4 Average Left Count (Session) | f81aec07-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 4 Average Right Count (Session) | f81bd3b5-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 5 Average Left Count (Session) | f81cc49c-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 5 Average Right Count (Session) | f81db420-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 6 Average Left Count (Session) | f81ea079-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 6 Average Right Count (Session) | f81f9272-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 7 Average Left Count (Session) | f8207ca9-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 7 Average Right Count (Session) | f8216851-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 8 Average Left Count (Session) | f8224dd2-3476-11ef-8148-06e64249fcaf
+IMA Dive Intensity Band 8 Average Right Count (Session) | f8233e59-3476-11ef-8148-06e64249fcaf
+Player Load Band 2 Duration % | f8b95f7e-6573-4833-9390-46150f7eec2b
+IMA Band 8 Right Count | fa0b1105-ec73-4b24-bb41-832a1d992f86
+Metabolic Power Band 5 Total # Efforts | fb6e3607-0aff-407c-93e7-d1d8f3094dea
+Metabolic Power Band 2 Total Duration % | fbad85c4-c7b2-4240-9f66-256ec43520ed
+Acceleration Band 4 Total Effort Count | fbccc77a-9d1e-4cff-aaf6-40735ae8c1ac
+Heart Rate Band 8 Average Effort Count (Session) | fc768217-4ef0-416c-8d8f-c9d15c9620f4
+Heart Rate Band 3 Average Effort Count | fcaf1b6e-2b8c-4318-8ebb-f9825c87beea
+Velocity Band 8 Recovery Band 5 Total # Efforts | fd3fdade-a956-4cee-bdde-5b7d8151c676
+Velocity Band 5 Min Effort Duration | fd7ea2d3-988f-4c3b-981a-91d96c4bb5c0
+Velocity Band 6 Distance Band 6 Total # Efforts | fe175d1e-31af-4554-a253-24725d0db9bc
+Total Left Dives | fe5257eb-d89e-474c-b9da-1fca35580111
+IMA 8 O'Clock Low | fe8d6ae8-6dfa-45a6-98ce-ebd0d26bb21d
+Tiempo Total | ff251a1b-8955-4fe5-8a0f-2317e44d327f
+Player Load Band 4 Average Distance | ff376d1f-ad71-4711-b9b2-e851244e8236
+Heart Rate Band 3 Average Distance (Session) | ff74e6a2-8478-437c-92b6-a978dfe6a565

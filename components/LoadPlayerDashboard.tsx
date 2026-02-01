@@ -129,7 +129,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                 <div className="flex justify-between items-center mb-1">
                     <Icon className="w-3 h-3 text-white/50" />
                     {pct !== null && (
-                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full border border-white/5 ${getIntensityColor(pct)} leading-none`}>
+                        <span className={`text-[11px] font-black px-2 py-0.5 rounded-full border border-white/10 ${getIntensityColor(pct)} leading-none shadow-sm`}>
                             {pct.toFixed(0)}%
                         </span>
                     )}
@@ -249,11 +249,16 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 />
                                 <Tooltip
                                     contentStyle={{
-                                        borderRadius: '8px',
+                                        borderRadius: '12px',
                                         border: '1px solid hsl(var(--border))',
-                                        backgroundColor: 'hsl(var(--card))',
-                                        fontSize: '12px'
+                                        backgroundColor: 'white',
+                                        color: '#0f172a',
+                                        fontSize: '12px',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
                                     }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Line
                                     type="monotone"
@@ -290,11 +295,16 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 />
                                 <Tooltip
                                     contentStyle={{
-                                        borderRadius: '8px',
+                                        borderRadius: '12px',
                                         border: '1px solid hsl(var(--border))',
-                                        backgroundColor: 'hsl(var(--card))',
-                                        fontSize: '12px'
+                                        backgroundColor: 'white',
+                                        color: '#0f172a',
+                                        fontSize: '12px',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
                                     }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Line
                                     type="monotone"
@@ -331,11 +341,16 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 />
                                 <Tooltip
                                     contentStyle={{
-                                        borderRadius: '8px',
+                                        borderRadius: '12px',
                                         border: '1px solid hsl(var(--border))',
-                                        backgroundColor: 'hsl(var(--card))',
-                                        fontSize: '12px'
+                                        backgroundColor: 'white',
+                                        color: '#0f172a',
+                                        fontSize: '12px',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
                                     }}
+                                    itemStyle={{ color: '#0f172a' }}
+                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
                                 />
                                 <Bar dataKey="accelerations" fill="#10b981" radius={[4, 4, 0, 0]} />
                                 <Bar dataKey="decelerations" fill="#ef4444" radius={[4, 4, 0, 0]} />

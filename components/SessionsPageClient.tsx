@@ -204,7 +204,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                                 <Pie data={typeData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                                     {typeData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                                 </Pie>
-                                <Tooltip contentStyle={{ borderRadius: '1rem', border: 'none', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--card-foreground))', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                <Tooltip contentStyle={{ borderRadius: '1rem', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }} itemStyle={{ color: '#0f172a' }} labelStyle={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '4px' }} />
                                 <Legend />
                             </PieChart>
                         </ResponsiveContainer>
@@ -224,7 +224,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" opacity={0.5} />
                                 <XAxis type="number" hide />
                                 <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 12, fontWeight: 500 }} width={100} />
-                                <Tooltip cursor={{ fill: 'hsl(var(--muted)/0.3)' }} contentStyle={{ borderRadius: '1rem', border: 'none', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--card-foreground))', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                <Tooltip cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }} contentStyle={{ borderRadius: '1rem', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }} itemStyle={{ color: '#0f172a' }} labelStyle={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '4px' }} />
                                 <Bar dataKey="value" fill="#10b981" radius={[0, 10, 10, 0]} barSize={20} />
                             </BarChart>
                         </ResponsiveContainer>
@@ -244,7 +244,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
                                 <XAxis dataKey="date" tick={{ fontSize: 10, fontWeight: 600 }} axisLine={false} tickLine={false} />
                                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 600 }} />
-                                <Tooltip cursor={{ fill: 'hsl(var(--muted)/0.3)' }} contentStyle={{ borderRadius: '1rem', border: 'none', backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--card-foreground))', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                                <Tooltip cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }} contentStyle={{ borderRadius: '1rem', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }} itemStyle={{ color: '#0f172a' }} labelStyle={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '4px' }} />
                                 <Bar dataKey="kg" fill="#6366f1" radius={[10, 10, 0, 0]} barSize={25} />
                             </BarChart>
                         </ResponsiveContainer>
@@ -253,10 +253,31 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
             </div>
 
             <div className="flex flex-col gap-6 mb-8">
-                <div className="flex flex-wrap gap-2 bg-card border border-border p-1.5 rounded-2xl max-w-fit shadow-sm">
-                    <button onClick={() => setFilter('all')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'all' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_all')}</button>
-                    <button onClick={() => setFilter('readaptation')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'readaptation' ? 'bg-orange-500 text-white shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_readaptation')}</button>
-                    <button onClick={() => setFilter('prevention')} className={`px-6 py-2.5 rounded-full text-sm font-bold transition-all ${filter === 'prevention' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted'}`}>{t('sessions.filter_prevention')}</button>
+                <div className="flex flex-wrap gap-3 bg-muted/30 p-2 rounded-[2rem] max-w-fit border border-border/50">
+                    <button
+                        onClick={() => setFilter('all')}
+                        className={`px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all duration-300 ${filter === 'all'
+                            ? 'bg-white text-blue-600 shadow-[0_8px_20px_rgba(0,0,0,0.12)] border-2 border-blue-600/10 scale-105'
+                            : 'text-muted-foreground hover:bg-white/50 hover:text-foreground'}`}
+                    >
+                        {t('sessions.filter_all')}
+                    </button>
+                    <button
+                        onClick={() => setFilter('readaptation')}
+                        className={`px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all duration-300 ${filter === 'readaptation'
+                            ? 'bg-orange-500 text-white shadow-[0_8px_20px_rgba(249,115,22,0.3)] scale-105'
+                            : 'text-muted-foreground hover:bg-orange-500/10 hover:text-orange-600'}`}
+                    >
+                        {t('sessions.filter_readaptation')}
+                    </button>
+                    <button
+                        onClick={() => setFilter('prevention')}
+                        className={`px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all duration-300 ${filter === 'prevention'
+                            ? 'bg-blue-600 text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)] scale-105'
+                            : 'text-muted-foreground hover:bg-blue-600/10 hover:text-blue-600'}`}
+                    >
+                        {t('sessions.filter_prevention')}
+                    </button>
                 </div>
 
                 <div className="flex flex-col gap-3">

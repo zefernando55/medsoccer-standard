@@ -46,7 +46,8 @@ export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClie
     const filteredExercises = exercises.filter(ex => {
         const matchesSearch = ex.name.toLowerCase().includes(search.toLowerCase()) ||
             (ex.description && ex.description.toLowerCase().includes(search.toLowerCase()))
-        const matchesType = typeFilter ? ex.type === typeFilter : true
+        const [filterType, filterSubtype] = typeFilter.split(':')
+        const matchesType = filterType ? (ex.type === filterType && (!filterSubtype || ex.subtype === filterSubtype)) : true
         const matchesMaterial = materialFilter ? (ex.material && ex.material.toLowerCase().includes(materialFilter)) : true
 
         return matchesSearch && matchesType && matchesMaterial
@@ -73,12 +74,12 @@ export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClie
         setEditingExercise(null)
     }
 
-    const getTypeLabel = (type: string) => {
-        const found = exerciseTypes.find(et => et.type_es === type)
+    const getTypeLabel = (type: string, subtype?: string) => {
+        const found = exerciseTypes.find(et => et.type_es === type && (et.subtype_es === subtype || (!et.subtype_es && !subtype)))
         if (found) {
             return getTranslatedName(found, 'type') + (found.subtype_es ? ` - ${getTranslatedName(found, 'subtype')}` : '')
         }
-        return type
+        return subtype ? `${type} - ${subtype}` : type
     }
 
     const getTypeColor = (type: string) => {
@@ -143,7 +144,7 @@ export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClie
                     >
                         <option value="">{t('library.all_types')}</option>
                         {exerciseTypes.map(et => (
-                            <option key={et.id} value={et.type_es}>
+                            <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>
                                 {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
                             </option>
                         ))}
@@ -217,7 +218,7 @@ export default function ExerciseLibraryClient({ exercises }: ExerciseLibraryClie
                             {/* Type Badge Overlay */}
                             <div className="absolute top-3 right-3 z-10">
                                 <span className={`px-2 py-1 rounded-lg text-[10px] uppercase font-bold tracking-wider shadow-sm ${getTypeColor(ex.type)}`}>
-                                    {getTypeLabel(ex.type)}
+                                    {getTypeLabel(ex.type, ex.subtype)}
                                 </span>
                             </div>
                         </div>
