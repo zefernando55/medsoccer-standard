@@ -70,6 +70,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         cinematic_trunk_inclination_sq: '',
         toe_touch: 'OK',
         global_extension: 'OK',
+        side_bend_left: 'NO', side_bend_right: 'NO',
         cinematic_asimetria_side_bend: 'NO',
         cinematic_single_leg_stand_left: 'OK', cinematic_single_leg_stand_right: 'OK',
         notes: ''
@@ -173,7 +174,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 'notes', 'heel_strike_left', 'heel_strike_right', 'toe_touch', 'global_extension', 'device', 'test_type', 'movement', 'direction', 'position',
                 'aspecto_postural_anterior_glide', 'aspecto_postural_anteversion_pelvica', 'aspecto_postural_retroversion_pelvica', 'aspecto_postural_hiperextension_rodillas', 'aspecto_postural_hipercifosis_toracica', 'aspecto_postural_alteracion_frontal',
                 'cinematic_lateral_swift_sdt_left', 'cinematic_lateral_swift_sdt_right', 'cinematic_drop_pelvico_sdt_left', 'cinematic_drop_pelvico_sdt_right', 'cinematic_valgo_rodilla_sdt_left', 'cinematic_valgo_rodilla_sdt_right',
-                'cinematic_asimetria_side_bend', 'cinematic_single_leg_stand_left', 'cinematic_single_leg_stand_right'
+                'cinematic_asimetria_side_bend', 'side_bend_left', 'side_bend_right', 'cinematic_single_leg_stand_left', 'cinematic_single_leg_stand_right'
             ]
             const payload = {
                 player_id: selectedPlayer,
@@ -635,8 +636,12 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                     {/* Movilidad de Caderas */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
-                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border flex justify-between items-center">
                             <h3 className="font-black text-sm text-foreground uppercase">Movilidad de Caderas</h3>
+                            <div className="flex gap-12 mr-4">
+                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Izq</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Der</span>
+                            </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             {[
@@ -673,8 +678,12 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                     {/* Otras Movilidades */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
-                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border flex justify-between items-center">
                             <h3 className="font-black text-sm text-foreground uppercase">Otras Movilidades</h3>
+                            <div className="flex gap-12 mr-4">
+                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Izq</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Der</span>
+                            </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             {[
@@ -708,8 +717,12 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                     {/* Aspectos Cinemáticos */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
-                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
+                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border flex justify-between items-center">
                             <h3 className="font-black text-sm text-foreground uppercase">Aspectos Cinemáticos</h3>
+                            <div className="flex gap-12 mr-4">
+                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Izq</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Der</span>
+                            </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
@@ -748,6 +761,11 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Global extension</span>
                                 <SelectOKKO value={mobilityData.global_extension} onChange={v => setMobilityData({ ...mobilityData, global_extension: v })} />
+                            </div>
+                            <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Side bend</span>
+                                <SelectSINO value={mobilityData.side_bend_left} onChange={v => setMobilityData({ ...mobilityData, side_bend_left: v })} />
+                                <SelectSINO value={mobilityData.side_bend_right} onChange={v => setMobilityData({ ...mobilityData, side_bend_right: v })} inverse={true} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Asimetría side bend</span>

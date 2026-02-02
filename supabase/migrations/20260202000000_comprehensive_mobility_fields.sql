@@ -34,4 +34,6 @@ ADD COLUMN IF NOT EXISTS cinematic_knee_flexion_sq_right NUMERIC,
 ADD COLUMN IF NOT EXISTS cinematic_trunk_inclination_sq NUMERIC,
 ADD COLUMN IF NOT EXISTS cinematic_asimetria_side_bend TEXT DEFAULT 'NO',
 ADD COLUMN IF NOT EXISTS cinematic_single_leg_stand_left TEXT DEFAULT 'OK',
-ADD COLUMN IF NOT EXISTS cinematic_single_leg_stand_right TEXT DEFAULT 'OK';
+ADD COLUMN IF NOT EXISTS cinematic_single_leg_stand_right TEXT DEFAULT 'OK',
+ADD COLUMN IF NOT EXISTS side_bend_left TEXT DEFAULT 'NO',
+ADD COLUMN IF NOT EXISTS side_bend_right TEXT DEFAULT 'NO';
