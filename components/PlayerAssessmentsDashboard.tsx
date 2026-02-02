@@ -43,33 +43,83 @@ export default function PlayerAssessmentsDashboard({
     }, [])
 
     // --- LÓGICA DE MÉTRICAS Y MEJORA ---
-    const MetricImprovementCard = ({ label, current, previous, unit, history, color = 'blue' }: any) => {
-        const diff = previous ? current - previous : 0
-        const pct = previous ? (diff / previous) * 100 : 0
-        const isImprovement = unit === 's' ? diff < 0 : diff > 0
-        const trendColor = diff === 0 ? 'text-slate-400' : isImprovement ? 'text-green-500' : 'text-red-500'
+    const MetricImprovementCard = ({ label, current, previous, unit, history, color = 'blue', isUnilateral = false }: any) => {
+        // Calcular mejora para el valor principal (o izquierdo si es unilateral)
+        const calculateDiff = (curr: number, prev: number | undefined) => {
+            if (prev === undefined) return { diff: 0, pct: 0 }
+            const diff = curr - prev
+            const pct = (diff / prev) * 100
+            return { diff, pct }
+        }
+
+        const stats = isUnilateral
+            ? {
+                L: calculateDiff(current.L, previous?.L),
+                R: calculateDiff(current.R, previous?.R),
+                asim: (current.L && current.R) ? Math.abs(((current.L - current.R) / Math.max(current.L, current.R)) * 100) : 0
+            }
+            : calculateDiff(current, previous)
+
+        const isImprovement = (val: number) => unit === 's' ? val < 0 : val > 0
+        const getTrendColor = (val: number) => val === 0 ? 'text-slate-400' : isImprovement(val) ? 'text-green-500' : 'text-red-500'
 
         const chartColor = color === 'blue' ? '#3b82f6' : color === 'purple' ? '#a855f7' : color === 'emerald' ? '#10b981' : color === 'orange' ? '#f97316' : '#6366f1'
 
         return (
             <div className="bg-card p-4 rounded-3xl border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-all group">
                 <div className="flex justify-between items-start mb-2">
-                    <div>
-                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{label}</p>
-                        <h4 className="text-xl font-black flex items-baseline gap-1">
-                            {current.toFixed(unit === 's' ? 2 : 1)}
-                            <span className="text-[10px] text-slate-400 font-bold uppercase">{unit}</span>
-                        </h4>
+                    <div className="flex-1 overflow-hidden">
+                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest truncate">{label}</p>
+
+                        {isUnilateral ? (
+                            <div className="space-y-1 mt-1">
+                                <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-lg px-2">
+                                    <span className="text-[9px] font-bold text-slate-400">L</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm font-black">{current.L.toFixed(1)}<span className="text-[8px] ml-0.5">{unit}</span></span>
+                                        {previous?.L !== undefined && (
+                                            <span className={`text-[8px] font-bold ${getTrendColor((stats as any).L.diff)}`}>
+                                                ({(stats as any).L.pct > 0 ? '+' : ''}{(stats as any).L.pct.toFixed(0)}%)
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-lg px-2">
+                                    <span className="text-[9px] font-bold text-slate-400">R</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm font-black">{current.R.toFixed(1)}<span className="text-[8px] ml-0.5">{unit}</span></span>
+                                        {previous?.R !== undefined && (
+                                            <span className={`text-[8px] font-bold ${getTrendColor((stats as any).R.diff)}`}>
+                                                ({(stats as any).R.pct > 0 ? '+' : ''}{(stats as any).R.pct.toFixed(0)}%)
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="flex justify-between items-center pt-1 px-1">
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase">Asimetría</span>
+                                    <span className={`text-[10px] font-black ${(stats as any).asim > 15 ? 'text-red-500' : 'text-primary'}`}>
+                                        {(stats as any).asim.toFixed(1)}%
+                                    </span>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <h4 className="text-xl font-black flex items-baseline gap-1">
+                                    {current.toFixed(unit === 's' ? 2 : 1)}
+                                    <span className="text-[10px] text-slate-400 font-bold uppercase">{unit}</span>
+                                </h4>
+                                {previous !== undefined && (
+                                    <div className={`flex items-center gap-0.5 font-black text-[10px] ${getTrendColor((stats as any).diff)}`}>
+                                        {(stats as any).diff > 0 ? '+' : ''}{(stats as any).diff.toFixed(1)}
+                                        <span>({(stats as any).pct > 0 ? '+' : ''}{(stats as any).pct.toFixed(1)}%)</span>
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </div>
-                    {previous !== undefined && (
-                        <div className={`flex items-center gap-0.5 font-black text-xs ${trendColor}`}>
-                            {diff > 0 ? '+' : ''}{diff.toFixed(1)}
-                            <span className="text-[10px]">({pct > 0 ? '+' : ''}{pct.toFixed(1)}%)</span>
-                        </div>
-                    )}
                 </div>
 
-                <div className="h-10 w-full opacity-60 group-hover:opacity-100 transition-opacity">
+                <div className="h-12 w-full opacity-60 group-hover:opacity-100 transition-opacity mt-2">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={history}>
                             <defs>
@@ -78,7 +128,14 @@ export default function PlayerAssessmentsDashboard({
                                     <stop offset="95%" stopColor={chartColor} stopOpacity={0} />
                                 </linearGradient>
                             </defs>
-                            <Area type="monotone" dataKey="val" stroke={chartColor} strokeWidth={2} fillOpacity={1} fill={`url(#grad-${label.replace(/\s/g, '')})`} isAnimationActive={false} />
+                            {isUnilateral ? (
+                                <>
+                                    <Area type="monotone" dataKey="L" stroke={chartColor} strokeWidth={2} fillOpacity={0.1} fill={chartColor} isAnimationActive={false} />
+                                    <Area type="monotone" dataKey="R" stroke="#94a3b8" strokeWidth={2} strokeDasharray="4 4" fill="transparent" isAnimationActive={false} />
+                                </>
+                            ) : (
+                                <Area type="monotone" dataKey="val" stroke={chartColor} strokeWidth={2} fillOpacity={1} fill={`url(#grad-${label.replace(/\s/g, '')})`} isAnimationActive={false} />
+                            )}
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
@@ -89,22 +146,45 @@ export default function PlayerAssessmentsDashboard({
     const getAllMetrics = () => {
         const metrics: any[] = []
 
-        // Aux to extract and format
-        const addMetric = (label: string, data: any[], key: string, unit: string, color: string) => {
-            const history = data
-                .filter(d => d[key] !== null && d[key] !== undefined)
-                .map(d => ({ date: d.assessment_date || d.test_date, val: Number(d[key]) }))
-                .reverse()
+        const addMetric = (label: string, data: any[], key: string | { L: string, R: string }, unit: string, color: string) => {
+            if (typeof key === 'string') {
+                const history = data
+                    .filter(d => d[key] !== null && d[key] !== undefined)
+                    .map(d => ({ date: d.assessment_date || d.test_date, val: Number(d[key]) }))
+                    .reverse()
 
-            if (history.length > 0) {
-                metrics.push({
-                    label,
-                    current: history[history.length - 1].val,
-                    previous: history.length > 1 ? history[history.length - 2].val : undefined,
-                    unit,
-                    history,
-                    color
-                })
+                if (history.length > 0) {
+                    metrics.push({
+                        label,
+                        current: history[history.length - 1].val,
+                        previous: history.length > 1 ? history[history.length - 2].val : undefined,
+                        unit,
+                        history,
+                        color,
+                        isUnilateral: false
+                    })
+                }
+            } else {
+                const history = data
+                    .filter(d => (d[key.L] !== null && d[key.L] !== undefined) || (d[key.R] !== null && d[key.R] !== undefined))
+                    .map(d => ({
+                        date: d.assessment_date || d.test_date,
+                        L: Number(d[key.L] || 0),
+                        R: Number(d[key.R] || 0)
+                    }))
+                    .reverse()
+
+                if (history.length > 0) {
+                    metrics.push({
+                        label,
+                        current: history[history.length - 1],
+                        previous: history.length > 1 ? history[history.length - 2] : undefined,
+                        unit,
+                        history,
+                        color,
+                        isUnilateral: true
+                    })
+                }
             }
         }
 
@@ -128,12 +208,13 @@ export default function PlayerAssessmentsDashboard({
             const category = subset[0].category
             const unit = category === 'max_strength' ? 'kg' : 'N'
             const color = category === 'max_strength' ? 'purple' : 'indigo'
+            const cleanName = name.replace(/\(.*\)/g, '').trim()
+            const label = `${cleanName} (${unit})`
 
             if (isUnilateral) {
-                addMetric(`${name} (L)`, subset, 'value_left', unit, color)
-                addMetric(`${name} (R)`, subset, 'value_right', unit, color)
+                addMetric(label, subset, { L: 'value_left', R: 'value_right' }, unit, color)
             } else {
-                addMetric(name, subset, 'value_bilateral', unit, color)
+                addMetric(label, subset, 'value_bilateral', unit, color)
             }
         })
 
@@ -141,16 +222,14 @@ export default function PlayerAssessmentsDashboard({
         addMetric('Grasa Carter', bodyComposition, 'carter_fat_percent', '%', 'cyan')
 
         // 5. Mobility
-        addMetric('Flexión Cadera (L)', mobilityTests, 'hip_flexion_left', '°', 'pink')
-        addMetric('Dorsiflexión (L)', mobilityTests, 'ankle_dorsiflexion_left', '°', 'pink')
+        addMetric('Flexión Cadera', mobilityTests, { L: 'hip_flexion_left', R: 'hip_flexion_right' }, '°', 'pink')
+        addMetric('Dorsiflexión', mobilityTests, { L: 'ankle_dorsiflexion_left', R: 'ankle_dorsiflexion_right' }, '°', 'pink')
 
-        // 6. VALD (Specific movement averages if available)
-        // Note: VALD results are usually movement based. For now, we use the movement as label.
+        // 6. VALD
         const valdTypes = Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type)))
         valdTypes.forEach(name => {
             const subset = valdTests.filter((t: any) => (t.movement || t.test_type) === name)
-            addMetric(`${name} (L)`, subset, 'left_value', 'N/°', 'indigo')
-            addMetric(`${name} (R)`, subset, 'right_value', 'N/°', 'indigo')
+            addMetric(name, subset, { L: 'left_value', R: 'right_value' }, 'N/°', 'indigo')
         })
 
         return metrics

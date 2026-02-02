@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Activity, TrendingUp, Zap, Target, Users, Plus } from 'lucide-react'
+import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -21,6 +21,8 @@ interface AssessmentsTeamDashboardProps {
     jumpTests: any[]
     bodyComposition: any[]
     valdTests: any[]
+    performanceResults: any[]
+    mobilityTests: any[]
 }
 
 export default function AssessmentsTeamDashboard({
@@ -29,7 +31,9 @@ export default function AssessmentsTeamDashboard({
     strengthTests,
     jumpTests,
     bodyComposition,
-    valdTests
+    valdTests,
+    performanceResults,
+    mobilityTests
 }: AssessmentsTeamDashboardProps) {
     const { t } = useI18n()
     const [selectedView, setSelectedView] = useState<'overview' | 'field' | 'strength' | 'jump' | 'body' | 'vald'>('overview')
@@ -153,8 +157,8 @@ export default function AssessmentsTeamDashboard({
             </div>
 
             {/* Tarjetas de Resumen */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="card bg-gradient-to-br from-blue-600 to-blue-700 text-white p-6 rounded-2xl shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                <div className="card bg-gradient-to-br from-blue-600 to-blue-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
                     <div className="flex items-center justify-between mb-4">
                         <Activity className="w-8 h-8 opacity-80" />
                         <span className="text-3xl font-black">{fieldTests.length}</span>
@@ -163,16 +167,16 @@ export default function AssessmentsTeamDashboard({
                     <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
                 </div>
 
-                <div className="card bg-gradient-to-br from-purple-600 to-purple-700 text-white p-6 rounded-2xl shadow-lg">
+                <div className="card bg-gradient-to-br from-purple-600 to-purple-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
                     <div className="flex items-center justify-between mb-4">
                         <Target className="w-8 h-8 opacity-80" />
-                        <span className="text-3xl font-black">{strengthTests.length}</span>
+                        <span className="text-3xl font-black">{strengthTests.length + performanceResults.length}</span>
                     </div>
                     <p className="text-sm font-bold opacity-90">{t('assessments.strength_tests')}</p>
                     <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
                 </div>
 
-                <div className="card bg-gradient-to-br from-emerald-600 to-emerald-700 text-white p-6 rounded-2xl shadow-lg">
+                <div className="card bg-gradient-to-br from-emerald-600 to-emerald-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
                     <div className="flex items-center justify-between mb-4">
                         <Zap className="w-8 h-8 opacity-80" />
                         <span className="text-3xl font-black">{jumpTests.length}</span>
@@ -181,7 +185,7 @@ export default function AssessmentsTeamDashboard({
                     <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
                 </div>
 
-                <div className="card bg-gradient-to-br from-orange-600 to-orange-700 text-white p-6 rounded-2xl shadow-lg">
+                <div className="card bg-gradient-to-br from-orange-600 to-orange-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
                     <div className="flex items-center justify-between mb-4">
                         <TrendingUp className="w-8 h-8 opacity-80" />
                         <span className="text-3xl font-black">{bodyComposition.length}</span>
@@ -190,9 +194,18 @@ export default function AssessmentsTeamDashboard({
                     <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
                 </div>
 
+                <div className="card bg-gradient-to-br from-pink-600 to-pink-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
+                    <div className="flex items-center justify-between mb-4">
+                        <Heart className="w-8 h-8 opacity-80" />
+                        <span className="text-3xl font-black">{mobilityTests.length}</span>
+                    </div>
+                    <p className="text-sm font-bold opacity-90">{t('assessments.mobility')}</p>
+                    <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
+                </div>
+
                 <div className="card bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
                     <div className="flex items-center justify-between mb-4">
-                        <Activity className="w-8 h-8 opacity-80" />
+                        <Gauge className="w-8 h-8 opacity-80" />
                         <span className="text-3xl font-black">{valdTests.length}</span>
                     </div>
                     <p className="text-sm font-bold opacity-90">VALD Performance</p>
