@@ -636,11 +636,11 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                     {/* Movilidad de Caderas */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
-                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border flex justify-between items-center">
-                            <h3 className="font-black text-sm text-foreground uppercase">Movilidad de Caderas</h3>
-                            <div className="flex gap-12 mr-4">
-                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Izq</span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Der</span>
+                        <div className="bg-white dark:bg-slate-800 border-b border-border">
+                            <div className="grid grid-cols-4 items-center px-3 py-3">
+                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">Movilidad de Caderas</h3>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Izq</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Der</span>
                             </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
@@ -678,11 +678,11 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                     {/* Otras Movilidades */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
-                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border flex justify-between items-center">
-                            <h3 className="font-black text-sm text-foreground uppercase">Otras Movilidades</h3>
-                            <div className="flex gap-12 mr-4">
-                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Izq</span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Der</span>
+                        <div className="bg-white dark:bg-slate-800 border-b border-border">
+                            <div className="grid grid-cols-4 items-center px-3 py-3">
+                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">Otras Movilidades</h3>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Izq</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Der</span>
                             </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
@@ -717,11 +717,11 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                     {/* Aspectos Cinemáticos */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
-                        <div className="bg-white dark:bg-slate-800 p-4 border-b border-border flex justify-between items-center">
-                            <h3 className="font-black text-sm text-foreground uppercase">Aspectos Cinemáticos</h3>
-                            <div className="flex gap-12 mr-4">
-                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Izq</span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase">Pierna Der</span>
+                        <div className="bg-white dark:bg-slate-800 border-b border-border">
+                            <div className="grid grid-cols-4 items-center px-3 py-3">
+                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">Aspectos Cinemáticos</h3>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Izq</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Der</span>
                             </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
