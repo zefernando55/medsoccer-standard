@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight } from 'lucide-react'
+import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 interface NewAssessmentClientProps {
@@ -76,6 +76,88 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         notes: ''
     })
     const [valdData, setValdData] = useState({ device: 'ForceFrame', test_type: 'Strength', movement: 'Hip Adduction', direction: 'Squeeze', position: 'Hip AD/AB - 45', left_value: '', right_value: '', neutral_value: '', imbalance_pct: '', left_rfd: '', right_rfd: '', notes: '' })
+
+    const [testTypes, setTestTypes] = useState<any[]>([])
+    const [maxStrengthTests, setMaxStrengthTests] = useState<any[]>([{ name: 'Sentadilla (Squat)', value_bilateral: '', is_unilateral: false }])
+    const [isometricTests, setIsometricTests] = useState<any[]>([{ name: 'Extensión de Rodilla', value_left: '', value_right: '', is_unilateral: true }])
+    const [showNewTypeInput, setShowNewTypeInput] = useState<{ category: string, index: number } | null>(null)
+    const [newTypeName, setNewTypeName] = useState('')
+
+    useEffect(() => {
+        const fetchTypes = async () => {
+            const { data, error } = await supabase.from('performance_test_types').select('*').order('name')
+            if (data) setTestTypes(data)
+        }
+        fetchTypes()
+    }, [])
+
+    const handleAddTestRow = (category: 'max_strength' | 'isometric') => {
+        const defaultType = testTypes.find(t => t.category === category)
+        const newRow = {
+            name: defaultType?.name || (category === 'max_strength' ? 'Nueva Prueba' : 'Nueva Prueba'),
+            value_bilateral: '',
+            value_left: '',
+            value_right: '',
+            is_unilateral: category === 'isometric'
+        }
+        if (category === 'max_strength') setMaxStrengthTests([...maxStrengthTests, newRow])
+        else setIsometricTests([...isometricTests, newRow])
+    }
+
+    const handleRemoveTestRow = (category: 'max_strength' | 'isometric', index: number) => {
+        if (category === 'max_strength') setMaxStrengthTests(maxStrengthTests.filter((_, i) => i !== index))
+        else setIsometricTests(isometricTests.filter((_, i) => i !== index))
+    }
+
+    const handleUpdateTestRow = (category: 'max_strength' | 'isometric', index: number, field: string, value: any) => {
+        if (value === 'NEW') {
+            setShowNewTypeInput({ category, index })
+            return
+        }
+
+        const setter = category === 'max_strength' ? setMaxStrengthTests : setIsometricTests
+        const currentList = category === 'max_strength' ? maxStrengthTests : isometricTests
+
+        const newList = [...currentList]
+        newList[index] = { ...newList[index], [field]: value }
+
+        // Auto-configure mode if type changes
+        if (field === 'name') {
+            const typeInfo = testTypes.find(t => t.name === value)
+            if (typeInfo) {
+                newList[index].is_unilateral = typeInfo.preferred_mode === 'unilateral'
+            }
+        }
+
+        setter(newList)
+    }
+
+    const handleCreateNewType = async () => {
+        if (!newTypeName || !showNewTypeInput) return
+        setLoading(true)
+        try {
+            const { data, error } = await supabase
+                .from('performance_test_types')
+                .insert({
+                    name: newTypeName,
+                    category: showNewTypeInput.category,
+                    preferred_mode: showNewTypeInput.category === 'isometric' ? 'unilateral' : 'bilateral'
+                })
+                .select()
+                .single()
+
+            if (error) throw error
+
+            setTestTypes(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+            handleUpdateTestRow(showNewTypeInput.category as any, showNewTypeInput.index, 'name', data.name)
+            setNewTypeName('')
+            setShowNewTypeInput(null)
+        } catch (error: any) {
+            alert('Error creando prueba: ' + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
 
     const [bodyData, setBodyData] = useState({
         weight: '', height: '', race: 'Caucásico', bmi: '', ponderal_index: '', kg_to_lose: '0', mm_to_lose: '0',
@@ -167,6 +249,45 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         }))
     }
 
+    const handleSaveStrength = async () => {
+        setLoading(true)
+        try {
+            const results = [
+                ...maxStrengthTests.map(t => ({
+                    player_id: selectedPlayer,
+                    assessment_date: selectedDate,
+                    test_type_name: t.name,
+                    category: 'max_strength',
+                    is_unilateral: t.is_unilateral,
+                    value_left: t.is_unilateral ? parseFloat(t.value_left) || null : null,
+                    value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
+                    value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
+                })),
+                ...isometricTests.map(t => ({
+                    player_id: selectedPlayer,
+                    assessment_date: selectedDate,
+                    test_type_name: t.name,
+                    category: 'isometric',
+                    is_unilateral: t.is_unilateral,
+                    value_left: t.is_unilateral ? parseFloat(t.value_left) || null : null,
+                    value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
+                    value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
+                }))
+            ].filter(r => r.value_left !== null || r.value_right !== null || r.value_bilateral !== null)
+
+            if (results.length > 0) {
+                const { error } = await supabase.from('performance_test_results').insert(results)
+                if (error) throw error
+            }
+
+            alert('Valoraciones de fuerza guardadas correctamente')
+            router.push(`/assessments/player/${selectedPlayer}`)
+        } catch (error: any) {
+            alert('Error al guardar: ' + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
     const saveGeneric = async (table: string, data: any) => {
         setLoading(true)
         try {
@@ -497,37 +618,134 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     }
 
     if (selectedType === 'strength') {
-        return (
-            <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
-                <FormHeader title="Fuerza Máxima e Isométrica" color="purple" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl">
-                        <h3 className="text-xs font-black uppercase text-purple-600 mb-6 tracking-widest">1RM Directo/Estimado (kg)</h3>
-                        <div className="space-y-4">
-                            {['squat_1rm', 'bench_press_1rm', 'deadlift_1rm'].map(k => (
-                                <div key={k} className="flex items-center justify-between gap-4">
-                                    <label className="text-sm font-bold capitalize">{k.replace(/_/g, ' ')}</label>
-                                    <input type="number" value={(strengthData as any)[k]} onChange={e => setStrengthData({ ...strengthData, [k]: e.target.value })} className="bg-muted border-none rounded-xl p-3 w-32 font-black text-right" />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl">
-                        <h3 className="text-xs font-black uppercase text-purple-600 mb-6 tracking-widest">Fuerza Isométrica (N)</h3>
-                        <div className="space-y-4">
-                            {['hip_ext', 'knee_ext'].map(k => (
-                                <div key={k} className="space-y-2">
-                                    <p className="text-[10px] font-black uppercase text-muted-foreground">{k.replace('_', ' ')} (Izq / Der)</p>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input type="number" value={(strengthData as any)[`${k}_left`]} onChange={e => setStrengthData({ ...strengthData, [`${k}_left`]: e.target.value })} className="bg-muted border-none rounded-xl p-3 font-bold text-center" placeholder="L" />
-                                        <input type="number" value={(strengthData as any)[`${k}_right`]} onChange={e => setStrengthData({ ...strengthData, [`${k}_right`]: e.target.value })} className="bg-muted border-none rounded-xl p-3 font-bold text-center" placeholder="R" />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+        const StrengthCard = ({ title, category, list, setter }: { title: string, category: string, list: any[], setter: any }) => (
+            <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl">
+                <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-sm font-black uppercase text-purple-600 tracking-widest">{title}</h3>
+                    <button onClick={() => handleAddTestRow(category as any)} className="flex items-center gap-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 px-4 py-2 rounded-xl text-xs font-black transition-all hover:scale-105">
+                        <Plus size={16} /> AÑADIR PRUEBA
+                    </button>
                 </div>
-                <button onClick={() => saveGeneric('strength_assessments', strengthData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Fuerza'}</button>
+                <div className="space-y-4">
+                    {list.map((row, idx) => (
+                        <div key={idx} className="flex flex-col md:flex-row gap-4 items-end bg-muted/30 dark:bg-slate-900/30 p-5 rounded-2xl border border-border/50 transition-all hover:border-purple-500/30">
+                            <div className="w-full md:flex-1">
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1">Nombre Prueba</label>
+                                <select
+                                    className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-bold text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
+                                    value={row.name}
+                                    onChange={(e) => handleUpdateTestRow(category as any, idx, 'name', e.target.value)}
+                                >
+                                    <option value="" disabled>Selecciona una prueba...</option>
+                                    {testTypes.filter(t => t.category === category).map(t => (
+                                        <option key={t.id} value={t.name}>{t.name}</option>
+                                    ))}
+                                    <option value="NEW" className="font-black text-purple-600">+ NUEVA PRUEBA...</option>
+                                </select>
+                            </div>
+
+                            <div className="flex-shrink-0">
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Modo</label>
+                                <button
+                                    onClick={() => handleUpdateTestRow(category as any, idx, 'is_unilateral', !row.is_unilateral)}
+                                    className={`px-4 py-3 rounded-xl font-black text-[10px] uppercase transition-all shadow-sm border border-black/5 ${row.is_unilateral ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'}`}
+                                >
+                                    {row.is_unilateral ? 'Unilateral' : 'Bilateral'}
+                                </button>
+                            </div>
+
+                            <div className="flex gap-2 w-full md:w-auto">
+                                {row.is_unilateral ? (
+                                    <>
+                                        <div className="flex-1 md:w-24">
+                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Izq</label>
+                                            <input
+                                                type="number"
+                                                className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
+                                                value={row.value_left}
+                                                onChange={(e) => handleUpdateTestRow(category as any, idx, 'value_left', e.target.value)}
+                                                placeholder="0"
+                                            />
+                                        </div>
+                                        <div className="flex-1 md:w-24">
+                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Der</label>
+                                            <input
+                                                type="number"
+                                                className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
+                                                value={row.value_right}
+                                                onChange={(e) => handleUpdateTestRow(category as any, idx, 'value_right', e.target.value)}
+                                                placeholder="0"
+                                            />
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="w-full md:w-32">
+                                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Bilateral (Total)</label>
+                                        <input
+                                            type="number"
+                                            className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
+                                            value={row.value_bilateral}
+                                            onChange={(e) => handleUpdateTestRow(category as any, idx, 'value_bilateral', e.target.value)}
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            <button onClick={() => handleRemoveTestRow(category as any, idx)} className="p-3 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors mb-0.5">
+                                <X size={20} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )
+
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
+                <FormHeader title="Fuerza Máxima e Isométrica" color="purple" />
+
+                <div className="grid grid-cols-1 gap-8">
+                    <StrengthCard title="Fuerza Máxima (RM/KG)" category="max_strength" list={maxStrengthTests} setter={setMaxStrengthTests} />
+                    <StrengthCard title="Fuerza Isométrica (N)" category="isometric" list={isometricTests} setter={setIsometricTests} />
+                </div>
+
+                {/* Modal Nueva Prueba */}
+                {showNewTypeInput && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-fade-in">
+                        <div className="bg-white dark:bg-slate-900 border border-border rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
+                            <h4 className="text-2xl font-black mb-2 text-foreground">Nueva Prueba</h4>
+                            <p className="text-sm text-muted-foreground mb-8 font-medium">Introduce el nombre de la nueva prueba para {showNewTypeInput.category === 'max_strength' ? 'Fuerza Máxima' : 'Isométrica'}.</p>
+                            <input
+                                autoFocus
+                                className="w-full bg-muted border border-border rounded-2xl p-4 font-black text-xl mb-8 outline-none focus:ring-4 focus:ring-purple-500/20"
+                                placeholder="Ej: Hip Thrust, Prensa..."
+                                value={newTypeName}
+                                onChange={(e) => setNewTypeName(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleCreateNewType()}
+                            />
+                            <div className="flex gap-4">
+                                <button onClick={() => { setShowNewTypeInput(null); setNewTypeName(''); }} className="flex-1 py-4 rounded-2xl font-black text-xs bg-muted text-muted-foreground hover:bg-muted/80 transition-all uppercase tracking-widest border border-border">CANCELAR</button>
+                                <button onClick={handleCreateNewType} className="flex-1 py-4 rounded-2xl font-black text-xs bg-purple-600 text-white hover:bg-purple-700 transition-all shadow-lg hover:shadow-purple-500/30 uppercase tracking-widest">CREAR PRUEBA</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                <div className="flex flex-col gap-4">
+                    <div className="bg-card rounded-[2rem] border border-border p-6 shadow-lg">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">Notas de Fuerza</label>
+                        <textarea
+                            value={strengthData.notes}
+                            onChange={e => setStrengthData({ ...strengthData, notes: e.target.value })}
+                            className="w-full bg-muted/50 border-none rounded-2xl p-4 text-sm font-medium min-h-[80px] focus:ring-2 focus:ring-purple-500 outline-none"
+                            placeholder="Observaciones sobre la ejecución o sensaciones..."
+                        />
+                    </div>
+                    <button onClick={handleSaveStrength} disabled={loading} className="w-full bg-blue-600 text-white py-6 rounded-[2rem] font-black text-xl shadow-2xl transition-all hover:scale-[1.01] active:translate-y-1">
+                        {loading ? 'Guardando...' : 'Finalizar Valoración de Fuerza'}
+                    </button>
+                </div>
             </div>
         )
     }

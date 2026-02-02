@@ -5,7 +5,10 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Plus, Activity, Target, Zap, TrendingUp, Heart, Scale, Gauge } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import {
+    LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+    AreaChart, Area
+} from 'recharts'
 
 interface PlayerAssessmentsDashboardProps {
     player: any
@@ -16,6 +19,7 @@ interface PlayerAssessmentsDashboardProps {
     mobilityTests: any[]
     bodyComposition: any[]
     valdTests: any[]
+    performanceResults: any[]
 }
 
 export default function PlayerAssessmentsDashboard({
@@ -26,7 +30,8 @@ export default function PlayerAssessmentsDashboard({
     jumpTests,
     mobilityTests,
     bodyComposition,
-    valdTests
+    valdTests,
+    performanceResults
 }: PlayerAssessmentsDashboardProps) {
     const { t } = useI18n()
     const [selectedHistory, setSelectedHistory] = useState<{ type: string, data: any[] } | null>(null)
@@ -37,7 +42,123 @@ export default function PlayerAssessmentsDashboard({
         setMounted(true)
     }, [])
 
-    // Obtener la valoración más reciente de cada tipo
+    // --- LÓGICA DE MÉTRICAS Y MEJORA ---
+    const MetricImprovementCard = ({ label, current, previous, unit, history, color = 'blue' }: any) => {
+        const diff = previous ? current - previous : 0
+        const pct = previous ? (diff / previous) * 100 : 0
+        const isImprovement = unit === 's' ? diff < 0 : diff > 0
+        const trendColor = diff === 0 ? 'text-slate-400' : isImprovement ? 'text-green-500' : 'text-red-500'
+
+        const chartColor = color === 'blue' ? '#3b82f6' : color === 'purple' ? '#a855f7' : color === 'emerald' ? '#10b981' : color === 'orange' ? '#f97316' : '#6366f1'
+
+        return (
+            <div className="bg-card p-4 rounded-3xl border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-all group">
+                <div className="flex justify-between items-start mb-2">
+                    <div>
+                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{label}</p>
+                        <h4 className="text-xl font-black flex items-baseline gap-1">
+                            {current.toFixed(unit === 's' ? 2 : 1)}
+                            <span className="text-[10px] text-slate-400 font-bold uppercase">{unit}</span>
+                        </h4>
+                    </div>
+                    {previous !== undefined && (
+                        <div className={`flex items-center gap-0.5 font-black text-xs ${trendColor}`}>
+                            {diff > 0 ? '+' : ''}{diff.toFixed(1)}
+                            <span className="text-[10px]">({pct > 0 ? '+' : ''}{pct.toFixed(1)}%)</span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="h-10 w-full opacity-60 group-hover:opacity-100 transition-opacity">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={history}>
+                            <defs>
+                                <linearGradient id={`grad-${label.replace(/\s/g, '')}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%" stopColor={chartColor} stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor={chartColor} stopOpacity={0} />
+                                </linearGradient>
+                            </defs>
+                            <Area type="monotone" dataKey="val" stroke={chartColor} strokeWidth={2} fillOpacity={1} fill={`url(#grad-${label.replace(/\s/g, '')})`} isAnimationActive={false} />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                </div>
+            </div>
+        )
+    }
+
+    const getAllMetrics = () => {
+        const metrics: any[] = []
+
+        // Aux to extract and format
+        const addMetric = (label: string, data: any[], key: string, unit: string, color: string) => {
+            const history = data
+                .filter(d => d[key] !== null && d[key] !== undefined)
+                .map(d => ({ date: d.assessment_date || d.test_date, val: Number(d[key]) }))
+                .reverse()
+
+            if (history.length > 0) {
+                metrics.push({
+                    label,
+                    current: history[history.length - 1].val,
+                    previous: history.length > 1 ? history[history.length - 2].val : undefined,
+                    unit,
+                    history,
+                    color
+                })
+            }
+        }
+
+        // 1. Field Tests
+        addMetric('Sprint 10m', fieldTests, 'sprint_10m', 's', 'blue')
+        addMetric('Sprint 20m', fieldTests, 'sprint_20m', 's', 'blue')
+        addMetric('Sprint 30m', fieldTests, 'sprint_30m', 's', 'blue')
+        addMetric('Yo-Yo IR1', fieldTests, 'yo_yo_ir1_distance', 'm', 'blue')
+        addMetric('30-15 IFT', fieldTests, 'ift_30_15_speed', 'v', 'blue')
+
+        // 2. Jump Tests
+        addMetric('Salto CMJ', jumpTests, 'cmj_height', 'cm', 'emerald')
+        addMetric('Salto SJ', jumpTests, 'sj_height', 'cm', 'emerald')
+        addMetric('Salto DJ', jumpTests, 'dj_height', 'cm', 'emerald')
+
+        // 3. Dynamic Performance Results (New)
+        const perfTypes = Array.from(new Set(performanceResults.map(p => p.test_type_name)))
+        perfTypes.forEach(name => {
+            const subset = performanceResults.filter(p => p.test_type_name === name)
+            const isUnilateral = subset[0].is_unilateral
+            const category = subset[0].category
+            const unit = category === 'max_strength' ? 'kg' : 'N'
+            const color = category === 'max_strength' ? 'purple' : 'indigo'
+
+            if (isUnilateral) {
+                addMetric(`${name} (L)`, subset, 'value_left', unit, color)
+                addMetric(`${name} (R)`, subset, 'value_right', unit, color)
+            } else {
+                addMetric(name, subset, 'value_bilateral', unit, color)
+            }
+        })
+
+        // 4. Body Composition
+        addMetric('Grasa Carter', bodyComposition, 'carter_fat_percent', '%', 'cyan')
+
+        // 5. Mobility
+        addMetric('Flexión Cadera (L)', mobilityTests, 'hip_flexion_left', '°', 'pink')
+        addMetric('Dorsiflexión (L)', mobilityTests, 'ankle_dorsiflexion_left', '°', 'pink')
+
+        // 6. VALD (Specific movement averages if available)
+        // Note: VALD results are usually movement based. For now, we use the movement as label.
+        const valdTypes = Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type)))
+        valdTypes.forEach(name => {
+            const subset = valdTests.filter((t: any) => (t.movement || t.test_type) === name)
+            addMetric(`${name} (L)`, subset, 'left_value', 'N/°', 'indigo')
+            addMetric(`${name} (R)`, subset, 'right_value', 'N/°', 'indigo')
+        })
+
+        return metrics
+    }
+
+    const allMetrics = mounted ? getAllMetrics() : []
+
+    // Obtener la valoración más reciente de cada tipo (legacy logic)
     const latestField = fieldTests[0]
     const latestStrength = strengthTests[0]
     const latestSprint = sprintKinematics[0]
@@ -91,6 +212,20 @@ export default function PlayerAssessmentsDashboard({
                     </Link>
                 </div>
             </div>
+
+            {/* Dashboard de Mejora y Tendencias */}
+            {allMetrics.length > 0 && (
+                <div className="space-y-4">
+                    <h2 className="text-sm font-black uppercase text-muted-foreground tracking-widest px-2 flex items-center gap-2">
+                        <TrendingUp size={16} /> Últimas Tendencias y Mejora
+                    </h2>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        {allMetrics.map((m, i) => (
+                            <MetricImprovementCard key={i} {...m} />
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {/* Grid de Tarjetas de Valoraciones */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
