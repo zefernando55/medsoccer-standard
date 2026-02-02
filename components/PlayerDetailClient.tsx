@@ -544,8 +544,15 @@ export default function PlayerDetailClient({
                                                 {externalLoad.map((log, i) => (
                                                     <tr key={i} className="hover:bg-muted/30 transition-colors">
                                                         <td className="p-4 font-bold text-foreground">{mounted ? new Date(log.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : log.date}</td>
-                                                        <td className="p-4 capitalize text-muted-foreground">
-                                                            {log.session_type === 'match' ? t('players.load.match') : log.session_type === 'training' ? t('players.load.training') : t('players.detail.readaptation')}
+                                                        <td className="p-4 flex items-center gap-2">
+                                                            <span className="capitalize text-muted-foreground">
+                                                                {log.session_type === 'match' ? t('players.load.match') : log.session_type === 'training' ? t('players.load.training') : t('players.detail.readaptation')}
+                                                            </span>
+                                                            {log.session_label && (
+                                                                <span className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-[8px] font-black rounded-full uppercase truncate max-w-[80px]">
+                                                                    {log.session_label}
+                                                                </span>
+                                                            )}
                                                         </td>
                                                         <td className="p-4">
                                                             <div className="flex items-center gap-1.5">

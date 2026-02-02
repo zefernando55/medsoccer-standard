@@ -499,7 +499,14 @@ export default function SessionReport({
                                 <Activity className="w-3.5 h-3.5 text-blue-600" />
                             </div>
                             <div>
-                                <h3 className="font-black text-sm uppercase tracking-tight text-slate-800">{t('report.external_load_gps')}</h3>
+                                <h3 className="font-black text-sm uppercase tracking-tight text-slate-800">
+                                    {t('report.external_load_gps')}
+                                    {externalLoad.session_label && (
+                                        <span className="ml-2 px-2 py-0.5 bg-blue-600 text-[8px] text-white rounded-full align-middle">
+                                            {externalLoad.session_label}
+                                        </span>
+                                    )}
+                                </h3>
                                 <p className="text-slate-400 text-[8px] italic">{t('report.auto_sync')}</p>
                             </div>
                         </div>

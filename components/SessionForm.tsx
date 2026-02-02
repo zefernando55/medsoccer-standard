@@ -1059,7 +1059,14 @@ export default function SessionForm({
                                         <Activity className="w-6 h-6 text-blue-400" />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl font-black uppercase tracking-tight">{t('report.external_load_gps')}</h3>
+                                        <h3 className="text-xl font-black uppercase tracking-tight">
+                                            {t('report.external_load_gps')}
+                                            {externalLoad.session_label && (
+                                                <span className="ml-2 px-3 py-1 bg-blue-500 text-[10px] text-white rounded-full align-middle">
+                                                    {externalLoad.session_label}
+                                                </span>
+                                            )}
+                                        </h3>
                                         <p className="text-slate-400 text-xs italic">{t('report.auto_sync')}</p>
                                     </div>
                                 </div>

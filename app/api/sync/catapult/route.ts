@@ -127,6 +127,17 @@ export async function POST() {
                         dateObj.getSeconds().toString().padStart(2, '0')
                     ].join(':')
 
+                    // Extraer etiquetas y determinar tipo/etiqueta de sesión
+                    const tags = activity.tags || []
+                    const activityName = activity.name || ""
+                    const isMatch = tags.some((t: string) => t.toLowerCase().includes('partido') || t.toLowerCase().includes('match')) ||
+                        activityName.toLowerCase().includes('partido') ||
+                        activityName.toLowerCase().includes('match')
+
+                    // Buscar etiqueta de periodización (MD-x, MD+x, o similar)
+                    const mdTag = tags.find((t: string) => /^[-+]\d+$/.test(t) || t.toUpperCase().startsWith('MD')) ||
+                        activityName.match(/([-+]\d+)/)?.[0] || ""
+
                     const v4 = getMappedVal('hsr_21_24', ['velocity_band4_total_distance', '0e645c24-c15e-4a2c-a2c1-20faec4c86e7'])
                     const v5 = getMappedVal('hsr_24_28', ['velocity_band5_total_distance', 'a375d4f1-02a9-4eef-852b-535c026dc5e1'])
                     const v6 = getMappedVal('hsr_plus_28', ['velocity_band6_total_distance', '6d82ed8c-fae1-48d3-b0b0-d2662799dd62'])
@@ -141,7 +152,9 @@ export async function POST() {
                         player_id: internalPlayerId,
                         date: dateObj.toISOString().split('T')[0],
                         start_time: startTime,
-                        session_type: activity.name.toLowerCase().includes('partido') ? 'match' : 'training',
+                        session_type: isMatch ? 'match' : 'training',
+                        session_label: isMatch ? 'PARTIDO' : (mdTag ? `${mdTag} ENTRENAMIENTO` : 'ENTRENAMIENTO'),
+                        catapult_tags: tags,
 
                         // Core metrics
                         total_distance: getMappedVal('total_distance', ['total_distance']),
