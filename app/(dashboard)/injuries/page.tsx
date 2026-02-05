@@ -37,23 +37,25 @@ export default async function InjuriesPage() {
         .select('id, treatment_date, technique, player_id, injury_id')
         .is('deleted_at', null)
 
-    // Get all sessions - using service role to bypass RLS issues
-    const { createClient: createServiceClient } = await import('@supabase/supabase-js')
-    const supabaseAdmin = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!,
-        {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false
-            }
-        }
-    )
-
-    const { data: sessions } = await supabaseAdmin
+    // Get all sessions for load calculation (A:C ratio)
+    // Try with deleted_at filter first, fallback without it if column doesn't exist
+    let sessions = null
+    const { data: sessionsWithFilter, error: filterError } = await supabase
         .from('sessions')
         .select('id, session_date, phase, player_id, injury_id, session_type, duration_minutes, rpe')
+        .is('deleted_at', null)
         .order('session_date', { ascending: true })
+
+    if (filterError && filterError.code === '42703') {
+        // Column doesn't exist, query without filter
+        const { data: sessionsWithoutFilter } = await supabase
+            .from('sessions')
+            .select('id, session_date, phase, player_id, injury_id, session_type, duration_minutes, rpe')
+            .order('session_date', { ascending: true })
+        sessions = sessionsWithoutFilter
+    } else {
+        sessions = sessionsWithFilter
+    }
 
     return (
         <InjuriesPageClient
