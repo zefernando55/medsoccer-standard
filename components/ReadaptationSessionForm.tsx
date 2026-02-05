@@ -347,7 +347,7 @@ export default function ReadaptationSessionForm({
 
     const handleDelete = async () => {
         if (!initialData?.id) return
-        if (!confirm(t('sessions.delete_confirm_readapt') || '¿Estás seguro de eliminar esta sesión?')) return
+        if (!confirm(t('session_form.confirm_delete'))) return
 
         setLoading(true)
         try {
@@ -482,7 +482,7 @@ export default function ReadaptationSessionForm({
                     .eq('session_type', 'readaptation')
 
                 if (existingSessions && existingSessions.length > 0) {
-                    throw new Error(`Ya existe una sesión de readaptación para este jugador el ${formData.session_date} a las ${formData.session_time}`)
+                    throw new Error(t('session_form.error_duplicate'))
                 }
 
                 const { error: insertError } = await supabase
@@ -501,12 +501,12 @@ export default function ReadaptationSessionForm({
             router.refresh()
         } catch (error: any) {
             console.error('Error completo al guardar sesión:', error)
-            const errorMessage = error.message || 'Error desconocido al guardar la sesión'
+            const errorMessage = error.message || t('sessions.error_save')
             setErrorMsg(errorMessage)
             window.scrollTo({ top: 0, behavior: 'smooth' })
 
             // Mostrar también un alert para asegurar que el usuario vea el error
-            alert(`Error al guardar: ${errorMessage}`)
+            alert(`${t('common.error')}: ${errorMessage}`)
         } finally {
             setLoading(false)
         }
@@ -660,11 +660,11 @@ export default function ReadaptationSessionForm({
                                                     ))}
                                                 </select>
                                                 <p className="text-white/70 text-sm">
-                                                    {selectedInjury ? new Date(selectedInjury.injury_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona lesión'}
+                                                    {selectedInjury ? new Date(selectedInjury.injury_date).toLocaleDateString(t('common.locale_date') || 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : t('session_form.associate_injury')}
                                                 </p>
                                             </div>
                                         ) : (
-                                            <div className="text-white/60 italic">Este jugador no tiene lesiones activas.</div>
+                                            <div className="text-white/60 italic">{t('sessions.no_active_injuries')}</div>
                                         )}
                                     </div>
 
@@ -708,8 +708,8 @@ export default function ReadaptationSessionForm({
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-2">
-                                            <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl" placeholder="Micro" />
-                                            <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl text-center font-bold" placeholder="Sesión Nº" title="Número de Sesión" />
+                                            <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl" placeholder={t('session_form.microcycle')} />
+                                            <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl text-center font-bold" placeholder={t('session_form.session_no')} />
                                         </div>
                                     </div>
 
@@ -747,7 +747,7 @@ export default function ReadaptationSessionForm({
                                             value={formData.observations}
                                             onChange={e => setFormData({ ...formData, observations: e.target.value })}
                                             className="w-full bg-input/50 border-transparent hover:border-border focus:border-primary rounded-xl p-3 text-xs leading-snug flex-1 min-h-[80px] overflow-y-auto custom-scrollbar"
-                                            placeholder="Observaciones de la sesión..."
+                                            placeholder={t('session_form.observations_placeholder')}
                                         />
                                     </div>
 
@@ -841,7 +841,7 @@ export default function ReadaptationSessionForm({
                                                     <div className="flex flex-wrap gap-1">
                                                         {formData.material.length > 0 ? formData.material.map(mat => (
                                                             <span key={mat} className="text-[9px] bg-orange-500/10 text-orange-600 px-2 py-0.5 rounded-lg font-bold border border-orange-500/10">{mat}</span>
-                                                        )) : <span className="text-[9px] text-muted-foreground italic opacity-50">Sin material registrado</span>}
+                                                        )) : <span className="text-[9px] text-muted-foreground italic opacity-50">{t('session_form.material_none')}</span>}
                                                     </div>
                                                 )}
                                             </div>
@@ -858,8 +858,8 @@ export default function ReadaptationSessionForm({
                                                         <Weight className="w-4 h-4 text-white" />
                                                     </div>
                                                     <div>
-                                                        <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">Volumen Readaptación</h4>
-                                                        <p className="text-[8px] opacity-60 italic">Esfuerzo mecánico total</p>
+                                                        <h4 className="text-[10px] font-black uppercase tracking-widest opacity-80">{t('session_form.volume_readaptation')}</h4>
+                                                        <p className="text-[8px] opacity-60 italic">{t('session_form.volume_mechanical')}</p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-baseline gap-2">
@@ -867,8 +867,8 @@ export default function ReadaptationSessionForm({
                                                     <span className="text-xs font-bold opacity-60 uppercase tracking-widest">kg</span>
                                                 </div>
                                                 <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-[9px] font-bold uppercase tracking-widest opacity-80">
-                                                    <span>{gymExercises.length} Ejercicios</span>
-                                                    <span>V = Σ (sets * reps * kg)</span>
+                                                    <span>{gymExercises.length} {t('session_form.exercises_count') || 'Ejercicios'}</span>
+                                                    <span>{t('session_form.volume_formula')}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -887,7 +887,7 @@ export default function ReadaptationSessionForm({
                                         </div>
                                     )}
 
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">Carga y Rendimiento</label>
+                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4 block">{t('session_form.load_performance') || 'Carga y Rendimiento'}</label>
 
                                     <div className="flex-1 space-y-4">
                                         {/* RPE Manual / Semaforo */}
@@ -901,7 +901,7 @@ export default function ReadaptationSessionForm({
                                                             formData.rpe <= 6 ? 'bg-yellow-100 text-yellow-700' :
                                                                 'bg-red-100 text-red-700'}
                                         `}>
-                                                    {!formData.rpe ? 'PENDIENTE' : `${formData.rpe}/10`}
+                                                    {!formData.rpe ? t('session_form.pending') || 'PENDIENTE' : `${formData.rpe}/10`}
                                                 </div>
                                             </div>
                                             <input
@@ -937,14 +937,14 @@ export default function ReadaptationSessionForm({
                             </div>
 
                             <p className="text-[8px] text-muted-foreground mt-3 italic text-center">
-                                {loadMetrics.ratio > 1.3 ? '⚠️ Riesgo de lesión elevado' : '✅ Carga óptima de trabajo'}
+                                {loadMetrics.ratio > 1.3 ? `⚠️ ${t('session_form.injury_risk_high') || 'Riesgo de lesión elevado'}` : `✅ ${t('session_form.optimal_load') || 'Carga óptima de trabajo'}`}
                             </p>
 
                             {/* --- SECCIÓN DE EJERCICIOS --- */}
                             <div className="lg:col-span-12 space-y-6 mt-8">
                                 <div className="flex items-center justify-between px-2">
                                     <h3 className="text-base font-bold uppercase tracking-widest flex items-center gap-2">
-                                        <Dumbbell className="w-5 h-5 text-primary" /> Plan de Trabajo
+                                        <Dumbbell className="w-5 h-5 text-primary" /> {t('session_form.work_plan')}
                                     </h3>
                                     <div className="flex gap-2">
                                         {showGym && (
@@ -1030,17 +1030,34 @@ export default function ReadaptationSessionForm({
                                                 <Activity className="w-6 h-6 text-blue-400" />
                                             </div>
                                             <div>
-                                                <h3 className="font-black text-2xl tracking-tight leading-none">Rendimiento Externo (GPS)</h3>
-                                                <p className="text-slate-400 text-xs mt-1 font-medium italic">Sincronización automática de carga externa</p>
+                                                <h3 className="font-black text-2xl tracking-tight leading-none">{t('report.external_load_gps')}</h3>
+                                                <div className="flex items-center gap-2 mt-1">
+                                                    <p className="text-slate-400 text-xs font-medium italic">{t('report.auto_sync')}</p>
+                                                    {externalLoad.matched_automatically && (
+                                                        <div className="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                                                            <LinkIcon className="w-3 h-3 text-emerald-400" />
+                                                            <span className="text-[9px] font-black text-emerald-300 uppercase tracking-wide">
+                                                                {t('common.linked')} {externalLoad.match_confidence ? `(${Math.round(externalLoad.match_confidence)}%)` : ''}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                    {externalLoad.session_label && (
+                                                        <div className="bg-blue-500/20 border border-blue-400/30 px-2 py-0.5 rounded-full">
+                                                            <span className="text-[9px] font-black text-blue-300 uppercase tracking-wide">
+                                                                {externalLoad.session_label}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="bg-slate-800/50 backdrop-blur-sm rounded-2xl p-4 border border-slate-700/50 flex flex-row items-center gap-4">
                                             <div className="text-right">
-                                                {renderMetricWithPct('Volumen Total', externalLoad.total_distance, 'm', 'total_distance')}
+                                                {renderMetricWithPct(t('report.total_volume'), externalLoad.total_distance, 'm', 'total_distance')}
                                             </div>
                                             <div className="w-px h-10 bg-slate-700"></div>
                                             <div className="text-right">
-                                                {renderMetricWithPct('Player Load', externalLoad.player_load, 'ua', 'player_load')}
+                                                {renderMetricWithPct(t('report.player_load'), externalLoad.player_load, 'ua', 'player_load')}
                                             </div>
                                         </div>
                                     </div>
@@ -1049,11 +1066,11 @@ export default function ReadaptationSessionForm({
                                         <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm space-y-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Zap className="w-4 h-4 text-yellow-400" />
-                                                <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">Intensidad & Velocidad</span>
+                                                <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.intensity_speed')}</span>
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
-                                                {renderMetricWithPct('Distancia/min', externalLoad.total_distance_min, 'm/min', 'total_distance_min')}
-                                                {renderMetricWithPct('V. Máxima', externalLoad.max_speed, 'km/h', 'max_speed')}
+                                                {renderMetricWithPct(t('report.dist_min'), externalLoad.total_distance_min, 'm/min', 'total_distance_min')}
+                                                {renderMetricWithPct(t('report.max_speed'), externalLoad.max_speed, 'km/h', 'max_speed')}
                                             </div>
                                         </div>
 
@@ -1064,7 +1081,7 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="grid grid-cols-2 gap-y-4 gap-x-2">
                                                 <div className="col-span-2 flex items-end justify-between border-b border-slate-700/50 pb-2 mb-1">
-                                                    {renderMetricWithPct('SAI (Total HSR)', externalLoad.hsr_total, 'm', 'hsr_total')}
+                                                    {renderMetricWithPct(t('report.hsr_total'), externalLoad.hsr_total, 'm', 'hsr_total')}
                                                 </div>
                                                 <div className="text-center bg-slate-900/40 rounded-xl py-2">
                                                     {renderMetricWithPct('HSR 21-24', externalLoad.hsr_21_24, 'm', 'hsr_21_24', true)}
@@ -1076,7 +1093,7 @@ export default function ReadaptationSessionForm({
                                                     {renderMetricWithPct('HSR +28', externalLoad.hsr_plus_28, 'm', 'hsr_plus_28', true)}
                                                 </div>
                                                 <div className="text-center bg-orange-500/10 rounded-xl py-2 border border-orange-500/20">
-                                                    {renderMetricWithPct('Esfuerzos HSR', externalLoad.hsr_efforts, '', 'hsr_efforts', true)}
+                                                    {renderMetricWithPct(t('report.hsr_efforts') || 'Esfuerzos HSR', externalLoad.hsr_efforts, '', 'hsr_efforts', true)}
                                                 </div>
                                             </div>
                                         </div>
@@ -1088,16 +1105,16 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    {renderMetricWithPct('Acc +3', externalLoad.accelerations, '', 'accelerations')}
+                                                    {renderMetricWithPct(t('report.acc_plus_3'), externalLoad.accelerations, '', 'accelerations')}
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    {renderMetricWithPct('Dcc +3', externalLoad.decelerations, '', 'decelerations')}
+                                                    {renderMetricWithPct(t('report.dcc_plus_3'), externalLoad.decelerations, '', 'decelerations')}
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    {renderMetricWithPct('Explosivos', externalLoad.explosive_efforts, '', 'explosive_efforts')}
+                                                    {renderMetricWithPct(t('report.explosive_efforts'), externalLoad.explosive_efforts, '', 'explosive_efforts')}
                                                 </div>
                                                 <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                    {renderMetricWithPct('HMLD', externalLoad.hmld, 'm', 'hmld')}
+                                                    {renderMetricWithPct(t('report.hmld'), externalLoad.hmld, 'm', 'hmld')}
                                                 </div>
                                             </div>
                                         </div>
@@ -1106,7 +1123,7 @@ export default function ReadaptationSessionForm({
                                             <div>
                                                 <div className="flex items-center gap-2 mb-4">
                                                     <Heart className="w-4 h-4 text-red-500" />
-                                                    <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">Salud & Biomecánica</span>
+                                                    <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.health_biomechanics')}</span>
                                                 </div>
                                                 <div className="space-y-4">
                                                     <div className="flex items-center justify-between">
@@ -1116,8 +1133,8 @@ export default function ReadaptationSessionForm({
                                                         </div>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-700/50">
-                                                        {renderMetricWithPct('Red Zone', externalLoad.red_zone, 'min', 'red_zone')}
-                                                        {renderMetricWithPct('Imbalance', externalLoad.running_imbalance, '%', 'running_imbalance')}
+                                                        {renderMetricWithPct(t('report.red_zone'), externalLoad.red_zone, 'min', 'red_zone')}
+                                                        {renderMetricWithPct(t('report.imbalance'), externalLoad.running_imbalance, '%', 'running_imbalance')}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1137,7 +1154,7 @@ export default function ReadaptationSessionForm({
                                         className="w-full md:w-auto flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-xl font-black text-lg group hover:scale-[1.05] active:scale-95"
                                     >
                                         <Trash2 className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-                                        <span>ELIMINAR SESIÓN</span>
+                                        <span>{t('session_form.delete_session').toUpperCase()}</span>
                                     </button>
                                 )}
 
@@ -1148,7 +1165,7 @@ export default function ReadaptationSessionForm({
                                     className="w-full md:w-auto flex items-center justify-center gap-3 bg-slate-100 hover:bg-slate-200 text-slate-700 px-8 py-5 h-16 rounded-2xl transition-all border border-slate-200 font-black text-lg group hover:scale-[1.05] active:scale-95"
                                 >
                                     <FileText className="w-6 h-6 text-blue-500" />
-                                    <span>VISTA PREVIA</span>
+                                    <span>{t('sessions.preview_title').toUpperCase()}</span>
                                 </button>
 
                                 {/* Submit Button */}
@@ -1161,12 +1178,12 @@ export default function ReadaptationSessionForm({
                                         {loading ? (
                                             <>
                                                 <Activity className="w-6 h-6 animate-spin" />
-                                                <span>GUARDANDO...</span>
+                                                <span>{t('session_form.saving')}</span>
                                             </>
                                         ) : (
                                             <>
                                                 <Check className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                                                <span>{isEditing ? 'GUARDAR CAMBIOS' : 'GUARDAR SESIÓN'}</span>
+                                                <span>{isEditing ? t('session_form.save_changes') : t('session_form.save_session').toUpperCase()}</span>
                                             </>
                                         )}
                                     </button>
@@ -1188,8 +1205,8 @@ export default function ReadaptationSessionForm({
                                     <FileText className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <h3 className="text-white font-bold">Vista Previa del Informe</h3>
-                                    <p className="text-white/50 text-xs uppercase tracking-widest font-bold">Formato A4 Profesional</p>
+                                    <h3 className="text-white font-bold">{t('sessions.preview_title') || 'Vista Previa del Informe'}</h3>
+                                    <p className="text-white/50 text-xs uppercase tracking-widest font-bold">{t('report.a4_professional') || 'Formato A4 Profesional'}</p>
                                 </div>
                             </div>
                             <div className="flex gap-3">
@@ -1198,7 +1215,7 @@ export default function ReadaptationSessionForm({
                                     onClick={() => setShowReportPreview(false)}
                                     className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl transition-all text-sm font-bold border border-white/10"
                                 >
-                                    Cancelar
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="button"
@@ -1339,24 +1356,24 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                                         {getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}
                                     </option>
                                 ))}
-                                <option value="other">Otro</option>
+                                <option value="other">{t('session_form.other')}</option>
                             </select>
                         </div>
 
                         <div>
-                            <label className="label text-xs font-bold mb-1.5 block">Material</label>
-                            <input value={material} onChange={e => setMaterial(e.target.value)} className="input w-full bg-slate-50 dark:bg-zinc-800 border-border" placeholder="Ej: Mancuernas, Gomas" />
+                            <label className="label text-xs font-bold mb-1.5 block">{t('session_form.material_label')}</label>
+                            <input value={material} onChange={e => setMaterial(e.target.value)} className="input w-full bg-slate-50 dark:bg-zinc-800 border-border" placeholder={t('session_form.material_placeholder')} />
                         </div>
 
                         <div className="col-span-2">
-                            <label className="text-xs font-bold mb-1.5 block opacity-60">Foto/Vídeo (Archivo)</label>
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.photo_video_file')}</label>
                             <div className="flex flex-col md:flex-row items-center gap-4 p-4 bg-slate-50 dark:bg-zinc-800 rounded-2xl border border-border">
                                 <ImageUploader
                                     currentImage={photoUrl}
                                     onUploadComplete={setPhotoUrl}
                                     bucket="images"
                                     path="exercises"
-                                    label="Subir Media"
+                                    label={t('session_form.upload_media')}
                                 />
                                 <div className="flex-1">
                                     <div className="mb-3">
@@ -1373,22 +1390,22 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                                     </div>
                                     <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20">
                                         <p className="text-[9px] leading-relaxed text-blue-700 dark:text-blue-300">
-                                            Sube una imagen o proporciona un enlace externo.
+                                            {t('session_form.upload_media_desc')}
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <div className="col-span-2">
-                            <label className="label text-xs font-bold mb-1.5 block">Descripción / Notas</label>
-                            <textarea value={description} onChange={e => setDescription(e.target.value)} className="input w-full h-20 resize-none bg-slate-50 dark:bg-zinc-800 border-border" placeholder="Detalles técnicos..." />
+                            <label className="label text-xs font-bold mb-1.5 block">{t('session_form.desc_label')}</label>
+                            <textarea value={description} onChange={e => setDescription(e.target.value)} className="input w-full h-20 resize-none bg-slate-50 dark:bg-zinc-800 border-border" placeholder={t('session_form.tech_details')} />
                         </div>
                     </div>
 
                     <div className="flex gap-3 pt-4 border-t border-border/50">
-                        <button type="button" onClick={onClose} className="flex-1 btn btn-ghost hover:bg-slate-100 dark:hover:bg-zinc-800">Cancelar</button>
+                        <button type="button" onClick={onClose} className="flex-1 btn btn-ghost hover:bg-slate-100 dark:hover:bg-zinc-800">{t('common.cancel')}</button>
                         <button type="button" onClick={handleSave} disabled={loading || !name} className="flex-1 btn btn-primary shadow-lg shadow-blue-500/20">
-                            {loading ? 'Guardando...' : 'Crear Ejercicio'}
+                            {loading ? t('common.saving') : t('session_form.create_btn')}
                         </button>
                     </div>
                 </div>

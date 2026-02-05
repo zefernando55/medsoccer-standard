@@ -41,11 +41,79 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
     const [filter, setFilter] = useState('all') // 'all', 'readaptation', 'prevention'
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
     const [previewSession, setPreviewSession] = useState<any>(null)
+    const [previewExternalLoad, setPreviewExternalLoad] = useState<any>(null)
     const [sessionToDelete, setSessionToDelete] = useState<any>(null)
     const [isDeleting, setIsDeleting] = useState(false)
     const [clubSettings, setClubSettings] = useState<{ name: string, logo: string | null }>({ name: 'MedSoccer', logo: null })
+    const [externalLoadList, setExternalLoadList] = useState<any[]>([])
+    const [gpsMaxValues, setGpsMaxValues] = useState<Record<string, any>>({})
+
     const supabase = createClient()
     const router = useRouter()
+
+    useEffect(() => {
+        const fetchAllData = async () => {
+            // 1. Fetch External Load with all metrics
+            const { data: loadData } = await supabase
+                .from('external_load')
+                .select(`
+                    id, player_id, date, session_id, session_label, 
+                    total_distance, player_load, total_distance_min, 
+                    hsr_total, accelerations, decelerations, hmld, red_zone
+                `)
+                .order('date', { ascending: false })
+                .limit(1000)
+            setExternalLoadList(loadData || [])
+
+            // 2. Fetch Max Values (Matches) for all players
+            const { data: maxData } = await supabase
+                .from('external_load')
+                .select('*')
+                .eq('session_type', 'match')
+
+            if (maxData) {
+                const maxes: Record<string, any> = {}
+                maxData.forEach(row => {
+                    if (!maxes[row.player_id]) maxes[row.player_id] = {}
+                    const metrics = ['total_distance', 'player_load', 'total_distance_min', 'hsr_total', 'accelerations', 'decelerations', 'hmld', 'red_zone']
+                    metrics.forEach(m => {
+                        const val = Number(row[m]) || 0
+                        maxes[row.player_id][m] = Math.max(maxes[row.player_id][m] || 0, val)
+                    })
+                })
+                setGpsMaxValues(maxes)
+            }
+        }
+        fetchAllData()
+    }, [supabase])
+
+    useEffect(() => {
+        const fetchExternalLoadForPreview = async () => {
+            if (!previewSession) {
+                setPreviewExternalLoad(null)
+                return
+            }
+            const { data } = await supabase
+                .from('external_load')
+                .select('*')
+                .eq('player_id', previewSession.player_id)
+                .eq('date', previewSession.session_date)
+                .maybeSingle()
+            setPreviewExternalLoad(data)
+        }
+        fetchExternalLoadForPreview()
+    }, [previewSession])
+
+    const getLabelColor = (label: string) => {
+        const l = (label || '').toUpperCase()
+        if (l.includes('PARTIDO') || l === 'MD') return 'bg-rose-500 text-white'
+        if (l.includes('MD-1')) return 'bg-amber-500 text-white'
+        if (l.includes('MD-2')) return 'bg-orange-500 text-white'
+        if (l.includes('MD-3')) return 'bg-purple-500 text-white'
+        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
+        return 'bg-slate-500 text-white'
+    }
 
     const handleDeleteSession = async () => {
         if (!sessionToDelete) return
@@ -327,11 +395,88 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                                     <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground bg-muted/50 px-2.5 py-1.5 rounded-lg whitespace-nowrap"><Calendar className="w-3.5 h-3.5" />{new Date(session.session_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-1 block">{(session.session_type === 'readaptation' ? t('sessions.filter_readaptation') : t('sessions.filter_prevention'))}</span>
-                                    <h3 className="text-xl font-bold text-foreground mb-1 group-hover:text-primary transition-colors truncate">{session.player?.name || t('sessions.unknown_player')}</h3>
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 block">
+                                            {(session.session_type === 'readaptation' ? t('sessions.filter_readaptation') : t('sessions.filter_prevention'))}
+                                        </span>
+                                        {(() => {
+                                            const normalize = (d: any) => d ? String(d).split(/[T\s]/)[0] : '';
+                                            const sessionDate = normalize(session.session_date);
+
+                                            const load = externalLoadList.find(l =>
+                                                String(l.player_id) === String(session.player_id) &&
+                                                normalize(l.date) === sessionDate
+                                            );
+
+                                            if (!load) return null;
+
+                                            const cleanLabel = (load.session_label || '')
+                                                .toUpperCase()
+                                                .replace('ENTRENAMIENTO', '')
+                                                .replace('PARTIDO', '')
+                                                .trim();
+
+                                            if (!cleanLabel) return null;
+
+                                            return (
+                                                <span className={`px-2 py-1 rounded-lg ${getLabelColor(load.session_label)} text-[9px] font-black shadow-sm`}>
+                                                    {cleanLabel}
+                                                </span>
+                                            );
+                                        })()}
+                                    </div>
+                                    <h3 className="text-xl font-bold text-foreground mb- group-hover:text-primary transition-colors truncate">{session.player?.name || t('sessions.unknown_player')}</h3>
                                     <p className="text-muted-foreground text-sm line-clamp-1">{session.objective || t('sessions.no_objective')}</p>
                                 </div>
-                                <div className="flex items-center gap-4 w-full md:w-auto mt-2 md:mt-0 justify-end">
+                                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto mt-2 md:mt-0 justify-end flex-row">
+                                    {/* Etiquetas GPS (Solo Readaptación) */}
+                                    {session.session_type === 'readaptation' && (() => {
+                                        const normalize = (d: any) => d ? String(d).split(/[T\s]/)[0] : '';
+                                        const sessionDate = normalize(session.session_date);
+                                        const load = externalLoadList.find(l =>
+                                            String(l.player_id) === String(session.player_id) &&
+                                            normalize(l.date) === sessionDate
+                                        );
+
+                                        if (!load) return null;
+
+                                        const playerMaxes = gpsMaxValues[session.player_id] || {};
+                                        const getPct = (val: any, max: any) => {
+                                            const v = Number(val) || 0;
+                                            const m = Number(max) || 0;
+                                            return m > 0 ? (v / m) * 100 : 0;
+                                        };
+
+                                        const getColor = (pct: number) => {
+                                            if (pct < 60) return 'text-emerald-500 border-emerald-500/20';
+                                            if (pct < 80) return 'text-amber-500 border-amber-500/20';
+                                            return 'text-rose-500 border-rose-500/20';
+                                        };
+
+                                        const renderBadge = (label: string, pct: number) => (
+                                            <div className={`flex flex-col items-center border rounded-xl px-2.5 py-1 min-w-[65px] bg-card/50 shadow-sm ${getColor(pct)}`}>
+                                                <span className="text-[8px] uppercase font-black tracking-tight opacity-80 leading-none mb-0.5">{label}</span>
+                                                <span className="text-[11px] font-black leading-none">{pct.toFixed(0)}%</span>
+                                            </div>
+                                        );
+
+                                        const accPct = getPct(load.accelerations, playerMaxes.accelerations);
+                                        const dccPct = getPct(load.decelerations, playerMaxes.decelerations);
+                                        const hmldPct = getPct(load.hmld, playerMaxes.hmld);
+                                        const neuroPct = (accPct + dccPct + hmldPct) / 3;
+
+                                        return (
+                                            <div className="flex items-center gap-1 mr-2">
+                                                {renderBadge('Dist.', getPct(load.total_distance, playerMaxes.total_distance))}
+                                                {renderBadge('P. Load', getPct(load.player_load, playerMaxes.player_load))}
+                                                {renderBadge('Intens.', getPct(load.total_distance_min, playerMaxes.total_distance_min))}
+                                                {renderBadge('HSR', getPct(load.hsr_total, playerMaxes.hsr_total))}
+                                                {renderBadge('Neuro', neuroPct)}
+                                                {renderBadge('RZ', getPct(load.red_zone, playerMaxes.red_zone))}
+                                            </div>
+                                        );
+                                    })()}
+
                                     <div className="flex items-center gap-2">
                                         <div className="flex items-center gap-1.5 text-xs font-semibold bg-primary/10 text-primary px-3 py-1.5 rounded-full whitespace-nowrap border border-primary/10"><Activity className="w-3.5 h-3.5" />{session.duration_minutes} min</div>
                                         <div className="flex items-center gap-1.5 text-xs font-semibold bg-muted text-foreground px-3 py-1.5 rounded-full whitespace-nowrap border border-border">RPE {session.rpe}</div>
@@ -395,7 +540,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                                 })()}
                                 library={exercises}
                                 clubSettings={clubSettings}
-                                externalLoad={previewSession.external_load}
+                                externalLoad={previewExternalLoad}
                             />
                         </div>
                     </div>

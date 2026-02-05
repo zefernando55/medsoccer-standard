@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActivityIndicator, Platform, StatusBar } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActivityIndicator, Platform, StatusBar, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
-import { Activity as ActivityIcon, Thermometer, AlertCircle, Calendar as CalendarIcon, ChevronRight, Clock, MapPin, WifiOff } from 'lucide-react-native';
+import { Activity as ActivityIcon, Thermometer, AlertCircle, Calendar as CalendarIcon, ChevronRight, Clock, MapPin, WifiOff, User } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import { WellnessModal, RpeModal, IncidentModal } from '../../components/QuickActionModals';
 import { router } from 'expo-router';
@@ -182,6 +182,26 @@ export default function HomeScreen() {
                             </Text>
                             <Text className="text-3xl font-black text-white">Hola, {playerName}</Text>
                         </View>
+                        {player && (
+                            <View className="relative">
+                                <View className="w-16 h-16 rounded-full bg-slate-800 items-center justify-center border-2 border-slate-700 overflow-hidden">
+                                    {player.photo_url ? (
+                                        <Image
+                                            source={{ uri: player.photo_url }}
+                                            className="w-full h-full"
+                                            resizeMode="cover"
+                                        />
+                                    ) : (
+                                        <User size={32} color="#3B82F6" />
+                                    )}
+                                </View>
+                                <View className="absolute -bottom-0.5 -right-0.5 bg-blue-500 w-7 h-7 rounded-full items-center justify-center border-2 border-slate-900">
+                                    <Text className="text-white font-black text-[10px]">
+                                        #{player.number || '-'}
+                                    </Text>
+                                </View>
+                            </View>
+                        )}
                     </View>
                 </SafeAreaView>
             </View>

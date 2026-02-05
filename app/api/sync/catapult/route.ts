@@ -127,16 +127,36 @@ export async function POST() {
                         dateObj.getSeconds().toString().padStart(2, '0')
                     ].join(':')
 
-                    // Extraer etiquetas y determinar tipo/etiqueta de sesión
-                    const tags = activity.tags || []
-                    const activityName = activity.name || ""
-                    const isMatch = tags.some((t: string) => t.toLowerCase().includes('partido') || t.toLowerCase().includes('match')) ||
-                        activityName.toLowerCase().includes('partido') ||
-                        activityName.toLowerCase().includes('match')
+                    // Extraer Daycode únicamente (según petición del usuario)
+                    const dayCode = activity.day_code ||
+                        activity.daycode ||
+                        activity.Daycode ||
+                        activity.DayCode ||
+                        (activity.metadata && (activity.metadata.day_code || activity.metadata.daycode)) ||
+                        ""
 
-                    // Buscar etiqueta de periodización (MD-x, MD+x, o similar)
-                    const mdTag = tags.find((t: string) => /^[-+]\d+$/.test(t) || t.toUpperCase().startsWith('MD')) ||
-                        activityName.match(/([-+]\d+)/)?.[0] || ""
+                    const tags = activity.tags || activity.tag_names || []
+                    const activityName = activity.name || ""
+                    const normalizedTags = Array.isArray(tags) ? tags.map((t: any) => String(t).toLowerCase()) : []
+
+                    // Determinar si es partido para el tipo interno
+                    const isMatch = normalizedTags.some(t => t.includes('partido') || t.includes('match') || t.includes('juego')) ||
+                        activityName.toLowerCase().includes('partido') ||
+                        activityName.toLowerCase().includes('match') ||
+                        String(dayCode).toUpperCase().includes('MD') && (String(dayCode).toUpperCase() === 'MD' || String(dayCode).toUpperCase().includes('PARTIDO'))
+
+                    let finalLabel = String(dayCode).trim()
+
+                    // Fallback: Si no hay Daycode, buscar en el nombre de la actividad o tags
+                    if (!finalLabel) {
+                        const mdMatch = activityName.match(/MD\s*[-+\d]*/i);
+                        if (mdMatch) {
+                            finalLabel = mdMatch[0].toUpperCase();
+                        } else {
+                            const tagMatch = normalizedTags.find(t => t.includes('md-') || t.includes('md+') || t === 'md');
+                            if (tagMatch) finalLabel = tagMatch.toUpperCase();
+                        }
+                    }
 
                     const v4 = getMappedVal('hsr_21_24', ['velocity_band4_total_distance', '0e645c24-c15e-4a2c-a2c1-20faec4c86e7'])
                     const v5 = getMappedVal('hsr_24_28', ['velocity_band5_total_distance', 'a375d4f1-02a9-4eef-852b-535c026dc5e1'])
@@ -153,7 +173,7 @@ export async function POST() {
                         date: dateObj.toISOString().split('T')[0],
                         start_time: startTime,
                         session_type: isMatch ? 'match' : 'training',
-                        session_label: isMatch ? 'PARTIDO' : (mdTag ? `${mdTag} ENTRENAMIENTO` : 'ENTRENAMIENTO'),
+                        session_label: finalLabel,
                         catapult_tags: tags,
 
                         // Core metrics

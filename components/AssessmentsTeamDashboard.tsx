@@ -209,7 +209,7 @@ export default function AssessmentsTeamDashboard({
                         <span className="text-3xl font-black">{valdTests.length}</span>
                     </div>
                     <p className="text-sm font-bold opacity-90">VALD Performance</p>
-                    <p className="text-xs opacity-70 mt-1">Tests vinculados este mes</p>
+                    <p className="text-xs opacity-70 mt-1">{t('assessments.charts.linked_tests_month')}</p>
                 </div>
             </div>
 
@@ -248,6 +248,7 @@ export default function AssessmentsTeamDashboard({
                                     }}
                                     itemStyle={{ color: '#0f172a' }}
                                     labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
+                                    formatter={(val: any) => [`${Number(val).toFixed(2)}s`, t('assessments.charts.time')]}
                                 />
                                 <Bar dataKey="value" fill="#3b82f6" radius={[8, 8, 0, 0]} />
                             </BarChart>
@@ -288,6 +289,7 @@ export default function AssessmentsTeamDashboard({
                                     }}
                                     itemStyle={{ color: '#0f172a' }}
                                     labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
+                                    formatter={(val: any) => [`${Number(val).toFixed(2)}kg`, t('assessments.charts.load')]}
                                 />
                                 <Bar dataKey="value" fill="#9333ea" radius={[8, 8, 0, 0]} />
                             </BarChart>
@@ -328,6 +330,7 @@ export default function AssessmentsTeamDashboard({
                                     }}
                                     itemStyle={{ color: '#0f172a' }}
                                     labelStyle={{ color: '#0f172a', fontWeight: 'bold' }}
+                                    formatter={(val: any) => [`${Number(val).toFixed(2)}cm`, t('assessments.charts.height')]}
                                 />
                                 <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
                             </BarChart>
@@ -339,7 +342,7 @@ export default function AssessmentsTeamDashboard({
                 <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border lg:col-span-3">
                     <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                         <Activity className="w-4 h-4 text-indigo-500" />
-                        Asimetrías Críticas Detectadas (VALD)
+                        {t('assessments.charts.critical_asymmetries')}
                     </h3>
                     <div className="h-72">
                         <ResponsiveContainer width="100%" height="100%">

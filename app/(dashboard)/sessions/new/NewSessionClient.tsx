@@ -7,6 +7,7 @@ import SessionForm from '@/components/SessionForm'
 import TreatmentForm from '@/components/TreatmentForm'
 import { Activity, Users, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface NewSessionClientProps {
     players: any[]
@@ -19,6 +20,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 
 export default function NewSessionClient({ players, activeInjuries, exercises, staff }: NewSessionClientProps) {
     const { can, loading: permissionsLoading } = usePermissions()
+    const { t } = useI18n()
     const searchParams = useSearchParams()
     const [type, setType] = useState<'readaptation' | 'prevention' | 'treatment' | null>(null)
     const [initialData, setInitialData] = useState<any>(null)
@@ -50,7 +52,7 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
             <div className="min-h-[60vh] flex items-center justify-center p-8">
                 <div className="flex flex-col items-center gap-4">
                     <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="text-gray-500 font-medium">Verificando permisos...</p>
+                    <p className="text-gray-500 font-medium">{t('sessions.new.permissions.checking' as any)}</p>
                 </div>
             </div>
         )
@@ -63,10 +65,10 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
         return (
             <div className="min-h-[80vh] flex items-center justify-center p-4 animate-fade-in">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Sin Permisos</h1>
-                    <p className="text-gray-500">No tienes permisos para crear sesiones.</p>
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">{t('sessions.new.permissions.denied_title' as any)}</h1>
+                    <p className="text-gray-500">{t('sessions.new.permissions.denied_desc' as any)}</p>
                     <Link href="/sessions" className="text-blue-600 dark:text-blue-400 mt-4 inline-block">
-                        Volver a Sesiones
+                        {t('sessions.new.back' as any)}
                     </Link>
                 </div>
             </div>
@@ -80,10 +82,10 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                 <div className="w-full max-w-5xl">
                     <div className="mb-10 flex flex-col items-center text-center">
                         <Link href="/sessions" className="text-blue-600 dark:text-blue-400 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 mb-6 hover:opacity-70 transition-opacity">
-                            <ArrowLeft className="w-4 h-4" /> Volver a Sesiones
+                            <ArrowLeft className="w-4 h-4" /> {t('sessions.new.back' as any)}
                         </Link>
-                        <h1 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4 tracking-tight">Nueva Sesión de Trabajo</h1>
-                        <p className="text-gray-500 text-lg">Selecciona el tipo de sesión que deseas registrar</p>
+                        <h1 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-4 tracking-tight">{t('sessions.new.title' as any)}</h1>
+                        <p className="text-gray-500 text-lg">{t('sessions.new.subtitle' as any)}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -98,12 +100,12 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                                 <div className="w-20 h-20 rounded-[2rem] bg-orange-500/20 backdrop-blur-md flex items-center justify-center mb-8 border border-white/10 shadow-inner group-hover:bg-orange-500/30 transition-colors">
                                     <Activity className="w-10 h-10 text-orange-400" />
                                 </div>
-                                <h2 className="text-3xl font-black mb-4 tracking-tight">Readaptación</h2>
+                                <h2 className="text-3xl font-black mb-4 tracking-tight">{t('sessions.new.readaptation.title' as any)}</h2>
                                 <p className="text-blue-100/60 text-lg leading-relaxed">
-                                    Sesiones vinculadas a lesiones. Control de fases, objetivos y carga específica de recuperación.
+                                    {t('sessions.new.readaptation.desc' as any)}
                                 </p>
                                 <div className="mt-8 flex items-center gap-2 text-orange-400 font-bold">
-                                    <span>Continuar</span>
+                                    <span>{t('sessions.new.readaptation.continue' as any)}</span>
                                     <ArrowLeft className="w-5 h-5 rotate-180" />
                                 </div>
                             </div>
@@ -120,12 +122,12 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                                 <div className="w-20 h-20 rounded-[2rem] bg-blue-500/20 backdrop-blur-md flex items-center justify-center mb-8 border border-white/10 shadow-inner group-hover:bg-blue-500/30 transition-colors">
                                     <Users className="w-10 h-10 text-blue-400" />
                                 </div>
-                                <h2 className="text-3xl font-black mb-4 tracking-tight">Prevención / Gym</h2>
+                                <h2 className="text-3xl font-black mb-4 tracking-tight">{t('sessions.new.prevention.title' as any)}</h2>
                                 <p className="text-zinc-400 text-lg leading-relaxed">
-                                    Sesiones de fuerza, preventivos o campo sin lesión asociada. Trabajo estructural.
+                                    {t('sessions.new.prevention.desc' as any)}
                                 </p>
                                 <div className="mt-8 flex items-center gap-2 text-blue-400 font-bold">
-                                    <span>Continuar</span>
+                                    <span>{t('sessions.new.prevention.continue' as any)}</span>
                                     <ArrowLeft className="w-5 h-5 rotate-180" />
                                 </div>
                             </div>
@@ -151,12 +153,12 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                             <ArrowLeft className="w-6 h-6" />
                         </button>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100/60 mb-1">Paso 2/2: Registro Detallado</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100/60 mb-1">{t('sessions.new.step_detailed' as any)}</p>
                             <h1 className="text-2xl font-black flex items-center gap-2 tracking-tight">
                                 {type === 'readaptation' ? (
-                                    <><Activity className="w-6 h-6 text-orange-400" /> Sesión de Readaptación</>
+                                    <><Activity className="w-6 h-6 text-orange-400" /> {t('sessions.new.readaptation.subtitle' as any)}</>
                                 ) : (
-                                    <><Users className="w-6 h-6 text-blue-300" /> Sesión de Prevención / Gym</>
+                                    <><Users className="w-6 h-6 text-blue-300" /> {t('sessions.new.prevention.subtitle' as any)}</>
                                 )}
                             </h1>
                         </div>

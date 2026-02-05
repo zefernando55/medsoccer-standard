@@ -41,13 +41,37 @@ export default async function SessionDetailPage(props: any) {
         .eq('active', true)
         .order('first_name')
 
-    // Fetch GPS Data linked to this day/player
-    const { data: externalLoad } = await supabase
-        .from('external_load')
-        .select('*')
-        .eq('player_id', session.player_id)
-        .eq('date', session.session_date)
-        .maybeSingle()
+    // Fetch GPS Data linked to this session
+    // Only for readaptation sessions (prevention sessions may have team training GPS data)
+    let externalLoad = null
+
+    if (session.session_type === 'readaptation') {
+        // Try direct link first (may have multiple GPS records per session)
+        const { data: linkedLoadArray } = await supabase
+            .from('external_load')
+            .select('*')
+            .eq('session_id', id)
+            .order('start_time', { ascending: false })
+            .limit(1)
+
+        if (linkedLoadArray && linkedLoadArray.length > 0) {
+            externalLoad = linkedLoadArray[0]
+        } else {
+            // Fallback: search by player and date
+            const sessionDate = session.session_date.split('T')[0]
+            const { data: dateLoadArray } = await supabase
+                .from('external_load')
+                .select('*')
+                .eq('player_id', session.player_id)
+                .eq('date', sessionDate)
+                .order('start_time', { ascending: false })
+                .limit(1)
+
+            if (dateLoadArray && dateLoadArray.length > 0) {
+                externalLoad = dateLoadArray[0]
+            }
+        }
+    }
 
     return (
         <EditSessionClient

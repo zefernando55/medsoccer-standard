@@ -27,7 +27,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
     const [wellnessExists, setWellnessExists] = useState(false)
 
     // Form Data
-    const [wellnessData, setWellnessData] = useState({ sleep: 3, stress: 3, fatigue: 3, pain: 3 })
+    const [wellnessData, setWellnessData] = useState({ sleep: 3, stress: 3, fatigue: 3, pain: 3, mood: 3 })
     const [rpeData, setRpeData] = useState({ value: 5, notes: '', duration: 90, time: '10:00', sessionId: '' })
     const [incidentData, setIncidentData] = useState({ type: 'discomfort', description: '' })
     const [todaySessions, setTodaySessions] = useState<any[]>([])
@@ -64,7 +64,8 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                 sleep: data.sleep_quality,
                 stress: data.stress_level,
                 fatigue: data.fatigue_level,
-                pain: data.pain_level
+                pain: data.pain_level,
+                mood: data.mood_level || 3
             })
         }
     }
@@ -81,6 +82,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                 stress_level: wellnessData.stress,
                 fatigue_level: wellnessData.fatigue,
                 pain_level: wellnessData.pain,
+                mood_level: wellnessData.mood,
                 log_date: new Date().toLocaleDateString('en-CA')
             }, { onConflict: 'player_id, log_date' })
 
@@ -220,7 +222,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                             </button>
                         </div>
 
-                        <div className="p-10 space-y-8">
+                        <div className="p-10 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
                             {wellnessExists && (
                                 <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-100 dark:border-yellow-700/30 rounded-2xl text-xs text-yellow-700 dark:text-yellow-400 flex items-center gap-3">
                                     <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -228,22 +230,23 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                 </div>
                             )}
 
-                            <div className="space-y-8">
+                            <div className="space-y-6">
                                 {[
-                                    { label: t('players.card.sleep'), key: 'sleep', desc: '1 (' + (t('common.low') || 'Pésimo') + ') - 5 (' + (t('common.high') || 'Excelente') + ')' },
-                                    { label: t('players.card.stress'), key: 'stress', desc: '1 (' + (t('common.low') || 'Bajo') + ') - 5 (' + (t('common.high') || 'Muy Alto') + ')' },
-                                    { label: t('players.card.fatigue'), key: 'fatigue', desc: '1 (' + (t('common.low') || 'Fresca') + ') - 5 (' + (t('common.high') || 'Exhausto') + ')' },
-                                    { label: t('players.card.pain'), key: 'pain', desc: '1 (' + (t('common.low') || 'Ninguno') + ') - 5 (' + (t('common.high') || 'Severo') + ')' }
+                                    { label: t('players.card.sleep'), key: 'sleep', desc: '1 (Mala/Poco) - 5 (Excelente/Mucho)' },
+                                    { label: t('players.card.fatigue'), key: 'fatigue', desc: '1 (Nada) - 5 (Extrema)' },
+                                    { label: t('players.card.stress'), key: 'stress', desc: '1 (Nada) - 5 (Muy Alto)' },
+                                    { label: t('players.card.mood' as any) || 'Estado de Ánimo', key: 'mood', desc: '1 (Bajo/Malo) - 5 (Excelente)' },
+                                    { label: t('players.card.pain'), key: 'pain', desc: '1 (Nada) - 5 (Intenso)' }
                                 ].map((item: any) => (
                                     <div key={item.key}>
-                                        <div className="flex justify-between items-end mb-3">
+                                        <div className="flex justify-between items-end mb-2">
                                             <div>
-                                                <label className="font-black text-xs uppercase tracking-widest text-gray-400">{item.label}</label>
-                                                <p className="text-[10px] text-gray-400 mt-0.5">{item.desc}</p>
+                                                <label className="font-black text-[10px] uppercase tracking-widest text-gray-400">{item.label}</label>
+                                                <p className="text-[9px] text-gray-400 mt-0.5">{item.desc}</p>
                                             </div>
-                                            <span className={`text-3xl font-black 
-                                                ${(wellnessData as any)[item.key] >= 4 ? (item.key === 'sleep' ? 'text-green-600' : 'text-red-600') :
-                                                    (wellnessData as any)[item.key] <= 2 ? (item.key === 'sleep' ? 'text-red-600' : 'text-green-600') : 'text-blue-600'}
+                                            <span className={`text-2xl font-black 
+                                                ${(wellnessData as any)[item.key] >= 4 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-green-600' : 'text-red-600') :
+                                                    (wellnessData as any)[item.key] <= 2 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-red-600' : 'text-green-600') : 'text-blue-600'}
                                             `}>
                                                 {(wellnessData as any)[item.key]}
                                             </span>
@@ -251,7 +254,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                         <input
                                             type="range"
                                             min="1" max="5" step="1"
-                                            className="w-full h-2 bg-gray-100 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-600 scale-110 md:scale-100"
+                                            className="w-full h-2 bg-gray-100 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-600"
                                             value={(wellnessData as any)[item.key]}
                                             onChange={(e) => setWellnessData({ ...wellnessData, [item.key]: parseInt(e.target.value) })}
                                         />
@@ -262,7 +265,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                             <button
                                 onClick={handleWellnessSubmit}
                                 disabled={submitting}
-                                className="w-full bg-blue-600 text-white py-5 rounded-[2rem] text-lg font-black shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 mt-4"
+                                className="w-full bg-blue-600 text-white py-4 rounded-[1.5rem] text-base font-black shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 mt-2"
                             >
                                 {submitting ? t('common.loading') : (t('common.save') + ' ' + (t('players.metrics.wellness_daily') || 'Wellness'))}
                             </button>

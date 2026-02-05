@@ -8,11 +8,12 @@ interface InjuryCalendarProps {
     injuries: any[]
     treatments?: any[]
     sessions?: any[]
+    phases?: any[]
 }
 
 type ViewMode = 'week' | 'month' | 'year'
 
-export default function InjuryCalendar({ injuries, treatments = [], sessions = [] }: InjuryCalendarProps) {
+export default function InjuryCalendar({ injuries, treatments = [], sessions = [], phases = [] }: InjuryCalendarProps) {
     const { t, language } = useI18n()
     const [view, setView] = useState<ViewMode>('month')
     const [baseDate, setBaseDate] = useState(new Date())
@@ -136,16 +137,30 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
         let color = 'bg-red-500/40 text-red-700'  // Rehabilitación - Rojo
 
         const p = lastSession.phase.toLowerCase()
-        if (p.includes('competition') || p.includes('competición') || p.includes('competitiva')) {
+
+        // Check against ALL possible phase names in ALL languages
+        // Fase 4: Return to Competition (Azul)
+        if (p.includes('competition') || p.includes('competición') || p.includes('competitiva') ||
+            p.includes('compétition') || p.includes('конкуренц') || p.includes('vuelta a la competición') ||
+            p.includes('return to comp') || p.includes('r. to comp')) {
             phase = 'comp'
-            color = 'bg-blue-600/40 text-blue-700'  // Return to Competition - Azul
-        } else if (p.includes('training') || p.includes('entrenamiento')) {
-            phase = 'sport'
-            color = 'bg-emerald-500/40 text-emerald-700'  // Return to Training - Verde
-        } else if (p.includes('field') || p.includes('campo')) {
-            phase = 'field'
-            color = 'bg-yellow-500/40 text-yellow-700'  // On Field Recovery - Amarillo
+            color = 'bg-blue-600/40 text-blue-700'
         }
+        // Fase 3: Return to Training (Verde)
+        else if (p.includes('training') || p.includes('entrenamiento') || p.includes('entraînement') ||
+            p.includes('тренировк') || p.includes('vuelta al entrenamiento') ||
+            p.includes('return to train') || p.includes('r. to train')) {
+            phase = 'sport'
+            color = 'bg-emerald-500/40 text-emerald-700'
+        }
+        // Fase 2: On Field Recovery (Amarillo)
+        else if (p.includes('field') || p.includes('campo') || p.includes('terrain') ||
+            p.includes('поле') || p.includes('readaptación en campo') ||
+            p.includes('on field')) {
+            phase = 'field'
+            color = 'bg-yellow-500/40 text-yellow-700'
+        }
+        // Fase 1: Rehabilitación (Rojo) - default, ya está asignado arriba
 
         // Treatments for the numeric indicator
         const sessionCount = [...treatments, ...sessions].filter(t => {

@@ -27,6 +27,7 @@ export default function HistoryDetailScreen() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [data, setData] = useState<any[]>([]);
+    const [expandedItem, setExpandedItem] = useState<number | null>(null);
 
     useEffect(() => {
         if (type) fetchData();
@@ -57,7 +58,6 @@ export default function HistoryDetailScreen() {
                         .order('treatment_time', { ascending: false });
                     break;
                 case 'sesiones':
-                    // First get calendar events for this player with session_id
                     const { data: calendarEvents } = await supabase
                         .from('calendar_events')
                         .select('session_id')
@@ -71,7 +71,6 @@ export default function HistoryDetailScreen() {
                             .from('sessions')
                             .select('*, profile:staff_id(first_name, last_name)')
                             .in('id', sessionIds)
-                            .is('deleted_at', null)
                             .order('created_at', { ascending: false });
                     } else {
                         response = { data: [], error: null };
@@ -95,20 +94,37 @@ export default function HistoryDetailScreen() {
                         .limit(30);
                     break;
                 case 'valoraciones':
-                    response = await supabase
-                        .from('assessment_alerts')
-                        .select('*')
-                        .eq('player_id', player.id)
-                        .order('created_at', { ascending: false })
-                        .limit(30);
+                    const [resPerf, resJump, resField, resMobility, resVald, resSprint, resStrengthClassic] = await Promise.all([
+                        supabase.from('performance_test_results').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
+                        supabase.from('jump_tests').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
+                        supabase.from('field_tests').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
+                        supabase.from('mobility_assessments').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
+                        supabase.from('vald_tests').select('*').eq('player_id', player.id).order('test_date', { ascending: false }).limit(20),
+                        supabase.from('sprint_kinematics').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
+                        supabase.from('strength_assessments').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20)
+                    ]);
+
+                    let combined: any[] = [];
+                    if (resPerf.data) combined = [...combined, ...resPerf.data.map(i => ({ ...i, _source: 'perf' }))];
+                    if (resJump.data) combined = [...combined, ...resJump.data.map(i => ({ ...i, _source: 'jump' }))];
+                    if (resField.data) combined = [...combined, ...resField.data.map(i => ({ ...i, _source: 'field' }))];
+                    if (resMobility.data) combined = [...combined, ...resMobility.data.map(i => ({ ...i, _source: 'mobility' }))];
+                    if (resVald.data) combined = [...combined, ...resVald.data.map(i => ({ ...i, _source: 'vald', assessment_date: i.test_date }))];
+                    if (resSprint.data) combined = [...combined, ...resSprint.data.map(i => ({ ...i, _source: 'sprint' }))];
+                    if (resStrengthClassic.data) combined = [...combined, ...resStrengthClassic.data.map(i => ({ ...i, _source: 'strength_classic' }))];
+
+                    combined.sort((a, b) => new Date(b.assessment_date).getTime() - new Date(a.assessment_date).getTime());
+                    response = { data: combined, error: null };
                     break;
                 case 'camposicion':
                     response = await supabase
                         .from('body_composition')
                         .select('*')
                         .eq('player_id', player.id)
-                        .order('date', { ascending: false });
+                        .order('assessment_date', { ascending: false });
                     break;
+                default:
+                    response = { data: [], error: null };
             }
 
             if (response?.error) throw response.error;
@@ -121,9 +137,14 @@ export default function HistoryDetailScreen() {
         }
     };
 
-    const onRefresh = () => {
-        setRefreshing(true);
-        fetchData();
+    const formatValue = (v: any) => {
+        if (v === null || v === undefined || v === '') return '-';
+        if (typeof v === 'string' && isNaN(Number(v))) return v;
+        const n = Number(v);
+        if (isNaN(n)) return v;
+        // Si es un entero redondo, no hace falta forzar .0 a menos que sea necesario, 
+        // pero el usuario pide "solo un decimal", así que usaremos .toFixed(1)
+        return n.toFixed(1);
     };
 
     const getIcon = (type: string | string[], color: string) => {
@@ -140,6 +161,11 @@ export default function HistoryDetailScreen() {
         }
     };
 
+    const onRefresh = () => {
+        setRefreshing(true);
+        fetchData();
+    };
+
     const renderItem = (item: any, index: number) => {
         const iconColor = isDark ? '#3B82F6' : '#2563EB';
 
@@ -149,9 +175,7 @@ export default function HistoryDetailScreen() {
                     <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="bg-blue-50 px-3 py-1 rounded-lg dark:bg-blue-900/30">
-                                <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">
-                                    {item.status || 'En Proceso'}
-                                </Text>
+                                <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{item.status || 'En Proceso'}</Text>
                             </View>
                             <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
                         </View>
@@ -197,14 +221,6 @@ export default function HistoryDetailScreen() {
                         </View>
                         <Text className="text-base font-black text-slate-900 dark:text-white mb-1">{item.objective || 'Sesión de Entrenamiento'}</Text>
                         <Text className="text-xs font-semibold text-slate-500 mb-3 dark:text-slate-400 capitalize">{item.session_type?.replace('_', ' ')} • {item.duration_minutes} min</Text>
-                        <View className="flex-row items-center gap-2.5 bg-slate-50 p-3 rounded-2xl dark:bg-slate-800/50">
-                            <View className="w-8 h-8 rounded-full bg-blue-100 items-center justify-center dark:bg-blue-900/50">
-                                <User size={14} color={iconColor} />
-                            </View>
-                            <Text className="text-xs font-black text-slate-600 dark:text-slate-300">
-                                Responsable: {item.profile ? `${item.profile.first_name} ${item.profile.last_name}` : 'Staff Técnico'}
-                            </Text>
-                        </View>
                     </View>
                 );
             case 'rpe':
@@ -226,21 +242,169 @@ export default function HistoryDetailScreen() {
                     </View>
                 );
             case 'valoraciones':
+                const isJump = item._source === 'jump';
+                const isField = item._source === 'field';
+                const isPerf = item._source === 'perf';
+                const isMobility = item._source === 'mobility';
+                const isVald = item._source === 'vald';
+                const isSprint = item._source === 'sprint';
+                const isClassic = item._source === 'strength_classic';
+
+                const typeLabel = isJump ? 'Salto' : isField ? 'Campo' : isPerf ? 'Rendimiento' : isMobility ? 'Movilidad' : isVald ? 'VALD' : isSprint ? 'Biomecánica' : 'Fuerza';
                 return (
                     <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
-                        <View className="flex-row items-center justify-between mb-3">
+                        <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
-                                <View className={`w-2 h-2 rounded-full ${item.severity === 'high' ? 'bg-red-500' : 'bg-blue-500'}`} />
-                                <Text className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-widest">{item.type || 'ALERTA'}</Text>
+                                <ClipboardCheck size={16} color={iconColor} />
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Test {typeLabel}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.assessment_date).toLocaleDateString('es-ES')}</Text>
                         </View>
-                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">{item.message}</Text>
-                        <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-50 dark:border-slate-800/50">
-                            <Text className="text-xs font-bold text-slate-400">VALOR REGISTRADO</Text>
-                            <Text className="text-base font-black text-blue-600 dark:text-blue-400">{item.value}</Text>
-                        </View>
+                        {isPerf && (
+                            <View className="flex-row items-center justify-between bg-slate-50 p-4 rounded-2xl dark:bg-slate-800/50 mb-3">
+                                <View className="flex-1">
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{item.category?.replace('_', ' ') || 'Prueba'}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white leading-tight">{item.test_type_name}</Text>
+                                </View>
+                                <View className="items-end bg-blue-600 px-4 py-2 rounded-xl">
+                                    <Text className="text-[10px] font-black text-blue-100 uppercase mb-0.5">Resultado</Text>
+                                    <Text className="text-xl font-black text-white">
+                                        {item.value_bilateral !== null && item.value_bilateral !== undefined
+                                            ? formatValue(item.value_bilateral)
+                                            : (item.value_left !== null && item.value_right !== null
+                                                ? `${formatValue((Number(item.value_left) + Number(item.value_right)) / 2)}`
+                                                : formatValue(item.value_left ?? item.value_right))}
+                                        <Text className="text-xs ml-1 font-bold"> {item.category === 'isometric' ? 'N' : 'kg'}</Text>
+                                    </Text>
+                                </View>
+                            </View>
+                        )}
+                        {isJump && (
+                            <View className="flex-row items-center justify-between bg-emerald-50 p-4 rounded-2xl dark:bg-emerald-900/20 mb-3">
+                                <View>
+                                    <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase mb-1">Salto CMJ</Text>
+                                    <Text className="text-2xl font-black text-slate-900 dark:text-white">{formatValue(item.cmj_height)} cm</Text>
+                                </View>
+                                <View className="items-end">
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Potencia</Text>
+                                    <Text className="text-lg font-black text-emerald-600">{item.cmj_peak_power_kg ? `${formatValue(item.cmj_peak_power_kg)} w/kg` : '-'}</Text>
+                                </View>
+                            </View>
+                        )}
+                        {isField && (
+                            <View className="flex-row items-center justify-between bg-orange-50 p-4 rounded-2xl dark:bg-orange-900/20 mb-3">
+                                <View>
+                                    <Text className="text-[10px] font-black text-orange-600 uppercase mb-1">Prueba de Campo</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">Velocidad / Resistencia</Text>
+                                </View>
+                                <View className="items-end">
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Resultado</Text>
+                                    <Text className="text-xl font-black text-orange-600">{formatValue(item.sprint_30m || item.ift_30_15_speed)} {item.sprint_30m ? 's' : 'km/h'}</Text>
+                                </View>
+                            </View>
+                        )}
+                        {isMobility && (
+                            <View className="flex-row items-center justify-between bg-indigo-50 p-4 rounded-2xl dark:bg-indigo-900/20 mb-3">
+                                <View>
+                                    <Text className="text-[10px] font-black text-indigo-600 uppercase mb-1">Movilidad</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">Dorsiflexión Tobillo</Text>
+                                </View>
+                                <View className="items-end">
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Izq / Der</Text>
+                                    <Text className="text-xl font-black text-indigo-600">{formatValue(item.ankle_dorsiflexion_left)}° / {formatValue(item.ankle_dorsiflexion_right)}°</Text>
+                                </View>
+                            </View>
+                        )}
+                        {isVald && (
+                            <View className="flex-row items-center justify-between bg-pink-50 p-4 rounded-2xl dark:bg-pink-900/20 mb-3">
+                                <View>
+                                    <Text className="text-[10px] font-black text-pink-600 uppercase mb-1">{item.device}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">{item.movement || item.test_type}</Text>
+                                </View>
+                                <View className="items-end">
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Max Force / ROM</Text>
+                                    <Text className="text-xl font-black text-pink-600">{formatValue(item.left_value || item.neutral_value)} {item.test_type === 'ROM' ? '°' : 'N'}</Text>
+                                </View>
+                            </View>
+                        )}
+                        {isSprint && (
+                            <View className="flex-row items-center justify-between bg-yellow-50 p-4 rounded-2xl dark:bg-yellow-900/20 mb-3">
+                                <View>
+                                    <Text className="text-[10px] font-black text-yellow-600 uppercase mb-1">Biomecánica</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">Análisis de Sprint</Text>
+                                </View>
+                                <View className="items-end bg-yellow-500 px-3 py-1 rounded-lg">
+                                    <Text className="text-[10px] font-black text-white uppercase">Completado</Text>
+                                </View>
+                            </View>
+                        )}
+                        {isClassic && (
+                            <View className="flex-row items-center justify-between bg-slate-50 p-4 rounded-2xl dark:bg-slate-800/50 mb-3">
+                                <View className="flex-1">
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Fuerza Clásica</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white leading-tight">{item.test_name}</Text>
+                                </View>
+                                <View className="items-end bg-slate-600 px-4 py-2 rounded-xl">
+                                    <Text className="text-[10px] font-black text-slate-100 uppercase mb-0.5">Resultado</Text>
+                                    <Text className="text-xl font-black text-white">
+                                        {formatValue(item.value_bilateral || item.value_left)}
+                                        <Text className="text-xs ml-1 font-bold"> kg</Text>
+                                    </Text>
+                                </View>
+                            </View>
+                        )}
                     </View>
+                );
+            case 'camposicion':
+                const isExpanded = expandedItem === index;
+                return (
+                    <TouchableOpacity
+                        key={index}
+                        onPress={() => setExpandedItem(isExpanded ? null : index)}
+                        activeOpacity={0.9}
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                    >
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2">
+                                <Scale size={16} color="#EC4899" />
+                                <Text className="text-xs font-black text-pink-500 uppercase tracking-widest">Control Antropométrico</Text>
+                            </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.assessment_date).toLocaleDateString('es-ES')}</Text>
+                        </View>
+
+                        <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl dark:bg-slate-800/50">
+                            <View className="flex-1">
+                                <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Σ {item.skinfold_sum || item.sum_6_folds ? '6' : ''} Pliegues</Text>
+                                <Text className="text-2xl font-black text-slate-900 dark:text-white leading-tight">{formatValue(item.skinfold_sum || item.sum_6_folds)} mm</Text>
+                            </View>
+                            <View className="items-end bg-pink-500 px-4 py-2 rounded-xl">
+                                <Text className="text-[10px] font-black text-pink-100 uppercase mb-0.5">Faulkner</Text>
+                                <Text className="text-2xl font-black text-white">
+                                    {item.faulkner_fat_percent || item.body_fat_percentage ? `${formatValue(item.faulkner_fat_percent || item.body_fat_percentage)}%` : '-'}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {isExpanded && (
+                            <View className="flex-row gap-2 mt-4 animate-fade-in">
+                                <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
+                                    <Text className="text-[9px] font-black text-slate-400 uppercase">Peso</Text>
+                                    <Text className="text-xs font-black text-slate-700 dark:text-slate-300">{formatValue(item.weight)} kg</Text>
+                                </View>
+                                <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
+                                    <Text className="text-[9px] font-black text-slate-400 uppercase">Carter %</Text>
+                                    <Text className="text-xs font-black text-pink-500">{item.carter_fat_percent ? `${formatValue(item.carter_fat_percent)}%` : '-'}</Text>
+                                </View>
+                                <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
+                                    <Text className="text-[9px] font-black text-slate-400 uppercase">Músculo</Text>
+                                    <Text className="text-xs font-black text-slate-700 dark:text-slate-300">{formatValue(item.muscle_mass || item.carter_muscle_kg)} kg</Text>
+                                </View>
+                            </View>
+                        )}
+                        {!isExpanded && (
+                            <Text className="text-[9px] text-center text-slate-300 font-bold mt-2 uppercase tracking-tighter">Toca para ver detalles (Carter, Peso, Músculo)</Text>
+                        )}
+                    </TouchableOpacity>
                 );
             case 'carga_externa':
                 return (
@@ -254,10 +418,10 @@ export default function HistoryDetailScreen() {
                         </View>
                         <View className="flex-row flex-wrap gap-2">
                             {[
-                                { l: 'Dist.', v: `${item.total_distance?.toLocaleString()}m` },
-                                { l: 'HSR', v: `${item.hsr_distance?.toLocaleString()}m` },
-                                { l: 'Acc.', v: item.accelerations },
-                                { l: 'V.Max', v: `${item.max_speed} km/h` }
+                                { l: 'Dist.', v: item.total_distance ? `${formatValue(item.total_distance)}m` : '-' },
+                                { l: 'HSR', v: item.hsr_distance ? `${formatValue(item.hsr_distance)}m` : '-' },
+                                { l: 'Acc.', v: item.accelerations || '-' },
+                                { l: 'V.Max', v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-' }
                             ].map((m, i) => (
                                 <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl dark:bg-slate-800/50 min-w-[70px]">
                                     <Text className="text-[8px] font-black text-slate-400 mb-0.5">{m.l}</Text>
@@ -287,13 +451,9 @@ export default function HistoryDetailScreen() {
                     <View className="px-5 pt-2 flex-row items-center justify-between">
                         <TouchableOpacity
                             onPress={() => {
-                                if (from === 'messages') {
-                                    router.navigate('/(tabs)/messages');
-                                } else if (router.canGoBack()) {
-                                    router.back();
-                                } else {
-                                    router.navigate('/(tabs)/messages');
-                                }
+                                if (from === 'messages') router.navigate('/(tabs)/messages');
+                                else if (router.canGoBack()) router.back();
+                                else router.navigate('/(tabs)/messages');
                             }}
                             className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center dark:bg-slate-800"
                         >
@@ -309,7 +469,6 @@ export default function HistoryDetailScreen() {
                     </View>
                 </SafeAreaView>
             </View>
-
             <ScrollView
                 className="flex-1 px-5"
                 contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 120 : 100, paddingBottom: 40 }}

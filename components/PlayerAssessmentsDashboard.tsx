@@ -76,10 +76,10 @@ export default function PlayerAssessmentsDashboard({
                                 <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-lg px-2">
                                     <span className="text-[9px] font-bold text-slate-400">L</span>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-sm font-black">{current.L.toFixed(1)}<span className="text-[8px] ml-0.5">{unit}</span></span>
+                                        <span className="text-sm font-black">{current.L.toFixed(2)}<span className="text-[8px] ml-0.5">{unit}</span></span>
                                         {previous?.L !== undefined && (
                                             <span className={`text-[8px] font-bold ${getTrendColor((stats as any).L.diff)}`}>
-                                                ({(stats as any).L.pct > 0 ? '+' : ''}{(stats as any).L.pct.toFixed(0)}%)
+                                                ({(stats as any).L.pct > 0 ? '+' : ''}{(stats as any).L.pct.toFixed(2)}%)
                                             </span>
                                         )}
                                     </div>
@@ -87,31 +87,31 @@ export default function PlayerAssessmentsDashboard({
                                 <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-lg px-2">
                                     <span className="text-[9px] font-bold text-slate-400">R</span>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-sm font-black">{current.R.toFixed(1)}<span className="text-[8px] ml-0.5">{unit}</span></span>
+                                        <span className="text-sm font-black">{Number(current.R || 0).toFixed(2)}<span className="text-[8px] ml-0.5">{unit}</span></span>
                                         {previous?.R !== undefined && (
                                             <span className={`text-[8px] font-bold ${getTrendColor((stats as any).R.diff)}`}>
-                                                ({(stats as any).R.pct > 0 ? '+' : ''}{(stats as any).R.pct.toFixed(0)}%)
+                                                ({(stats as any).R.pct > 0 ? '+' : ''}{(stats as any).R.pct.toFixed(2)}%)
                                             </span>
                                         )}
                                     </div>
                                 </div>
                                 <div className="flex justify-between items-center pt-1 px-1">
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase">Asimetría</span>
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase">{t('assessments.charts.asymmetry')}</span>
                                     <span className={`text-[10px] font-black ${(stats as any).asim > 15 ? 'text-red-500' : 'text-primary'}`}>
-                                        {(stats as any).asim.toFixed(1)}%
+                                        {Number((stats as any).asim || 0).toFixed(2)}%
                                     </span>
                                 </div>
                             </div>
                         ) : (
                             <>
                                 <h4 className="text-xl font-black flex items-baseline gap-1">
-                                    {current.toFixed(unit === 's' ? 2 : 1)}
+                                    {Number(current || 0).toFixed(2)}
                                     <span className="text-[10px] text-slate-400 font-bold uppercase">{unit}</span>
                                 </h4>
                                 {previous !== undefined && (
                                     <div className={`flex items-center gap-0.5 font-black text-[10px] ${getTrendColor((stats as any).diff)}`}>
-                                        {(stats as any).diff > 0 ? '+' : ''}{(stats as any).diff.toFixed(1)}
-                                        <span>({(stats as any).pct > 0 ? '+' : ''}{(stats as any).pct.toFixed(1)}%)</span>
+                                        {(stats as any).diff > 0 ? '+' : ''}{Number((stats as any).diff || 0).toFixed(2)}
+                                        <span>({(stats as any).pct > 0 ? '+' : ''}{Number((stats as any).pct || 0).toFixed(2)}%)</span>
                                     </div>
                                 )}
                             </>
@@ -128,6 +128,12 @@ export default function PlayerAssessmentsDashboard({
                                     <stop offset="95%" stopColor={chartColor} stopOpacity={0} />
                                 </linearGradient>
                             </defs>
+                            <Tooltip
+                                labelFormatter={(val) => new Date(val).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}
+                                contentStyle={{ borderRadius: '8px', border: 'none', backgroundColor: 'rgba(255, 255, 255, 0.9)', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                                itemStyle={{ fontSize: '10px', fontWeight: 'bold' }}
+                                formatter={(val: any) => [Number(val).toFixed(2), '']}
+                            />
                             {isUnilateral ? (
                                 <>
                                     <Area type="monotone" dataKey="L" stroke={chartColor} strokeWidth={2} fillOpacity={0.1} fill={chartColor} isAnimationActive={false} />
@@ -196,9 +202,9 @@ export default function PlayerAssessmentsDashboard({
         addMetric('30-15 IFT', fieldTests, 'ift_30_15_speed', 'v', 'blue')
 
         // 2. Jump Tests
-        addMetric('Salto CMJ', jumpTests, 'cmj_height', 'cm', 'emerald')
-        addMetric('Salto SJ', jumpTests, 'sj_height', 'cm', 'emerald')
-        addMetric('Salto DJ', jumpTests, 'dj_height', 'cm', 'emerald')
+        addMetric(`${t('assessments.charts.jump')} CMJ`, jumpTests, 'cmj_height', 'cm', 'emerald')
+        addMetric(`${t('assessments.charts.jump')} SJ`, jumpTests, 'sj_height', 'cm', 'emerald')
+        addMetric(`${t('assessments.charts.jump')} DJ`, jumpTests, 'dj_height', 'cm', 'emerald')
 
         // 3. Dynamic Performance Results (New)
         const perfTypes = Array.from(new Set(performanceResults.map(p => p.test_type_name)))
@@ -219,11 +225,13 @@ export default function PlayerAssessmentsDashboard({
         })
 
         // 4. Body Composition
-        addMetric('Grasa Carter', bodyComposition, 'carter_fat_percent', '%', 'cyan')
+        addMetric(t('assessments.charts.fat_carter'), bodyComposition, 'carter_fat_percent', '%', 'cyan')
+        addMetric(t('assessments.charts.fat_faulkner'), bodyComposition, 'faulkner_fat_percent', '%', 'emerald')
+        addMetric(t('assessments.charts.sum_6'), bodyComposition, 'skinfold_sum', 'mm', 'blue')
 
         // 5. Mobility
-        addMetric('Flexión Cadera', mobilityTests, { L: 'hip_flexion_left', R: 'hip_flexion_right' }, '°', 'pink')
-        addMetric('Dorsiflexión', mobilityTests, { L: 'ankle_dorsiflexion_left', R: 'ankle_dorsiflexion_right' }, '°', 'pink')
+        addMetric(t('assessments.hip_flexion'), mobilityTests, { L: 'hip_flexion_left', R: 'hip_flexion_right' }, '°', 'pink')
+        addMetric(t('assessments.dorsiflexion'), mobilityTests, { L: 'ankle_dorsiflexion_left', R: 'ankle_dorsiflexion_right' }, '°', 'pink')
 
         // 6. VALD
         const valdTypes = Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type)))
@@ -348,7 +356,7 @@ export default function PlayerAssessmentsDashboard({
                             {latestField.yo_yo_ir1_distance && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-blue-700 dark:text-blue-300">Yo-Yo IR1</span>
-                                    <span className="text-lg font-black text-blue-900 dark:text-blue-100">{Number(latestField.yo_yo_ir1_distance).toFixed(0)}m</span>
+                                    <span className="text-lg font-black text-blue-900 dark:text-blue-100">{Number(latestField.yo_yo_ir1_distance).toFixed(2)}m</span>
                                 </div>
                             )}
                         </div>
@@ -377,19 +385,19 @@ export default function PlayerAssessmentsDashboard({
                             {latestStrength.squat_1rm && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-purple-700 dark:text-purple-300">Squat 1RM</span>
-                                    <span className="text-lg font-black text-purple-900 dark:text-purple-100">{Number(latestStrength.squat_1rm).toFixed(0)}kg</span>
+                                    <span className="text-lg font-black text-purple-900 dark:text-purple-100">{Number(latestStrength.squat_1rm).toFixed(2)}kg</span>
                                 </div>
                             )}
                             {latestStrength.bench_press_1rm && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-purple-700 dark:text-purple-300">Bench Press 1RM</span>
-                                    <span className="text-lg font-black text-purple-900 dark:text-purple-100">{Number(latestStrength.bench_press_1rm).toFixed(0)}kg</span>
+                                    <span className="text-lg font-black text-purple-900 dark:text-purple-100">{Number(latestStrength.bench_press_1rm).toFixed(2)}kg</span>
                                 </div>
                             )}
                             {latestStrength.deadlift_1rm && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-purple-700 dark:text-purple-300">Deadlift 1RM</span>
-                                    <span className="text-lg font-black text-purple-900 dark:text-purple-100">{Number(latestStrength.deadlift_1rm).toFixed(0)}kg</span>
+                                    <span className="text-lg font-black text-purple-900 dark:text-purple-100">{Number(latestStrength.deadlift_1rm).toFixed(2)}kg</span>
                                 </div>
                             )}
                         </div>
@@ -417,15 +425,15 @@ export default function PlayerAssessmentsDashboard({
                         <div className="space-y-2">
                             <div className="grid grid-cols-2 gap-2">
                                 <div className="text-center p-2 bg-orange-100 dark:bg-orange-900/50 rounded-lg">
-                                    <p className="text-xs text-orange-700 dark:text-orange-300">Izq</p>
+                                    <p className="text-xs text-orange-700 dark:text-orange-300">{t('assessments.charts.left_short')}</p>
                                     <p className="text-sm font-black text-orange-900 dark:text-orange-100">
-                                        {latestSprint.butt_kicking_left ? `${Number(latestSprint.butt_kicking_left).toFixed(1)}°` : '-'}
+                                        {latestSprint.butt_kicking_left ? `${Number(latestSprint.butt_kicking_left).toFixed(2)}°` : '-'}
                                     </p>
                                 </div>
                                 <div className="text-center p-2 bg-orange-100 dark:bg-orange-900/50 rounded-lg">
                                     <p className="text-xs text-orange-700 dark:text-orange-300">{t('assessments.right')}</p>
                                     <p className="text-sm font-black text-orange-900 dark:text-orange-100">
-                                        {latestSprint.butt_kicking_right ? `${Number(latestSprint.butt_kicking_right).toFixed(1)}°` : '-'}
+                                        {latestSprint.butt_kicking_right ? `${Number(latestSprint.butt_kicking_right).toFixed(2)}°` : '-'}
                                     </p>
                                 </div>
                             </div>
@@ -456,19 +464,19 @@ export default function PlayerAssessmentsDashboard({
                             {latestJump.cmj_height && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-emerald-700 dark:text-emerald-300">CMJ</span>
-                                    <span className="text-lg font-black text-emerald-900 dark:text-emerald-100">{Number(latestJump.cmj_height).toFixed(1)}cm</span>
+                                    <span className="text-lg font-black text-emerald-900 dark:text-emerald-100">{Number(latestJump.cmj_height).toFixed(2)}cm</span>
                                 </div>
                             )}
                             {latestJump.sj_height && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-emerald-700 dark:text-emerald-300">SJ</span>
-                                    <span className="text-lg font-black text-emerald-900 dark:text-emerald-100">{Number(latestJump.sj_height).toFixed(1)}cm</span>
+                                    <span className="text-lg font-black text-emerald-900 dark:text-emerald-100">{Number(latestJump.sj_height).toFixed(2)}cm</span>
                                 </div>
                             )}
                             {latestJump.dj_height && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-emerald-700 dark:text-emerald-300">DJ</span>
-                                    <span className="text-lg font-black text-emerald-900 dark:text-emerald-100">{Number(latestJump.dj_height).toFixed(1)}cm</span>
+                                    <span className="text-lg font-black text-emerald-900 dark:text-emerald-100">{Number(latestJump.dj_height).toFixed(2)}cm</span>
                                 </div>
                             )}
                         </div>
@@ -497,13 +505,13 @@ export default function PlayerAssessmentsDashboard({
                             {latestMobility.hip_flexion_left && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-pink-700 dark:text-pink-300">{t('assessments.hip_flexion')}</span>
-                                    <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.hip_flexion_left).toFixed(0)}°</span>
+                                    <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.hip_flexion_left).toFixed(2)}°</span>
                                 </div>
                             )}
                             {latestMobility.ankle_dorsiflexion_left && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-pink-700 dark:text-pink-300">{t('assessments.dorsiflexion')}</span>
-                                    <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.ankle_dorsiflexion_left).toFixed(0)}°</span>
+                                    <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.ankle_dorsiflexion_left).toFixed(2)}°</span>
                                 </div>
                             )}
                         </div>
@@ -537,27 +545,27 @@ export default function PlayerAssessmentsDashboard({
                         <div className="space-y-3 mt-4">
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
-                                    <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">Grasa Carter</p>
-                                    <p className="text-xl font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.carter_fat_percent || 0).toFixed(1)}%</p>
+                                    <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">{t('assessments.charts.fat_carter')}</p>
+                                    <p className="text-xl font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.carter_fat_percent || 0).toFixed(2)}%</p>
                                 </div>
                                 <div className="bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
-                                    <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">Grasa Faulkner</p>
-                                    <p className="text-xl font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.faulkner_fat_percent || 0).toFixed(1)}%</p>
+                                    <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">{t('assessments.charts.fat_faulkner')}</p>
+                                    <p className="text-xl font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.faulkner_fat_percent || 0).toFixed(2)}%</p>
                                 </div>
                             </div>
 
                             <div className="bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
-                                <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">Variación % (Carter)</p>
+                                <p className="text-[10px] font-black uppercase text-cyan-600 mb-1">{t('assessments.charts.variation_carter')}</p>
                                 <p className={`text-xl font-black ${bodyComposition[1] && (Number(latestBody.carter_fat_percent) - Number(bodyComposition[1].carter_fat_percent)) > 0 ? 'text-red-500' : 'text-green-500'}`}>
                                     {bodyComposition[1]
-                                        ? `${(Number(latestBody.carter_fat_percent) - Number(bodyComposition[1].carter_fat_percent)).toFixed(1)}%`
+                                        ? `${(Number(latestBody.carter_fat_percent) - Number(bodyComposition[1].carter_fat_percent)).toFixed(2)}%`
                                         : '--'}
                                 </p>
                             </div>
 
                             <div className="flex justify-between items-center bg-white/40 dark:bg-black/20 p-3 rounded-xl border border-cyan-200/50">
-                                <span className="text-xs font-bold text-cyan-700 dark:text-cyan-300">Sumatorio 6</span>
-                                <span className="text-sm font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.skinfold_sum || 0).toFixed(1)} mm</span>
+                                <span className="text-xs font-bold text-cyan-700 dark:text-cyan-300">{t('assessments.charts.sum_6')}</span>
+                                <span className="text-sm font-black text-cyan-900 dark:text-cyan-100">{Number(latestBody.skinfold_sum || 0).toFixed(2)} mm</span>
                             </div>
                         </div>
                     </div>
@@ -579,7 +587,7 @@ export default function PlayerAssessmentsDashboard({
                             </button>
                         </div>
                         <p className="text-xs text-indigo-700 dark:text-indigo-300 mb-4">
-                            Último: {new Date(latestVald.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            {t('assessments.charts.latest')} {new Date(latestVald.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </p>
                         <div className="space-y-3">
                             <div>
@@ -640,6 +648,7 @@ export default function PlayerAssessmentsDashboard({
                                                 />
                                                 <YAxis
                                                     tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                                                    tickFormatter={(val) => Number(val).toFixed(2)}
                                                     axisLine={false}
                                                     tickLine={false}
                                                 />
@@ -648,7 +657,7 @@ export default function PlayerAssessmentsDashboard({
                                                     contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', padding: '12px', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                                                     itemStyle={{ color: '#0f172a' }}
                                                     labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
-                                                    formatter={(val: any) => [`${Number(val).toFixed(2)}${isJump ? ' cm' : ' N'}`, '']}
+                                                    formatter={(val: any) => [`${Number(val).toFixed(2)} ${isJump ? 'cm' : 'N'}`, '']}
                                                 />
                                                 <Legend iconType="circle" />
                                                 {isJump ? (
@@ -716,20 +725,20 @@ export default function PlayerAssessmentsDashboard({
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 flex-1 md:ml-8">
                                                 <div className="text-center md:text-left">
                                                     <p className="text-[10px] text-slate-400 font-bold uppercase">Carter</p>
-                                                    <p className="text-sm font-black text-cyan-600">{Number(item.carter_fat_percent).toFixed(1)}%</p>
+                                                    <p className="text-sm font-black text-cyan-600">{Number(item.carter_fat_percent).toFixed(2)}%</p>
                                                 </div>
                                                 <div className="text-center md:text-left">
                                                     <p className="text-[10px] text-slate-400 font-bold uppercase">Faulkner</p>
-                                                    <p className="text-sm font-black text-emerald-600">{Number(item.faulkner_fat_percent).toFixed(1)}%</p>
+                                                    <p className="text-sm font-black text-emerald-600">{Number(item.faulkner_fat_percent).toFixed(2)}%</p>
                                                 </div>
                                                 <div className="text-center md:text-left">
                                                     <p className="text-[10px] text-slate-400 font-bold uppercase">Sum. 6</p>
-                                                    <p className="text-sm font-black text-slate-900 dark:text-white">{Number(item.skinfold_sum).toFixed(1)}mm</p>
+                                                    <p className="text-sm font-black text-slate-900 dark:text-white">{Number(item.skinfold_sum).toFixed(2)}mm</p>
                                                 </div>
                                                 <div className="text-center md:text-left">
                                                     <p className="text-[10px] text-slate-400 font-bold uppercase">Var.</p>
                                                     <p className={`text-sm font-black ${variation === null ? 'text-slate-400' : variation > 0 ? 'text-red-500' : 'text-green-500'}`}>
-                                                        {variation !== null ? `${variation.toFixed(1)}%` : '--'}
+                                                        {variation !== null ? `${variation.toFixed(2)}%` : '--'}
                                                     </p>
                                                 </div>
                                             </div>
@@ -796,15 +805,15 @@ export default function PlayerAssessmentsDashboard({
                                             <div className="space-y-4">
                                                 <div className="flex justify-between items-end border-b border-border pb-2">
                                                     <span className="text-xs font-bold text-slate-400">Peso</span>
-                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.weight).toFixed(1)} <span className="text-[10px] text-slate-400">kg</span></span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.weight).toFixed(2)} <span className="text-[10px] text-slate-400">kg</span></span>
                                                 </div>
                                                 <div className="flex justify-between items-end border-b border-border pb-2">
                                                     <span className="text-xs font-bold text-slate-400">Talla</span>
-                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.height).toFixed(0)} <span className="text-[10px] text-slate-400">cm</span></span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.height).toFixed(2)} <span className="text-[10px] text-slate-400">cm</span></span>
                                                 </div>
                                                 <div className="flex justify-between items-end border-b border-border pb-2">
                                                     <span className="text-xs font-bold text-slate-400">IMC</span>
-                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.bmi).toFixed(1)}</span>
+                                                    <span className="text-lg font-black">{Number(selectedAssessment.data.bmi).toFixed(2)}</span>
                                                 </div>
                                                 <div className="flex justify-between items-end">
                                                     <span className="text-xs font-bold text-slate-400">I. Ponderal</span>
@@ -827,13 +836,13 @@ export default function PlayerAssessmentsDashboard({
                                                 ].map((p, i) => (
                                                     <div key={i} className="bg-slate-50 dark:bg-slate-800/50 p-2 rounded-xl text-center">
                                                         <p className="text-[9px] font-bold text-slate-400 uppercase">{p.label}</p>
-                                                        <p className="text-sm font-black">{Number(p.val || 0).toFixed(1)}</p>
+                                                        <p className="text-sm font-black">{Number(p.val || 0).toFixed(2)}</p>
                                                     </div>
                                                 ))}
                                             </div>
                                             <div className="mt-4 pt-4 border-t border-border flex justify-between items-center text-primary">
                                                 <span className="text-[10px] font-black uppercase">Sumatorio 6</span>
-                                                <span className="text-xl font-black">{Number(selectedAssessment.data.skinfold_sum).toFixed(1)} mm</span>
+                                                <span className="text-xl font-black">{Number(selectedAssessment.data.skinfold_sum).toFixed(2)} mm</span>
                                             </div>
                                         </div>
 
@@ -860,7 +869,7 @@ export default function PlayerAssessmentsDashboard({
                                             <h4 className="text-sm font-black text-blue-600 uppercase tracking-[0.2em] mb-6 flex items-center justify-between">
                                                 Fórmula de Carter
                                                 <div className="text-slate-900 dark:text-white flex items-baseline gap-1">
-                                                    <span className="text-2xl font-black">{selectedAssessment.data.carter_fat_percent}%</span>
+                                                    <span className="text-2xl font-black">{Number(selectedAssessment.data.carter_fat_percent || 0).toFixed(2)}%</span>
                                                     <span className="text-[10px] font-bold uppercase opacity-60">grasa</span>
                                                 </div>
                                             </h4>
@@ -873,8 +882,8 @@ export default function PlayerAssessmentsDashboard({
                                                 ].map((item, idx) => (
                                                     <div key={idx} className="space-y-0.5">
                                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{item.label}</p>
-                                                        <p className="text-xl font-black text-blue-600">{item.pct}%</p>
-                                                        <p className="text-[10px] font-bold text-slate-500">{item.val} <span className="font-medium text-slate-400">kg</span></p>
+                                                        <p className="text-xl font-black text-blue-600">{Number(item.pct || 0).toFixed(2)}%</p>
+                                                        <p className="text-[10px] font-bold text-slate-500">{Number(item.val || 0).toFixed(2)} <span className="font-medium text-slate-400">kg</span></p>
                                                     </div>
                                                 ))}
                                             </div>
@@ -886,7 +895,7 @@ export default function PlayerAssessmentsDashboard({
                                             <h4 className="text-sm font-black text-emerald-600 uppercase tracking-[0.2em] mb-6 flex items-center justify-between">
                                                 Fórmula de Faulkner
                                                 <div className="text-slate-900 dark:text-white flex items-baseline gap-1">
-                                                    <span className="text-2xl font-black">{selectedAssessment.data.faulkner_fat_percent}%</span>
+                                                    <span className="text-2xl font-black">{Number(selectedAssessment.data.faulkner_fat_percent || 0).toFixed(2)}%</span>
                                                     <span className="text-[10px] font-bold uppercase opacity-60">grasa</span>
                                                 </div>
                                             </h4>
@@ -899,8 +908,8 @@ export default function PlayerAssessmentsDashboard({
                                                 ].map((item, idx) => (
                                                     <div key={idx} className="space-y-0.5">
                                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{item.label}</p>
-                                                        <p className="text-xl font-black text-emerald-600">{item.pct}%</p>
-                                                        <p className="text-[10px] font-bold text-slate-500">{item.val} <span className="font-medium text-slate-400">kg</span></p>
+                                                        <p className="text-xl font-black text-emerald-600">{Number(item.pct || 0).toFixed(2)}%</p>
+                                                        <p className="text-[10px] font-bold text-slate-500">{Number(item.val || 0).toFixed(2)} <span className="font-medium text-slate-400">kg</span></p>
                                                     </div>
                                                 ))}
                                             </div>
@@ -917,14 +926,35 @@ export default function PlayerAssessmentsDashboard({
                                 </div>
                             )}
 
-                            {/* Detalle genérico para otros tests si se desea */}
+                            {/* Detalle genérico para otros tests */}
                             {selectedAssessment.type !== 'body' && (
-                                <div className="p-8 text-center space-y-4">
-                                    <Activity className="w-16 h-16 mx-auto opacity-20" />
-                                    <p className="text-lg font-black">Detalle Completo Disponible en Historial</p>
-                                    <div className="bg-slate-100 dark:bg-slate-800 p-6 rounded-2xl text-left font-mono text-xs whitespace-pre-wrap">
-                                        {JSON.stringify(selectedAssessment.data, null, 2)}
+                                <div className="p-8 space-y-8">
+                                    <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[2rem] border border-border">
+                                        <h3 className="text-xs font-black uppercase text-primary mb-6 flex items-center gap-2">
+                                            <Activity size={18} /> Resultados de la Prueba
+                                        </h3>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                            {Object.entries(selectedAssessment.data).map(([key, value]) => {
+                                                if (['id', 'player_id', 'assessment_date', 'test_date', 'created_at', 'updated_at', 'notes', 'category', 'is_unilateral', 'test_type_name'].includes(key)) return null;
+                                                if (value === null || value === undefined) return null;
+                                                return (
+                                                    <div key={key} className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-1 truncate" title={key}>{key.replace(/_/g, ' ')}</p>
+                                                        <p className="text-xl font-black">
+                                                            {typeof value === 'number' ? Number(value).toFixed(2) : String(value)}
+                                                        </p>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
+
+                                    {selectedAssessment.data.notes && (
+                                        <div className="bg-amber-50 dark:bg-amber-950/20 p-6 rounded-2xl border border-amber-200/50">
+                                            <h4 className="text-[10px] font-black uppercase text-amber-600 mb-2">Observaciones</h4>
+                                            <p className="text-sm font-medium italic">"{selectedAssessment.data.notes}"</p>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>

@@ -75,7 +75,7 @@ export default async function DashboardPage() {
 
     const { data: logs } = await supabase
         .from('wellness_logs')
-        .select('log_date, sleep_quality, stress_level, fatigue_level, pain_level')
+        .select('log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level')
         .gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
         .order('log_date', { ascending: true })
 
@@ -95,8 +95,14 @@ export default async function DashboardPage() {
     logs?.forEach(log => {
         const dateStr = log.log_date
         if (dailyStats[dateStr]) {
-            // Norm score 1-5
-            const score = ((log.sleep_quality || 3) + (6 - (log.stress_level || 3)) + (6 - (log.fatigue_level || 3)) + (6 - (log.pain_level || 3))) / 4
+            // Norm score 1-5 (Now 5 items: sleep, stress, fatigue, pain, mood)
+            const score = (
+                (log.sleep_quality || 3) +
+                (6 - (log.stress_level || 3)) +
+                (6 - (log.fatigue_level || 3)) +
+                (6 - (log.pain_level || 3)) +
+                (log.mood_level || 3)
+            ) / 5
             dailyStats[dateStr].sum += score
             dailyStats[dateStr].count += 1
         }

@@ -100,11 +100,36 @@ async function syncCatapultRobust() {
                             const internalPlayerId = playerMap.get(stat.athlete_id)
                             if (!internalPlayerId) return null
 
+                            // Extraer etiquetas y determinar tipo/etiqueta de sesión
+                            const dayCode = activity.day_code || activity.daycode || ""
+                            const tags = activity.tags || activity.tag_names || []
+                            const activityName = activity.name || ""
+                            const normalizedTags = Array.isArray(tags) ? tags.map((t: any) => String(t).toLowerCase()) : []
+
+                            const isMatch = normalizedTags.some(t => t.includes('partido') || t.includes('match') || t.includes('juego')) ||
+                                activityName.toLowerCase().includes('partido') ||
+                                activityName.toLowerCase().includes('match') ||
+                                String(dayCode).toUpperCase().includes('MD')
+
+                            let finalLabel = String(dayCode).trim()
+
+                            // Fallback: Si no hay Daycode, buscar en el nombre de la actividad o tags
+                            if (!finalLabel) {
+                                const mdMatch = activityName.match(/MD\s*[-+\d]*/i);
+                                if (mdMatch) {
+                                    finalLabel = mdMatch[0].toUpperCase();
+                                } else {
+                                    const tagMatch = normalizedTags.find(t => (t as string).includes('md-') || (t as string).includes('md+') || t === 'md');
+                                    if (tagMatch) finalLabel = tagMatch.toUpperCase();
+                                }
+                            }
+
                             return {
                                 player_id: internalPlayerId,
                                 date: activityDate,
-                                session_type: activity.name.toLowerCase().includes('partido') ||
-                                    activity.name.toLowerCase().includes('vs') ? 'match' : 'training',
+                                session_type: isMatch ? 'match' : 'training',
+                                session_label: finalLabel,
+                                catapult_tags: tags,
                                 total_distance: stat.total_distance || 0,
                                 max_speed: stat.velocity_max || 0,
                                 player_load: stat.player_load || 0,
@@ -115,7 +140,7 @@ async function syncCatapultRobust() {
 
                         if (loadEntries.length > 0) {
                             const { error } = await supabase.from('external_load').upsert(loadEntries, {
-                                onConflict: 'player_id, date, session_type'
+                                onConflict: 'player_id, date, start_time'
                             })
 
                             if (error) {

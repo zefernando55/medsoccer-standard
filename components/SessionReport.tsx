@@ -178,6 +178,17 @@ export default function SessionReport({
         )
     }
 
+    const getLabelColor = (label: string) => {
+        const l = (label || '').toUpperCase()
+        if (l.includes('PARTIDO') || l === 'MD') return 'bg-rose-500 text-white'
+        if (l.includes('MD-1')) return 'bg-amber-500 text-white'
+        if (l.includes('MD-2')) return 'bg-orange-500 text-white'
+        if (l.includes('MD-3')) return 'bg-purple-500 text-white'
+        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
+        return 'bg-slate-500 text-white'
+    }
+
     // Days since injury
     const daysSinceInjury = injury ? Math.floor((new Date().getTime() - new Date(injury.injury_date).getTime()) / (1000 * 3600 * 24)) : 0
 
@@ -214,7 +225,7 @@ export default function SessionReport({
 
                 <div className="flex items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-widest text-[#1e293b] italic">
-                        {clubSettings?.name?.toUpperCase() || 'EQUIPO'}
+                        {clubSettings?.name?.toUpperCase() || t('report.team_label')}
                     </span>
                     <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-200 p-0.5">
                         {clubSettings?.logo ? (
@@ -246,7 +257,7 @@ export default function SessionReport({
                             </div>
                             <div>
                                 <p className="text-white/60 font-black text-[10px] uppercase tracking-widest leading-none mb-1">#{player?.number || '1'}</p>
-                                <h1 className="text-3xl font-black leading-none mb-1">{player?.name || 'Nombre Jugador'}</h1>
+                                <h1 className="text-3xl font-black leading-none mb-1">{player?.name || t('report.player_name_placeholder')}</h1>
                                 <p className="text-[10px] font-bold text-white/50 uppercase tracking-wider flex items-center gap-1.5">
                                     <Activity className="w-3 h-3" /> {t('report.current_phase')}: {session.phase || t('report.rehab')}
                                 </p>
@@ -257,7 +268,7 @@ export default function SessionReport({
                         <div className="flex-1 max-w-md mx-8">
                             <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-4 border border-white/10 flex items-center justify-between group">
                                 <div>
-                                    <h4 className="text-sm font-black text-white/90 truncate max-w-[280px]">{injury?.diagnosis || 'Control Rutinario'}</h4>
+                                    <h4 className="text-sm font-black text-white/90 truncate max-w-[280px]">{injury?.diagnosis || t('report.routine_control')}</h4>
                                     <p className="text-[10px] font-bold text-white/50 mt-0.5">{injury ? new Date(injury.injury_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'}</p>
                                 </div>
                                 <ChevronDown className="w-4 h-4 text-white/20" />
@@ -279,12 +290,12 @@ export default function SessionReport({
                                 </div>
                                 <div>
                                     <h1 className="text-xl font-black tracking-tight leading-tight">
-                                        {session.objective || 'Sin Objetivo'}
+                                        {session.objective || t('report.no_objective')}
                                         <span className="text-white/40 ml-2 text-sm font-bold">
                                             {session.session_date ? new Date(session.session_date).toLocaleDateString('es-ES') : ''}
                                         </span>
                                     </h1>
-                                    <p className="text-white/40 text-[8px] font-black uppercase tracking-[0.2em]">{t('session_form.prevention_session') || 'Sesión de Prevención'}</p>
+                                    <p className="text-white/40 text-[8px] font-black uppercase tracking-[0.2em]">{t('session_form.prevention_session')}</p>
                                 </div>
                             </div>
                         </div>
@@ -292,7 +303,7 @@ export default function SessionReport({
                         {/* Players list */}
                         <div className="bg-white/5 backdrop-blur-sm rounded-xl p-2 border border-white/10">
                             <div className="text-[7px] font-black text-white/30 truncate uppercase tracking-widest mb-1.5 flex items-center gap-1">
-                                <Users className="w-2 h-2" /> JUGADORES ASISTENTES ({players.length})
+                                <Users className="w-2 h-2" /> {t('report.players_attending')} ({players.length})
                             </div>
                             <div className="flex flex-wrap gap-2 max-h-[60px] overflow-y-auto no-scrollbar">
                                 {players.map((p: any) => (
@@ -337,11 +348,11 @@ export default function SessionReport({
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                         <div className="bg-white rounded-lg p-0.5 border border-slate-100 text-center">
-                            <div className="text-[5px] text-slate-400 font-bold uppercase tracking-tighter">SESIÓN</div>
+                            <div className="text-[5px] text-slate-400 font-bold uppercase tracking-tighter">{t('report.session').toUpperCase()}</div>
                             <div className="text-[9px] font-black text-slate-800 leading-none">{session.session_number}</div>
                         </div>
                         <div className="bg-white rounded-lg p-0.5 border border-slate-100 text-center">
-                            <div className="text-[5px] text-slate-400 font-bold uppercase tracking-tighter">MICRO</div>
+                            <div className="text-[5px] text-slate-400 font-bold uppercase tracking-tighter">{t('report.micro').toUpperCase()}</div>
                             <div className="text-[9px] font-black text-slate-800 leading-none">{session.microcycle}</div>
                         </div>
                     </div>
@@ -369,7 +380,7 @@ export default function SessionReport({
                         <div className="bg-white rounded-lg p-1.5 border border-slate-100 min-h-[40px] flex flex-col">
                             <p className="text-[5px] font-black text-slate-400 uppercase mb-0.5 leading-none">{t('report.observations')}</p>
                             <p className="text-[8px] font-bold text-slate-600 leading-tight italic line-clamp-2">
-                                {session.observations || 'Sin observaciones técnicas.'}
+                                {session.observations || t('session_form.no_observations')}
                             </p>
                         </div>
                     </div>
@@ -420,8 +431,8 @@ export default function SessionReport({
                                 <Weight className="w-3.5 h-3.5 text-white" />
                             </div>
                             <div>
-                                <h4 className="text-[8px] font-black uppercase tracking-widest leading-none mb-0.5">Volumen Sesión</h4>
-                                <p className="text-[5px] font-black text-white/50 tracking-tighter uppercase leading-none">Esfuerzo mecánico</p>
+                                <h4 className="text-[8px] font-black uppercase tracking-widest leading-none mb-0.5">{t('report.session_volume')}</h4>
+                                <p className="text-[5px] font-black text-white/50 tracking-tighter uppercase leading-none">{t('report.mechanical_effort')}</p>
                             </div>
                         </div>
 
@@ -430,7 +441,7 @@ export default function SessionReport({
                         </div>
 
                         <div className="mt-auto border-t border-white/10 pt-1.5 flex items-center justify-between">
-                            <div className="text-[6px] font-black opacity-80 uppercase tracking-wider">{gymExercises.length} EJERCICIOS</div>
+                            <div className="text-[6px] font-black opacity-80 uppercase tracking-wider">{gymExercises.length} {t('report.exercises').toUpperCase()}</div>
                             <div className="text-[5px] font-black opacity-40 uppercase tracking-tighter">Σ (SETS * REPS * KG)</div>
                         </div>
                     </div>
@@ -439,13 +450,13 @@ export default function SessionReport({
                         <div className="text-[7px] font-black uppercase tracking-widest text-slate-500 mb-2">{t('report.load_performance')}</div>
 
                         <div className="bg-white rounded-lg border border-slate-100 p-1.5 mb-1.5 flex justify-between items-center">
-                            <span className="text-[7px] font-bold text-slate-500">RPE PERCIBIDO</span>
+                            <span className="text-[7px] font-bold text-slate-500">{t('report.perceived_rpe').toUpperCase()}</span>
                             <span className={`text-[10px] font-black px-1 py-0.5 rounded ${session.rpe > 7 ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>{session.rpe || 0}/10</span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-1.5 mt-auto">
                             <div className="bg-white rounded-lg border border-slate-100 p-1.5 flex flex-col items-center justify-center col-span-2">
-                                <span className="text-[6px] font-black text-slate-400 uppercase block mb-0.5 tracking-tighter">CARGA INTERNA</span>
+                                <span className="text-[6px] font-black text-slate-400 uppercase block mb-0.5 tracking-tighter">{t('report.internal_load')}</span>
                                 <span className="text-base font-black text-slate-800 leading-none">{internalLoadValue} <span className="text-[7px] text-slate-400 font-bold ml-0.5">ua</span></span>
                             </div>
                         </div>
@@ -502,7 +513,7 @@ export default function SessionReport({
                                 <h3 className="font-black text-sm uppercase tracking-tight text-slate-800">
                                     {t('report.external_load_gps')}
                                     {externalLoad.session_label && (
-                                        <span className="ml-2 px-2 py-0.5 bg-blue-600 text-[8px] text-white rounded-full align-middle">
+                                        <span className={`ml-2 px-2 py-0.5 ${getLabelColor(externalLoad.session_label)} text-[8px] rounded-full align-middle`}>
                                             {externalLoad.session_label}
                                         </span>
                                     )}
@@ -541,7 +552,7 @@ export default function SessionReport({
                                 <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider font-sans">{t('report.hsr')}</span>
                             </div>
                             <div className="mb-2">
-                                {renderMetricWithPct('SAI (Total)', externalLoad.hsr_total, 'm', 'hsr_total', true)}
+                                {renderMetricWithPct(t('report.hsr_total'), externalLoad.hsr_total, 'm', 'hsr_total', true)}
                             </div>
                             <div className="grid grid-cols-3 gap-1 mt-auto">
                                 <div className="bg-slate-50 rounded p-1 text-center border border-slate-100 flex flex-col items-center">
@@ -566,10 +577,10 @@ export default function SessionReport({
                                 <span className="text-[7px] uppercase font-black text-slate-400 tracking-wider font-sans">{t('report.neuromuscular')}</span>
                             </div>
                             <div className="grid grid-cols-2 gap-2 flex-1">
-                                {renderMetricWithPct('Acc', externalLoad.accelerations, '', 'accelerations', true)}
-                                {renderMetricWithPct('Dcc', externalLoad.decelerations, '', 'decelerations', true)}
+                                {renderMetricWithPct(t('report.acc_plus_3'), externalLoad.accelerations, '', 'accelerations', true)}
+                                {renderMetricWithPct(t('report.dcc_plus_3'), externalLoad.decelerations, '', 'decelerations', true)}
                                 <div className="col-span-2 mt-auto">
-                                    {renderMetricWithPct('HMLD', externalLoad.hmld, 'm', 'hmld', true)}
+                                    {renderMetricWithPct(t('report.hmld'), externalLoad.hmld, 'm', 'hmld', true)}
                                 </div>
                             </div>
                         </div>
@@ -583,13 +594,13 @@ export default function SessionReport({
                             <div className="space-y-3 flex-1 flex flex-col justify-between">
                                 <div className="flex justify-between items-center group">
                                     <div>
-                                        <p className="text-[6px] font-black text-slate-400 uppercase leading-none mb-1">F.C. Max</p>
+                                        <p className="text-[6px] font-black text-slate-400 uppercase leading-none mb-1">{t('report.hr_max')}</p>
                                         <p className="text-sm font-black text-red-600 leading-none">{externalLoad.hr_max} <span className="text-[7px] text-slate-400 font-bold uppercase">bpm</span></p>
                                     </div>
                                     <div className="bg-red-600 px-1.5 py-0.5 rounded-full text-white font-black text-[8px] leading-none shadow-sm">{externalLoad.hr_max_percent}%</div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 mt-auto pt-2 border-t border-slate-100">
-                                    {renderMetricWithPct('Red Zone', externalLoad.red_zone, 'm', 'red_zone', true)}
+                                    {renderMetricWithPct(t('report.red_zone'), externalLoad.red_zone, 'm', 'red_zone', true)}
                                     <div className="flex flex-col gap-1 items-center">
                                         <p className="text-[6px] font-black text-slate-400 uppercase tracking-tighter leading-none">{t('report.imbalance')}</p>
                                         <p className={`text-[8px] font-black px-1.5 py-0.5 rounded-full text-white leading-none shadow-sm ${externalLoad.running_imbalance > 5 || externalLoad.running_imbalance < -5 ? 'bg-red-600' : 'bg-emerald-600'}`}>

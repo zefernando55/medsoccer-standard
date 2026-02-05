@@ -28,20 +28,23 @@ export default function HistorialScreen() {
         lesiones: { total: 0, current: 'Sin lesiones activas', status: '-' },
         tratamientos: { total_mes: 0, last: 'Sin tratamientos', frequent: '-' },
         sesiones: { total_mes: 0, prevencion: 0, campo: 0 },
-        carga_interna: { avg_rpe: 0, trend: 'stable', variation: '0' },
+        carga_interna: { avg_rpe: '0.0', trend: 'stable', variation: '0' },
         carga_externa: { distancia: '0km', hsr: '0m', sprints: 0, velocidad_max: '0 km/h', trend: 'stable' },
-        valoraciones: { salto_cmj: '-', fuerza_isquios: '-', status: '-' },
+        valoraciones: { latest_name: '-', latest_value: '-', status: '-' },
         camposicion: { grasa_pct: '-', pliegues: '-', evolucion: '-', trend: 'stable' },
     });
 
     useEffect(() => {
-        if (user) {
+        if (user && player) {
             fetchSummaryData();
         }
-    }, [user]);
+    }, [user, player]);
 
     const fetchSummaryData = async () => {
-        if (!player) return;
+        if (!player) {
+            setLoading(false);
+            return;
+        }
 
         try {
             setLoading(true);
@@ -49,80 +52,64 @@ export default function HistorialScreen() {
             const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
             const today = now.toISOString().split('T')[0];
 
-            // Lesiones
-            const { data: injuries } = await supabase
-                .from('injuries')
-                .select('*')
-                .eq('player_id', player.id)
-                .is('deleted_at', null)
-                .order('created_at', { ascending: false });
+            const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+            // Consultas concurrentes para optimizar carga
+            const [
+                { data: injuries },
+                { data: treatments },
+                { data: calendarEvents },
+                { data: rpeLogs },
+                { data: externalLoad },
+                { data: bodyComp },
+                { data: lastJump },
+                { data: lastStrengthDynamic },
+                { data: lastStrengthClassic },
+                { data: lastField },
+                { data: lastMobility },
+                { data: lastVald },
+                { data: lastSprint },
+                { data: lastAlert }
+            ] = await Promise.all([
+                supabase.from('injuries').select('*').eq('player_id', player.id).is('deleted_at', null).order('created_at', { ascending: false }),
+                supabase.from('treatments').select('*').eq('player_id', player.id).gte('treatment_date', firstDayOfMonth).is('deleted_at', null).order('treatment_date', { ascending: false }),
+                supabase.from('calendar_events').select('session_id, event_type').eq('player_id', player.id).gte('event_date', firstDayOfMonth).is('deleted_at', null).not('session_id', 'is', null),
+                supabase.from('rpe_logs').select('rpe_value').eq('player_id', player.id).gte('created_at', thirtyDaysAgo).order('created_at', { ascending: false }),
+                supabase.from('external_load').select('*').eq('player_id', player.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('body_composition').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('jump_tests').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('performance_test_results').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('strength_assessments').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('field_tests').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('mobility_assessments').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('vald_tests').select('*, test_date').eq('player_id', player.id).order('test_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('sprint_kinematics').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('assessment_alerts').select('severity').eq('player_id', player.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+            ]);
 
             const activeInjury = injuries?.find(i => i.status === 'active' || i.status === 'recovering');
-
-            // Tratamientos este mes
-            const { data: treatments } = await supabase
-                .from('treatments')
-                .select('*')
-                .eq('player_id', player.id)
-                .gte('treatment_date', firstDayOfMonth)
-                .is('deleted_at', null)
-                .order('treatment_date', { ascending: false })
-                .order('treatment_time', { ascending: false });
-
             const lastTreatment = treatments?.[0];
-
-            // Sesiones este mes
-            const { data: calendarEvents } = await supabase
-                .from('calendar_events')
-                .select('session_id, event_type')
-                .eq('player_id', player.id)
-                .gte('event_date', firstDayOfMonth)
-                .not('session_id', 'is', null);
-
-            const sessionIds = calendarEvents?.map(e => e.session_id).filter(Boolean) || [];
             const prevencionCount = calendarEvents?.filter(e => e.event_type === 'prevention').length || 0;
             const campoCount = calendarEvents?.filter(e => e.event_type === 'team_training').length || 0;
             const readaptacionCount = calendarEvents?.filter(e => e.event_type === 'readaptation').length || 0;
-
-            // Carga interna (RPE promedio últimos 30 días)
-            const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-            const { data: rpeLogs } = await supabase
-                .from('rpe_logs')
-                .select('rpe_value')
-                .eq('player_id', player.id)
-                .gte('created_at', thirtyDaysAgo)
-                .order('created_at', { ascending: false });
 
             const avgRpe = rpeLogs && rpeLogs.length > 0
                 ? (rpeLogs.reduce((sum, log) => sum + log.rpe_value, 0) / rpeLogs.length).toFixed(1)
                 : 0;
 
-            // Carga externa (última sesión)
-            const { data: externalLoad } = await supabase
-                .from('external_load')
-                .select('*')
-                .eq('player_id', player.id)
-                .order('created_at', { ascending: false })
-                .limit(1)
-                .maybeSingle();
+            // Determinar cuál es la última REAL de todas las tablas posibles
+            const tests = [
+                { data: lastJump, type: 'Salto', date: lastJump?.assessment_date },
+                { data: lastStrengthDynamic, type: 'Fuerza', date: lastStrengthDynamic?.assessment_date },
+                { data: lastStrengthClassic, type: 'Fuerza Clas.', date: lastStrengthClassic?.assessment_date },
+                { data: lastField, type: 'Campo', date: lastField?.assessment_date },
+                { data: lastMobility, type: 'Movilidad', date: lastMobility?.assessment_date },
+                { data: lastVald, type: 'VALD', date: lastVald?.test_date },
+                { data: lastSprint, type: 'Biomecánica', date: lastSprint?.assessment_date }
+            ].filter(t => t.data);
 
-            // Composición corporal (último registro)
-            const { data: bodyComp } = await supabase
-                .from('body_composition')
-                .select('*')
-                .eq('player_id', player.id)
-                .order('date', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-
-            // Valoraciones / Alertas (último registro)
-            const { data: alerts } = await supabase
-                .from('assessment_alerts')
-                .select('*')
-                .eq('player_id', player.id)
-                .order('created_at', { ascending: false })
-                .limit(1)
-                .maybeSingle();
+            tests.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            const latestTest = tests[0];
 
             setSummaryData({
                 lesiones: {
@@ -141,26 +128,52 @@ export default function HistorialScreen() {
                     campo: campoCount
                 },
                 carga_interna: {
-                    avg_rpe: Number(avgRpe),
+                    avg_rpe: Number(avgRpe).toFixed(1),
                     trend: 'stable',
                     variation: '0'
                 },
                 carga_externa: {
-                    distancia: externalLoad?.total_distance ? `${(externalLoad.total_distance / 1000).toFixed(1)}km` : '0km',
-                    hsr: externalLoad?.hsr_distance ? `${externalLoad.hsr_distance}m` : '0m',
+                    distancia: externalLoad?.total_distance ? `${(Number(externalLoad.total_distance) / 1000).toFixed(1)}km` : '0.0km',
+                    hsr: externalLoad?.hsr_distance ? `${Number(externalLoad.hsr_distance).toFixed(1)}m` : '0.0m',
                     sprints: externalLoad?.sprint_count || 0,
-                    velocidad_max: externalLoad?.max_speed ? `${externalLoad.max_speed} km/h` : '0 km/h',
+                    velocidad_max: externalLoad?.max_speed ? `${Number(externalLoad.max_speed).toFixed(1)} km/h` : '0.0 km/h',
                     trend: 'stable'
                 },
                 valoraciones: {
-                    salto_cmj: alerts?.type === 'cmj' ? `${alerts.value}cm` : '-',
-                    fuerza_isquios: alerts?.type === 'nordic' ? `${alerts.value}N` : '-',
-                    status: alerts?.severity === 'high' ? 'Alerta' : 'Óptimo'
+                    latest_name: latestTest ? (
+                        latestTest.type === 'Fuerza' ? latestTest.data.test_type_name :
+                            latestTest.type === 'Salto' ? 'Salto CMJ' :
+                                latestTest.type === 'Movilidad' ? 'Rango Articular' :
+                                    latestTest.type === 'VALD' ? `${latestTest.data.device} - ${latestTest.data.test_type}` :
+                                        latestTest.type === 'Fuerza Clas.' ? (latestTest.data.test_name || 'Fuerza General') :
+                                            latestTest.type === 'Biomecánica' ? 'Cinemática Sprint' :
+                                                'Prueba Campo'
+                    ) : 'Sin datos',
+                    latest_value: latestTest
+                        ? (latestTest.type === 'Fuerza'
+                            ? (latestTest.data.value_bilateral !== null && latestTest.data.value_bilateral !== undefined
+                                ? `${Number(latestTest.data.value_bilateral).toFixed(1)}${latestTest.data.category === 'isometric' ? 'N' : 'kg'}`
+                                : (latestTest.data.value_left !== null && latestTest.data.value_right !== null
+                                    ? `${((Number(latestTest.data.value_left) + Number(latestTest.data.value_right)) / 2).toFixed(1)}${latestTest.data.category === 'isometric' ? 'N' : 'kg'}`
+                                    : `${Number(latestTest.data.value_left ?? latestTest.data.value_right ?? 0).toFixed(1)}${latestTest.data.category === 'isometric' ? 'N' : 'kg'}`))
+                            : latestTest.type === 'Salto'
+                                ? `${Number(latestTest.data.cmj_height ?? 0).toFixed(1)}cm`
+                                : latestTest.type === 'Movilidad'
+                                    ? (latestTest.data.ankle_dorsiflexion_left ? `${Number(latestTest.data.ankle_dorsiflexion_left).toFixed(1)}°` : 'Completado')
+                                    : latestTest.type === 'VALD'
+                                        ? (latestTest.data.left_value ? `${Number(latestTest.data.left_value).toFixed(1)}` : 'Sincronizado')
+                                        : (latestTest.data.sprint_30m !== null && latestTest.data.sprint_30m !== undefined
+                                            ? `${Number(latestTest.data.sprint_30m).toFixed(1)}s`
+                                            : (latestTest.data.ift_30_15_speed !== null && latestTest.data.ift_30_15_speed !== undefined
+                                                ? `${Number(latestTest.data.ift_30_15_speed).toFixed(1)}km/h`
+                                                : '-')))
+                        : '-',
+                    status: lastAlert?.severity === 'high' ? 'Alerta' : 'Óptimo'
                 },
                 camposicion: {
-                    grasa_pct: bodyComp?.fat_percentage ? `${bodyComp.fat_percentage}%` : '-',
-                    pliegues: bodyComp?.sum_folds ? `${bodyComp.sum_folds}mm` : '-',
-                    evolucion: bodyComp?.weight ? `${bodyComp.weight}kg` : '-',
+                    grasa_pct: bodyComp?.faulkner_fat_percent ? `${Number(bodyComp.faulkner_fat_percent).toFixed(1)}%` : (bodyComp?.body_fat_percentage ? `${Number(bodyComp.body_fat_percentage).toFixed(1)}%` : '-'),
+                    pliegues: bodyComp?.skinfold_sum ? `${Number(bodyComp.skinfold_sum).toFixed(1)}mm` : '-',
+                    evolucion: bodyComp?.weight ? `${Number(bodyComp.weight).toFixed(1)}kg` : '-',
                     trend: 'stable'
                 },
             });
@@ -302,8 +315,16 @@ export default function HistorialScreen() {
                             onPress={() => navigateToDetail('valoraciones')}
                         >
                             <View className="flex-row justify-between">
-                                <StatItem label="SALTO CMJ" value={summaryData.valoraciones.salto_cmj} />
-                                <StatItem label="FUERZA ISQ" value={summaryData.valoraciones.fuerza_isquios} />
+                                <View className="flex-1">
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">Última Prueba</Text>
+                                    <Text className="text-sm font-black text-slate-700 dark:text-slate-200" numberOfLines={1}>{summaryData.valoraciones.latest_name}</Text>
+                                </View>
+                                <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
+                                <View className="flex-1">
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">Resultado</Text>
+                                    <Text className="text-sm font-black text-cyan-600 dark:text-cyan-400">{summaryData.valoraciones.latest_value}</Text>
+                                </View>
+                                <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <StatItem label="ESTADO" value={summaryData.valoraciones.status} valueColor="#10B981" />
                             </View>
                         </SectionCard>

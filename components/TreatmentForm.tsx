@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useMethodology } from '@/hooks/useMethodology'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface TreatmentFormProps {
     activeInjuries?: any[]
@@ -24,6 +25,7 @@ const BODY_ZONES = [
 
 export default function TreatmentForm({ activeInjuries = [], staffList = [], onSuccess, initialDate, initialData, readOnly = false }: TreatmentFormProps) {
     const { treatments, getTranslatedName } = useMethodology()
+    const { t } = useI18n()
     const [players, setPlayers] = useState<any[]>([])
     const [loading, setLoading] = useState(false)
     const [formData, setFormData] = useState({
@@ -128,10 +130,10 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
             router.refresh()
             if (onSuccess) onSuccess()
-            else alert(initialData ? 'Tratamiento actualizado' : 'Tratamiento registrado correctamente')
+            else alert(initialData ? t('treatments.form.updated_success' as any) : t('treatments.form.created_success' as any))
 
         } catch (error: any) {
-            alert('Error al guardar: ' + error.message)
+            alert(t('common.error') + ': ' + error.message)
         } finally {
             setLoading(false)
         }
@@ -139,7 +141,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
     const handleDelete = async () => {
         if (!initialData?.id) return
-        if (!confirm('¿Estás seguro de que quieres eliminar este tratamiento? Esta acción no se puede deshacer.')) return
+        if (!confirm(t('treatments.form.confirm_delete'))) return
 
         setLoading(true)
         try {
@@ -149,7 +151,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
             router.refresh()
             if (onSuccess) onSuccess()
         } catch (error: any) {
-            alert('Error al eliminar: ' + error.message)
+            alert(t('common.error') + ': ' + error.message)
             setLoading(false)
         }
     }
@@ -161,14 +163,14 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* 1. Player */}
                     <div>
-                        <label className="label">Jugador *</label>
+                        <label className="label">{t('treatments.form.player_label')}</label>
                         <select
                             value={formData.player_id || ''}
                             onChange={(e) => setFormData({ ...formData, player_id: e.target.value, injury_id: null })}
                             className="input"
                             required
                         >
-                            <option value="">Seleccionar jugador</option>
+                            <option value="">{t('treatments.form.select_player')}</option>
                             {players.map((player) => (
                                 <option key={player.id} value={player.id}>
                                     {player.name} #{player.number || '—'}
@@ -179,13 +181,13 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* Staff Selection */}
                     <div>
-                        <label className="label">Fisioterapeuta</label>
+                        <label className="label">{t('treatments.form.physiotherapist_label')}</label>
                         <select
                             value={formData.staff_id || ''}
                             onChange={(e) => setFormData({ ...formData, staff_id: e.target.value })}
                             className="input"
                         >
-                            <option value="">-- Seleccionar Profesional --</option>
+                            <option value="">-- {t('treatments.form.select_physio')} --</option>
                             {staffList.map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.first_name} {s.last_name}
@@ -196,29 +198,29 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* 2. Treatment Type */}
                     <div>
-                        <label className="label">Tipo de Tratamiento *</label>
+                        <label className="label">{t('treatments.form.treatment_type_label')}</label>
                         <select
                             value={formData.treatment_type || 'preventivo'}
                             onChange={(e) => setFormData({ ...formData, treatment_type: e.target.value, injury_id: null })}
                             className="input"
                             required
                         >
-                            <option value="preventivo">Preventivo</option>
-                            <option value="lesion">Tratamiento de Lesión</option>
+                            <option value="preventivo">{t('treatments.types.preventive')}</option>
+                            <option value="lesion">{t('treatments.types.injury')}</option>
                         </select>
                     </div>
 
                     {/* 3. Injury Link (Conditional) */}
                     {formData.treatment_type === 'lesion' && (
                         <div className="md:col-span-2 bg-red-50 p-4 rounded-xl border border-red-100 animate-fade-in">
-                            <label className="label text-red-800">Seleccionar Lesión Activa *</label>
+                            <label className="label text-red-800">{t('treatments.form.injury_label')}</label>
                             <select
                                 value={formData.injury_id || ''}
                                 onChange={(e) => setFormData({ ...formData, injury_id: e.target.value })}
                                 className="input border-red-200 focus:ring-red-500/20 focus:border-red-500"
                                 required
                             >
-                                <option value="">-- Vincular a una lesión --</option>
+                                <option value="">-- {t('treatments.form.select_injury')} --</option>
                                 {playerInjuries.map((injury) => (
                                     <option key={injury.id} value={injury.id}>
                                         {injury.diagnosis} ({new Date(injury.injury_date).toLocaleDateString('es-ES')})
@@ -226,21 +228,21 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                                 ))}
                             </select>
                             {playerInjuries.length === 0 && formData.player_id && (
-                                <p className="text-xs text-red-500 mt-1">Este jugador no tiene lesiones activas registradas.</p>
+                                <p className="text-xs text-red-500 mt-1">{t('treatments.form.no_injuries')}</p>
                             )}
                         </div>
                     )}
 
                     {/* Technique */}
                     <div>
-                        <label className="label">Técnica *</label>
+                        <label className="label">{t('treatments.form.technique_label')}</label>
                         <select
                             value={formData.technique || ''}
                             onChange={(e) => setFormData({ ...formData, technique: e.target.value })}
                             className="input"
                             required
                         >
-                            <option value="">Seleccionar técnica</option>
+                            <option value="">{t('treatments.form.select_technique')}</option>
                             {treatments.map((tech) => (
                                 <option key={tech.id} value={getTranslatedName(tech)}>{getTranslatedName(tech)}</option>
                             ))}
@@ -249,23 +251,23 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* Body Zone */}
                     <div>
-                        <label className="label">Zona Corporal *</label>
+                        <label className="label">{t('treatments.form.body_zone_label')}</label>
                         <select
                             value={formData.body_zone || ''}
                             onChange={(e) => setFormData({ ...formData, body_zone: e.target.value })}
                             className="input"
                             required
                         >
-                            <option value="">Seleccionar zona</option>
+                            <option value="">{t('treatments.form.select_zone')}</option>
                             {BODY_ZONES.map((zone) => (
-                                <option key={zone} value={zone}>{zone}</option>
+                                <option key={zone} value={zone}>{t(`common.body_zones.${zone}`)}</option>
                             ))}
                         </select>
                     </div>
 
                     {/* Date */}
                     <div>
-                        <label className="label">Fecha *</label>
+                        <label className="label">{t('treatments.form.date_label')}</label>
                         <input
                             type="date"
                             value={formData.treatment_date}
@@ -277,7 +279,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* Time */}
                     <div>
-                        <label className="label">Hora *</label>
+                        <label className="label">{t('treatments.form.time_label')}</label>
                         <input
                             type="time"
                             value={formData.treatment_time}
@@ -289,7 +291,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* Duration */}
                     <div>
-                        <label className="label">Duración (min)</label>
+                        <label className="label">{t('treatments.form.duration_label')}</label>
                         <input
                             type="number"
                             value={formData.duration}
@@ -302,27 +304,27 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                     {/* Intensity */}
                     <div>
-                        <label className="label">Intensidad</label>
+                        <label className="label">{t('treatments.form.intensity_label')}</label>
                         <select
                             value={formData.intensity || 'media'}
                             onChange={(e) => setFormData({ ...formData, intensity: e.target.value })}
                             className="input"
                         >
-                            <option value="baja">Baja</option>
-                            <option value="media">Media</option>
-                            <option value="alta">Alta</option>
+                            <option value="baja">{t('treatments.intensity.low')}</option>
+                            <option value="media">{t('treatments.intensity.medium')}</option>
+                            <option value="alta">{t('treatments.intensity.high')}</option>
                         </select>
                     </div>
                 </div>
 
                 {/* Notes */}
                 <div>
-                    <label className="label">Notas</label>
+                    <label className="label">{t('treatments.form.notes_label')}</label>
                     <textarea
                         value={formData.notes || ''}
                         onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                         className="input min-h-[100px]"
-                        placeholder="Observaciones..."
+                        placeholder={t('treatments.form.notes_placeholder')}
                     />
                 </div>
             </fieldset>
@@ -336,14 +338,14 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                             className="btn bg-red-50 text-red-600 hover:bg-red-100 border-red-200"
                             disabled={loading}
                         >
-                            {loading ? '...' : 'Eliminar Tratamiento'}
+                            {loading ? t('common.loading') : t('treatments.form.delete_btn')}
                         </button>
                     ) : (
                         <div /> /* Spacer */
                     )}
 
                     <button type="submit" disabled={loading} className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg">
-                        {loading ? 'Guardando...' : (initialData ? 'Guardar Cambios' : 'Registrar Tratamiento')}
+                        {loading ? t('common.saving') : (initialData ? t('treatments.form.save_changes' as any) : t('treatments.form.save_btn'))}
                     </button>
                 </div>
             )}

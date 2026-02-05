@@ -114,7 +114,7 @@ export default async function PlayerPage(props: any) {
     // --- Metrics Calculation ---
     const latestLog = wellnessLogs?.[0]
     const wellnessScore = latestLog
-        ? ((latestLog.sleep_quality + (6 - latestLog.stress_level) + (6 - latestLog.fatigue_level) + (6 - latestLog.pain_level)) / 4)
+        ? ((latestLog.sleep_quality + (6 - latestLog.stress_level) + (6 - latestLog.fatigue_level) + (6 - latestLog.pain_level) + (latestLog.mood_level || 3)) / 5)
         : 0
 
     const now = new Date()

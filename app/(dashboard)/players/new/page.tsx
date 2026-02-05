@@ -7,10 +7,12 @@ import { ChevronLeft, Save, User, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle
 import Link from 'next/link'
 import Image from 'next/image'
 import ImageUploader from '@/components/shared/ImageUploader'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 export default function NewPlayerPage() {
     const router = useRouter()
     const supabase = createClient()
+    const { t } = useI18n()
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [success, setSuccess] = useState<string | null>(null)
@@ -45,10 +47,10 @@ export default function NewPlayerPage() {
             if (createAccount) {
                 // ===== CREAR CON CUENTA DE ACCESO =====
                 if (!formData.email) {
-                    throw new Error('El email es requerido para crear una cuenta de acceso')
+                    throw new Error(t('players.form.error_email'))
                 }
                 if (!formData.password || formData.password.length < 6) {
-                    throw new Error('La contraseña debe tener al menos 6 caracteres')
+                    throw new Error(t('players.form.error_password'))
                 }
 
                 // Separar nombre en partes
@@ -77,7 +79,7 @@ export default function NewPlayerPage() {
                 const result = await response.json()
 
                 if (!response.ok) {
-                    throw new Error(result.error || 'Error al crear el usuario')
+                    throw new Error(result.error || t('players.form.error_create_user'))
                 }
 
                 // Actualizar campos adicionales que la API no maneja
@@ -98,7 +100,7 @@ export default function NewPlayerPage() {
                         .eq('id', playerData.id)
                 }
 
-                setSuccess(`¡Jugador creado con cuenta! Email: ${formData.email}`)
+                setSuccess(`${t('players.form.success_account')} Email: ${formData.email}`)
             } else {
                 // ===== CREAR SIN CUENTA (método anterior) =====
                 const { email, password, ...playerData } = formData
@@ -119,7 +121,7 @@ export default function NewPlayerPage() {
                     ])
 
                 if (insertError) throw insertError
-                setSuccess('Jugador creado correctamente (sin cuenta de acceso)')
+                setSuccess(t('players.form.success_no_account'))
             }
 
             // Esperar un momento para mostrar el mensaje de éxito
@@ -136,14 +138,14 @@ export default function NewPlayerPage() {
     }
 
     const statusOptions = [
-        { value: 'disponible', label: '🟢 Disponible' },
+        { value: 'disponible', label: `🟢 ${t('players.available')}` },
         { value: 'return_to_performance', label: '🟢 Return to Performance' },
         { value: 'return_to_play', label: '🟢 Return to Play' },
-        { value: 'alta_competitiva', label: '🟢 Alta Competitiva' },
-        { value: 'return_to_training', label: '🟡 Return to Training' },
-        { value: 'on_field_recovery', label: '🟡 On Field Recovery' },
-        { value: 'rehabilitacion', label: '🔴 Rehabilitación' },
-        { value: 'lesionado', label: '🔴 Lesionado (Baja General)' },
+        { value: 'alta_competitiva', label: `🟢 ${t('injuries.phases.return_competition')}` },
+        { value: 'return_to_training', label: `🟡 ${t('injuries.phases.return_training')}` },
+        { value: 'on_field_recovery', label: `🟡 ${t('injuries.phases.on_field')}` },
+        { value: 'rehabilitacion', label: `🔴 ${t('injuries.phases.rehab')}` },
+        { value: 'lesionado', label: `🔴 ${t('players.injured')}` },
     ]
 
     return (
@@ -154,8 +156,8 @@ export default function NewPlayerPage() {
                     <ChevronLeft className="w-5 h-5 text-text-secondary" />
                 </Link>
                 <div>
-                    <h1 className="text-2xl font-bold text-text-primary">Nuevo Jugador</h1>
-                    <p className="text-text-secondary text-sm">Registrar un nuevo miembro de la plantilla</p>
+                    <h1 className="text-2xl font-bold text-text-primary">{t('players.form.new_title')}</h1>
+                    <p className="text-text-secondary text-sm">{t('players.form.new_subtitle')}</p>
                 </div>
             </div>
 
@@ -181,12 +183,12 @@ export default function NewPlayerPage() {
                         onUploadComplete={(url) => setFormData({ ...formData, photo_url: url })}
                         bucket="images"
                         path="players"
-                        label="Subir Foto"
+                        label={t('players.form.upload_photo')}
                     />
                     <div className="flex-1 text-center md:text-left">
-                        <h3 className="text-sm font-bold text-text-primary">Foto del Jugador</h3>
+                        <h3 className="text-sm font-bold text-text-primary">{t('players.form.photo_label')}</h3>
                         <p className="text-xs text-text-secondary mt-1">
-                            Sube una imagen clara del jugador. Se comprimirá automáticamente para ahorrar espacio.
+                            {t('players.form.photo_desc')}
                         </p>
                     </div>
                 </div>
@@ -194,13 +196,13 @@ export default function NewPlayerPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Name */}
                     <div className="md:col-span-2">
-                        <label className="label">Nombre Completo *</label>
+                        <label className="label">{t('players.form.name_label')}</label>
                         <input
                             required
                             type="text"
                             name="name"
                             className="input"
-                            placeholder="Ej. Lionel Messi"
+                            placeholder={t('players.form.name_placeholder')}
                             value={formData.name}
                             onChange={handleChange}
                         />
@@ -208,7 +210,7 @@ export default function NewPlayerPage() {
 
                     {/* Number & Position */}
                     <div>
-                        <label className="label">Dorsal</label>
+                        <label className="label">{t('players.form.number_label')}</label>
                         <input
                             type="number"
                             name="number"
@@ -219,23 +221,23 @@ export default function NewPlayerPage() {
                         />
                     </div>
                     <div>
-                        <label className="label">Posición</label>
+                        <label className="label">{t('players.form.position_label')}</label>
                         <select
                             name="position"
                             className="input"
                             value={formData.position}
                             onChange={handleChange}
                         >
-                            <option>Portero</option>
-                            <option>Defensa</option>
-                            <option>Centrocampista</option>
-                            <option>Delantero</option>
+                            <option value="Portero">{t('players.positions.goalkeeper')}</option>
+                            <option value="Defensa">{t('players.positions.defender')}</option>
+                            <option value="Centrocampista">{t('players.positions.midfielder')}</option>
+                            <option value="Delantero">{t('players.positions.forward')}</option>
                         </select>
                     </div>
 
                     {/* Status */}
                     <div className="md:col-span-2">
-                        <label className="label">Estado Actual *</label>
+                        <label className="label">{t('players.form.status_label')}</label>
                         <select
                             name="status"
                             className="input"
@@ -250,7 +252,7 @@ export default function NewPlayerPage() {
 
                     {/* Physical Stats */}
                     <div>
-                        <label className="label">Altura (cm)</label>
+                        <label className="label">{t('players.form.height_label')}</label>
                         <input
                             type="number"
                             name="height"
@@ -261,7 +263,7 @@ export default function NewPlayerPage() {
                         />
                     </div>
                     <div>
-                        <label className="label">Peso (kg)</label>
+                        <label className="label">{t('players.form.weight_label')}</label>
                         <input
                             type="number"
                             name="weight"
@@ -272,7 +274,7 @@ export default function NewPlayerPage() {
                         />
                     </div>
                     <div>
-                        <label className="label">Fecha Nacimiento</label>
+                        <label className="label">{t('players.form.birth_date_label')}</label>
                         <input
                             type="date"
                             name="date_of_birth"
@@ -291,9 +293,9 @@ export default function NewPlayerPage() {
                                 <UserPlus className="w-5 h-5 text-emerald-600" />
                             </div>
                             <div>
-                                <h3 className="font-bold text-foreground">Cuenta de Acceso (Opcional)</h3>
+                                <h3 className="font-bold text-foreground">{t('players.form.account.title')}</h3>
                                 <p className="text-xs text-muted-foreground">
-                                    Permite que el jugador acceda a la app móvil
+                                    {t('players.form.account.subtitle')}
                                 </p>
                             </div>
                         </div>
@@ -313,7 +315,7 @@ export default function NewPlayerPage() {
                             <div>
                                 <label className="label flex items-center gap-2">
                                     <Mail className="w-4 h-4" />
-                                    Email de acceso *
+                                    {t('players.form.account.email_label')}
                                 </label>
                                 <input
                                     type="email"
@@ -328,7 +330,7 @@ export default function NewPlayerPage() {
                             <div>
                                 <label className="label flex items-center gap-2">
                                     <Lock className="w-4 h-4" />
-                                    Contraseña temporal *
+                                    {t('players.form.account.password_label')}
                                 </label>
                                 <div className="relative">
                                     <input
@@ -337,7 +339,7 @@ export default function NewPlayerPage() {
                                         value={formData.password}
                                         onChange={handleChange}
                                         className="input pr-10"
-                                        placeholder="Mínimo 6 caracteres"
+                                        placeholder={t('players.form.account.password_placeholder')}
                                         minLength={6}
                                         required={createAccount}
                                     />
@@ -352,8 +354,7 @@ export default function NewPlayerPage() {
                             </div>
                             <div className="md:col-span-2">
                                 <p className="text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/30 p-2 rounded-lg">
-                                    📱 Con una cuenta, el jugador podrá acceder a la app móvil para ver su calendario,
-                                    registrar su wellness diario y valorar el esfuerzo (RPE) de sus sesiones.
+                                    {t('players.form.account.info')}
                                 </p>
                             </div>
                         </div>
@@ -362,17 +363,17 @@ export default function NewPlayerPage() {
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
                     <Link href="/players" className="btn btn-ghost">
-                        Cancelar
+                        {t('common.cancel')}
                     </Link>
                     <button
                         type="submit"
                         disabled={loading}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg flex items-center gap-2 disabled:opacity-50"
                     >
-                        {loading ? 'Guardando...' : (
+                        {loading ? t('common.saving') : (
                             <>
                                 <Save className="w-5 h-5" />
-                                {createAccount ? 'Crear con Cuenta' : 'Guardar Jugador'}
+                                {createAccount ? t('players.form.create_with_account') : t('players.form.save_btn')}
                             </>
                         )}
                     </button>

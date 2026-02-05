@@ -5,20 +5,11 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface NewAssessmentClientProps {
     players: any[]
 }
-
-const ASSESSMENT_TYPES = [
-    { id: 'field', name: 'Pruebas de Campo', icon: Activity, color: 'blue', description: 'Velocidad, resistencia, RSA, COD' },
-    { id: 'strength', name: 'Fuerza General', icon: Target, color: 'purple', description: '1RM, fuerza isométrica' },
-    { id: 'sprint', name: 'Cinemática de Sprint', icon: Zap, color: 'orange', description: 'Parámetros biomecánicos' },
-    { id: 'jump', name: 'Pruebas de Salto', icon: TrendingUp, color: 'emerald', description: 'CMJ, SJ, DJ' },
-    { id: 'mobility', name: 'Movilidad', icon: Heart, color: 'pink', description: 'Cadera, tobillo, flexibilidad' },
-    { id: 'body', name: 'Composición Corporal', icon: Scale, color: 'cyan', description: 'Peso, grasa, masa muscular' },
-    { id: 'vald', name: 'VALD Performance', icon: Shield, color: 'indigo', description: 'ForceFrame, DynaMo, ForceDecks' },
-]
 
 const COLOR_CLASSES: Record<string, string> = {
     blue: 'border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 text-blue-900 dark:text-blue-100',
@@ -33,6 +24,17 @@ const COLOR_CLASSES: Record<string, string> = {
 export default function NewAssessmentClient({ players }: NewAssessmentClientProps) {
     const router = useRouter()
     const supabase = createClient()
+    const { t } = useI18n()
+
+    const ASSESSMENT_TYPES = [
+        { id: 'field', name: t('assessments.test_types.field'), icon: Activity, color: 'blue', description: t('assessments.test_types.field_desc') },
+        { id: 'strength', name: t('assessments.test_types.strength'), icon: Target, color: 'purple', description: t('assessments.test_types.strength_desc') },
+        { id: 'sprint', name: t('assessments.test_types.sprint'), icon: Zap, color: 'orange', description: t('assessments.test_types.sprint_desc') },
+        { id: 'jump', name: t('assessments.test_types.jump'), icon: TrendingUp, color: 'emerald', description: t('assessments.test_types.jump_desc') },
+        { id: 'mobility', name: t('assessments.test_types.mobility'), icon: Heart, color: 'pink', description: t('assessments.test_types.mobility_desc') },
+        { id: 'body', name: t('assessments.test_types.body'), icon: Scale, color: 'cyan', description: t('assessments.test_types.body_desc') },
+        { id: 'vald', name: t('assessments.test_types.vald'), icon: Shield, color: 'indigo', description: t('assessments.test_types.vald_desc') },
+    ]
 
     const [step, setStep] = useState(1) // 1: Selección, 2: Formulario
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
@@ -153,14 +155,14 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
             setNewTypeName('')
             setShowNewTypeInput(null)
         } catch (error: any) {
-            alert('Error creando prueba: ' + error.message)
+            alert(t('assessments.messages.error_creating_test') + error.message)
         } finally {
             setLoading(false)
         }
     }
 
     const [bodyData, setBodyData] = useState({
-        weight: '', height: '', race: 'Caucásico', bmi: '', ponderal_index: '', kg_to_lose: '0', mm_to_lose: '0',
+        weight: '', height: '', race: t('assessments.races.caucasian'), bmi: '', ponderal_index: '', kg_to_lose: '0', mm_to_lose: '0',
         tri_1: '', tri_2: '', tri_3: '', tri_mean: '',
         sub_1: '', sub_2: '', sub_3: '', sub_mean: '',
         sup_1: '', sup_2: '', sup_3: '', sup_mean: '',
@@ -280,10 +282,10 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 if (error) throw error
             }
 
-            alert('Valoraciones de fuerza guardadas correctamente')
+            alert(t('assessments.messages.strength_saved'))
             router.push(`/assessments/player/${selectedPlayer}`)
         } catch (error: any) {
-            alert('Error al guardar: ' + error.message)
+            alert(t('assessments.messages.error_saving') + error.message)
         } finally {
             setLoading(false)
         }

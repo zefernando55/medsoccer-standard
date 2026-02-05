@@ -205,8 +205,9 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                 </div>
             </div>
 
+
             {/* Injury Calendar */}
-            <InjuryCalendar injuries={injuries} treatments={treatments} sessions={sessions} />
+            <InjuryCalendar injuries={injuries} treatments={treatments} sessions={sessions} phases={phases} />
 
             {/* Filtered List */}
             <div className="space-y-6">
@@ -368,6 +369,7 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }:
                 p.name_en === latestSession.phase ||
                 getTranslatedName(p) === latestSession.phase
             )
+
             if (sessionPhase) {
                 if (sessionPhase.sort_order >= phaseSortOrder || sessionPhase.sort_order === 4) {
                     phaseSortOrder = sessionPhase.sort_order
@@ -411,6 +413,50 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }:
     else if (pct < 66) barColor = 'bg-amber-500'
     else barColor = 'bg-blue-600'
 
+    // --- ACWR Calculation (Acute:Chronic Workload Ratio) ---
+    const calculateACWR = () => {
+        const playerSessions = (sessions || []).filter((s: any) => s.player_id === injury.player_id);
+        if (playerSessions.length === 0) return { ratio: 0, status: 'N/A', color: 'text-muted-foreground' };
+
+        const today = new Date();
+        const acuteDays = 7;
+        const chronicDays = 28;
+
+        const getLoadForDays = (days: number) => {
+            const startDate = new Date();
+            startDate.setDate(today.getDate() - days);
+
+            return playerSessions
+                .filter((s: any) => new Date(s.session_date) >= startDate)
+                .reduce((acc: number, s: any) => acc + (Number(s.duration_minutes || 0) * Number(s.rpe || 0)), 0);
+        };
+
+        const acuteLoad = getLoadForDays(acuteDays);
+        const chronicLoad = getLoadForDays(chronicDays) / 4; // Weekly average
+
+        if (chronicLoad === 0) return { ratio: 0, status: 'N/A', color: 'text-muted-foreground' };
+
+        const ratio = acuteLoad / chronicLoad;
+
+        let status = 'Sanos';
+        let color = 'text-emerald-500';
+        let bgColor = 'bg-emerald-500/10 border-emerald-500/20';
+
+        if (ratio < 0.8 || ratio > 1.5) {
+            status = 'Riesgo Alto';
+            color = 'text-rose-500';
+            bgColor = 'bg-rose-500/10 border-rose-500/20';
+        } else if (ratio > 1.3) {
+            status = 'Precaución';
+            color = 'text-amber-500';
+            bgColor = 'bg-amber-500/10 border-amber-500/20';
+        }
+
+        return { ratio: ratio.toFixed(2), status, color, bgColor };
+    };
+
+    const acwr = calculateACWR();
+
     return (
         <Link href={`/injuries/${injury.id}`} className="block group">
             <div
@@ -444,36 +490,42 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }:
                                 <h3 className="text-xl md:text-2xl font-bold text-foreground leading-tight">
                                     {injury.diagnosis || t('injuries.diagnosis_pending')}
                                 </h3>
-                            </div>
-                            <div className="flex flex-col items-center gap-1 min-w-[60px]">
-                                <div className="w-12 h-12 rounded-full bg-card border-2 border-border text-foreground flex items-center justify-center shadow-sm">
-                                    <span className="text-lg font-bold">{days}d</span>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${getTypeColor(injury.injury_type)}`}>
+                                        {injury.injury_type || t('injuries.not_specified')}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground font-medium px-2 border-l border-border">
+                                        {injury.body_zone?.replace(/_/g, ' ')}
+                                    </span>
+                                    {/* ACWR Badge */}
+                                    <div className={`ml-2 px-2 py-0.5 rounded-lg border ${acwr.bgColor} flex items-center gap-1.5`}>
+                                        <span className={`text-[8px] font-black uppercase tracking-tighter ${acwr.color}`}>{acwr.status}</span>
+                                        <span className={`text-[10px] font-black ${acwr.color}`}>A:C {acwr.ratio === '0.00' ? 'N/A' : acwr.ratio}</span>
+                                    </div>
                                 </div>
-                                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide text-center">
+                            </div>
+                            <div className="flex flex-col items-center gap-1.5 min-w-[80px] pr-4">
+                                <div className="w-14 h-14 rounded-full bg-card border-[3px] border-border text-foreground flex items-center justify-center shadow-md">
+                                    <span className="text-xl font-black italic">{days}d</span>
+                                </div>
+                                <span className="text-[11px] font-black text-muted-foreground uppercase tracking-widest text-center opacity-80">
                                     {mounted ? new Date(injury.injury_date).toLocaleDateString() : ''}
                                 </span>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 mb-3">
-                            <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${getTypeColor(injury.injury_type)}`}>
-                                {injury.injury_type || t('injuries.not_specified')}
-                            </span>
-                            <span className="text-xs text-muted-foreground font-medium px-2 border-l border-border">
-                                {injury.body_zone?.replace(/_/g, ' ')}
-                            </span>
-                        </div>
-
-                        <div className="mt-auto">
-                            <div className="flex justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">
-                                <span>{t('injuries.progress')}</span>
-                                <span>{pct}%</span>
-                            </div>
-                            <div className="w-full max-w-[120px] h-1.5 bg-muted rounded-full overflow-hidden">
-                                <div
-                                    className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                                    style={{ width: `${pct}%` }}
-                                />
+                        <div className="mt-auto flex justify-end">
+                            <div className="w-full max-w-[200px] flex flex-col items-end">
+                                <div className="flex justify-between w-full text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1.5 px-0.5">
+                                    <span>{t('injuries.progress') || 'PROGRESO'}</span>
+                                    <span className="text-foreground">{pct}%</span>
+                                </div>
+                                <div className="w-full h-3 bg-slate-100 dark:bg-slate-900 rounded-full overflow-hidden shadow-inner border border-slate-200 dark:border-slate-800">
+                                    <div
+                                        className={`h-full rounded-full transition-all duration-1000 shadow-[inset_-2px_0_4px_rgba(0,0,0,0.1)] ${barColor}`}
+                                        style={{ width: `${pct}%` }}
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>

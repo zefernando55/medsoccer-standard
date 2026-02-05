@@ -3,10 +3,12 @@ import { View, Platform, ActivityIndicator, useColorScheme } from 'react-native'
 import { Home, Calendar as CalendarIcon, Bell, User, Activity as ActivityIcon } from 'lucide-react-native';
 import { useAuth } from '../../context/auth';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
+import { useI18n } from '../../context/i18n';
 
 export default function TabLayout() {
     const { unreadCount, user, initialized } = useAuth();
     const colorScheme = useColorScheme();
+    const { t } = useI18n();
 
     // Inicializar registro de notificaciones push
     usePushNotifications(user?.id);
@@ -51,21 +53,21 @@ export default function TabLayout() {
             <Tabs.Screen
                 name="home"
                 options={{
-                    title: 'Inicio',
+                    title: t('mobile.tabs.home'),
                     tabBarIcon: ({ color }) => <Home size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
             <Tabs.Screen
                 name="calendar"
                 options={{
-                    title: 'Agenda',
+                    title: t('mobile.tabs.calendar'),
                     tabBarIcon: ({ color }) => <CalendarIcon size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
             <Tabs.Screen
                 name="notifications"
                 options={{
-                    title: 'Avisos',
+                    title: t('mobile.tabs.notifications'),
                     tabBarIcon: ({ color }) => (
                         <View className="relative">
                             <Bell size={22} color={color} strokeWidth={2.5} />
@@ -79,14 +81,14 @@ export default function TabLayout() {
             <Tabs.Screen
                 name="messages"
                 options={{
-                    title: 'Historial',
+                    title: t('mobile.tabs.history'),
                     tabBarIcon: ({ color }) => <ActivityIcon size={22} color={color} strokeWidth={2.5} />,
                 }}
             />
             <Tabs.Screen
                 name="profile"
                 options={{
-                    title: 'Perfil',
+                    title: t('mobile.tabs.profile'),
                     tabBarIcon: ({ color }) => <User size={22} color={color} strokeWidth={2.5} />,
                 }}
             />

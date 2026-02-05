@@ -16,6 +16,16 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
     const { t } = useI18n()
     const [mounted, setMounted] = useState(false)
     const [selectedSessionId, setSelectedSessionId] = useState(sessions[0]?.id || null)
+    const getLabelColor = (label: string) => {
+        const l = (label || '').toUpperCase()
+        if (l.includes('PARTIDO') || l === 'MD') return 'bg-rose-500/20 text-rose-100 border-rose-300/50'
+        if (l.includes('MD-1')) return 'bg-amber-500/20 text-amber-100 border-amber-300/50'
+        if (l.includes('MD-2')) return 'bg-orange-500/20 text-orange-100 border-orange-300/50'
+        if (l.includes('MD-3')) return 'bg-purple-500/20 text-purple-100 border-purple-300/50'
+        if (l.includes('MD-4')) return 'bg-blue-500/20 text-blue-100 border-blue-300/50'
+        if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500/20 text-emerald-100 border-emerald-300/50'
+        return 'bg-white/10 text-white border-white/20'
+    }
 
     useEffect(() => {
         setMounted(true)
@@ -216,7 +226,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                         >
                             {sessions.map(s => (
                                 <option key={s.id} value={s.id} className="text-gray-900">
-                                    {mounted ? new Date(s.date).toLocaleDateString() : s.date} - {s.session_type === 'match' ? 'Partido' : 'Entrenamiento'}
+                                    {mounted ? new Date(s.date).toLocaleDateString() : s.date} - {s.session_label || (s.session_type === 'match' ? 'Partido' : 'Entrenamiento')}
                                 </option>
                             ))}
                         </select>
@@ -374,12 +384,26 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 {mounted ? new Date(selectedSession.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : selectedSession.date}
                             </h2>
                         </div>
-                        <span className={`px-4 py-2 rounded-full text-sm font-black uppercase tracking-wider ${selectedSession.session_type === 'match'
-                            ? 'bg-red-500/20 text-red-100 border-2 border-red-300/50'
-                            : 'bg-white/20 text-white border-2 border-white/30'
-                            }`}>
-                            {selectedSession.session_type === 'match' ? '⚽ Partido' : '🏋️ Entrenamiento'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className="px-3 py-1 bg-white/10 text-white border border-white/20 rounded-full text-xs font-bold shadow-sm backdrop-blur-sm">
+                                {selectedSession.session_type === 'match' ? '⚽ Partido' : '🏋️ Entrenamiento'}
+                            </span>
+                            {(() => {
+                                const cleanLabel = (selectedSession.session_label || '')
+                                    .toUpperCase()
+                                    .replace('ENTRENAMIENTO', '')
+                                    .replace('PARTIDO', '')
+                                    .trim();
+
+                                if (!cleanLabel) return null;
+
+                                return (
+                                    <span className={`px-3 py-1 rounded-full text-xs font-black shadow-lg border-2 border-white/30 transition-all ${getLabelColor(selectedSession.session_label)}`}>
+                                        {cleanLabel}
+                                    </span>
+                                );
+                            })()}
+                        </div>
                     </div>
 
                     <div className="space-y-6">

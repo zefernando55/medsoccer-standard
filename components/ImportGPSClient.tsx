@@ -8,6 +8,7 @@ import { UploadCloud, FileSpreadsheet, Check, AlertTriangle, ArrowRight, Save, X
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import CatapultSyncManager from './CatapultSyncManager'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface ParsedRow {
     [key: string]: any
@@ -46,6 +47,7 @@ export default function ImportGPSClient() {
     const [sessionType, setSessionType] = useState('training')
     const [playersMap, setPlayersMap] = useState<Record<string, string>>({}) // name_in_csv -> db_player_id
     const [dbPlayers, setDbPlayers] = useState<any[]>([])
+    const { t } = useI18n()
 
     const supabase = createClient()
     const router = useRouter()
@@ -195,12 +197,12 @@ export default function ImportGPSClient() {
             }
 
             const payload = Object.values(uniquePayloadMap)
-            if (payload.length === 0) throw new Error('No hay jugadores vinculados válidos.')
+            if (payload.length === 0) throw new Error(t('sessions.no_linked_players'))
 
             const { error } = await supabase.from('external_load').upsert(payload, { onConflict: 'player_id, date, start_time' })
             if (error) throw error
 
-            alert(`Importación completada: ${payload.length} registros guardados.`)
+            alert(`${t('common.import_completed')}: ${payload.length} ${t('common.records_saved')}.`)
             router.push('/players')
 
         } catch (error: any) {
@@ -218,8 +220,8 @@ export default function ImportGPSClient() {
                     <UploadCloud className="w-8 h-8" />
                 </div>
                 <div>
-                    <h1 className="text-3xl font-bold text-foreground">Importar Carga Externa (GPS)</h1>
-                    <p className="text-muted-foreground">Sincroniza vía API o sube tus archivos manuales.</p>
+                    <h1 className="text-3xl font-bold text-foreground">{t('sessions.import_external_load')}</h1>
+                    <p className="text-muted-foreground">{t('sessions.sync_desc')}</p>
                 </div>
             </div>
 
@@ -232,7 +234,7 @@ export default function ImportGPSClient() {
 
                     <div className="relative py-4">
                         <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border"></span></div>
-                        <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-4 text-muted-foreground font-black tracking-widest">O IMPORTACIÓN MANUAL POR ARCHIVO</span></div>
+                        <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-4 text-muted-foreground font-black tracking-widest">{t('sessions.or_manual_import')}</span></div>
                     </div>
 
                     <div
@@ -244,8 +246,8 @@ export default function ImportGPSClient() {
                     >
                         <input {...getInputProps()} />
                         <FileSpreadsheet className="w-16 h-16 text-muted-foreground mx-auto mb-6" />
-                        <p className="text-xl font-bold text-foreground">Arrastra tu archivo aquí</p>
-                        <p className="text-muted-foreground mt-2">Soporta .xlsx, .xls y .csv</p>
+                        <p className="text-xl font-bold text-foreground">{t('common.drag_file_here')}</p>
+                        <p className="text-muted-foreground mt-2">{t('common.supported_formats')}</p>
                     </div>
                 </>
             )}
@@ -256,19 +258,19 @@ export default function ImportGPSClient() {
                     <div className="flex items-center justify-between mb-8">
                         <h2 className="text-2xl font-black flex items-center gap-2 text-foreground">
                             <Save className="w-6 h-6 text-primary" />
-                            Mapeo de Columnas del Archivo
+                            {t('sessions.column_mapping')}
                         </h2>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         <div className="p-4 bg-muted/40 rounded-xl border border-border">
-                            <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">Nombre del Jugador</label>
+                            <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">{t('common.player_name')}</label>
                             <select
                                 className="input w-full"
                                 value={mapping['player_name'] || ''}
                                 onChange={(e) => setMapping({ ...mapping, player_name: e.target.value })}
                             >
-                                <option value="">-- Seleccionar Columna --</option>
+                                <option value="">-- {t('common.select_column')} --</option>
                                 {headers.map(h => <option key={h} value={h}>{h}</option>)}
                             </select>
                         </div>
@@ -281,7 +283,7 @@ export default function ImportGPSClient() {
                                     value={mapping[metric.id] || ''}
                                     onChange={(e) => setMapping({ ...mapping, [metric.id]: e.target.value })}
                                 >
-                                    <option value="">-- Ignorar --</option>
+                                    <option value="">-- {t('common.ignore')} --</option>
                                     {headers.map(h => <option key={h} value={h}>{h}</option>)}
                                 </select>
                             </div>
@@ -289,13 +291,13 @@ export default function ImportGPSClient() {
                     </div>
 
                     <div className="flex justify-end mt-12 gap-4">
-                        <button onClick={() => setStep(1)} className="px-8 py-3 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80">Atrás</button>
+                        <button onClick={() => setStep(1)} className="px-8 py-3 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80">{t('common.back')}</button>
                         <button
                             onClick={matchPlayers}
                             disabled={!mapping['player_name']}
                             className="px-10 py-3 rounded-xl bg-primary text-primary-foreground font-black shadow-lg flex items-center gap-2 hover:scale-105 transition-all"
                         >
-                            Continuar <ArrowRight className="w-4 h-4" />
+                            {t('common.continue')} <ArrowRight className="w-4 h-4" />
                         </button>
                     </div>
                 </div>
@@ -307,21 +309,21 @@ export default function ImportGPSClient() {
                     <div className="card bg-card p-6 shadow-sm border border-border flex flex-wrap gap-8 items-center justify-between rounded-[2rem]">
                         <div className="flex gap-8">
                             <div>
-                                <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">Fecha de Sesión</label>
+                                <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">{t('common.session_date')}</label>
                                 <input type="date" value={uploadDate} onChange={e => setUploadDate(e.target.value)} className="input" />
                             </div>
                             <div>
-                                <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">Tipo de Sesión</label>
+                                <label className="text-xs font-bold uppercase text-muted-foreground mb-2 block">{t('common.session_type')}</label>
                                 <select value={sessionType} onChange={e => setSessionType(e.target.value)} className="input">
-                                    <option value="training">Entrenamiento</option>
-                                    <option value="match">Partido</option>
+                                    <option value="training">{t('sessions.training')}</option>
+                                    <option value="match">{t('sessions.match')}</option>
                                 </select>
                             </div>
                         </div>
                         <div className="flex items-center gap-4 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-2xl border border-blue-100 dark:border-blue-900/30">
                             <Check className="text-blue-500" />
                             <span className="text-sm font-bold text-blue-700 dark:text-blue-400">
-                                {Object.keys(playersMap).length} jugadores vinculados de {rawData.length} detectados
+                                {Object.keys(playersMap).length} {t('sessions.players_linked')} {rawData.length} {t('sessions.detected')}
                             </span>
                         </div>
                     </div>
@@ -330,9 +332,9 @@ export default function ImportGPSClient() {
                         <table className="w-full text-left">
                             <thead className="bg-muted/50 text-[10px] uppercase font-black tracking-widest text-muted-foreground border-b border-border">
                                 <tr>
-                                    <th className="p-4">Jugador (CSV)</th>
-                                    <th className="p-4">Vinculado a</th>
-                                    <th className="p-4">Cargar</th>
+                                    <th className="p-4">{t('common.player')} (CSV)</th>
+                                    <th className="p-4">{t('common.linked_to')}</th>
+                                    <th className="p-4">{t('common.load_short')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -348,7 +350,7 @@ export default function ImportGPSClient() {
                                                     value={playerId || ''}
                                                     onChange={(e) => setPlayersMap({ ...playersMap, [csvName]: e.target.value })}
                                                 >
-                                                    <option value="">-- No vincular --</option>
+                                                    <option value="">-- {t('common.dont_link')} --</option>
                                                     {dbPlayers.map(p => <option key={p.id} value={p.id}>{p.name} (#{p.number})</option>)}
                                                 </select>
                                             </td>
@@ -371,14 +373,14 @@ export default function ImportGPSClient() {
                     </div>
 
                     <div className="flex justify-end gap-4 pb-10">
-                        <button onClick={() => setStep(2)} className="px-8 py-3 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80">Atrás</button>
+                        <button onClick={() => setStep(2)} className="px-8 py-3 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80">{t('common.back')}</button>
                         <button
                             onClick={handleUpload}
                             disabled={loading}
                             className="px-12 py-4 rounded-2xl bg-primary text-primary-foreground font-black shadow-xl flex items-center gap-2 hover:scale-105 transition-all shadow-primary/20"
                         >
                             {loading ? <RefreshCw className="animate-spin" /> : <Save />}
-                            Confirmar y Guardar Todo
+                            {t('common.confirm_save_all')}
                         </button>
                     </div>
                 </div>

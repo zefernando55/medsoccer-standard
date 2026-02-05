@@ -316,6 +316,17 @@ export default function SessionForm({
         fetchGpsMax()
     }, [selectedPlayerIds, selectedPlayerId, formData.session_date, type])
 
+    const getLabelColor = (label: string) => {
+        const l = (label || '').toUpperCase()
+        if (l.includes('PARTIDO') || l === 'MD') return 'bg-rose-500 text-white'
+        if (l.includes('MD-1')) return 'bg-amber-500 text-white'
+        if (l.includes('MD-2')) return 'bg-orange-500 text-white'
+        if (l.includes('MD-3')) return 'bg-purple-500 text-white'
+        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
+        return 'bg-slate-500 text-white'
+    }
+
     const getIntensityColor = (pct: number) => {
         if (pct >= 40 && pct <= 60) return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20'
         if ((pct > 20 && pct < 40) || (pct > 60 && pct < 80)) return 'text-orange-400 bg-orange-400/10 border-orange-400/20'
@@ -393,7 +404,7 @@ export default function SessionForm({
 
     const handleDelete = async () => {
         if (!initialData?.id) return
-        if (!confirm('¿Estás seguro de eliminar esta sesión?')) return
+        if (!confirm(t('session_form.confirm_delete'))) return
 
         setLoading(true)
         try {
@@ -402,7 +413,7 @@ export default function SessionForm({
             router.refresh()
             onSuccess()
         } catch (error: any) {
-            alert('Error al eliminar: ' + error.message)
+            alert(t('session_form.error_delete') + error.message)
             setLoading(false)
         }
     }
@@ -465,8 +476,8 @@ export default function SessionForm({
         setLoading(true)
 
         try {
-            if (type === 'readaptation' && !selectedPlayerId) throw new Error('Selecciona un jugador')
-            if (type === 'prevention' && selectedPlayerIds.length === 0) throw new Error('Selecciona al menos un jugador')
+            if (type === 'readaptation' && !selectedPlayerId) throw new Error(t('session_form.error_select_player'))
+            if (type === 'prevention' && selectedPlayerIds.length === 0) throw new Error(t('session_form.error_select_players'))
 
             // Combine exercises
             let finalExercises: Exercise[] = []
@@ -544,7 +555,7 @@ export default function SessionForm({
 
                     if (existingSessions && existingSessions.length > 0) {
                         const player = players.find(p => p.id === selectedPlayerId)
-                        throw new Error(`Ya existe una sesión de readaptación para ${player?.name} el ${formData.session_date} a las ${formData.session_time}`)
+                        throw new Error(t('session_form.error_duplicate') + (player?.name || ''))
                     }
 
                     const { error } = await supabase.from('sessions').insert({
@@ -576,8 +587,8 @@ export default function SessionForm({
                     <Activity className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                    <h2 className="text-3xl font-black tracking-tight">{initialData?.id ? 'Editar Sesión' : 'Nueva Sesión'}</h2>
-                    <p className="text-sm text-muted-foreground">Configura los detalles generales y carga de la sesión de prevención.</p>
+                    <h2 className="text-3xl font-black tracking-tight">{initialData?.id ? t('session_form.edit_title') : t('session_form.new_title')}</h2>
+                    <p className="text-sm text-muted-foreground">{t('session_form.config_desc')}</p>
                 </div>
             </div>
 
@@ -595,8 +606,8 @@ export default function SessionForm({
                                 <Users className="w-6 h-6 text-white" />
                             </div>
                             <div>
-                                <h3 className="text-xl font-bold tracking-tight">Participantes</h3>
-                                <p className="text-sm opacity-60">Selecciona los jugadores para esta sesión.</p>
+                                <h3 className="text-xl font-bold tracking-tight">{t('session_form.participants_title')}</h3>
+                                <p className="text-sm opacity-60">{t('session_form.participants_desc')}</p>
                             </div>
                         </div>
 
@@ -607,7 +618,7 @@ export default function SessionForm({
                                     <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
                                     <input
                                         type="text"
-                                        placeholder="Buscar jugador..."
+                                        placeholder={t('session_form.search_placeholder')}
                                         className="w-full h-12 bg-white/10 border border-white/10 rounded-2xl pl-11 pr-4 text-sm focus:ring-2 focus:ring-white/20 transition-all"
                                         value={playerSearch}
                                         onChange={e => setPlayerSearch(e.target.value)}
@@ -650,14 +661,14 @@ export default function SessionForm({
                             <div className="bg-black/20 rounded-3xl p-6 flex flex-col justify-center border border-white/5">
                                 {type === 'readaptation' ? (
                                     <div className="space-y-4">
-                                        <label className="text-[10px] uppercase font-bold tracking-widest opacity-60">Lesión Asociada (Opcional)</label>
+                                        <label className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('session_form.associate_injury')}</label>
                                         <select
                                             value={selectedInjuryId}
                                             onChange={e => setSelectedInjuryId(e.target.value)}
                                             className="w-full h-12 bg-white/10 border border-white/10 rounded-2xl px-4 text-sm font-bold focus:ring-2 focus:ring-white/20"
                                             disabled={!selectedPlayerId}
                                         >
-                                            <option value="" className="text-foreground dark:bg-zinc-900">-- Sin lesión específica --</option>
+                                            <option value="" className="text-foreground dark:bg-zinc-900">{t('session_form.no_injury')}</option>
                                             {activeInjuries.filter(i => i.player_id === selectedPlayerId).map(i => (
                                                 <option key={i.id} value={i.id} className="text-foreground dark:bg-zinc-900">{i.diagnosis}</option>
                                             ))}
@@ -666,11 +677,11 @@ export default function SessionForm({
                                 ) : (
                                     <div className="text-center">
                                         <div className="text-4xl font-black mb-1">{selectedPlayerIds.length}</div>
-                                        <div className="text-[10px] uppercase font-bold tracking-widest opacity-60">Jugadores Seleccionados</div>
+                                        <div className="text-[10px] uppercase font-bold tracking-widest opacity-60">{t('session_form.selected_players')}</div>
                                         {selectedPlayerIds.length > 0 && playersRpeLogs.length < selectedPlayerIds.length && (
                                             <p className="text-[10px] text-red-100 font-bold mt-2 animate-pulse flex items-center justify-center gap-1">
                                                 <Bell className="w-3 h-3 fill-red-400" />
-                                                {selectedPlayerIds.length - playersRpeLogs.length} JUGADORES SIN RPE
+                                                {selectedPlayerIds.length - playersRpeLogs.length} {t('session_form.no_rpe')}
                                             </p>
                                         )}
                                     </div>
@@ -685,7 +696,7 @@ export default function SessionForm({
                     {/* TARJETA 1: Detalles Generales */}
                     <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col gap-3 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
                         <div className="flex items-center justify-between mb-1">
-                            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Datos Generales</label>
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">{t('session_form.general_data')}</label>
                             <Calendar className="w-3.5 h-3.5 text-primary opacity-50" />
                         </div>
 
@@ -705,19 +716,19 @@ export default function SessionForm({
 
                             {type === 'readaptation' && (
                                 <div className="grid grid-cols-2 gap-2">
-                                    <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl" placeholder="Micro" />
-                                    <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl text-center font-bold" placeholder="Sesión Nº" />
+                                    <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl" placeholder={t('session_form.microcycle')} />
+                                    <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl text-center font-bold" placeholder={t('session_form.session_no')} />
                                 </div>
                             )}
 
                             <div className="pt-2 border-t border-black/5 dark:border-white/5">
-                                <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">Responsable</label>
+                                <label className="text-[9px] text-muted-foreground block mb-1 uppercase font-bold tracking-wider">{t('session_form.responsible')}</label>
                                 <select
                                     value={formData.staff_id}
                                     onChange={e => setFormData({ ...formData, staff_id: e.target.value })}
                                     className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-2 rounded-xl font-bold"
                                 >
-                                    <option value="">Seleccionar...</option>
+                                    <option value="">{t('session_form.select_physio')}</option>
                                     {staff.map(s => <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>)}
                                 </select>
                             </div>
@@ -726,7 +737,7 @@ export default function SessionForm({
 
                     {/* TARJETA 2: Objetivos y Carga */}
                     <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 flex flex-col border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl">
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">Objetivos y Observaciones</label>
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3 block">{type === 'prevention' ? t('session_form.objectives_intensity') : t('session_form.objectives_phase')}</label>
                         {type === 'prevention' ? (
                             <div className="space-y-3">
                                 <select
@@ -734,20 +745,20 @@ export default function SessionForm({
                                     onChange={e => setFormData({ ...formData, objective: e.target.value })}
                                     className="input w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl px-3 h-10 text-sm font-bold"
                                 >
-                                    <option value="">-- Seleccionar Objetivo --</option>
-                                    <option value="Movilidad">Movilidad</option>
-                                    <option value="CORE">CORE</option>
-                                    <option value="T. Superior">T. Superior</option>
-                                    <option value="Fuerza Estructural">Fuerza Estructural</option>
-                                    <option value="Fuerza Funcional">Fuerza Funcional</option>
-                                    <option value="Prevencion individual">Prevención Individual</option>
-                                    <option value="Combinada">Combinada</option>
+                                    <option value="">{t('session_form.select_objective')}</option>
+                                    <option value="Movilidad">{t('session_form.objectives.mobility')}</option>
+                                    <option value="CORE">{t('session_form.objectives.core')}</option>
+                                    <option value="T. Superior">{t('session_form.objectives.upper')}</option>
+                                    <option value="Fuerza Estructural">{t('session_form.objectives.structural')}</option>
+                                    <option value="Fuerza Funcional">{t('session_form.objectives.functional')}</option>
+                                    <option value="Prevencion individual">{t('session_form.objectives.individual')}</option>
+                                    <option value="Combinada">{t('session_form.objectives.combined')}</option>
                                 </select>
                                 <textarea
                                     value={formData.observations}
                                     onChange={e => setFormData({ ...formData, observations: e.target.value })}
                                     className="w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs min-h-[60px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
-                                    placeholder="Observaciones de la sesión..."
+                                    placeholder={t('session_form.observations_placeholder')}
                                 />
                             </div>
                         ) : (
@@ -756,13 +767,13 @@ export default function SessionForm({
                                     value={formData.objective}
                                     onChange={e => setFormData({ ...formData, objective: e.target.value })}
                                     className="w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs min-h-[60px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
-                                    placeholder="Objetivo principal..."
+                                    placeholder={t('session_form.objective_placeholder')}
                                 />
                                 <textarea
                                     value={formData.observations}
                                     onChange={e => setFormData({ ...formData, observations: e.target.value })}
                                     className="w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl p-3 text-xs flex-1 min-h-[60px] resize-none focus:ring-2 focus:ring-primary/20 transition-all"
-                                    placeholder="Observaciones técnicas..."
+                                    placeholder={t('session_form.tech_observations')}
                                 />
                             </div>
                         )}
@@ -962,7 +973,7 @@ export default function SessionForm({
                         <div className="mt-auto pt-4 flex gap-2">
                             <div className="flex-1 bg-primary/5 rounded-xl p-2 text-center border border-primary/10">
                                 <span className="text-[9px] text-primary font-bold uppercase block">{t('session_form.type')}</span>
-                                <span className="text-xs font-black">{formData.work_type.toUpperCase()}</span>
+                                <span className="text-xs font-black">{formData.work_type === 'gym' ? t('session_form.work_gym').toUpperCase() : formData.work_type === 'field' ? t('session_form.work_field').toUpperCase() : t('session_form.work_mixed').toUpperCase()}</span>
                             </div>
                         </div>
                     </div>
@@ -1062,12 +1073,22 @@ export default function SessionForm({
                                         <h3 className="text-xl font-black uppercase tracking-tight">
                                             {t('report.external_load_gps')}
                                             {externalLoad.session_label && (
-                                                <span className="ml-2 px-3 py-1 bg-blue-500 text-[10px] text-white rounded-full align-middle">
+                                                <span className={`ml-2 px-3 py-1 ${getLabelColor(externalLoad.session_label)} text-[10px] rounded-full align-middle font-bold`}>
                                                     {externalLoad.session_label}
                                                 </span>
                                             )}
                                         </h3>
-                                        <p className="text-slate-400 text-xs italic">{t('report.auto_sync')}</p>
+                                        <div className="flex items-center gap-2 mt-1">
+                                            <p className="text-slate-400 text-xs italic">{t('report.auto_sync')}</p>
+                                            {externalLoad.matched_automatically && (
+                                                <div className="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                                                    <LinkIcon className="w-3 h-3 text-emerald-400" />
+                                                    <span className="text-[9px] font-black text-emerald-300 uppercase tracking-wide">
+                                                        {t('common.linked')} {externalLoad.match_confidence ? `(${Math.round(externalLoad.match_confidence)}%)` : ''}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -1101,7 +1122,7 @@ export default function SessionForm({
                                             <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.hsr')}</span>
                                         </div>
                                         <div className="space-y-4">
-                                            {renderMetricWithPct('HSR (SAI)', externalLoad.hsr_total, 'm', 'hsr_total')}
+                                            {renderMetricWithPct(t('report.hsr_total'), externalLoad.hsr_total, 'm', 'hsr_total')}
                                             <div className="grid grid-cols-3 gap-2">
                                                 <div className="bg-slate-900/40 p-2 rounded-xl text-center">
                                                     <p className="text-[8px] font-black opacity-40 uppercase">21-24</p>
@@ -1126,13 +1147,13 @@ export default function SessionForm({
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                {renderMetricWithPct('Acc +3', externalLoad.accelerations, '', 'accelerations')}
+                                                {renderMetricWithPct(t('report.acc_plus_3'), externalLoad.accelerations, '', 'accelerations')}
                                             </div>
                                             <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30">
-                                                {renderMetricWithPct('Dcc +3', externalLoad.decelerations, '', 'decelerations')}
+                                                {renderMetricWithPct(t('report.dcc_plus_3'), externalLoad.decelerations, '', 'decelerations')}
                                             </div>
                                             <div className="bg-slate-900/40 p-3 rounded-2xl border border-slate-700/30 col-span-2">
-                                                {renderMetricWithPct('HMLD', externalLoad.hmld, 'm', 'hmld')}
+                                                {renderMetricWithPct(t('report.hmld'), externalLoad.hmld, 'm', 'hmld')}
                                             </div>
                                         </div>
                                     </div>
@@ -1141,18 +1162,18 @@ export default function SessionForm({
                                         <div>
                                             <div className="flex items-center gap-2 mb-4">
                                                 <Heart className="w-4 h-4 text-red-500" />
-                                                <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">Salud & Biomecánica</span>
+                                                <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">{t('report.health_biomechanics')}</span>
                                             </div>
                                             <div className="space-y-4">
                                                 <div className="flex items-center justify-between">
-                                                    {renderMetricWithPct('F.C. Máxima', externalLoad.hr_max, 'bpm', 'hr_max')}
+                                                    {renderMetricWithPct(t('report.hr_max'), externalLoad.hr_max, 'bpm', 'hr_max')}
                                                     <div className="self-center min-w-[50px]">
                                                         {renderMetricWithPct('%', externalLoad.hr_max_percent, '%', 'hr_max_percent', true)}
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-700/50">
-                                                    {renderMetricWithPct('Red Zone', externalLoad.red_zone, 'min', 'red_zone')}
-                                                    {renderMetricWithPct('Imbalance', externalLoad.running_imbalance, '%', 'running_imbalance')}
+                                                    {renderMetricWithPct(t('report.red_zone'), externalLoad.red_zone, 'min', 'red_zone')}
+                                                    {renderMetricWithPct(t('report.imbalance'), externalLoad.running_imbalance, '%', 'running_imbalance')}
                                                 </div>
                                             </div>
                                         </div>
@@ -1219,7 +1240,7 @@ export default function SessionForm({
                                 className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl transition-all text-sm font-bold border border-white/5"
                             >
                                 <Printer className="w-4 h-4" />
-                                Imprimir
+                                {t('common.print')}
                             </button>
                             <button
                                 type="button"
@@ -1241,7 +1262,7 @@ export default function SessionForm({
                                     className="flex items-center gap-2 px-8 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-black/20"
                                 >
                                     <FileText className="w-4 h-4" />
-                                    Descargar PDF
+                                    {t('common.download_pdf') || 'Descargar PDF'}
                                 </button>
                             </div>
                         </div>
@@ -1533,11 +1554,11 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                     <div className="grid grid-cols-2 gap-4">
                         <div className="col-span-2">
                             <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.exercise_name')} <span className="text-red-500">*</span></label>
-                            <input autoFocus value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder="Ej: Sentadilla Búlgara" />
+                            <input autoFocus value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder={t('session_form.exercise_placeholder')} />
                         </div>
 
                         <div>
-                            <label className="text-xs font-bold mb-1.5 block opacity-60">Categoría</label>
+                            <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.category_label')}</label>
                             <select
                                 value={`${type}${subtype ? `:${subtype}` : ''}`}
                                 onChange={e => {
@@ -1558,13 +1579,13 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 
                         <div>
                             <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.material') || 'Material'}</label>
-                            <input value={material} onChange={e => setMaterial(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder="Ej: Mancuernas, Gomas" />
+                            <input value={material} onChange={e => setMaterial(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder={t('session_form.material_placeholder')} />
                         </div>
 
                         <div className="col-span-2">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="text-xs font-bold mb-1.5 block opacity-60">Foto/Vídeo (Archivo)</label>
+                                    <label className="text-xs font-bold mb-1.5 block opacity-60">{t('common.photo') || 'Foto/Vídeo (Archivo)'}</label>
                                     <ImageUploader
                                         currentImage={photoUrl}
                                         onUploadComplete={setPhotoUrl}
@@ -1591,7 +1612,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                                                 <ImageIcon className="w-4 h-4 text-blue-500" />
                                             </div>
                                             <p className="text-[10px] leading-relaxed text-blue-700 dark:text-blue-300">
-                                                Puedes subir una imagen directamente o proporcionar un enlace a un vídeo externo (YouTube, Drive).
+                                                {t('session_form.instruction_media')}
                                             </p>
                                         </div>
                                     </div>
@@ -1601,7 +1622,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 
                         <div className="col-span-2">
                             <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.desc_label')}</label>
-                            <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full h-20 px-4 py-2 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl resize-none" placeholder="Detalles técnicos..." />
+                            <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full h-20 px-4 py-2 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl resize-none" placeholder={t('session_form.tech_details')} />
                         </div>
                     </div>
 

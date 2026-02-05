@@ -68,6 +68,17 @@ export default function PlayerDetailClient({
     const preventionSessions = sessions.filter(s => s.session_type !== 'readaptation')
 
     // --- Daily Load & ACWR Calculation ---
+    const getLabelColor = (label: string) => {
+        const l = (label || '').toUpperCase()
+        if (l.includes('PARTIDO') || l === 'MD') return 'bg-rose-500 text-white'
+        if (l.includes('MD-1')) return 'bg-amber-500 text-white'
+        if (l.includes('MD-2')) return 'bg-orange-500 text-white'
+        if (l.includes('MD-3')) return 'bg-purple-500 text-white'
+        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
+        return 'bg-slate-500 text-white'
+    }
+
     const dailyData = useMemo(() => {
         // 1. Group all available data by date
         const dataByDate: Record<string, { sessions: any[], wellness?: any }> = {}
@@ -141,12 +152,13 @@ export default function PlayerDetailClient({
             let wellnessAvg = 0
             if (dayInfo.wellness) {
                 const w = dayInfo.wellness
-                // We use the same negative scale logic as in dashboard for stress/fatigue/pain
+                // We use the same scale logic: High is better (5 items)
                 const sleep = Number(w.sleep_quality) || 0
                 const stress = Number(w.stress_level) || 0
                 const fatigue = Number(w.fatigue_level) || 0
                 const pain = Number(w.pain_level) || 0
-                wellnessAvg = (sleep + (6 - stress) + (6 - fatigue) + (6 - pain)) / 4
+                const mood = Number(w.mood_level) || 3
+                wellnessAvg = (sleep + (6 - stress) + (6 - fatigue) + (6 - pain) + mood) / 5
             }
 
             return {
@@ -545,14 +557,24 @@ export default function PlayerDetailClient({
                                                     <tr key={i} className="hover:bg-muted/30 transition-colors">
                                                         <td className="p-4 font-bold text-foreground">{mounted ? new Date(log.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : log.date}</td>
                                                         <td className="p-4 flex items-center gap-2">
-                                                            <span className="capitalize text-muted-foreground">
-                                                                {log.session_type === 'match' ? t('players.load.match') : log.session_type === 'training' ? t('players.load.training') : t('players.detail.readaptation')}
+                                                            <span className="text-muted-foreground whitespace-nowrap">
+                                                                {log.session_type === 'match' ? 'Partido' : 'Entrenamiento'}
                                                             </span>
-                                                            {log.session_label && (
-                                                                <span className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-[8px] font-black rounded-full uppercase truncate max-w-[80px]">
-                                                                    {log.session_label}
-                                                                </span>
-                                                            )}
+                                                            {(() => {
+                                                                const cleanLabel = (log.session_label || '')
+                                                                    .toUpperCase()
+                                                                    .replace('ENTRENAMIENTO', '')
+                                                                    .replace('PARTIDO', '')
+                                                                    .trim();
+
+                                                                if (!cleanLabel) return null;
+
+                                                                return (
+                                                                    <span className={`px-2 py-0.5 ${getLabelColor(log.session_label)} text-[8px] font-black rounded-full truncate max-w-[100px] shadow-sm`}>
+                                                                        {cleanLabel}
+                                                                    </span>
+                                                                );
+                                                            })()}
                                                         </td>
                                                         <td className="p-4">
                                                             <div className="flex items-center gap-1.5">

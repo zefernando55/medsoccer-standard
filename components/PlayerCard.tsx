@@ -89,13 +89,15 @@ export default function PlayerCard({ player, activeIncidents = [], todayWellness
 
     if (todayWellness) {
         // Normalize: Sleep (Higher is better), Others (Lower is better -> Invert)
-        // Scale 1-5. 
+        // Scale 1-5.
         const sleep = todayWellness.sleep_quality || 3
         const stress = 6 - (todayWellness.stress_level || 3) // 1->5, 5->1
         const fatigue = 6 - (todayWellness.fatigue_level || 3)
         const pain = 6 - (todayWellness.pain_level || 3)
 
-        const avg = (sleep + stress + fatigue + pain) / 4
+        const mood = todayWellness.mood_level || 3
+
+        const avg = (sleep + stress + fatigue + pain + mood) / 5
         wellnessScore = avg.toFixed(1)
 
         if (avg >= 4) wellnessColorClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
@@ -131,14 +133,15 @@ export default function PlayerCard({ player, activeIncidents = [], todayWellness
                                     { label: t('players.card.sleep'), value: todayWellness.sleep_quality },
                                     { label: t('players.card.stress'), value: todayWellness.stress_level },
                                     { label: t('players.card.fatigue'), value: todayWellness.fatigue_level },
-                                    { label: t('players.card.pain'), value: todayWellness.pain_level }
+                                    { label: t('players.card.pain'), value: todayWellness.pain_level },
+                                    { label: t('players.card.mood' as any) || 'Humor', value: todayWellness.mood_level || 3 }
                                 ].map((stat) => (
                                     <div key={stat.label} className="flex justify-between items-center">
                                         <span className="text-muted-foreground font-medium">{stat.label}:</span>
                                         <div className="flex items-center gap-1.5">
                                             <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
                                                 <div
-                                                    className={`h-full rounded-full ${stat.label === 'Sueño'
+                                                    className={`h-full rounded-full ${stat.label === 'Sueño' || stat.label === 'Humor' || stat.label === 'Ánimo'
                                                         ? (stat.value >= 4 ? 'bg-emerald-500' : stat.value >= 3 ? 'bg-amber-500' : 'bg-rose-500')
                                                         : (stat.value <= 2 ? 'bg-emerald-500' : stat.value <= 3 ? 'bg-amber-500' : 'bg-rose-500')
                                                         }`}

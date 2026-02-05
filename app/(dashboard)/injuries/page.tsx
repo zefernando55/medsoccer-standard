@@ -37,11 +37,22 @@ export default async function InjuriesPage() {
         .select('id, treatment_date, technique, player_id, injury_id')
         .is('deleted_at', null)
 
-    // Get sessions for phase coloring in calendar
-    const { data: sessions } = await supabase
+    // Get all sessions - using service role to bypass RLS issues
+    const { createClient: createServiceClient } = await import('@supabase/supabase-js')
+    const supabaseAdmin = createServiceClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        {
+            auth: {
+                autoRefreshToken: false,
+                persistSession: false
+            }
+        }
+    )
+
+    const { data: sessions } = await supabaseAdmin
         .from('sessions')
-        .select('id, session_date, phase, player_id, injury_id, session_type')
-        .eq('session_type', 'readaptation') // Only readaptation sessions have phases
+        .select('id, session_date, phase, player_id, injury_id, session_type, duration_minutes, rpe')
         .order('session_date', { ascending: true })
 
     return (

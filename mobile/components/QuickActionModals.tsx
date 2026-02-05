@@ -3,6 +3,7 @@ import { View, Text, Modal, TouchableOpacity, TouchableWithoutFeedback, ScrollVi
 import { X, Thermometer, Activity as ActivityIcon, AlertCircle, Clock } from 'lucide-react-native';
 import { supabase } from '../lib/supabase';
 import { useColorScheme } from 'nativewind';
+import { useI18n } from '../context/i18n';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -14,12 +15,13 @@ interface ModalProps {
 
 export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { colorScheme } = useColorScheme();
+    const { t } = useI18n();
     const [submitting, setSubmitting] = useState(false);
-    const [data, setData] = useState({ sleep: 3, stress: 3, fatigue: 3, pain: 3 });
+    const [data, setData] = useState({ sleep: 3, stress: 3, fatigue: 3, mood: 3, pain: 3 });
 
     const handleSubmit = async () => {
         if (!playerId) {
-            Alert.alert('Error', 'No se ha encontrado un perfil de jugador vinculado.');
+            Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'));
             return;
         }
         setSubmitting(true);
@@ -30,15 +32,16 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
                 sleep_quality: data.sleep,
                 stress_level: data.stress,
                 fatigue_level: data.fatigue,
+                mood_level: data.mood,
                 pain_level: data.pain,
                 log_date: today
             }, { onConflict: 'player_id, log_date' });
 
             if (error) throw error;
-            Alert.alert('Éxito ✨', 'Registro wellness guardado correctamente');
+            Alert.alert(t('mobile.common.success'), t('mobile.wellness.success'));
             onClose();
         } catch (e: any) {
-            Alert.alert('Error', e.message);
+            Alert.alert(t('mobile.common.error'), e.message);
         } finally {
             setSubmitting(false);
         }
@@ -95,8 +98,8 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
                     <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
                     <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Wellness</Text>
-                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">¿Cómo te sientes hoy?</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">{t('mobile.wellness.title')}</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">{t('mobile.wellness.subtitle')}</Text>
                         </View>
                         <TouchableOpacity onPress={onClose} className="bg-slate-100 p-3 rounded-full dark:bg-slate-800">
                             <X size={20} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
@@ -104,17 +107,18 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        {renderScale('sleep', 'Calidad del Sueño', <ActivityIcon size={16} color="#3B82F6" />)}
-                        {renderScale('stress', 'Nivel de Estrés', <ActivityIcon size={16} color="#8B5CF6" />)}
-                        {renderScale('fatigue', 'Nivel de Fatiga', <ActivityIcon size={16} color="#F59E0B" />)}
-                        {renderScale('pain', 'Dolor Muscular', <ActivityIcon size={16} color="#EF4444" />)}
+                        {renderScale('sleep', t('mobile.wellness.labels.sleep'), <ActivityIcon size={16} color="#3B82F6" />)}
+                        {renderScale('stress', t('mobile.wellness.labels.stress'), <ActivityIcon size={16} color="#8B5CF6" />)}
+                        {renderScale('fatigue', t('mobile.wellness.labels.fatigue'), <ActivityIcon size={16} color="#F59E0B" />)}
+                        {renderScale('mood', t('mobile.wellness.labels.mood'), <ActivityIcon size={16} color="#10B981" />)}
+                        {renderScale('pain', t('mobile.wellness.labels.pain'), <ActivityIcon size={16} color="#EF4444" />)}
 
                         <TouchableOpacity
                             onPress={handleSubmit}
                             disabled={submitting}
                             className={`h-16 rounded-3xl items-center justify-center mt-6 shadow-xl shadow-blue-200 dark:shadow-none bg-blue-600 ${submitting ? 'opacity-50' : ''}`}
                         >
-                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">Guardar Registro Diario</Text>}
+                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">{t('mobile.wellness.save_btn')}</Text>}
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
@@ -125,6 +129,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
 
 export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { colorScheme } = useColorScheme();
+    const { t } = useI18n();
     const [submitting, setSubmitting] = useState(false);
     const [rpe, setRpe] = useState(5);
     const [notes, setNotes] = useState('');
@@ -165,7 +170,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
     const handleSubmit = async () => {
         if (!playerId) {
-            Alert.alert('Error', 'No se ha encontrado un perfil de jugador vinculado.');
+            Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'));
             return;
         }
         setSubmitting(true);
@@ -191,11 +196,11 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                 }
             }
 
-            Alert.alert('Éxito ⚡', 'RPE registrado correctamente');
+            Alert.alert(t('mobile.common.success'), t('mobile.rpe.success'));
             onClose();
         } catch (e: any) {
             console.error('RPE Submit Error:', e);
-            Alert.alert('Error', e.message || 'No se pudo registrar el RPE.');
+            Alert.alert(t('mobile.common.error'), e.message || 'No se pudo registrar el RPE.');
         } finally {
             setSubmitting(false);
         }
@@ -208,8 +213,8 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                     <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
                     <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Esfuerzo (RPE)</Text>
-                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">Escala subjetiva de Borg (0-10)</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">{t('mobile.rpe.title')}</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">{t('mobile.rpe.subtitle')}</Text>
                         </View>
                         <TouchableOpacity onPress={onClose} className="bg-slate-100 p-3 rounded-full dark:bg-slate-800">
                             <X size={20} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
@@ -217,7 +222,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500">¿SOBRE QUÉ SESIÓN REPORTAS?</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500">{t('mobile.rpe.select_session')}</Text>
 
                         {loadingSessions ? (
                             <ActivityIndicator size="small" color="#EF4444" style={{ marginBottom: 20 }} />
@@ -249,7 +254,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                             </View>
                         ) : (
                             <View className="bg-slate-50 p-6 rounded-3xl mb-6 border border-dashed border-slate-200 items-center dark:bg-slate-800 dark:border-slate-700">
-                                <Text className="text-slate-400 text-xs font-bold">No hay sesiones registradas hoy.</Text>
+                                <Text className="text-slate-400 text-xs font-bold">{t('mobile.rpe.no_sessions')}</Text>
                             </View>
                         )}
 
@@ -257,7 +262,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                             <Text className={`text-[100px] font-black leading-none ${rpe <= 3 ? 'text-emerald-500' : rpe <= 6 ? 'text-amber-500' : 'text-red-600'}`}>{rpe}</Text>
                             <View className={`px-4 py-1.5 rounded-full mt-4 ${rpe <= 3 ? 'bg-emerald-50 dark:bg-emerald-900/20' : rpe <= 6 ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}>
                                 <Text className={`text-xs font-black uppercase tracking-[1.5px] ${rpe <= 3 ? 'text-emerald-600' : rpe <= 6 ? 'text-amber-600' : 'text-red-600'}`}>
-                                    {rpe === 0 ? 'Reposo' : rpe <= 2 ? 'Muy suave' : rpe <= 4 ? 'Moderado' : rpe <= 6 ? 'Duro' : rpe <= 8 ? 'Muy duro' : 'Máximo'}
+                                    {rpe === 0 ? t('mobile.rpe.levels.rest') : rpe <= 2 ? t('mobile.rpe.levels.very_light') : rpe <= 4 ? t('mobile.rpe.levels.moderate') : rpe <= 6 ? t('mobile.rpe.levels.hard') : rpe <= 8 ? t('mobile.rpe.levels.very_hard') : t('mobile.rpe.levels.max')}
                                 </Text>
                             </View>
                         </View>
@@ -293,9 +298,9 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                             ))}
                         </View>
 
-                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 dark:text-slate-500 uppercase">Observaciones</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 dark:text-slate-500 uppercase">{t('mobile.rpe.observations')}</Text>
                         <TextInput
-                            placeholder="¿Alguna molestia o comentario sobre la intensidad?"
+                            placeholder={t('mobile.rpe.placeholder')}
                             value={notes}
                             onChangeText={setNotes}
                             multiline
@@ -309,7 +314,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                             disabled={submitting}
                             className={`h-16 rounded-3xl items-center justify-center shadow-xl shadow-red-200 dark:shadow-none bg-red-600 ${submitting ? 'opacity-50' : ''}`}
                         >
-                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">Enviar Reporte Esfuerzo</Text>}
+                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">{t('mobile.rpe.submit_btn')}</Text>}
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
@@ -320,24 +325,25 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
 export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { colorScheme } = useColorScheme();
+    const { t } = useI18n();
     const [submitting, setSubmitting] = useState(false);
     const [type, setType] = useState('discomfort');
     const [description, setDescription] = useState('');
 
     const handleSubmit = async () => {
-        if (!description) return Alert.alert('Error', 'Por favor describe la incidencia');
+        if (!description) return Alert.alert(t('mobile.common.error'), t('mobile.incidents.error_desc'));
         if (!playerId) {
-            Alert.alert('Error', 'No se ha encontrado un perfil de jugador vinculado.');
+            Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'));
             return;
         }
         setSubmitting(true);
         try {
             const titles: any = {
-                'illness': 'Enfermedad',
-                'injury': 'Lesión',
-                'discomfort': 'Molestia',
-                'treatment_request': 'Solicitud Tratamiento',
-                'other': 'Otro'
+                'illness': t('mobile.incidents.types.illness'),
+                'injury': t('mobile.incidents.types.injury'),
+                'discomfort': t('mobile.incidents.types.discomfort'),
+                'treatment_request': t('mobile.incidents.types.treatment'),
+                'other': t('mobile.incidents.types.other')
             };
 
             const { error } = await supabase.from('incidents').insert({
@@ -350,10 +356,10 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
             });
 
             if (error) throw error;
-            Alert.alert('Alerta Enviada 🚨', 'El cuerpo médico ha sido notificado');
+            Alert.alert(t('mobile.incidents.success_title'), t('mobile.incidents.success'));
             onClose();
         } catch (e: any) {
-            Alert.alert('Error', e.message);
+            Alert.alert(t('mobile.common.error'), e.message);
         } finally {
             setSubmitting(false);
         }
@@ -366,8 +372,8 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                     <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
                     <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Alerta Médica</Text>
-                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">Comunica cualquier incidencia física</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">{t('mobile.incidents.title')}</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">{t('mobile.incidents.subtitle')}</Text>
                         </View>
                         <TouchableOpacity onPress={onClose} className="bg-slate-100 p-3 rounded-full dark:bg-slate-800">
                             <X size={20} color={colorScheme === 'dark' ? '#94A3B8' : '#64748B'} />
@@ -375,13 +381,13 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500 uppercase">Tipo de Aviso</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500 uppercase">{t('mobile.incidents.type_label')}</Text>
                         <View className="flex-row flex-wrap mb-6">
                             {[
-                                { id: 'discomfort', label: 'Molestia', color: '#F59E0B' },
-                                { id: 'injury', label: 'Lesión', color: '#EF4444' },
-                                { id: 'illness', label: 'Enfermedad', color: '#8B5CF6' },
-                                { id: 'treatment_request', label: 'Tratamiento', color: '#3B82F6' }
+                                { id: 'discomfort', label: t('mobile.incidents.types.discomfort'), color: '#F59E0B' },
+                                { id: 'injury', label: t('mobile.incidents.types.injury'), color: '#EF4444' },
+                                { id: 'illness', label: t('mobile.incidents.types.illness'), color: '#8B5CF6' },
+                                { id: 'treatment_request', label: t('mobile.incidents.types.treatment'), color: '#3B82F6' }
                             ].map((t) => (
                                 <TouchableOpacity
                                     key={t.id}
@@ -415,9 +421,9 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                             ))}
                         </View>
 
-                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 dark:text-slate-500 uppercase">Detalles</Text>
+                        <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 dark:text-slate-500 uppercase">{t('mobile.incidents.details_label')}</Text>
                         <TextInput
-                            placeholder="Explica brevemente qué sucede para que el staff pueda prepararse..."
+                            placeholder={t('mobile.incidents.placeholder')}
                             value={description}
                             onChangeText={setDescription}
                             multiline
@@ -437,7 +443,7 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                                 ) : (
                                     <>
                                         <AlertCircle size={20} color="white" className="mr-2" />
-                                        <Text className="text-white text-lg font-black ml-2">Enviar Alerta Staff</Text>
+                                        <Text className="text-white text-lg font-black ml-2">{t('mobile.incidents.submit_btn')}</Text>
                                     </>
                                 )}
                             </View>
