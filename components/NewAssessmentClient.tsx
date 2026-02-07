@@ -6,13 +6,14 @@ import Image from 'next/image'
 import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface NewAssessmentClientProps {
     players: any[]
 }
 
 const COLOR_CLASSES: Record<string, string> = {
-    blue: 'border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 text-blue-900 dark:text-blue-100',
+    blue: 'border-blue-200 dark:border-blue-800 bg-gradient-to-br from-primary/5 to-blue-100 dark:from-blue-950 dark:to-blue-900 text-blue-900 dark:text-blue-100',
     purple: 'border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 text-purple-900 dark:text-purple-100',
     orange: 'border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 text-orange-900 dark:text-orange-100',
     emerald: 'border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 text-emerald-900 dark:text-emerald-100',
@@ -25,6 +26,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
+    const { organizationId } = useOrganizationId()
 
     const ASSESSMENT_TYPES = [
         { id: 'field', name: t('assessments.test_types.field'), icon: Activity, color: 'blue', description: t('assessments.test_types.field_desc') },
@@ -143,7 +145,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 .insert({
                     name: newTypeName,
                     category: showNewTypeInput.category,
-                    preferred_mode: showNewTypeInput.category === 'isometric' ? 'unilateral' : 'bilateral'
+                    preferred_mode: showNewTypeInput.category === 'isometric' ? 'unilateral' : 'bilateral',
+                    organization_id: organizationId
                 })
                 .select()
                 .single()
@@ -264,6 +267,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_left: t.is_unilateral ? parseFloat(t.value_left) || null : null,
                     value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
                     value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
+                    organization_id: organizationId
                 })),
                 ...isometricTests.map(t => ({
                     player_id: selectedPlayer,
@@ -274,6 +278,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_left: t.is_unilateral ? parseFloat(t.value_left) || null : null,
                     value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
                     value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
+                    organization_id: organizationId
                 }))
             ].filter(r => r.value_left !== null || r.value_right !== null || r.value_bilateral !== null)
 
@@ -305,7 +310,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 test_date: selectedDate, // For vald_tests which uses test_date
                 ...Object.fromEntries(Object.entries(data).map(([k, v]) => [
                     k, v === '' ? null : (stringFields.includes(k) ? v : parseFloat(v as string))
-                ]))
+                ])),
+                organization_id: organizationId
             }
 
             // Remove assessment_date if it's vald_tests as it uses test_date
@@ -390,7 +396,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 faulkner_residual_kg: parseFloat(bodyData.faulkner_residual_kg) || null,
                 faulkner_residual_percent: parseFloat(bodyData.faulkner_residual_percent) || null,
                 lee_muscle_kg: parseFloat(bodyData.lee_muscle_kg) || null,
-                notes: bodyData.notes
+                notes: bodyData.notes,
+                organization_id: organizationId
             }
             const { error } = await supabase.from('body_composition').insert(payload)
             if (error) throw error
@@ -408,21 +415,21 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
             <div className="space-y-6 pb-12 animate-fade-in">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-black text-foreground">Nueva Valoración</h1>
-                        <p className="text-muted-foreground">Selecciona detalles de la prueba</p>
+                        <h1 className="text-3xl font-black text-foreground">{t('assessments.new_title')}</h1>
+                        <p className="text-muted-foreground">{t('assessments.select_details')}</p>
                     </div>
                     <button
                         onClick={() => router.push('/assessments')}
                         className="px-4 py-2 rounded-xl bg-muted/50 hover:bg-muted font-bold transition-all flex items-center gap-2"
                     >
                         <ArrowLeft size={16} />
-                        Volver
+                        {t('assessments.back')}
                     </button>
                 </div>
                 <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><Calendar size={16} />Fecha</label><input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none" /></div>
-                        <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><User size={16} />Jugador</label><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none"><option value="">Seleccionar...</option>{players.map(p => <option key={p.id} value={p.id}>#{p.number} - {p.name}</option>)}</select></div>
+                        <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><Calendar size={16} />{t('assessments.date')}</label><input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none" /></div>
+                        <div><label className="text-sm font-bold flex items-center gap-2 mb-2"><User size={16} />{t('assessments.player')}</label><select value={selectedPlayer} onChange={e => setSelectedPlayer(e.target.value)} className="w-full bg-background border border-border rounded-xl p-3 focus:ring-2 focus:ring-primary outline-none"><option value="">{t('assessments.select_player')}</option>{players.map(p => <option key={p.id} value={p.id}>#{p.number} - {p.name}</option>)}</select></div>
                     </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -443,7 +450,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const FormHeader = ({ title, color }: { title: string, color: string }) => (
         <div className="flex items-center justify-between mb-8">
             <div><h1 className="text-3xl font-black">{title}</h1><p className="text-muted-foreground font-bold">{currentPlayerName} • {formattedDateString}</p></div>
-            <button onClick={() => setStep(1)} className="px-4 py-2 rounded-xl bg-muted/50 hover:bg-muted font-bold transition-all flex items-center gap-2"><ArrowLeft size={16} />Volver</button>
+            <button onClick={() => setStep(1)} className="px-4 py-2 rounded-xl bg-muted/50 hover:bg-muted font-bold transition-all flex items-center gap-2"><ArrowLeft size={16} />{t('assessments.back')}</button>
         </div>
     )
 
@@ -451,24 +458,24 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         return (
             <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
                 <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-20 py-4 border-b border-border/50">
-                    <div><h1 className="text-3xl font-black">Composición Corporal</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
+                    <div><h1 className="text-3xl font-black">{t('assessments.body_stats_title')}</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
                     <div className="flex gap-4">
-                        <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">Cancelar</button>
-                        <button onClick={calculateBodyStats} className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center gap-2"><Calculator size={18} />Calcular</button>
-                        <button onClick={handleSaveBody} disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-primary-foreground font-black shadow-lg flex items-center gap-2"><Save size={18} />Guardar</button>
+                        <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">{t('assessments.cancel')}</button>
+                        <button onClick={calculateBodyStats} className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center gap-2"><Calculator size={18} />{t('assessments.calculate')}</button>
+                        <button onClick={handleSaveBody} disabled={loading} className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-black shadow-lg flex items-center gap-2"><Save size={18} />{t('assessments.save')}</button>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div className="lg:col-span-8 space-y-6">
                         <div className="bg-card rounded-[2rem] border border-border p-8 shadow-xl">
-                            <h2 className="text-xl font-black mb-6 flex items-center gap-2 text-primary tracking-tight">Datos Antropométricos</h2>
+                            <h2 className="text-xl font-black mb-6 flex items-center gap-2 text-primary tracking-tight">{t('assessments.antropo_data')}</h2>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">Peso (kg)</label><input type="number" step="0.1" value={bodyData.weight} onChange={e => setBodyData({ ...bodyData, weight: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-xl" /></div>
-                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">Talla (cm)</label><input type="number" value={bodyData.height} onChange={e => setBodyData({ ...bodyData, height: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-xl" /></div>
-                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">Raza</label><input type="text" value={bodyData.race} onChange={e => setBodyData({ ...bodyData, race: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold" /></div>
+                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">{t('assessments.body.weight')}</label><input type="number" step="0.1" value={bodyData.weight} onChange={e => setBodyData({ ...bodyData, weight: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-xl" /></div>
+                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">{t('assessments.body.height')}</label><input type="number" value={bodyData.height} onChange={e => setBodyData({ ...bodyData, height: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black text-xl" /></div>
+                                <div><label className="text-[10px] uppercase font-black text-muted-foreground block mb-2">{t('assessments.body.race')}</label><input type="text" value={bodyData.race} onChange={e => setBodyData({ ...bodyData, race: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold" /></div>
                                 <div className="bg-primary/5 p-3 rounded-xl border border-primary/10">
-                                    <p className="text-[10px] uppercase font-black text-primary/60">IMC</p>
+                                    <p className="text-[10px] uppercase font-black text-primary/60">{t('assessments.body.bmi')}</p>
                                     <p className="text-2xl font-black text-primary">{bodyData.bmi || '--'}</p>
                                 </div>
                             </div>
@@ -476,15 +483,23 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                         <div className="bg-card rounded-[2rem] border border-border overflow-hidden shadow-xl">
                             <div className="p-6 border-b border-border bg-muted/30 flex justify-between items-center">
-                                <h2 className="text-xl font-black tracking-tight">Marcaje de Pliegues (mm)</h2>
-                                <span className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest shadow-lg">Suma: {bodyData.sum_6_folds}</span>
+                                <h2 className="text-xl font-black tracking-tight">{t('assessments.body.folds_title')}</h2>
+                                <span className="bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-black uppercase tracking-widest shadow-lg">{t('assessments.body.sum', { value: bodyData.sum_6_folds })}</span>
                             </div>
                             <table className="w-full text-left">
                                 <thead className="bg-muted/50 text-[10px] uppercase font-black text-muted-foreground border-b border-border">
-                                    <tr><th className="p-4">Pliegue</th><th className="p-4 text-center">Toma 1</th><th className="p-4 text-center">Toma 2</th><th className="p-4 text-center">Toma 3</th><th className="p-4 bg-primary/5 text-primary text-center">Media</th></tr>
+                                    <tr><th className="p-4">{t('assessments.body.fold')}</th><th className="p-4 text-center">{t('assessments.body.take_1')}</th><th className="p-4 text-center">{t('assessments.body.take_2')}</th><th className="p-4 text-center">{t('assessments.body.take_3')}</th><th className="p-4 bg-primary/5 text-primary text-center">{t('assessments.body.mean')}</th></tr>
                                 </thead>
                                 <tbody className="divide-y divide-border/50">
-                                    {[{ id: 'tri', name: 'Tricipital' }, { id: 'sub', name: 'Subescapular' }, { id: 'sup', name: 'Supraspinal' }, { id: 'abd', name: 'Abdominal' }, { id: 'thi', name: 'Muslo Anterior' }, { id: 'calf', name: 'Pierna Medial' }, { id: 'iliac', name: 'Cresta Iliaca' }].map(f => (
+                                    {[
+                                        { id: 'tri', name: t('assessments.body.folds.tri') },
+                                        { id: 'sub', name: t('assessments.body.folds.sub') },
+                                        { id: 'sup', name: t('assessments.body.folds.sup') },
+                                        { id: 'abd', name: t('assessments.body.folds.abd') },
+                                        { id: 'thi', name: t('assessments.body.folds.thi') },
+                                        { id: 'calf', name: t('assessments.body.folds.calf') },
+                                        { id: 'iliac', name: t('assessments.body.folds.iliac') }
+                                    ].map(f => (
                                         <tr key={f.id} className="hover:bg-muted/20 transition-colors">
                                             <td className="p-4 font-bold text-sm text-foreground">{f.name}</td>
                                             <td className="p-2"><input type="number" step="0.1" value={(bodyData as any)[`${f.id}_1`]} onChange={e => setBodyData({ ...bodyData, [`${f.id}_1`]: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-2.5 text-center font-bold" /></td>
@@ -501,20 +516,20 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     <div className="lg:col-span-4 space-y-6">
                         <div className="bg-card rounded-[2rem] border border-border p-6 shadow-xl space-y-6">
                             <div>
-                                <h3 className="text-[10px] font-black uppercase text-primary mb-4 tracking-widest">Diámetros (cm)</h3>
+                                <h3 className="text-[10px] font-black uppercase text-primary mb-4 tracking-widest">{t('assessments.body.diameters_title')}</h3>
                                 <div className="grid grid-cols-3 gap-3">
-                                    <input placeholder="Húmero" type="number" step="0.01" value={bodyData.diam_humerus} onChange={e => setBodyData({ ...bodyData, diam_humerus: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
-                                    <input placeholder="Muñeca" type="number" step="0.01" value={bodyData.diam_wrist} onChange={e => setBodyData({ ...bodyData, diam_wrist: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
-                                    <input placeholder="Femur" type="number" step="0.01" value={bodyData.diam_femur} onChange={e => setBodyData({ ...bodyData, diam_femur: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
+                                    <input placeholder={t('assessments.body.humerus')} type="number" step="0.01" value={bodyData.diam_humerus} onChange={e => setBodyData({ ...bodyData, diam_humerus: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
+                                    <input placeholder={t('assessments.body.wrist')} type="number" step="0.01" value={bodyData.diam_wrist} onChange={e => setBodyData({ ...bodyData, diam_wrist: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
+                                    <input placeholder={t('assessments.body.femur')} type="number" step="0.01" value={bodyData.diam_femur} onChange={e => setBodyData({ ...bodyData, diam_femur: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-xs font-bold" />
                                 </div>
                             </div>
                             <div>
-                                <h3 className="text-[10px] font-black uppercase text-primary mb-4 tracking-widest">Perímetros (cm)</h3>
+                                <h3 className="text-[10px] font-black uppercase text-primary mb-4 tracking-widest">{t('assessments.body.perimeters_title')}</h3>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <input placeholder="Brazo Rel." type="number" value={bodyData.perim_arm_relaxed} onChange={e => setBodyData({ ...bodyData, perim_arm_relaxed: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
-                                    <input placeholder="Brazo Con." type="number" value={bodyData.perim_arm_flexed} onChange={e => setBodyData({ ...bodyData, perim_arm_flexed: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
-                                    <input placeholder="Pierna" type="number" value={bodyData.perim_calf} onChange={e => setBodyData({ ...bodyData, perim_calf: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
-                                    <input placeholder="Muslo" type="number" value={bodyData.perim_thigh} onChange={e => setBodyData({ ...bodyData, perim_thigh: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder={t('assessments.body.arm_rel')} type="number" value={bodyData.perim_arm_relaxed} onChange={e => setBodyData({ ...bodyData, perim_arm_relaxed: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder={t('assessments.body.arm_flex')} type="number" value={bodyData.perim_arm_flexed} onChange={e => setBodyData({ ...bodyData, perim_arm_flexed: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder={t('assessments.body.calf')} type="number" value={bodyData.perim_calf} onChange={e => setBodyData({ ...bodyData, perim_calf: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
+                                    <input placeholder={t('assessments.body.thigh')} type="number" value={bodyData.perim_thigh} onChange={e => setBodyData({ ...bodyData, perim_thigh: e.target.value })} className="bg-muted border-none rounded-xl p-3 text-sm font-bold" />
                                 </div>
                             </div>
                         </div>
@@ -525,15 +540,15 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                 {/* Carter Column */}
                                 <div className="space-y-6">
                                     <div className="flex items-center gap-2 mb-4">
-                                        <div className="w-1 h-3 bg-blue-500 rounded-full"></div>
+                                        <div className="w-1 h-3 bg-primary/50 rounded-full"></div>
                                         <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400">Carter-Yuhasz</h3>
                                     </div>
                                     <div className="space-y-4">
                                         {[
-                                            { label: 'Masa Grasa', pct: bodyData.carter_fat_percent, kg: bodyData.carter_fat_kg },
-                                            { label: 'Masa Muscular', pct: bodyData.carter_muscle_percent, kg: bodyData.carter_muscle_kg },
-                                            { label: 'Masa Ósea', pct: bodyData.carter_bone_percent, kg: bodyData.carter_bone_kg },
-                                            { label: 'Residual', pct: bodyData.carter_residual_percent, kg: bodyData.carter_residual_kg }
+                                            { label: t('assessments.body.mass_fat'), pct: bodyData.carter_fat_percent, kg: bodyData.carter_fat_kg },
+                                            { label: t('assessments.body.mass_muscle'), pct: bodyData.carter_muscle_percent, kg: bodyData.carter_muscle_kg },
+                                            { label: t('assessments.body.mass_bone'), pct: bodyData.carter_bone_percent, kg: bodyData.carter_bone_kg },
+                                            { label: t('assessments.body.mass_residual'), pct: bodyData.carter_residual_percent, kg: bodyData.carter_residual_kg }
                                         ].map((r, idx) => (
                                             <div key={idx} className="border-b border-white/5 pb-2">
                                                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-tighter mb-1">{r.label}</p>
@@ -554,10 +569,10 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     </div>
                                     <div className="space-y-4">
                                         {[
-                                            { label: 'Masa Grasa', pct: bodyData.faulkner_fat_percent, kg: bodyData.faulkner_fat_kg },
-                                            { label: 'Masa Muscular', pct: bodyData.faulkner_muscle_percent, kg: bodyData.faulkner_muscle_kg },
-                                            { label: 'Masa Ósea', pct: bodyData.faulkner_bone_percent, kg: bodyData.faulkner_bone_kg },
-                                            { label: 'Residual', pct: bodyData.faulkner_residual_percent, kg: bodyData.faulkner_residual_kg }
+                                            { label: t('assessments.body.mass_fat'), pct: bodyData.faulkner_fat_percent, kg: bodyData.faulkner_fat_kg },
+                                            { label: t('assessments.body.mass_muscle'), pct: bodyData.faulkner_muscle_percent, kg: bodyData.faulkner_muscle_kg },
+                                            { label: t('assessments.body.mass_bone'), pct: bodyData.faulkner_bone_percent, kg: bodyData.faulkner_bone_kg },
+                                            { label: t('assessments.body.mass_residual'), pct: bodyData.faulkner_residual_percent, kg: bodyData.faulkner_residual_kg }
                                         ].map((r, idx) => (
                                             <div key={idx} className="border-b border-white/5 pb-2">
                                                 <p className="text-[9px] font-bold text-slate-500 uppercase tracking-tighter mb-1">{r.label}</p>
@@ -575,18 +590,18 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                         {/* Health Alerts */}
                         <div className="space-y-3">
                             <div className="bg-primary/10 border border-primary/20 rounded-2xl p-5 flex justify-between items-center transition-all hover:bg-primary/15">
-                                <div><p className="text-[10px] font-black uppercase tracking-widest text-primary opacity-60 mb-1">Objetivo: KG a Perder</p><p className="text-2xl font-black text-primary">{bodyData.kg_to_lose} kg</p></div>
+                                <div><p className="text-[10px] font-black uppercase tracking-widest text-primary opacity-60 mb-1">{t('assessments.body.kg_to_lose')}</p><p className="text-2xl font-black text-primary">{bodyData.kg_to_lose} kg</p></div>
                                 <div className="w-10 h-10 bg-primary/20 rounded-xl flex items-center justify-center text-primary"><Target size={20} /></div>
                             </div>
                             <div className="bg-orange-500/10 border border-orange-500/20 rounded-2xl p-5 flex justify-between items-center transition-all hover:bg-orange-500/15">
-                                <div><p className="text-[10px] font-black uppercase tracking-widest text-orange-600 opacity-60 mb-1">Objetivo: MM a Perder</p><p className="text-2xl font-black text-orange-600">{bodyData.mm_to_lose} mm</p></div>
+                                <div><p className="text-[10px] font-black uppercase tracking-widest text-orange-600 opacity-60 mb-1">{t('assessments.body.mm_to_lose')}</p><p className="text-2xl font-black text-orange-600">{bodyData.mm_to_lose} mm</p></div>
                                 <div className="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center text-orange-600"><Scale size={20} /></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-card rounded-[2rem] border border-border p-8 mt-6 shadow-lg"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">Observaciones</label><textarea value={bodyData.notes} onChange={e => setBodyData({ ...bodyData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder="Añade notas clínicas o de evolución..." /></div>
+                <div className="bg-card rounded-[2rem] border border-border p-8 mt-6 shadow-lg"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">{t('assessments.form.notes_label')}</label><textarea value={bodyData.notes} onChange={e => setBodyData({ ...bodyData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder={t('assessments.body.notes_placeholder')} /></div>
             </div>
         )
     }
@@ -594,26 +609,26 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     if (selectedType === 'field') {
         return (
             <div className="space-y-6 pb-20 animate-fade-in max-w-4xl mx-auto">
-                <FormHeader title="Pruebas de Campo" color="blue" />
+                <FormHeader title={t('assessments.field_title')} color="blue" />
                 <div className="card bg-card p-10 rounded-[2.5rem] border border-border shadow-2xl space-y-10">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         <div className="space-y-4">
-                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/60 p-2 bg-primary/5 rounded-lg inline-block">Velocidad (Sprint)</h3>
+                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/60 p-2 bg-primary/5 rounded-lg inline-block">{t('assessments.field.speed_sprint')}</h3>
                             <div className="grid grid-cols-3 gap-4">
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">10m</label><input type="number" step="0.01" value={fieldData.sprint_10m} onChange={e => setFieldData({ ...fieldData, sprint_10m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">20m</label><input type="number" step="0.01" value={fieldData.sprint_20m} onChange={e => setFieldData({ ...fieldData, sprint_20m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">30m</label><input type="number" step="0.01" value={fieldData.sprint_30m} onChange={e => setFieldData({ ...fieldData, sprint_30m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.field.sprint_10m')}</label><input type="number" step="0.01" value={fieldData.sprint_10m} onChange={e => setFieldData({ ...fieldData, sprint_10m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.field.sprint_20m')}</label><input type="number" step="0.01" value={fieldData.sprint_20m} onChange={e => setFieldData({ ...fieldData, sprint_20m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.field.sprint_30m')}</label><input type="number" step="0.01" value={fieldData.sprint_30m} onChange={e => setFieldData({ ...fieldData, sprint_30m: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
                             </div>
                         </div>
                         <div className="space-y-4">
-                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/60 p-2 bg-primary/5 rounded-lg inline-block">Resistencia Aeróbica</h3>
+                            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary/60 p-2 bg-primary/5 rounded-lg inline-block">{t('assessments.field.aerobic_resistance')}</h3>
                             <div className="grid grid-cols-2 gap-4">
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">Yo-Yo IR1 (m)</label><input type="number" value={fieldData.yo_yo_ir1_distance} onChange={e => setFieldData({ ...fieldData, yo_yo_ir1_distance: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">30-15 IFT (v)</label><input type="number" step="0.1" value={fieldData.ift_30_15_speed} onChange={e => setFieldData({ ...fieldData, ift_30_15_speed: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.field.yo_yo_ir1')}</label><input type="number" value={fieldData.yo_yo_ir1_distance} onChange={e => setFieldData({ ...fieldData, yo_yo_ir1_distance: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.field.ift_30_15')}</label><input type="number" step="0.1" value={fieldData.ift_30_15_speed} onChange={e => setFieldData({ ...fieldData, ift_30_15_speed: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-lg" /></div>
                             </div>
                         </div>
                     </div>
-                    <button onClick={() => saveGeneric('field_tests', fieldData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl transition-all hover:scale-[1.01] shadow-2xl flex items-center justify-center gap-3">{loading ? 'Procesando...' : <><Save size={24} /> Registrar Valoración</>}</button>
+                    <button onClick={() => saveGeneric('field_tests', fieldData)} disabled={loading} className="w-full bg-primary text-white py-5 rounded-[2rem] font-black text-xl transition-all hover:scale-[1.01] shadow-2xl flex items-center justify-center gap-3">{loading ? t('assessments.processing') : <><Save size={24} /> {t('assessments.field.finish_btn')}</>}</button>
                 </div>
             </div>
         )
@@ -642,17 +657,17 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     {testTypes.filter(t => t.category === category).map(t => (
                                         <option key={t.id} value={t.name}>{t.name}</option>
                                     ))}
-                                    <option value="NEW" className="font-black text-purple-600">+ NUEVA PRUEBA...</option>
+                                    <option value="NEW" className="font-black text-purple-600">{t('assessments.strength.new_test')}</option>
                                 </select>
                             </div>
 
                             <div className="flex-shrink-0">
-                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Modo</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.mode')}</label>
                                 <button
                                     onClick={() => handleUpdateTestRow(category as any, idx, 'is_unilateral', !row.is_unilateral)}
                                     className={`px-4 py-3 rounded-xl font-black text-[10px] uppercase transition-all shadow-sm border border-black/5 ${row.is_unilateral ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'}`}
                                 >
-                                    {row.is_unilateral ? 'Unilateral' : 'Bilateral'}
+                                    {row.is_unilateral ? t('assessments.strength.unilateral') : t('assessments.strength.bilateral')}
                                 </button>
                             </div>
 
@@ -660,7 +675,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                 {row.is_unilateral ? (
                                     <>
                                         <div className="flex-1 md:w-24">
-                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Izq</label>
+                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.left')}</label>
                                             <input
                                                 type="number"
                                                 className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
@@ -670,7 +685,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                             />
                                         </div>
                                         <div className="flex-1 md:w-24">
-                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Der</label>
+                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.right')}</label>
                                             <input
                                                 type="number"
                                                 className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
@@ -682,7 +697,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     </>
                                 ) : (
                                     <div className="w-full md:w-32">
-                                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">Bilateral (Total)</label>
+                                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.bilateral_total')}</label>
                                         <input
                                             type="number"
                                             className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
@@ -705,30 +720,30 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
         return (
             <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
-                <FormHeader title="Fuerza Máxima e Isométrica" color="purple" />
+                <FormHeader title={t('assessments.strength.max_isometric')} color="purple" />
 
                 <div className="grid grid-cols-1 gap-8">
-                    <StrengthCard title="Fuerza Máxima (RM/KG)" category="max_strength" list={maxStrengthTests} setter={setMaxStrengthTests} />
-                    <StrengthCard title="Fuerza Isométrica (N)" category="isometric" list={isometricTests} setter={setIsometricTests} />
+                    <StrengthCard title={t('assessments.strength.max_strength')} category="max_strength" list={maxStrengthTests} setter={setMaxStrengthTests} />
+                    <StrengthCard title={t('assessments.strength.isometric')} category="isometric" list={isometricTests} setter={setIsometricTests} />
                 </div>
 
                 {/* Modal Nueva Prueba */}
                 {showNewTypeInput && (
                     <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-fade-in">
                         <div className="bg-white dark:bg-slate-900 border border-border rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
-                            <h4 className="text-2xl font-black mb-2 text-foreground">Nueva Prueba</h4>
-                            <p className="text-sm text-muted-foreground mb-8 font-medium">Introduce el nombre de la nueva prueba para {showNewTypeInput.category === 'max_strength' ? 'Fuerza Máxima' : 'Isométrica'}.</p>
+                            <h4 className="text-2xl font-black mb-2 text-foreground">{t('assessments.strength.modal.title')}</h4>
+                            <p className="text-sm text-muted-foreground mb-8 font-medium">{t('assessments.strength.modal.desc').replace('{category}', showNewTypeInput.category === 'max_strength' ? t('assessments.strength.modal.desc_max') : t('assessments.strength.modal.desc_iso'))}</p>
                             <input
                                 autoFocus
                                 className="w-full bg-muted border border-border rounded-2xl p-4 font-black text-xl mb-8 outline-none focus:ring-4 focus:ring-purple-500/20"
-                                placeholder="Ej: Hip Thrust, Prensa..."
+                                placeholder={t('assessments.strength.modal.placeholder')}
                                 value={newTypeName}
                                 onChange={(e) => setNewTypeName(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleCreateNewType()}
                             />
                             <div className="flex gap-4">
-                                <button onClick={() => { setShowNewTypeInput(null); setNewTypeName(''); }} className="flex-1 py-4 rounded-2xl font-black text-xs bg-muted text-muted-foreground hover:bg-muted/80 transition-all uppercase tracking-widest border border-border">CANCELAR</button>
-                                <button onClick={handleCreateNewType} className="flex-1 py-4 rounded-2xl font-black text-xs bg-purple-600 text-white hover:bg-purple-700 transition-all shadow-lg hover:shadow-purple-500/30 uppercase tracking-widest">CREAR PRUEBA</button>
+                                <button onClick={() => { setShowNewTypeInput(null); setNewTypeName(''); }} className="flex-1 py-4 rounded-2xl font-black text-xs bg-muted text-muted-foreground hover:bg-muted/80 transition-all uppercase tracking-widest border border-border">{t('assessments.strength.modal.cancel')}</button>
+                                <button onClick={handleCreateNewType} className="flex-1 py-4 rounded-2xl font-black text-xs bg-purple-600 text-white hover:bg-purple-700 transition-all shadow-lg hover:shadow-purple-500/30 uppercase tracking-widest">{t('assessments.strength.modal.create')}</button>
                             </div>
                         </div>
                     </div>
@@ -736,16 +751,16 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
                 <div className="flex flex-col gap-4">
                     <div className="bg-card rounded-[2rem] border border-border p-6 shadow-lg">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">Notas de Fuerza</label>
+                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.strength.strength_notes')}</label>
                         <textarea
                             value={strengthData.notes}
                             onChange={e => setStrengthData({ ...strengthData, notes: e.target.value })}
                             className="w-full bg-muted/50 border-none rounded-2xl p-4 text-sm font-medium min-h-[80px] focus:ring-2 focus:ring-purple-500 outline-none"
-                            placeholder="Observaciones sobre la ejecución o sensaciones..."
+                            placeholder={t('assessments.strength.notes_placeholder')}
                         />
                     </div>
-                    <button onClick={handleSaveStrength} disabled={loading} className="w-full bg-blue-600 text-white py-6 rounded-[2rem] font-black text-xl shadow-2xl transition-all hover:scale-[1.01] active:translate-y-1">
-                        {loading ? 'Guardando...' : 'Finalizar Valoración de Fuerza'}
+                    <button onClick={handleSaveStrength} disabled={loading} className="w-full bg-primary text-white py-6 rounded-[2rem] font-black text-xl shadow-2xl transition-all hover:scale-[1.01] active:translate-y-1">
+                        {loading ? t('assessments.processing') : t('assessments.strength.finish_btn')}
                     </button>
                 </div>
             </div>
@@ -755,37 +770,37 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     if (selectedType === 'jump') {
         return (
             <div className="space-y-6 pb-20 animate-fade-in max-w-5xl mx-auto">
-                <FormHeader title="Salto Vertical" color="emerald" />
+                <FormHeader title={t('assessments.jump.title')} color="emerald" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="bg-emerald-600 p-8 rounded-[2.5rem] text-white shadow-2xl">
-                        <h3 className="text-2xl font-black mb-6">CMJ (Countermovement)</h3>
+                        <h3 className="text-2xl font-black mb-6">{t('assessments.jump.cmj_title')}</h3>
                         <div className="space-y-6">
-                            <div><label className="text-[10px] font-black uppercase opacity-60">Altura (cm)</label><input type="number" step="0.1" value={jumpData.cmj_height} onChange={e => setJumpData({ ...jumpData, cmj_height: e.target.value })} className="w-full bg-white/10 border-none rounded-2xl p-4 font-black text-2xl" /></div>
+                            <div><label className="text-[10px] font-black uppercase opacity-60">{t('assessments.jump.height')}</label><input type="number" step="0.1" value={jumpData.cmj_height} onChange={e => setJumpData({ ...jumpData, cmj_height: e.target.value })} className="w-full bg-white/10 border-none rounded-2xl p-4 font-black text-2xl" /></div>
                             <div className="grid grid-cols-2 gap-4">
-                                <div><label className="text-[10px] font-black uppercase opacity-60">Potencia (W)</label><input type="number" value={jumpData.cmj_peak_power} onChange={e => setJumpData({ ...jumpData, cmj_peak_power: e.target.value })} className="w-full bg-white/10 border-none rounded-xl p-3 font-bold" /></div>
-                                <div><label className="text-[10px] font-black uppercase opacity-60">RSI Mod</label><input type="number" step="0.01" value={jumpData.cmj_rsi_mod} onChange={e => setJumpData({ ...jumpData, cmj_rsi_mod: e.target.value })} className="w-full bg-white/10 border-none rounded-xl p-3 font-bold" /></div>
+                                <div><label className="text-[10px] font-black uppercase opacity-60">{t('assessments.jump.power')}</label><input type="number" value={jumpData.cmj_peak_power} onChange={e => setJumpData({ ...jumpData, cmj_peak_power: e.target.value })} className="w-full bg-white/10 border-none rounded-xl p-3 font-bold" /></div>
+                                <div><label className="text-[10px] font-black uppercase opacity-60">{t('assessments.jump.rsi_mod')}</label><input type="number" step="0.01" value={jumpData.cmj_rsi_mod} onChange={e => setJumpData({ ...jumpData, cmj_rsi_mod: e.target.value })} className="w-full bg-white/10 border-none rounded-xl p-3 font-bold" /></div>
                             </div>
                         </div>
                     </div>
                     <div className="space-y-6">
                         <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl">
-                            <h3 className="text-xs font-black uppercase text-emerald-600 mb-4">SJ (Squat Jump)</h3>
+                            <h3 className="text-xs font-black uppercase text-emerald-600 mb-4">{t('assessments.jump.sj_title')}</h3>
                             <div className="grid grid-cols-2 gap-4">
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">Altura (cm)</label><input type="number" step="0.1" value={jumpData.sj_height} onChange={e => setJumpData({ ...jumpData, sj_height: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black" /></div>
-                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">W/kg</label><input type="number" step="0.1" value={jumpData.sj_peak_power_kg} onChange={e => setJumpData({ ...jumpData, sj_peak_power_kg: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.jump.height')}</label><input type="number" step="0.1" value={jumpData.sj_height} onChange={e => setJumpData({ ...jumpData, sj_height: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black" /></div>
+                                <div><label className="text-[10px] font-black uppercase text-muted-foreground block mb-2">{t('assessments.jump.power_kg')}</label><input type="number" step="0.1" value={jumpData.sj_peak_power_kg} onChange={e => setJumpData({ ...jumpData, sj_peak_power_kg: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-black" /></div>
                             </div>
                         </div>
                         <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl">
-                            <h3 className="text-xs font-black uppercase text-emerald-600 mb-4">DJ (Drop Jump)</h3>
+                            <h3 className="text-xs font-black uppercase text-emerald-600 mb-4">{t('assessments.jump.dj_title')}</h3>
                             <div className="grid grid-cols-3 gap-3">
                                 <div><label className="text-[10px] font-black text-muted-foreground block mb-1">H (cm)</label><input type="number" value={jumpData.dj_height} onChange={e => setJumpData({ ...jumpData, dj_height: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
-                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">CT (ms)</label><input type="number" value={jumpData.dj_contact_time} onChange={e => setJumpData({ ...jumpData, dj_contact_time: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
-                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">RSI</label><input type="number" value={jumpData.dj_rsi} onChange={e => setJumpData({ ...jumpData, dj_rsi: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
+                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">{t('assessments.jump.contact_time')}</label><input type="number" value={jumpData.dj_contact_time} onChange={e => setJumpData({ ...jumpData, dj_contact_time: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
+                                <div><label className="text-[10px] font-black text-muted-foreground block mb-1">{t('assessments.jump.rsi')}</label><input type="number" value={jumpData.dj_rsi} onChange={e => setJumpData({ ...jumpData, dj_rsi: e.target.value })} className="w-full bg-muted border-none rounded-lg p-2 font-bold text-center" /></div>
                             </div>
                         </div>
                     </div>
                 </div>
-                <button onClick={() => saveGeneric('jump_tests', jumpData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? 'Guardando...' : 'Finalizar Saltos'}</button>
+                <button onClick={() => saveGeneric('jump_tests', jumpData)} disabled={loading} className="w-full bg-primary text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? t('assessments.jump.saving') : t('assessments.jump.finish_btn')}</button>
             </div>
         )
     }
@@ -821,10 +836,10 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         return (
             <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
                 <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-20 py-4 border-b border-border/50">
-                    <div><h1 className="text-3xl font-black">Movilidad y ROM</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
+                    <div><h1 className="text-3xl font-black">{t('assessments.mobility_title')}</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
                     <div className="flex gap-4">
-                        <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">Cancelar</button>
-                        <button onClick={() => saveGeneric('mobility_assessments', mobilityData)} disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-lg flex items-center gap-2"><Save size={18} />Guardar</button>
+                        <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">{t('assessments.cancel')}</button>
+                        <button onClick={() => saveGeneric('mobility_assessments', mobilityData)} disabled={loading} className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary text-white font-black shadow-lg flex items-center gap-2"><Save size={18} />{t('assessments.save')}</button>
                     </div>
                 </div>
 
@@ -832,16 +847,16 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     {/* Aspectos Posturales */}
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
                         <div className="bg-white dark:bg-slate-800 p-4 border-b border-border">
-                            <h3 className="font-black text-sm text-foreground uppercase">Aspectos Posturales</h3>
+                            <h3 className="font-black text-sm text-foreground uppercase">{t('assessments.mobility.postural_aspects')}</h3>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             {[
-                                { id: 'aspecto_postural_anterior_glide', name: 'Anterior glide' },
-                                { id: 'aspecto_postural_anteversion_pelvica', name: 'Anteversión pélvica' },
-                                { id: 'aspecto_postural_retroversion_pelvica', name: 'Retroversión pélvica' },
-                                { id: 'aspecto_postural_hiperextension_rodillas', name: 'Hiperextensión rodillas' },
-                                { id: 'aspecto_postural_hipercifosis_toracica', name: 'Hipercifosis torácica' },
-                                { id: 'aspecto_postural_alteracion_frontal', name: 'Alteración frontal' },
+                                { id: 'aspecto_postural_anterior_glide', name: t('assessments.mobility.anterior_glide') },
+                                { id: 'aspecto_postural_anteversion_pelvica', name: t('assessments.mobility.pelvic_anteversion') },
+                                { id: 'aspecto_postural_retroversion_pelvica', name: t('assessments.mobility.pelvic_retroversion') },
+                                { id: 'aspecto_postural_hiperextension_rodillas', name: t('assessments.mobility.knee_hyperextension') },
+                                { id: 'aspecto_postural_hipercifosis_toracica', name: t('assessments.mobility.thoracic_hyperkyphosis') },
+                                { id: 'aspecto_postural_alteracion_frontal', name: t('assessments.mobility.frontal_alteration') },
                             ].map(item => (
                                 <div key={item.id} className="grid grid-cols-3 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                     <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
@@ -858,22 +873,22 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
                         <div className="bg-white dark:bg-slate-800 border-b border-border">
                             <div className="grid grid-cols-4 items-center px-3 py-3">
-                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">Movilidad de Caderas</h3>
-                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Izq</span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Der</span>
+                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">{t('assessments.mobility.hip_mobility')}</h3>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">{t('assessments.mobility.left_leg')}</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">{t('assessments.mobility.right_leg')}</span>
                             </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             {[
-                                { name: 'Flexión', id: 'hip_flexion' },
-                                { name: 'RI 90', id: 'hip_ri_90' },
-                                { name: 'RE 90', id: 'hip_re_90' },
-                                { name: 'RI Prono', id: 'hip_ri_prono' },
-                                { name: 'RE prono', id: 'hip_re_prono' },
-                                { name: 'Total 90', id: 'hip_total_90' },
-                                { name: 'Total prono', id: 'hip_total_prono' },
-                                { name: 'KFOT', id: 'hip_kfot' },
-                                { name: 'Aducción', id: 'hip_adduction' },
+                                { name: t('assessments.mobility.flexion'), id: 'hip_flexion' },
+                                { name: t('assessments.mobility.ri_90'), id: 'hip_ri_90' },
+                                { name: t('assessments.mobility.re_90'), id: 'hip_re_90' },
+                                { name: t('assessments.mobility.ri_prone'), id: 'hip_ri_prono' },
+                                { name: t('assessments.mobility.re_prone'), id: 'hip_re_prono' },
+                                { name: t('assessments.mobility.total_90'), id: 'hip_total_90' },
+                                { name: t('assessments.mobility.total_prone'), id: 'hip_total_prone' },
+                                { name: t('assessments.mobility.kfot'), id: 'hip_kfot' },
+                                { name: t('assessments.mobility.adduction'), id: 'hip_adduction' },
                             ].map(item => (
                                 <div key={item.id} className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                     <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
@@ -900,19 +915,19 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
                         <div className="bg-white dark:bg-slate-800 border-b border-border">
                             <div className="grid grid-cols-4 items-center px-3 py-3">
-                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">Otras Movilidades</h3>
-                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Izq</span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Der</span>
+                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">{t('assessments.mobility.other_mobility')}</h3>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">{t('assessments.mobility.left_leg')}</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">{t('assessments.mobility.right_leg')}</span>
                             </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             {[
-                                { name: 'AKE test (Jurdan)', id: 'ake_test' },
-                                { name: 'Hip Jurdan', id: 'hip_jurdan' },
-                                { name: 'Knee Jurdan', id: 'knee_jurdan' },
-                                { name: 'Ángulo Jurdan', id: 'angle_jurdan' },
-                                { name: 'Lunge test', id: 'lunge_test' },
-                                { name: 'Ankle SDT', id: 'ankle_sdt' },
+                                { name: t('assessments.mobility.ake_test'), id: 'ake_test' },
+                                { name: t('assessments.mobility.hip_jurdan'), id: 'hip_jurdan' },
+                                { name: t('assessments.mobility.knee_jurdan'), id: 'knee_jurdan' },
+                                { name: t('assessments.mobility.angle_jurdan'), id: 'angle_jurdan' },
+                                { name: t('assessments.mobility.lunge_test'), id: 'lunge_test' },
+                                { name: t('assessments.mobility.ankle_sdt'), id: 'ankle_sdt' },
                             ].map(item => (
                                 <div key={item.id} className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                     <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
@@ -939,60 +954,60 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     <div className="bg-card rounded-2xl border border-border overflow-hidden shadow-lg transition-all hover:shadow-xl">
                         <div className="bg-white dark:bg-slate-800 border-b border-border">
                             <div className="grid grid-cols-4 items-center px-3 py-3">
-                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">Aspectos Cinemáticos</h3>
-                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Izq</span>
-                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">Pierna Der</span>
+                                <h3 className="col-span-2 font-black text-xs text-foreground uppercase">{t('assessments.mobility.cinematic_aspects')}</h3>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">{t('assessments.mobility.left_leg')}</span>
+                                <span className="text-[9px] font-black text-slate-400 uppercase text-center">{t('assessments.mobility.right_leg')}</span>
                             </div>
                         </div>
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Lateral Swift SDT</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.lateral_swift')}</span>
                                 <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_lateral_swift_sdt_left: v })} />
                                 <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_lateral_swift_sdt_right: v })} inverse={true} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Drop pélvico SDT</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.pelvic_drop')}</span>
                                 <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_drop_pelvico_sdt_left: v })} />
                                 <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_drop_pelvico_sdt_right: v })} inverse={true} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Valgo rodilla SDT</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.knee_valgus')}</span>
                                 <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_valgo_rodilla_sdt_left: v })} />
                                 <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_valgo_rodilla_sdt_right: v })} inverse={true} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Knee flexión SDT</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.knee_flexion_sdt')}</span>
                                 <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_left} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sdt_left: e.target.value })} className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted" />
                                 <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_right} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sdt_right: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Knee flexión SQ</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.knee_flexion_sq')}</span>
                                 <input type="number" value={mobilityData.cinematic_knee_flexion_sq_left} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sq_left: e.target.value })} className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted" />
                                 <input type="number" value={mobilityData.cinematic_knee_flexion_sq_right} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sq_right: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Trunk inclination SQ</span>
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.trunk_inclination')}</span>
                                 <input type="number" value={mobilityData.cinematic_trunk_inclination_sq} onChange={e => setMobilityData({ ...mobilityData, cinematic_trunk_inclination_sq: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Toe touch</span>
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.toe_touch')}</span>
                                 <SelectOKKO value={mobilityData.toe_touch} onChange={v => setMobilityData({ ...mobilityData, toe_touch: v })} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Global extension</span>
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.global_extension')}</span>
                                 <SelectOKKO value={mobilityData.global_extension} onChange={v => setMobilityData({ ...mobilityData, global_extension: v })} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Side bend</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.side_bend')}</span>
                                 <SelectSINO value={mobilityData.side_bend_left} onChange={v => setMobilityData({ ...mobilityData, side_bend_left: v })} />
                                 <SelectSINO value={mobilityData.side_bend_right} onChange={v => setMobilityData({ ...mobilityData, side_bend_right: v })} inverse={true} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Asimetría side bend</span>
+                                <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.side_bend_asymmetry')}</span>
                                 <SelectSINO value={mobilityData.cinematic_asimetria_side_bend} onChange={v => setMobilityData({ ...mobilityData, cinematic_asimetria_side_bend: v })} inverse={true} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
-                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">Single leg stand</span>
+                                <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.single_leg_stand')}</span>
                                 <SelectOKKO value={mobilityData.cinematic_single_leg_stand_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_single_leg_stand_left: v })} />
                                 <SelectOKKO value={mobilityData.cinematic_single_leg_stand_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_single_leg_stand_right: v })} />
                             </div>
@@ -1001,8 +1016,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 </div>
 
                 <div className="bg-card rounded-[2rem] border border-border p-8 mt-6 shadow-lg">
-                    <label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">Observaciones</label>
-                    <textarea value={mobilityData.notes} onChange={e => setMobilityData({ ...mobilityData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder="Añade notas de movilidad..." />
+                    <label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">{t('assessments.form.notes_label')}</label>
+                    <textarea value={mobilityData.notes} onChange={e => setMobilityData({ ...mobilityData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder={t('assessments.mobility.notes_placeholder')} />
                 </div>
             </div>
         )
@@ -1046,10 +1061,10 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     </div>
 
                     <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl space-y-4">
-                        <h3 className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">Posición y Dirección</h3>
+                        <h3 className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">{t('assessments.vald.position_direction')}</h3>
                         <div className="space-y-3">
                             <input
-                                placeholder="Posición (ej: Supine, Seated)"
+                                placeholder={t('assessments.vald.position_placeholder')}
                                 value={valdData.position}
                                 onChange={e => setValdData({ ...valdData, position: e.target.value })}
                                 className="w-full bg-muted border-none rounded-xl p-3 text-sm font-bold"
@@ -1059,9 +1074,9 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                 onChange={e => setValdData({ ...valdData, direction: e.target.value })}
                                 className="w-full bg-muted border-none rounded-xl p-3 font-bold text-sm"
                             >
-                                <option value="Squeeze">Squeeze (Apretar)</option>
-                                <option value="Pull">Pull (Tirar)</option>
-                                <option value="Neutral">Neutral</option>
+                                <option value="Squeeze">{t('assessments.vald.squeeze')}</option>
+                                <option value="Pull">{t('assessments.vald.pull')}</option>
+                                <option value="Neutral">{t('assessments.vald.neutral')}</option>
                             </select>
                         </div>
                     </div>
@@ -1070,15 +1085,15 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 <div className="bg-card p-8 rounded-[2.5rem] border border-border shadow-2xl space-y-8">
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Izquierda (N/°)</label>
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.left_value')}</label>
                             <input type="number" step="0.1" value={valdData.left_value} onChange={e => setValdData({ ...valdData, left_value: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-600" />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Derecha (N/°)</label>
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.right_value')}</label>
                             <input type="number" step="0.1" value={valdData.right_value} onChange={e => setValdData({ ...valdData, right_value: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-600" />
                         </div>
                         <div className="space-y-2 col-span-2 md:col-span-1">
-                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Asimetría (%)</label>
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.asymmetry_pct')}</label>
                             <input type="number" step="0.1" value={valdData.imbalance_pct} onChange={e => setValdData({ ...valdData, imbalance_pct: e.target.value })} className="w-full bg-indigo-50 dark:bg-indigo-900/20 border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-700 dark:text-indigo-300" />
                         </div>
                     </div>
@@ -1086,19 +1101,19 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     {valdData.test_type === 'Strength' && (
                         <div className="grid grid-cols-2 gap-6 pt-4 border-t border-border">
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">RFD Izq (N/s)</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.rfd_left')}</label>
                                 <input type="number" step="1" value={valdData.left_rfd} onChange={e => setValdData({ ...valdData, left_rfd: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-3 font-bold text-center" />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">RFD Der (N/s)</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.rfd_right')}</label>
                                 <input type="number" step="1" value={valdData.right_rfd} onChange={e => setValdData({ ...valdData, right_rfd: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-3 font-bold text-center" />
                             </div>
                         </div>
                     )}
 
                     <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">Notas del Test</label>
-                        <textarea value={valdData.notes} onChange={e => setValdData({ ...valdData, notes: e.target.value })} className="w-full bg-muted border-none rounded-xl p-4 text-sm font-medium min-h-[80px]" placeholder="Observaciones específicas de esta ejecución..." />
+                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.test_notes')}</label>
+                        <textarea value={valdData.notes} onChange={e => setValdData({ ...valdData, notes: e.target.value })} className="w-full bg-muted border-none rounded-xl p-4 text-sm font-medium min-h-[80px]" placeholder={t('assessments.vald.notes_placeholder')} />
                     </div>
 
                     <button onClick={() => {
@@ -1118,7 +1133,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                             notes
                         };
                         saveGeneric('vald_tests', dataToSave);
-                    }} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl flex items-center justify-center gap-3">
+                    }} disabled={loading} className="w-full bg-primary text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl flex items-center justify-center gap-3">
                         {loading ? 'Sincronizando...' : <><Shield size={24} /> Registrar en VALD Hub</>}
                     </button>
                 </div>
@@ -1129,32 +1144,43 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     if (selectedType === 'sprint') {
         return (
             <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
-                <FormHeader title="Cinemática de Sprint" color="orange" />
+                <FormHeader title={t('assessments.sprint.title')} color="orange" />
                 <div className="card bg-card p-4 md:p-8 rounded-[2.5rem] border border-border shadow-xl">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left min-w-[600px]">
                             <thead className="bg-muted text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                <tr><th className="p-4 rounded-tl-2xl">Parámetro (°)</th><th className="p-4 text-center">Izquierda</th><th className="p-4 text-center">Derecha</th><th className="p-4 text-center rounded-tr-2xl">Asimetría</th></tr>
+                                <tr><th className="p-4 rounded-tl-2xl">Parámetro (°)</th><th className="p-4 text-center">{t('common.left')}</th><th className="p-4 text-center">{t('common.right')}</th><th className="p-4 text-center rounded-tr-2xl">{t('assessments.charts.asymmetry')}</th></tr>
                             </thead>
                             <tbody className="divide-y divide-border">
-                                {['butt_kicking', 'hip_recovery', 'trunk_inclination', 'alpha_tandem', 'foot_distance', 'alpha_knee_support', 'alpha_ankle_support'].map(p => (
-                                    <tr key={p} className="hover:bg-muted/30">
-                                        <td className="p-4 font-bold capitalize text-sm">{p.replace(/_/g, ' ')}</td>
-                                        <td className="p-2"><input type="number" value={(sprintData as any)[`${p}_left`]} onChange={e => setSprintData({ ...sprintData, [`${p}_left`]: e.target.value })} className="w-full bg-orange-50 dark:bg-orange-900/10 border-none rounded-xl p-3 text-center font-black text-orange-600" /></td>
-                                        <td className="p-2"><input type="number" value={(sprintData as any)[`${p}_right`]} onChange={e => setSprintData({ ...sprintData, [`${p}_right`]: e.target.value })} className="w-full bg-orange-50 dark:bg-orange-900/10 border-none rounded-xl p-3 text-center font-black text-orange-600" /></td>
-                                        <td className="p-4 text-center font-mono text-xs text-muted-foreground">--</td>
-                                    </tr>
-                                ))}
+                                {['butt_kicking', 'hip_recovery', 'trunk_inclination', 'alpha_tandem', 'foot_distance', 'alpha_knee_support', 'alpha_ankle_support'].map(p => {
+                                    const labels: Record<string, string> = {
+                                        butt_kicking: t('assessments.sprint.params.butt_kicking'),
+                                        hip_recovery: t('assessments.sprint.params.hip_recovery'),
+                                        trunk_inclination: t('assessments.sprint.params.trunk_inclination'),
+                                        alpha_tandem: t('assessments.sprint.params.alpha_tandem'),
+                                        foot_distance: t('assessments.sprint.params.foot_distance'),
+                                        alpha_knee_support: t('assessments.sprint.params.alpha_knee_support'),
+                                        alpha_ankle_support: t('assessments.sprint.params.alpha_ankle_support')
+                                    };
+                                    return (
+                                        <tr key={p} className="hover:bg-muted/30">
+                                            <td className="p-4 font-bold capitalize text-sm">{labels[p] || p.replace(/_/g, ' ')}</td>
+                                            <td className="p-2"><input type="number" value={(sprintData as any)[`${p}_left`]} onChange={e => setSprintData({ ...sprintData, [`${p}_left`]: e.target.value })} className="w-full bg-orange-50 dark:bg-orange-900/10 border-none rounded-xl p-3 text-center font-black text-orange-600" /></td>
+                                            <td className="p-2"><input type="number" value={(sprintData as any)[`${p}_right`]} onChange={e => setSprintData({ ...sprintData, [`${p}_right`]: e.target.value })} className="w-full bg-orange-50 dark:bg-orange-900/10 border-none rounded-xl p-3 text-center font-black text-orange-600" /></td>
+                                            <td className="p-4 text-center font-mono text-xs text-muted-foreground">--</td>
+                                        </tr>
+                                    );
+                                })}
                                 <tr>
-                                    <td className="p-4 font-bold text-sm">Heel Strike (Talón)</td>
-                                    <td className="p-2"><select value={sprintData.heel_strike_left} onChange={e => setSprintData({ ...sprintData, heel_strike_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold text-center"><option value="SÍ">SÍ</option><option value="NO">NO</option></select></td>
-                                    <td className="p-2"><select value={sprintData.heel_strike_right} onChange={e => setSprintData({ ...sprintData, heel_strike_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold text-center"><option value="SÍ">SÍ</option><option value="NO">NO</option></select></td>
+                                    <td className="p-4 font-bold text-sm">{t('assessments.sprint.params.heel_strike')}</td>
+                                    <td className="p-2"><select value={sprintData.heel_strike_left} onChange={e => setSprintData({ ...sprintData, heel_strike_left: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold text-center"><option value="SÍ">{t('assessments.sprint.yes')}</option><option value="NO">{t('assessments.sprint.no')}</option></select></td>
+                                    <td className="p-2"><select value={sprintData.heel_strike_right} onChange={e => setSprintData({ ...sprintData, heel_strike_right: e.target.value })} className="w-full bg-muted border-none rounded-xl p-3 font-bold text-center"><option value="SÍ">{t('assessments.sprint.yes')}</option><option value="NO">{t('assessments.sprint.no')}</option></select></td>
                                     <td></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <button onClick={() => saveGeneric('sprint_kinematics', sprintData)} disabled={loading} className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-8">{loading ? 'Procesando...' : 'Finalizar Biomecánica'}</button>
+                    <button onClick={() => saveGeneric('sprint_kinematics', sprintData)} disabled={loading} className="w-full bg-primary text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-8">{loading ? t('assessments.processing') : t('assessments.sprint.finish_btn')}</button>
                 </div>
             </div>
         )

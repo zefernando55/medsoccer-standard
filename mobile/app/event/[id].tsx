@@ -17,8 +17,10 @@ import {
     User
 } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
+import { useI18n } from '../../context/i18n';
 
 export default function EventDetailScreen() {
+    const { t, language } = useI18n();
     const { id, from } = useLocalSearchParams();
     const { user, initialized } = useAuth();
     const { colorScheme } = useColorScheme();
@@ -136,7 +138,7 @@ export default function EventDetailScreen() {
             }
         } catch (e) {
             console.error('Error detail view:', e);
-            Alert.alert('Error', 'No se pudo cargar la información del evento.');
+            Alert.alert(t('common.error'), t('mobile.event.load_error'));
         } finally {
             setLoading(false);
         }
@@ -157,7 +159,7 @@ export default function EventDetailScreen() {
             const { error: logError } = await supabase.from('rpe_logs').insert({
                 player_id: event.player_id,
                 rpe_value: value,
-                notes: 'Registrado desde el detalle del evento',
+                notes: 'Recorded from event detail',
                 session_type: event.event_type || 'training',
                 session_id: event.id
             });
@@ -167,10 +169,10 @@ export default function EventDetailScreen() {
             }
 
             setRpeValue(value);
-            Alert.alert('¡Excelente!', 'Tu esfuerzo (RPE) ha sido registrado.');
+            Alert.alert(t('mobile.event.rpe_success'), t('mobile.event.rpe_success_desc'));
         } catch (e) {
             console.error('submitRpe error:', e);
-            Alert.alert('Error', 'No se pudo guardar el RPE.');
+            Alert.alert(t('common.error'), t('mobile.event.rpe_error_desc'));
         } finally {
             setSubmittingRpe(false);
         }
@@ -251,7 +253,7 @@ export default function EventDetailScreen() {
                         >
                             <ChevronLeft color="white" size={24} />
                         </TouchableOpacity>
-                        <Text className="text-lg font-black text-white">Detalle del Evento</Text>
+                        <Text className="text-lg font-black text-white">{t('mobile.event.title')}</Text>
                         <View className="w-10" />
                     </View>
                 </SafeAreaView>
@@ -262,7 +264,7 @@ export default function EventDetailScreen() {
                 <View className="bg-white rounded-[32px] p-6 mb-6 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                     <View className={`self-start px-2.5 py-1 rounded-lg mb-4 ${colors.bg}`}>
                         <Text className={`text-[10px] font-black ${colors.text}`}>
-                            {event.event_type.replace('_', ' ').toUpperCase()}
+                            {t(`mobile.calendar.types.${event.event_type}`)}
                         </Text>
                     </View>
                     <Text className="text-2xl font-black text-slate-900 mb-5 dark:text-white">{event.title}</Text>
@@ -274,13 +276,13 @@ export default function EventDetailScreen() {
                         </View>
                         <View className="flex-row items-center gap-1.5">
                             <Calendar size={16} color={isDark ? "#64748B" : "#94A3B8"} />
-                            <Text className="text-sm font-bold text-slate-500 dark:text-slate-400">{event.event_date ? new Date(event.event_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : '--/--'}</Text>
+                            <Text className="text-sm font-bold text-slate-500 dark:text-slate-400">{event.event_date ? new Date(event.event_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { day: 'numeric', month: 'long' }) : '--/--'}</Text>
                         </View>
                     </View>
 
                     <View className="flex-row items-center gap-2 bg-blue-50 p-3 rounded-2xl dark:bg-blue-900/20">
                         <MapPin size={16} color="#3B82F6" />
-                        <Text className="text-sm font-black text-blue-600 dark:text-blue-400">{session?.facility || event.location || 'Centro de Entrenamiento'}</Text>
+                        <Text className="text-sm font-black text-blue-600 dark:text-blue-400">{session?.facility || event.location || t('mobile.event.location_default')}</Text>
                     </View>
                 </View>
 
@@ -289,7 +291,7 @@ export default function EventDetailScreen() {
                     <View className="mb-6">
                         <View className="flex-row items-center gap-2.5 mb-4">
                             <User size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
-                            <Text className="text-lg font-black text-slate-900 dark:text-white">Responsable</Text>
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.responsible')}</Text>
                         </View>
                         <View className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                             <View className="flex-row items-center gap-4">
@@ -303,7 +305,7 @@ export default function EventDetailScreen() {
                                         {event.staff?.first_name || session?.staff?.first_name} {event.staff?.last_name || session?.staff?.last_name}
                                     </Text>
                                     <Text className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                                        {event.staff?.role || session?.staff?.role || 'Staff'}
+                                        {event.staff?.role ? t(`nav.${event.staff.role.toLowerCase()}` as any) : t('mobile.home.staff')}
                                     </Text>
                                 </View>
                             </View>
@@ -316,7 +318,7 @@ export default function EventDetailScreen() {
                     <View className="mb-6">
                         <View className="flex-row items-center gap-2.5 mb-4">
                             <Info size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
-                            <Text className="text-lg font-black text-slate-900 dark:text-white">Notas y Observaciones</Text>
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.notes')}</Text>
                         </View>
                         <View className="bg-white p-5 rounded-3xl border border-slate-100 dark:bg-slate-900 dark:border-slate-800">
                             <Text className="text-sm font-semibold text-slate-600 leading-6 dark:text-slate-400">{event.description || session?.observations}</Text>
@@ -329,22 +331,22 @@ export default function EventDetailScreen() {
                     <View className="mb-6">
                         <View className="flex-row items-center gap-2.5 mb-4">
                             <Target size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
-                            <Text className="text-lg font-black text-slate-900 dark:text-white">Carga Externa</Text>
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.external_load')}</Text>
                         </View>
                         <View className="flex-row flex-wrap gap-3">
                             {session?.gym_volume > 0 && (
                                 <View className="w-[100%] bg-blue-50 p-4 rounded-2xl border border-blue-100 dark:bg-blue-900/20 dark:border-blue-800">
-                                    <Text className="text-[10px] font-bold text-blue-600 uppercase mb-1 dark:text-blue-400">Volumen Gimnasio</Text>
+                                    <Text className="text-[10px] font-bold text-blue-600 uppercase mb-1 dark:text-blue-400">{t('mobile.event.gym_volume')}</Text>
                                     <Text className="text-xl font-black text-blue-900 dark:text-white">{session.gym_volume.toLocaleString()} kg</Text>
                                 </View>
                             )}
                             {externalLoad && (
                                 <>
                                     {[
-                                        { label: 'Distancia Total', value: `${externalLoad.total_distance?.toLocaleString() || 0} m` },
-                                        { label: 'HSR (>19.8 km/h)', value: `${externalLoad.hsr_distance?.toLocaleString() || 0} m` },
-                                        { label: 'Dist. Sprint', value: `${externalLoad.sprint_distance?.toLocaleString() || 0} m` },
-                                        { label: 'V. Máxima', value: `${externalLoad.max_speed || 0} km/h` }
+                                        { label: t('mobile.event.total_distance'), value: `${externalLoad.total_distance?.toLocaleString() || 0} m` },
+                                        { label: t('mobile.event.hsr_distance'), value: `${externalLoad.hsr_distance?.toLocaleString() || 0} m` },
+                                        { label: t('mobile.event.sprint_distance'), value: `${externalLoad.sprint_distance?.toLocaleString() || 0} m` },
+                                        { label: t('mobile.event.max_speed'), value: `${externalLoad.max_speed || 0} km/h` }
                                     ].map((stat, i) => (
                                         <View key={i} className="w-[47.5%] bg-white p-4 rounded-2xl border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
                                             <Text className="text-[10px] font-bold text-slate-400 uppercase mb-1 dark:text-slate-500">{stat.label}</Text>
@@ -362,7 +364,7 @@ export default function EventDetailScreen() {
                     <View className="mb-6">
                         <View className="flex-row items-center gap-2.5 mb-4">
                             <Dumbbell size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
-                            <Text className="text-lg font-black text-slate-900 dark:text-white">Protocolo de Ejercicios</Text>
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.protocol')}</Text>
                         </View>
                         {exercises.map((ex: any, idx: number) => (
                             <View key={idx} className="bg-white rounded-[28px] p-4 mb-3 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
@@ -374,10 +376,10 @@ export default function EventDetailScreen() {
                                 </View>
                                 <View className="flex-row justify-between bg-slate-50 p-3 rounded-2xl dark:bg-slate-800/50">
                                     {[
-                                        { label: 'SERIES', value: ex.sets },
-                                        { label: 'REPS', value: ex.reps },
-                                        ...(ex.kg ? [{ label: 'PESO', value: `${ex.kg}kg` }] : []),
-                                        { label: 'REPOSO', value: ex.rest }
+                                        { label: t('mobile.event.sets'), value: ex.sets },
+                                        { label: t('mobile.event.reps'), value: ex.reps },
+                                        ...(ex.kg ? [{ label: t('mobile.event.weight'), value: `${ex.kg}kg` }] : []),
+                                        { label: t('mobile.event.rest'), value: ex.rest }
                                     ].map((metric, i) => (
                                         <View key={i} className="items-center">
                                             <Text className="text-[8px] font-black text-slate-400 mb-1">{metric.label}</Text>
@@ -395,10 +397,10 @@ export default function EventDetailScreen() {
                     <View className="mb-8">
                         <View className="flex-row items-center gap-2.5 mb-4">
                             <Star size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
-                            <Text className="text-lg font-black text-slate-900 dark:text-white">Tu Valoración (RPE)</Text>
+                            <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.rpe_title')}</Text>
                         </View>
                         <View className="bg-white p-6 rounded-[32px] border border-slate-100 items-center dark:bg-slate-900 dark:border-slate-800">
-                            <Text className="text-sm font-semibold text-slate-500 mb-6 text-center dark:text-slate-400">¿Cómo valorarías tu nivel de esfuerzo hoy?</Text>
+                            <Text className="text-sm font-semibold text-slate-500 mb-6 text-center dark:text-slate-400">{t('mobile.event.rpe_question')}</Text>
                             <View className="flex-row flex-wrap justify-center gap-2.5 mb-6">
                                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
                                     <TouchableOpacity
@@ -412,7 +414,7 @@ export default function EventDetailScreen() {
                                 ))}
                             </View>
                             <Text className="text-xs font-black text-blue-600 uppercase tracking-widest dark:text-blue-400">
-                                {rpeValue ? `Seleccionado: ${rpeValue}/10` : 'Selecciona una opción (1-10)'}
+                                {rpeValue ? t('mobile.event.rpe_selected', { value: rpeValue }) : t('mobile.event.rpe_placeholder')}
                             </Text>
                         </View>
                     </View>

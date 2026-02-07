@@ -1,14 +1,16 @@
 'use client'
 
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface WellnessTrendChartProps {
     data: any[]
 }
 
 export default function WellnessTrendChart({ data }: WellnessTrendChartProps) {
+    const { t } = useI18n()
     if (!data || data.length === 0) {
-        return <div className="h-[200px] flex items-center justify-center text-slate-400 text-sm">Sin datos suficientes</div>
+        return <div className="h-[200px] flex items-center justify-center text-slate-400 text-sm">{t('load.no_data')}</div>
     }
 
     return (
@@ -40,12 +42,13 @@ export default function WellnessTrendChart({ data }: WellnessTrendChartProps) {
                         contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
                         itemStyle={{ color: '#0f172a' }}
                         labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
-                        formatter={(value: number) => [`${value}%`, 'Score']}
+                        formatter={(value: number) => [`${Number(value || 0).toFixed(2)}%`, t('load.wellness_score')]}
                     />
 
                     <Area
                         type="monotone"
                         dataKey="wellnessScore"
+                        name={t('load.wellness_score')}
                         stroke="#10b981"
                         strokeWidth={2}
                         fillOpacity={1}

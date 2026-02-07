@@ -29,7 +29,7 @@ export default function MobileRoutineView({ session, onClose }: MobileRoutineVie
             {/* Header */}
             <div className="p-6 pt-12 bg-zinc-900 text-white flex justify-between items-center border-b border-zinc-800">
                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-600 rounded-xl">
+                    <div className="p-2 bg-primary rounded-xl">
                         <Dumbbell className="w-5 h-5 text-white" />
                     </div>
                     <div>
@@ -64,8 +64,8 @@ export default function MobileRoutineView({ session, onClose }: MobileRoutineVie
                                 <div>
                                     <h4 className="font-bold text-zinc-100">{ex.name}</h4>
                                     <div className="flex items-center gap-3 mt-1">
-                                        <div className="flex items-center gap-1 text-[10px] font-black text-blue-500 uppercase">
-                                            <span className="bg-blue-500/10 px-2 py-0.5 rounded-lg">{ex.sets} Series</span>
+                                        <div className="flex items-center gap-1 text-[10px] font-black text-primary/50 uppercase">
+                                            <span className="bg-primary/50/10 px-2 py-0.5 rounded-lg">{ex.sets} Series</span>
                                         </div>
                                         <div className="flex items-center gap-1 text-[10px] font-black text-emerald-500 uppercase">
                                             <span className="bg-emerald-500/10 px-2 py-0.5 rounded-lg">{ex.reps} Reps</span>

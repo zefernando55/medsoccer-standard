@@ -4,10 +4,12 @@ import { supabase } from '../lib/supabase';
 import { Mail, Lock, ArrowRight, ScanFace } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBiometrics } from '../hooks/useBiometrics';
+import { useI18n } from '../context/i18n';
 
 const { width } = Dimensions.get('window');
 
 export default function Login() {
+    const { t } = useI18n();
     const [email, setEmail] = useState('jugador@club.com');
     const [password, setPassword] = useState('Jugador123!');
     const [loading, setLoading] = useState(false);
@@ -39,11 +41,11 @@ export default function Login() {
                 });
 
                 if (error) {
-                    Alert.alert('Error', 'Las credenciales guardadas ya no son válidas. Por favor inicia sesión manualmente.');
+                    Alert.alert(t('common.error'), t('auth.biometric_invalid'));
                     setCanUseBiometrics(false); // Disable until re-enabled
                 }
             } catch (e: any) {
-                Alert.alert('Error', e.message);
+                Alert.alert(t('common.error'), e.message);
             } finally {
                 setLoading(false);
             }
@@ -71,11 +73,11 @@ export default function Login() {
             console.log('Resultado login:', { hasData: !!result?.data, error: result?.error });
 
             if (result?.error) {
-                Alert.alert('Error de Autenticación', result.error.message);
+                Alert.alert(t('auth.error_title'), result.error.message);
             }
         } catch (e: any) {
             console.error('Login error details:', e);
-            Alert.alert('Error de Red', e.message || 'No se pudo conectar con el servidor. Verifica tu conexión a internet.');
+            Alert.alert(t('auth.network_error'), e.message || t('auth.network_error_desc'));
         } finally {
             setLoading(false);
         }
@@ -91,22 +93,21 @@ export default function Login() {
                         style={{ width: width * 0.7, height: 100 }}
                         resizeMode="contain"
                     />
-                    <Text className="text-blue-500 font-black text-xs tracking-[2px] -mt-2 uppercase dark:text-blue-300">PORTAL DEL JUGADOR</Text>
+                    <Text className="text-blue-500 font-black text-xs tracking-[2px] -mt-2 uppercase dark:text-blue-300">{t('auth.subtitle')}</Text>
                 </View>
 
-                {/* Form Card */}
                 <View className="bg-white border border-slate-200 rounded-[32px] p-6 shadow-xl shadow-slate-200 dark:bg-white/5 dark:border-white/10 dark:shadow-none">
-                    <Text className="text-xl font-extrabold text-slate-900 mb-6 text-center dark:text-white">Inicia Sesión</Text>
+                    <Text className="text-xl font-extrabold text-slate-900 mb-6 text-center dark:text-white">{t('auth.title')}</Text>
 
                     <View className="mb-5">
-                        <Text className="text-slate-500 font-bold text-xs mb-2 ml-1 dark:text-blue-300">Email</Text>
+                        <Text className="text-slate-500 font-bold text-xs mb-2 ml-1 dark:text-blue-300">{t('auth.email')}</Text>
                         <View className="flex-row items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 dark:bg-white/5 dark:border-white/5">
                             <Mail color="#94A3B8" size={20} />
                             <TextInput
                                 className="flex-1 h-[54px] ml-3 text-base text-slate-900 font-medium dark:text-white"
                                 onChangeText={setEmail}
                                 value={email}
-                                placeholder="jugador@club.com"
+                                placeholder={t('auth.email_placeholder') || 'jugador@club.com'}
                                 placeholderTextColor="#94A3B8"
                                 autoCapitalize="none"
                                 keyboardType="email-address"
@@ -115,14 +116,14 @@ export default function Login() {
                     </View>
 
                     <View className="mb-5">
-                        <Text className="text-slate-500 font-bold text-xs mb-2 ml-1 dark:text-blue-300">Contraseña</Text>
+                        <Text className="text-slate-500 font-bold text-xs mb-2 ml-1 dark:text-blue-300">{t('auth.password')}</Text>
                         <View className="flex-row items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 dark:bg-white/5 dark:border-white/5">
                             <Lock color="#94A3B8" size={20} />
                             <TextInput
                                 className="flex-1 h-[54px] ml-3 text-base text-slate-900 font-medium dark:text-white"
                                 onChangeText={setPassword}
                                 value={password}
-                                placeholder="••••••••"
+                                placeholder={t('auth.password_placeholder') || '••••••••'}
                                 placeholderTextColor="#94A3B8"
                                 secureTextEntry
                             />
@@ -138,7 +139,7 @@ export default function Login() {
                             <ActivityIndicator color="white" />
                         ) : (
                             <>
-                                <Text className="text-white text-lg font-black">Entrar al Sistema</Text>
+                                <Text className="text-white text-lg font-black">{t('auth.login_btn')}</Text>
                                 <ArrowRight color="white" size={20} style={{ marginLeft: 8 }} />
                             </>
                         )}
@@ -152,16 +153,16 @@ export default function Login() {
                             className="mt-4 py-3 bg-blue-50 rounded-2xl flex-row items-center justify-center border border-blue-100 dark:bg-white/10 dark:border-blue-500/50"
                         >
                             <ScanFace color="#2563EB" size={24} />
-                            <Text className="text-blue-600 font-bold text-base ml-2 dark:text-blue-400">Ingresar con FaceID</Text>
+                            <Text className="text-blue-600 font-bold text-base ml-2 dark:text-blue-400">{t('auth.biometric_login')}</Text>
                         </TouchableOpacity>
                     )}
                 </View>
 
                 {/* Test Account Helper */}
                 <View className="mt-10 items-center">
-                    <Text className="text-slate-400 text-sm dark:text-slate-500">¿No conoces tu cuenta?</Text>
+                    <Text className="text-slate-400 text-sm dark:text-slate-500">{t('auth.unknown_account')}</Text>
                     <TouchableOpacity onPress={() => { setEmail('jugador@club.com'); setPassword('Jugador123!'); }}>
-                        <Text className="text-blue-500 font-extrabold mt-2 text-sm dark:text-blue-400">Usar cuenta de prueba</Text>
+                        <Text className="text-blue-500 font-extrabold mt-2 text-sm dark:text-blue-400">{t('auth.test_account')}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

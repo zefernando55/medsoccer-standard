@@ -8,11 +8,13 @@ import Link from 'next/link'
 import Image from 'next/image'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 export default function NewPlayerPage() {
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
+    const { organizationId, loading: orgLoading } = useOrganizationId()
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [success, setSuccess] = useState<string | null>(null)
@@ -44,6 +46,10 @@ export default function NewPlayerPage() {
         setSuccess(null)
 
         try {
+            if (!organizationId) {
+                throw new Error('No organization found. Please contact support.')
+            }
+
             if (createAccount) {
                 // ===== CREAR CON CUENTA DE ACCESO =====
                 if (!formData.email) {
@@ -72,7 +78,8 @@ export default function NewPlayerPage() {
                         number: formData.number ? parseInt(formData.number) : null,
                         position: formData.position,
                         birthDate: formData.date_of_birth || null,
-                        photo_url: formData.photo_url || null
+                        photo_url: formData.photo_url || null,
+                        organizationId // Add organization_id to API call
                     })
                 })
 
@@ -116,7 +123,8 @@ export default function NewPlayerPage() {
                             date_of_birth: playerData.date_of_birth || null,
                             height: playerData.height ? parseFloat(playerData.height) : null,
                             weight: playerData.weight ? parseFloat(playerData.weight) : null,
-                            photo_url: playerData.photo_url || null
+                            photo_url: playerData.photo_url || null,
+                            organization_id: organizationId // Add organization_id
                         },
                     ])
 

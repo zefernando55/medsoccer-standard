@@ -47,14 +47,14 @@ export default function MobileProfile({ player, recentRpe, recentGps }: MobilePr
         <div className="space-y-8 pb-12 animate-fade-in">
             {/* 1. Header & Identity */}
             <header className="px-6 py-8 bg-zinc-900 text-white rounded-b-[3rem] relative overflow-hidden shadow-2xl">
-                <div className="absolute top-0 right-0 p-20 bg-blue-500/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
+                <div className="absolute top-0 right-0 p-20 bg-primary/50/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
 
                 <div className="flex items-center gap-6 relative">
                     <div className="w-20 h-20 rounded-[2rem] overflow-hidden border-2 border-white/20 shadow-xl">
                         {player.photo_url ? (
                             <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
                         ) : (
-                            <div className="w-full h-full bg-blue-600 flex items-center justify-center text-white font-black text-3xl">
+                            <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-3xl">
                                 {player.name.charAt(0)}
                             </div>
                         )}
@@ -62,7 +62,7 @@ export default function MobileProfile({ player, recentRpe, recentGps }: MobilePr
                     <div>
                         <h2 className="text-2xl font-black tracking-tight">{player.name.toUpperCase()}</h2>
                         <div className="flex items-center gap-2 mt-1">
-                            <span className="px-2 py-0.5 bg-blue-600 text-[10px] font-black rounded-lg uppercase tracking-wider">HUECO #{player.number || '10'}</span>
+                            <span className="px-2 py-0.5 bg-primary text-[10px] font-black rounded-lg uppercase tracking-wider">HUECO #{player.number || '10'}</span>
                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest text-blue-400">Jugador Profesional</span>
                         </div>
                     </div>
@@ -122,7 +122,7 @@ export default function MobileProfile({ player, recentRpe, recentGps }: MobilePr
                     <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[2.5rem] overflow-hidden shadow-sm">
                         <button className="w-full p-6 flex items-center justify-between group active:bg-gray-50 dark:active:bg-zinc-800 transition-colors border-b border-gray-50 dark:border-zinc-800">
                             <div className="flex items-center gap-4">
-                                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 rounded-2xl">
+                                <div className="p-3 bg-primary/5 dark:bg-blue-900/20 text-primary rounded-2xl">
                                     <Key className="w-5 h-5" />
                                 </div>
                                 <span className="font-black text-sm text-gray-700 dark:text-zinc-200 uppercase tracking-widest">Cambiar Contraseña</span>

@@ -38,7 +38,7 @@ export default function AssessmentsPageClient({ initialAssessments, players }: A
                 {canCreate && (
                     <Link
                         href="/assessments/new"
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-bold flex items-center justify-center gap-2"
+                        className="bg-primary hover:bg-primary text-white px-6 py-3 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-bold flex items-center justify-center gap-2"
                     >
                         <Plus className="w-5 h-5" /> Nueva Valoración
                     </Link>

@@ -6,8 +6,10 @@ import { useAuth } from '../../context/auth';
 import { Calendar as CalendarIcon, Clock, MapPin, ChevronRight } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
+import { useI18n } from '../../context/i18n';
 
 export default function CalendarScreen() {
+    const { t, language } = useI18n();
     const { user, profile } = useAuth();
     const { colorScheme } = useColorScheme();
     const [events, setEvents] = useState<any[]>([]);
@@ -81,7 +83,7 @@ export default function CalendarScreen() {
                             return {
                                 ...event,
                                 staff: {
-                                    first_name: profileData.full_name.split(' ')[0] || 'Fisio',
+                                    first_name: profileData.full_name.split(' ')[0] || t('mobile.calendar.types.physiotherapy'),
                                     last_name: ''
                                 }
                             };
@@ -107,12 +109,12 @@ export default function CalendarScreen() {
     }, [user, profile, currentMonth]);
 
     const getEventTypeName = (event: any) => {
-        if (event.treatment_id || event.event_type === 'physiotherapy') return 'FISIOTERAPIA';
+        if (event.treatment_id || event.event_type === 'physiotherapy') return t('mobile.calendar.types.physiotherapy');
         switch (event.event_type) {
-            case 'prevention': return 'PREVENCIÓN';
-            case 'readaptation': return 'READAPTACIÓN';
-            case 'team_training': return 'ENTRENAMIENTO';
-            default: return event.event_type?.replace('_', ' ').toUpperCase() || 'EVENTO';
+            case 'prevention': return t('mobile.calendar.types.prevention');
+            case 'readaptation': return t('mobile.calendar.types.readaptation');
+            case 'team_training': return t('mobile.calendar.types.team_training');
+            default: return t(`mobile.calendar.types.${event.event_type}` as any) || t('mobile.calendar.types.event');
         }
     };
 
@@ -202,9 +204,9 @@ export default function CalendarScreen() {
                     <View className="px-6 pt-2">
                         <View className="flex-row justify-between items-center mb-6">
                             <View>
-                                <Text className="text-3xl font-black text-white">Agenda</Text>
+                                <Text className="text-3xl font-black text-white">{t('mobile.calendar.title')}</Text>
                                 <Text className="text-[10px] font-black text-blue-500 tracking-[1.5px] uppercase mt-1">
-                                    {currentMonth.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+                                    {currentMonth.toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { month: 'long', year: 'numeric' })}
                                 </Text>
                             </View>
                             <View className="flex-row gap-2">
@@ -222,8 +224,8 @@ export default function CalendarScreen() {
                         </View>
 
                         <View className="flex-row flex-wrap justify-between">
-                            {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(day => (
-                                <Text key={day} className="w-[14.28%] text-center text-[10px] font-black text-slate-500 mb-4">{day}</Text>
+                            {(t('mobile.calendar.days_min') as unknown as string[]).map((day, idx) => (
+                                <Text key={`${day}-${idx}`} className="w-[14.28%] text-center text-[10px] font-black text-slate-500 mb-4">{day}</Text>
                             ))}
                             {generateMonthDays().map((day, idx) => {
                                 if (!day) return <View key={`empty-${idx}`} style={{ width: '14.28%', height: 40, marginBottom: 4 }} />;
@@ -293,7 +295,7 @@ export default function CalendarScreen() {
                     <View style={{ height: Platform.OS === 'ios' ? 420 : 380 }} />
 
                     <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-6 mt-6 uppercase dark:text-slate-500">
-                        {isSameDay(selectedDate, new Date()) ? 'HOY' : selectedDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}
+                        {isSameDay(selectedDate, new Date()) ? t('mobile.calendar.today') : selectedDate.toLocaleDateString(language === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'long' })}
                     </Text>
 
                     {filteredEvents.length === 0 ? (
@@ -301,8 +303,8 @@ export default function CalendarScreen() {
                             <View className="bg-white p-6 rounded-full mb-5 shadow-sm dark:bg-slate-800">
                                 <CalendarIcon size={40} color="#94A3B8" />
                             </View>
-                            <Text className="text-xl font-black text-slate-800 mb-2 dark:text-white">Sin eventos</Text>
-                            <Text className="text-sm text-slate-400 text-center px-10 leading-6 dark:text-slate-500">No hay nada programado para este día.</Text>
+                            <Text className="text-xl font-black text-slate-800 mb-2 dark:text-white">{t('mobile.calendar.no_events')}</Text>
+                            <Text className="text-sm text-slate-400 text-center px-10 leading-6 dark:text-slate-500">{t('mobile.calendar.no_events_desc')}</Text>
                         </View>
                     ) : (
                         filteredEvents.map((event, index) => {
@@ -341,7 +343,7 @@ export default function CalendarScreen() {
                                             <View className="flex-row justify-between items-center pt-4 border-t border-slate-50 dark:border-slate-800/50">
                                                 <View className="flex-row items-center flex-1">
                                                     <MapPin size={14} color="#94A3B8" className="mr-1.5" />
-                                                    <Text className="text-xs text-slate-400 font-bold ml-1" numberOfLines={1}>{event.location || 'Centro de Entrenamiento'}</Text>
+                                                    <Text className="text-xs text-slate-400 font-bold ml-1" numberOfLines={1}>{event.location || t('mobile.calendar.location_default')}</Text>
                                                 </View>
                                                 <ChevronRight size={18} color={colorScheme === 'dark' ? '#334155' : '#E2E8F0'} />
                                             </View>

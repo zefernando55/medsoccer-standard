@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/auth';
 import { useColorScheme } from 'nativewind';
+import { useI18n } from '../../context/i18n';
 import {
     ChevronLeft,
     Activity as ActivityIcon,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react-native';
 
 export default function HistoryDetailScreen() {
+    const { t, language } = useI18n();
     const { type, from } = useLocalSearchParams();
     const { user, player, initialized } = useAuth();
     const { colorScheme } = useColorScheme();
@@ -51,7 +53,7 @@ export default function HistoryDetailScreen() {
                 case 'tratamientos':
                     response = await supabase
                         .from('treatments')
-                        .select('*, profile:fisio_id(first_name, last_name)')
+                        .select('*, profile:fisio_id(full_name)')
                         .eq('player_id', player.id)
                         .is('deleted_at', null)
                         .order('treatment_date', { ascending: false })
@@ -69,7 +71,7 @@ export default function HistoryDetailScreen() {
                     if (sessionIds.length > 0) {
                         response = await supabase
                             .from('sessions')
-                            .select('*, profile:staff_id(first_name, last_name)')
+                            .select('*, profile:staff_id(full_name)')
                             .in('id', sessionIds)
                             .order('created_at', { ascending: false });
                     } else {
@@ -84,6 +86,10 @@ export default function HistoryDetailScreen() {
                         .eq('player_id', player.id)
                         .order('created_at', { ascending: false })
                         .limit(30);
+                    console.log('RPE data fetched:', response?.data?.length, 'records');
+                    if (response?.data && response.data.length > 0) {
+                        console.log('Sample RPE record:', response.data[0]);
+                    }
                     break;
                 case 'carga_externa':
                     response = await supabase
@@ -175,15 +181,15 @@ export default function HistoryDetailScreen() {
                     <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="bg-blue-50 px-3 py-1 rounded-lg dark:bg-blue-900/30">
-                                <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{item.status || 'En Proceso'}</Text>
+                                <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{item.status ? t(`mobile.history.statuses.${item.status.toLowerCase()}` as any) : t('mobile.history.details.in_progress')}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
-                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{item.diagnosis || 'Lesión'}</Text>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{item.diagnosis || t('mobile.history.details.jump')}</Text>
                         {item.injury_type && (
                             <View className="flex-row items-center gap-2">
                                 <Stethoscope size={14} color="#64748B" />
-                                <Text className="text-sm font-semibold text-slate-500 dark:text-slate-400">{item.injury_type}</Text>
+                                <Text className="text-sm font-semibold text-slate-500 dark:text-slate-400">{t(`mobile.history.details.${item.injury_type.toLowerCase()}` as any) || item.injury_type}</Text>
                             </View>
                         )}
                     </View>
@@ -194,9 +200,9 @@ export default function HistoryDetailScreen() {
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <ActivityIcon size={16} color={iconColor} />
-                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Fisioterapia</Text>
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.details.physio')}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.treatment_date).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.treatment_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
                         <Text className="text-base font-black text-slate-900 dark:text-white mb-3">{item.description}</Text>
                         <View className="flex-row items-center gap-2.5 bg-slate-50 p-3 rounded-2xl dark:bg-slate-800/50">
@@ -204,7 +210,7 @@ export default function HistoryDetailScreen() {
                                 <User size={14} color={iconColor} />
                             </View>
                             <Text className="text-xs font-black text-slate-600 dark:text-slate-300">
-                                Fisio: {item.profile ? `${item.profile.first_name} ${item.profile.last_name}` : 'Staff Técnico'}
+                                {t('mobile.history.details.physio')}: {item.profile?.full_name || t('mobile.history.details.physio_staff')}
                             </Text>
                         </View>
                     </View>
@@ -215,12 +221,22 @@ export default function HistoryDetailScreen() {
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <Dumbbell size={16} color={iconColor} />
-                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Entrenamiento</Text>
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.details.training')}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
-                        <Text className="text-base font-black text-slate-900 dark:text-white mb-1">{item.objective || 'Sesión de Entrenamiento'}</Text>
-                        <Text className="text-xs font-semibold text-slate-500 mb-3 dark:text-slate-400 capitalize">{item.session_type?.replace('_', ' ')} • {item.duration_minutes} min</Text>
+                        <Text className="text-base font-black text-slate-900 dark:text-white mb-1">{item.objective || t('mobile.history.details.training_session')}</Text>
+                        <Text className="text-xs font-semibold text-slate-500 mb-3 dark:text-slate-400 capitalize">
+                            {item.session_type ? t(`mobile.history.types.${item.session_type.toLowerCase()}` as any) : ''} • {item.duration_minutes} min
+                        </Text>
+                        <View className="flex-row items-center gap-2.5 bg-slate-50 p-2.5 rounded-2xl dark:bg-slate-800/50">
+                            <View className="w-7 h-7 rounded-full bg-blue-100 items-center justify-center dark:bg-blue-900/50">
+                                <User size={12} color={iconColor} />
+                            </View>
+                            <Text className="text-[10px] font-black text-slate-600 dark:text-slate-300">
+                                {t('mobile.history.details.responsible' as any)}: {item.profile?.full_name || t('mobile.history.details.physio_staff')}
+                            </Text>
+                        </View>
                     </View>
                 );
             case 'rpe':
@@ -233,11 +249,14 @@ export default function HistoryDetailScreen() {
                                     <Text className={`text-xl font-black ${item.rpe_value > 7 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'}`}>{item.rpe_value}</Text>
                                 </View>
                                 <View>
-                                    <Text className="text-base font-black text-slate-900 dark:text-white">{item.session_type || 'Sesión'}</Text>
-                                    <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}</Text>
+                                    <Text className="text-base font-black text-slate-900 dark:text-white">
+                                        {item.session_type ? t(`mobile.history.types.${item.session_type.toLowerCase()}` as any) : t('mobile.history.details.session')}
+                                    </Text>
+                                    <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { day: '2-digit', month: 'short' })}</Text>
+                                    {item.notes && <Text className="text-xs text-slate-500 dark:text-slate-400 mt-1" numberOfLines={2}>{item.notes}</Text>}
                                 </View>
                             </View>
-                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Esfuerzo Percibido</Text>
+                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">{t('mobile.history.details.perceived_effort')}</Text>
                         </View>
                     </View>
                 );
@@ -250,24 +269,24 @@ export default function HistoryDetailScreen() {
                 const isSprint = item._source === 'sprint';
                 const isClassic = item._source === 'strength_classic';
 
-                const typeLabel = isJump ? 'Salto' : isField ? 'Campo' : isPerf ? 'Rendimiento' : isMobility ? 'Movilidad' : isVald ? 'VALD' : isSprint ? 'Biomecánica' : 'Fuerza';
+                const typeLabel = isJump ? t('mobile.history.details.jump_short') : isField ? t('mobile.history.details.field_short') : isPerf ? t('mobile.history.details.perf_short') : isMobility ? t('mobile.history.details.mob_short') : isVald ? t('mobile.history.details.vald_short') : isSprint ? t('mobile.history.details.biomech_short') : t('mobile.history.details.strength_short');
                 return (
                     <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <ClipboardCheck size={16} color={iconColor} />
-                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Test {typeLabel}</Text>
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.details.test')} {typeLabel}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.assessment_date).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.assessment_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
                         {isPerf && (
                             <View className="flex-row items-center justify-between bg-slate-50 p-4 rounded-2xl dark:bg-slate-800/50 mb-3">
                                 <View className="flex-1">
-                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{item.category?.replace('_', ' ') || 'Prueba'}</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{item.category?.replace('_', ' ') || t('mobile.history.details.test')}</Text>
                                     <Text className="text-lg font-black text-slate-900 dark:text-white leading-tight">{item.test_type_name}</Text>
                                 </View>
                                 <View className="items-end bg-blue-600 px-4 py-2 rounded-xl">
-                                    <Text className="text-[10px] font-black text-blue-100 uppercase mb-0.5">Resultado</Text>
+                                    <Text className="text-[10px] font-black text-blue-100 uppercase mb-0.5">{t('mobile.history.details.result')}</Text>
                                     <Text className="text-xl font-black text-white">
                                         {item.value_bilateral !== null && item.value_bilateral !== undefined
                                             ? formatValue(item.value_bilateral)
@@ -282,11 +301,11 @@ export default function HistoryDetailScreen() {
                         {isJump && (
                             <View className="flex-row items-center justify-between bg-emerald-50 p-4 rounded-2xl dark:bg-emerald-900/20 mb-3">
                                 <View>
-                                    <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase mb-1">Salto CMJ</Text>
+                                    <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase mb-1">{t('mobile.history.details.cmj')}</Text>
                                     <Text className="text-2xl font-black text-slate-900 dark:text-white">{formatValue(item.cmj_height)} cm</Text>
                                 </View>
                                 <View className="items-end">
-                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Potencia</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.power')}</Text>
                                     <Text className="text-lg font-black text-emerald-600">{item.cmj_peak_power_kg ? `${formatValue(item.cmj_peak_power_kg)} w/kg` : '-'}</Text>
                                 </View>
                             </View>
@@ -294,11 +313,11 @@ export default function HistoryDetailScreen() {
                         {isField && (
                             <View className="flex-row items-center justify-between bg-orange-50 p-4 rounded-2xl dark:bg-orange-900/20 mb-3">
                                 <View>
-                                    <Text className="text-[10px] font-black text-orange-600 uppercase mb-1">Prueba de Campo</Text>
-                                    <Text className="text-lg font-black text-slate-900 dark:text-white">Velocidad / Resistencia</Text>
+                                    <Text className="text-[10px] font-black text-orange-600 uppercase mb-1">{t('mobile.history.details.field_test')}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.history.details.speed_res')}</Text>
                                 </View>
                                 <View className="items-end">
-                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Resultado</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.result')}</Text>
                                     <Text className="text-xl font-black text-orange-600">{formatValue(item.sprint_30m || item.ift_30_15_speed)} {item.sprint_30m ? 's' : 'km/h'}</Text>
                                 </View>
                             </View>
@@ -306,11 +325,11 @@ export default function HistoryDetailScreen() {
                         {isMobility && (
                             <View className="flex-row items-center justify-between bg-indigo-50 p-4 rounded-2xl dark:bg-indigo-900/20 mb-3">
                                 <View>
-                                    <Text className="text-[10px] font-black text-indigo-600 uppercase mb-1">Movilidad</Text>
-                                    <Text className="text-lg font-black text-slate-900 dark:text-white">Dorsiflexión Tobillo</Text>
+                                    <Text className="text-[10px] font-black text-indigo-600 uppercase mb-1">{t('mobile.history.details.mobility')}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.history.details.dorsiflexion')}</Text>
                                 </View>
                                 <View className="items-end">
-                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Izq / Der</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.left')} / {t('mobile.history.details.right')}</Text>
                                     <Text className="text-xl font-black text-indigo-600">{formatValue(item.ankle_dorsiflexion_left)}° / {formatValue(item.ankle_dorsiflexion_right)}°</Text>
                                 </View>
                             </View>
@@ -322,7 +341,7 @@ export default function HistoryDetailScreen() {
                                     <Text className="text-lg font-black text-slate-900 dark:text-white">{item.movement || item.test_type}</Text>
                                 </View>
                                 <View className="items-end">
-                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Max Force / ROM</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.max_force')}</Text>
                                     <Text className="text-xl font-black text-pink-600">{formatValue(item.left_value || item.neutral_value)} {item.test_type === 'ROM' ? '°' : 'N'}</Text>
                                 </View>
                             </View>
@@ -330,22 +349,22 @@ export default function HistoryDetailScreen() {
                         {isSprint && (
                             <View className="flex-row items-center justify-between bg-yellow-50 p-4 rounded-2xl dark:bg-yellow-900/20 mb-3">
                                 <View>
-                                    <Text className="text-[10px] font-black text-yellow-600 uppercase mb-1">Biomecánica</Text>
-                                    <Text className="text-lg font-black text-slate-900 dark:text-white">Análisis de Sprint</Text>
+                                    <Text className="text-[10px] font-black text-yellow-600 uppercase mb-1">{t('mobile.history.details.biomechanics')}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.history.details.sprint_analysis')}</Text>
                                 </View>
                                 <View className="items-end bg-yellow-500 px-3 py-1 rounded-lg">
-                                    <Text className="text-[10px] font-black text-white uppercase">Completado</Text>
+                                    <Text className="text-[10px] font-black text-white uppercase">{t('mobile.history.details.completed')}</Text>
                                 </View>
                             </View>
                         )}
                         {isClassic && (
                             <View className="flex-row items-center justify-between bg-slate-50 p-4 rounded-2xl dark:bg-slate-800/50 mb-3">
                                 <View className="flex-1">
-                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Fuerza Clásica</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.classic_strength')}</Text>
                                     <Text className="text-lg font-black text-slate-900 dark:text-white leading-tight">{item.test_name}</Text>
                                 </View>
                                 <View className="items-end bg-slate-600 px-4 py-2 rounded-xl">
-                                    <Text className="text-[10px] font-black text-slate-100 uppercase mb-0.5">Resultado</Text>
+                                    <Text className="text-[10px] font-black text-slate-100 uppercase mb-0.5">{t('mobile.history.details.result')}</Text>
                                     <Text className="text-xl font-black text-white">
                                         {formatValue(item.value_bilateral || item.value_left)}
                                         <Text className="text-xs ml-1 font-bold"> kg</Text>
@@ -367,14 +386,14 @@ export default function HistoryDetailScreen() {
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <Scale size={16} color="#EC4899" />
-                                <Text className="text-xs font-black text-pink-500 uppercase tracking-widest">Control Antropométrico</Text>
+                                <Text className="text-xs font-black text-pink-500 uppercase tracking-widest">{t('mobile.history.details.anthropometric')}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.assessment_date).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.assessment_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
 
                         <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl dark:bg-slate-800/50">
                             <View className="flex-1">
-                                <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">Σ {item.skinfold_sum || item.sum_6_folds ? '6' : ''} Pliegues</Text>
+                                <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.skinfolds', { count: item.skinfold_sum || item.sum_6_folds ? '6' : '' })}</Text>
                                 <Text className="text-2xl font-black text-slate-900 dark:text-white leading-tight">{formatValue(item.skinfold_sum || item.sum_6_folds)} mm</Text>
                             </View>
                             <View className="items-end bg-pink-500 px-4 py-2 rounded-xl">
@@ -388,7 +407,7 @@ export default function HistoryDetailScreen() {
                         {isExpanded && (
                             <View className="flex-row gap-2 mt-4 animate-fade-in">
                                 <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
-                                    <Text className="text-[9px] font-black text-slate-400 uppercase">Peso</Text>
+                                    <Text className="text-[9px] font-black text-slate-400 uppercase">{t('mobile.history.details.weight')}</Text>
                                     <Text className="text-xs font-black text-slate-700 dark:text-slate-300">{formatValue(item.weight)} kg</Text>
                                 </View>
                                 <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
@@ -396,13 +415,13 @@ export default function HistoryDetailScreen() {
                                     <Text className="text-xs font-black text-pink-500">{item.carter_fat_percent ? `${formatValue(item.carter_fat_percent)}%` : '-'}</Text>
                                 </View>
                                 <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
-                                    <Text className="text-[9px] font-black text-slate-400 uppercase">Músculo</Text>
+                                    <Text className="text-[9px] font-black text-slate-400 uppercase">{t('mobile.history.details.muscle')}</Text>
                                     <Text className="text-xs font-black text-slate-700 dark:text-slate-300">{formatValue(item.muscle_mass || item.carter_muscle_kg)} kg</Text>
                                 </View>
                             </View>
                         )}
                         {!isExpanded && (
-                            <Text className="text-[9px] text-center text-slate-300 font-bold mt-2 uppercase tracking-tighter">Toca para ver detalles (Carter, Peso, Músculo)</Text>
+                            <Text className="text-[9px] text-center text-slate-300 font-bold mt-2 uppercase tracking-tighter">{t('mobile.history.details.hint')}</Text>
                         )}
                     </TouchableOpacity>
                 );
@@ -414,14 +433,14 @@ export default function HistoryDetailScreen() {
                                 <TrendingUp size={16} color={iconColor} />
                                 <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Dataset Catapult</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString('es-ES')}</Text>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
                         <View className="flex-row flex-wrap gap-2">
                             {[
-                                { l: 'Dist.', v: item.total_distance ? `${formatValue(item.total_distance)}m` : '-' },
-                                { l: 'HSR', v: item.hsr_distance ? `${formatValue(item.hsr_distance)}m` : '-' },
-                                { l: 'Acc.', v: item.accelerations || '-' },
-                                { l: 'V.Max', v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-' }
+                                { l: t('mobile.history.details.dist'), v: item.total_distance ? `${formatValue(item.total_distance)}m` : '-' },
+                                { l: t('mobile.history.details.hsr'), v: item.hsr_distance ? `${formatValue(item.hsr_distance)}m` : '-' },
+                                { l: t('mobile.history.details.acc'), v: item.accelerations || '-' },
+                                { l: t('mobile.history.details.vmax'), v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-' }
                             ].map((m, i) => (
                                 <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl dark:bg-slate-800/50 min-w-[70px]">
                                     <Text className="text-[8px] font-black text-slate-400 mb-0.5">{m.l}</Text>
@@ -434,8 +453,8 @@ export default function HistoryDetailScreen() {
             default:
                 return (
                     <View key={index} className="bg-white p-4 rounded-2xl mb-3 border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
-                        <Text className="text-slate-900 font-bold dark:text-white">{item.description || item.title || 'Registro'}</Text>
-                        <Text className="text-slate-400 text-xs mt-1">{new Date(item.created_at || item.date || item.onset_date).toLocaleDateString('es-ES')}</Text>
+                        <Text className="text-slate-900 font-bold dark:text-white">{item.description || item.title || t('mobile.history.details.result')}</Text>
+                        <Text className="text-slate-400 text-xs mt-1">{new Date(item.created_at || item.date || item.onset_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                     </View>
                 );
         }
@@ -459,7 +478,7 @@ export default function HistoryDetailScreen() {
                         >
                             <ChevronLeft color={isDark ? '#FFF' : '#0F172A'} size={24} />
                         </TouchableOpacity>
-                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{type?.toString().replace('_', ' ')}</Text>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{t(`mobile.history.${type}` as any)}</Text>
                         <View className="w-10 h-10 items-center justify-center">
                             {(() => {
                                 const iconColor = isDark ? '#3B82F6' : '#2563EB';
@@ -481,7 +500,7 @@ export default function HistoryDetailScreen() {
                     </View>
                 ) : data.length === 0 ? (
                     <View className="items-center justify-center mt-20">
-                        <Text className="text-slate-400 text-base font-bold dark:text-slate-500">No hay registros todavía</Text>
+                        <Text className="text-slate-400 text-base font-bold dark:text-slate-500">{t('mobile.history.details.no_records')}</Text>
                     </View>
                 ) : (
                     data.map((item, index) => renderItem(item, index))

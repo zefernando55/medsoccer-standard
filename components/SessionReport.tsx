@@ -54,7 +54,7 @@ interface SessionReportProps {
     gymExercises: Exercise[]
     fieldExercises: Exercise[]
     library?: any[]
-    clubSettings?: { name: string, logo: string | null }
+    clubSettings?: { name?: string, logo_url?: string | null, logo?: string | null }
 }
 
 export default function SessionReport({
@@ -120,8 +120,8 @@ export default function SessionReport({
         // Fallback or specific hardcoding if needed
         if (phName.includes('rehabilitacion') || phName.includes('rehabilitación')) return 'bg-gradient-to-r from-red-700 to-red-600 shadow-red-900/20'
         if (phName.includes('field') || phName.includes('campo')) return 'bg-gradient-to-r from-emerald-600 to-emerald-500 shadow-emerald-900/20'
-        if (phName.includes('training') || phName.includes('entrenamiento')) return 'bg-gradient-to-r from-blue-600 to-blue-500 shadow-blue-900/20'
-        return 'bg-gradient-to-r from-blue-600 to-blue-500'
+        if (phName.includes('training') || phName.includes('entrenamiento')) return 'bg-gradient-to-r from-primary to-primary/50 shadow-primary/20'
+        return 'bg-gradient-to-r from-primary to-primary/50'
     }
 
     const getPhaseStyles = (p: string) => {
@@ -184,7 +184,7 @@ export default function SessionReport({
         if (l.includes('MD-1')) return 'bg-amber-500 text-white'
         if (l.includes('MD-2')) return 'bg-orange-500 text-white'
         if (l.includes('MD-3')) return 'bg-purple-500 text-white'
-        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD-4')) return 'bg-primary/50 text-white'
         if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
         return 'bg-slate-500 text-white'
     }
@@ -195,7 +195,7 @@ export default function SessionReport({
     // Helper: Session Part Styles
     const getPartStyle = (part?: string) => {
         const p = (part || '').toLowerCase()
-        if (p.includes('calentamiento')) return 'bg-blue-100 text-blue-700 border-blue-200'
+        if (p.includes('calentamiento')) return 'bg-blue-100 text-primary border-blue-200'
         if (p.includes('principal')) return 'bg-emerald-100 text-emerald-700 border-emerald-200'
         if (p.includes('circuito')) return 'bg-amber-100 text-amber-700 border-amber-200'
         if (p.includes('complementario')) return 'bg-purple-100 text-purple-700 border-purple-200'
@@ -228,8 +228,8 @@ export default function SessionReport({
                         {clubSettings?.name?.toUpperCase() || t('report.team_label')}
                     </span>
                     <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-200 p-0.5">
-                        {clubSettings?.logo ? (
-                            <img src={clubSettings.logo} alt="Club" className="w-full h-full object-contain" />
+                        {clubSettings?.logo_url || clubSettings?.logo ? (
+                            <img src={clubSettings.logo_url || clubSettings?.logo || ''} alt="Club" className="w-full h-full object-contain" />
                         ) : (
                             <Trophy className="w-4 h-4 text-slate-400" />
                         )}
@@ -423,7 +423,7 @@ export default function SessionReport({
 
                 {/* Card 4: Carga e Impacto o Gym Volume */}
                 {gymVolume > 0 && type === 'readaptation' ? (
-                    <div className="card bg-blue-600 rounded-[1.5rem] p-3 flex flex-col justify-between text-white shadow-lg relative overflow-hidden h-full">
+                    <div className="card bg-primary rounded-[1.5rem] p-3 flex flex-col justify-between text-white shadow-lg relative overflow-hidden h-full">
                         <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-2xl -mr-12 -mt-12 pointer-events-none"></div>
 
                         <div className="flex items-center gap-1.5 mb-0.5">
@@ -507,7 +507,7 @@ export default function SessionReport({
                     <div className="flex justify-between items-center border-b border-slate-200 pb-2 mb-2">
                         <div className="flex items-center gap-2">
                             <div className="p-1.5 bg-blue-100 rounded-lg border border-blue-200">
-                                <Activity className="w-3.5 h-3.5 text-blue-600" />
+                                <Activity className="w-3.5 h-3.5 text-primary" />
                             </div>
                             <div>
                                 <h3 className="font-black text-sm uppercase tracking-tight text-slate-800">

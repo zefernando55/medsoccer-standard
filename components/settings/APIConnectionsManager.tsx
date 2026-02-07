@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Key, ShieldCheck, RefreshCw, AlertCircle, Save, CheckCircle2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface IntegrationConfig {
     id?: string
@@ -16,6 +17,7 @@ interface IntegrationConfig {
 export default function APIConnectionsManager() {
     const { t } = useI18n()
     const supabase = createClient()
+    const { organizationId } = useOrganizationId()
     const [loading, setLoading] = useState(true)
     const [configs, setConfigs] = useState<IntegrationConfig[]>([])
     const [saving, setSaving] = useState<string | null>(null)
@@ -30,6 +32,7 @@ export default function APIConnectionsManager() {
         const { data } = await supabase
             .from('integrations_config')
             .select('*')
+            .eq('organization_id', organizationId)
 
         if (data) {
             setConfigs(data)
@@ -71,7 +74,7 @@ export default function APIConnectionsManager() {
             } else {
                 const { error } = await supabase
                     .from('integrations_config')
-                    .insert({ platform, credentials, sync_enabled: true })
+                    .insert({ platform, credentials, sync_enabled: true, organization_id: organizationId })
                 if (error) throw error
             }
 

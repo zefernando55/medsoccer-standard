@@ -6,8 +6,10 @@ import Image from 'next/image'
 import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge, Heart } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Line, LineChart, Legend, ReferenceArea, ReferenceLine, ComposedChart } from 'recharts'
 import Link from 'next/link'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 export default function InternalLoadPage() {
+    const { t, language } = useI18n()
     const supabase = createClient()
     const [period, setPeriod] = useState<'day' | 'week' | 'month'>('week')
     const [view, setView] = useState<'internal' | 'external'>('internal')
@@ -22,6 +24,9 @@ export default function InternalLoadPage() {
 
     const fetchLoadData = async () => {
         setLoading(true)
+        const localeMap: Record<string, string> = { 'es': 'es-ES', 'en': 'en-GB', 'fr': 'fr-FR', 'ru': 'ru-RU' }
+        const currentLocale = localeMap[language] || 'es-ES'
+
         // Date Logic
         const today = new Date()
         let startDate = new Date()
@@ -78,7 +83,7 @@ export default function InternalLoadPage() {
                     avgHsr: Math.round(day.hsr / day.count),
                     avgAcc: Math.round(day.acc / day.count),
                     avgDec: Math.round(day.dec / day.count),
-                    label: new Date(day.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })
+                    label: new Date(day.date).toLocaleDateString(currentLocale, { day: '2-digit', month: '2-digit' })
                 }))
                 .sort((a, b) => a.date.localeCompare(b.date))
 
@@ -142,10 +147,11 @@ export default function InternalLoadPage() {
                 }
 
                 const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
+                const dateStr = new Date(date).toISOString().split('T')[0]
 
                 internalStats.push({
-                    date,
-                    label: new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+                    date: dateStr,
+                    label: new Date(date).toLocaleDateString(currentLocale, { day: '2-digit', month: '2-digit' }),
                     avgLoad: Math.round(avgDayLoad),
                     avgWellness: Number(avgDayWellness.toFixed(1)),
                     acuteLoad: Math.round(acuteEWMA),
@@ -210,12 +216,10 @@ export default function InternalLoadPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
                         <TrendingUp className="text-primary" />
-                        Control de Carga {view === 'internal' ? 'Interna' : 'Externa'}
+                        {view === 'internal' ? t('load.title_internal') : t('load.title_external')}
                     </h1>
                     <p className="text-muted-foreground text-sm">
-                        {view === 'internal'
-                            ? 'Monitoreo de Wellness y RPE x Duración'
-                            : 'Métricas de desplazamiento y alta velocidad'}
+                        {view === 'internal' ? t('load.subtitle_internal') : t('load.subtitle_external')}
                     </p>
                 </div>
 
@@ -227,13 +231,13 @@ export default function InternalLoadPage() {
                             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-semibold whitespace-nowrap"
                         >
                             <Activity className="w-5 h-5" />
-                            Importar Carga Externa
+                            {t('load.import_external_load')}
                         </Link>
                     )}
 
                     <div className="flex bg-muted p-1 rounded-xl">
-                        <button onClick={() => setView('internal')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'internal' ? 'bg-white text-blue-600 shadow-md border border-blue-600' : 'text-muted-foreground'}`}>INTERNA</button>
-                        <button onClick={() => setView('external')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'external' ? 'bg-white text-blue-600 shadow-md border border-blue-600' : 'text-muted-foreground'}`}>EXTERNA</button>
+                        <button onClick={() => setView('internal')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'internal' ? 'bg-white text-blue-600 shadow-md border border-blue-600' : 'text-muted-foreground'}`}>{t('load.internal')}</button>
+                        <button onClick={() => setView('external')} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'external' ? 'bg-white text-blue-600 shadow-md border border-blue-600' : 'text-muted-foreground'}`}>{t('load.external')}</button>
                     </div>
                     {(['day', 'week', 'month'] as const).map(p => (
                         <button
@@ -241,7 +245,7 @@ export default function InternalLoadPage() {
                             onClick={() => setPeriod(p)}
                             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${period === p ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
-                            {p === 'day' ? 'Día' : p === 'week' ? 'Semana' : 'Mes'}
+                            {t(`load.${p}`)}
                         </button>
                     ))}
                 </div>
@@ -254,7 +258,7 @@ export default function InternalLoadPage() {
                     <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                         <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                             <Activity className="w-4 h-4 text-emerald-500" />
-                            Media Equipo: Distancia Total
+                            {t('load.team_avg_distance')}
                         </h3>
                         <div className="h-48">
                             <ResponsiveContainer width="100%" height="100%">
@@ -263,7 +267,7 @@ export default function InternalLoadPage() {
                                     <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                                    <Line type="monotone" dataKey="avgDist" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
+                                    <Line name={t('load.total_distance')} type="monotone" dataKey="avgDist" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
@@ -273,7 +277,7 @@ export default function InternalLoadPage() {
                     <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                         <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                             <Zap className="w-4 h-4 text-orange-500" />
-                            Media Equipo: SAI (HSR)
+                            {t('load.team_avg_hsr')}
                         </h3>
                         <div className="h-48">
                             <ResponsiveContainer width="100%" height="100%">
@@ -282,7 +286,7 @@ export default function InternalLoadPage() {
                                     <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                                    <Line type="monotone" dataKey="avgHsr" stroke="#f59e0b" strokeWidth={3} dot={{ r: 4, fill: '#f59e0b' }} />
+                                    <Line name={t('load.hsr_section')} type="monotone" dataKey="avgHsr" stroke="#f59e0b" strokeWidth={3} dot={{ r: 4, fill: '#f59e0b' }} />
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
@@ -292,7 +296,7 @@ export default function InternalLoadPage() {
                     <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                         <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                             <TrendingUp className="w-4 h-4 text-blue-500" />
-                            Media Equipo: Acc / Dec (+3g)
+                            {t('load.team_avg_acc_dec')}
                         </h3>
                         <div className="h-48">
                             <ResponsiveContainer width="100%" height="100%">
@@ -302,8 +306,8 @@ export default function InternalLoadPage() {
                                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                                    <Bar name="Acc (+3g)" dataKey="avgAcc" fill="#10b981" radius={[4, 4, 0, 0]} />
-                                    <Bar name="Dec (-3g)" dataKey="avgDec" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                    <Bar name={t('load.acc_label')} dataKey="avgAcc" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                    <Bar name={t('load.dec_label')} dataKey="avgDec" fill="#ef4444" radius={[4, 4, 0, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>
@@ -318,26 +322,28 @@ export default function InternalLoadPage() {
                     <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                         <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                             <Activity className="w-4 h-4 text-red-500" />
-                            Media Equipo: ACWR (Riesgo)
+                            {t('load.team_acwr_risk')}
                         </h3>
                         <div className="h-48">
                             <ResponsiveContainer width="100%" height="100%">
                                 <ComposedChart data={teamInternalStats}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
 
+
+
                                     {/* Zones Background */}
-                                    <ReferenceArea y1={0.8} y2={1.3} fill="#10b981" fillOpacity={0.1} strokeOpacity={0} /> {/* Green Zone */}
-                                    <ReferenceArea y1={1.5} y2={3.0} fill="#ef4444" fillOpacity={0.05} strokeOpacity={0} /> {/* Red Zone */}
+                                    <ReferenceArea y1={0.8} y2={1.3} fill="#10b981" fillOpacity={0.25} strokeOpacity={0} /> {/* Green Zone - Safe */}
+                                    <ReferenceArea y1={1.5} y2={2.5} fill="#ef4444" fillOpacity={0.15} strokeOpacity={0} /> {/* Red Zone - Risk */}
 
                                     <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                                    <YAxis domain={[0, 'auto']} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                                    <YAxis domain={[0, 2.5]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
 
                                     <ReferenceLine y={1.5} stroke="#ef4444" strokeDasharray="3 3" strokeOpacity={0.5} />
                                     <ReferenceLine y={0.8} stroke="#10b981" strokeDasharray="3 3" strokeOpacity={0.5} />
                                     <ReferenceLine y={1.3} stroke="#10b981" strokeDasharray="3 3" strokeOpacity={0.5} />
 
-                                    <Line type="monotone" dataKey="acwr" stroke="#ef4444" strokeWidth={3} dot={{ r: 4, fill: '#ef4444' }} />
+                                    <Line name={t('load.acwr_ratio')} type="monotone" dataKey="acwr" stroke="#ef4444" strokeWidth={3} dot={{ r: 4, fill: '#ef4444' }} />
                                 </ComposedChart>
                             </ResponsiveContainer>
                         </div>
@@ -347,7 +353,7 @@ export default function InternalLoadPage() {
                     <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                         <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                             <TrendingUp className="w-4 h-4 text-blue-500" />
-                            Media Equipo: Evolución Carga
+                            {t('load.team_load_evolution')}
                         </h3>
                         <div className="h-48">
                             <ResponsiveContainer width="100%" height="100%">
@@ -357,8 +363,8 @@ export default function InternalLoadPage() {
                                     <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                                    <Line name="Carga Aguda" type="monotone" dataKey="acuteLoad" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6' }} />
-                                    <Line name="Carga Crónica" type="monotone" dataKey="chronicLoad" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+                                    <Line name={t('load.acute_load')} type="monotone" dataKey="acuteLoad" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4, fill: '#3b82f6' }} />
+                                    <Line name={t('load.chronic_load')} type="monotone" dataKey="chronicLoad" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="5 5" dot={false} />
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
@@ -368,7 +374,7 @@ export default function InternalLoadPage() {
                     <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                         <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
                             <Heart className="w-4 h-4 text-emerald-500" />
-                            Media Equipo: Tendencia Wellness
+                            {t('load.team_wellness_trend')}
                         </h3>
                         <div className="h-48">
                             <ResponsiveContainer width="100%" height="100%">
@@ -377,7 +383,7 @@ export default function InternalLoadPage() {
                                     <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <YAxis domain={[1, 5]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                                    <Line type="monotone" dataKey="avgWellness" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
+                                    <Line name={t('load.wellness')} type="monotone" dataKey="avgWellness" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
@@ -417,21 +423,21 @@ export default function InternalLoadPage() {
                                     <div className="bg-blue-50/50 p-3 rounded-xl border border-blue-100 text-center">
                                         <Activity className="w-4 h-4 text-blue-500 mx-auto mb-1" />
                                         <p className="text-2xl font-black text-text-primary">{player.avgWellness}</p>
-                                        <p className="text-[10px] uppercase font-bold text-blue-400">Wellness</p>
+                                        <p className="text-[10px] uppercase font-bold text-blue-400">{t('load.wellness')}</p>
                                     </div>
 
                                     {/* RPE Avg Box */}
                                     <div className="bg-purple-50/50 p-3 rounded-xl border border-purple-100 text-center">
                                         <Dumbbell className="w-4 h-4 text-purple-500 mx-auto mb-1" />
                                         <p className="text-2xl font-black text-text-primary">{player.avgRpe}</p>
-                                        <p className="text-[10px] uppercase font-bold text-purple-400">RPE Avg</p>
+                                        <p className="text-[10px] uppercase font-bold text-purple-400">{t('load.rpe_avg')}</p>
                                     </div>
 
                                     {/* Load Box */}
                                     <div className="bg-amber-50/50 p-3 rounded-xl border border-amber-100 text-center">
                                         <TrendingUp className="w-4 h-4 text-amber-500 mx-auto mb-1" />
                                         <p className="text-xl font-black text-text-primary truncate" title={player.totalLoad}>{player.totalLoad}</p>
-                                        <p className="text-[10px] uppercase font-bold text-amber-400">Carga (UA)</p>
+                                        <p className="text-[10px] uppercase font-bold text-amber-400">{t('load.load_units')}</p>
                                     </div>
                                 </>
                             ) : (
@@ -440,21 +446,21 @@ export default function InternalLoadPage() {
                                     <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 text-center">
                                         <Activity className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
                                         <p className="text-2xl font-black text-text-primary">{player.avgDist}</p>
-                                        <p className="text-[10px] uppercase font-bold text-emerald-400">Dist. (m)</p>
+                                        <p className="text-[10px] uppercase font-bold text-emerald-400">{t('load.distance_m')}</p>
                                     </div>
 
                                     {/* HSR Box */}
                                     <div className="bg-orange-50/50 p-3 rounded-xl border border-orange-100 text-center">
                                         <Zap className="w-4 h-4 text-orange-500 mx-auto mb-1" />
                                         <p className="text-2xl font-black text-text-primary">{player.avgHsr}</p>
-                                        <p className="text-[10px] uppercase font-bold text-orange-400">HSR (m)</p>
+                                        <p className="text-[10px] uppercase font-bold text-orange-400">{t('load.hsr_m')}</p>
                                     </div>
 
                                     {/* Vmax Box */}
                                     <div className="bg-red-50/50 p-3 rounded-xl border border-red-100 text-center">
                                         <Gauge className="w-4 h-4 text-red-500 mx-auto mb-1" />
                                         <p className="text-xl font-black text-text-primary">{player.maxSpeed}</p>
-                                        <p className="text-[10px] uppercase font-bold text-red-400">Vmax</p>
+                                        <p className="text-[10px] uppercase font-bold text-red-400">{t('load.vmax')}</p>
                                     </div>
                                 </>
                             )}
@@ -463,9 +469,9 @@ export default function InternalLoadPage() {
                         {/* Mini load bar or visual */}
                         <div className="mt-4 pt-4 border-t border-gray-50 flex justify-between items-center text-xs text-text-secondary">
                             <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" /> {view === 'internal' ? `${player.sessionCount} sesiones` : `${player.gpsCount} registros`}
+                                <Clock className="w-3 h-3" /> {view === 'internal' ? `${player.sessionCount} ${t('load.sessions')}` : `${player.gpsCount} ${t('load.records')}`}
                             </span>
-                            <span className="text-primary font-medium group-hover:underline">Ver detalles &rarr;</span>
+                            <span className="text-primary font-medium group-hover:underline">{t('load.view_details')} &rarr;</span>
                         </div>
                     </Link>
                 ))}
@@ -473,7 +479,7 @@ export default function InternalLoadPage() {
 
             {playersData.length === 0 && !loading && (
                 <div className="text-center py-20 text-gray-400">
-                    No hay datos registrados en este periodo.
+                    {t('load.no_data_period')}
                 </div>
             )}
         </div>

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useMethodology } from '@/hooks/useMethodology'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface TreatmentFormProps {
     activeInjuries?: any[]
@@ -44,6 +45,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
 
     useEffect(() => {
         loadPlayers()
@@ -54,7 +56,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
         if (initialData) {
             setFormData({
                 player_id: initialData.player_id || '',
-                staff_id: initialData.staff_id || '',
+                staff_id: initialData.staff_id || initialData.fisio_id || '',
                 technique: initialData.technique || '',
                 body_zone: initialData.body_zone || '',
                 treatment_date: initialData.treatment_date ? initialData.treatment_date.split('T')[0] : new Date().toISOString().split('T')[0],
@@ -106,7 +108,8 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                 error = updateError
             } else {
                 // Insert
-                const { error: insertError } = await supabase.from('treatments').insert(payload)
+                if (!organizationId) throw new Error('No organization found')
+                const { error: insertError } = await supabase.from('treatments').insert({ ...payload, organization_id: organizationId })
                 error = insertError
             }
 
@@ -188,11 +191,20 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                             className="input"
                         >
                             <option value="">-- {t('treatments.form.select_physio')} --</option>
-                            {staffList.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    {s.first_name} {s.last_name}
-                                </option>
-                            ))}
+                            {staffList
+                                .filter(s => s.role?.toLowerCase().includes('fisio'))
+                                .map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                        {s.first_name} {s.last_name}
+                                    </option>
+                                ))}
+                            {staffList.filter(s => s.role?.toLowerCase().includes('fisio')).length === 0 && (
+                                staffList.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                        {s.first_name} {s.last_name} ({s.role})
+                                    </option>
+                                ))
+                            )}
                         </select>
                     </div>
 
@@ -260,7 +272,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                         >
                             <option value="">{t('treatments.form.select_zone')}</option>
                             {BODY_ZONES.map((zone) => (
-                                <option key={zone} value={zone}>{t(`common.body_zones.${zone}`)}</option>
+                                <option key={zone} value={zone}>{t(`common.body_zones.${zone}` as any)}</option>
                             ))}
                         </select>
                     </div>
@@ -344,7 +356,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                         <div /> /* Spacer */
                     )}
 
-                    <button type="submit" disabled={loading} className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg">
+                    <button type="submit" disabled={loading} className="w-full md:w-auto bg-primary hover:bg-primary text-white px-10 py-4 h-14 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg">
                         {loading ? t('common.saving') : (initialData ? t('treatments.form.save_changes' as any) : t('treatments.form.save_btn'))}
                     </button>
                 </div>

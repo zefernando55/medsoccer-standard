@@ -223,7 +223,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                     <PermissionGate resource="injuries" action="create">
                         <button
                             onClick={() => setShowTypeSelector(true)}
-                            className="flex items-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg"
+                            className="flex items-center gap-3 bg-primary hover:bg-primary text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg"
                         >
                             <Plus className="w-6 h-6" />
                             {t('injuries.new_injury_consultation')}
@@ -299,9 +299,9 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                             {/* Option 1: Injury */}
                             <Link
                                 href="/injuries/new"
-                                className="group p-6 rounded-2xl border-2 border-border hover:border-blue-500 hover:bg-blue-500/5 transition-all text-left flex flex-col gap-4"
+                                className="group p-6 rounded-2xl border-2 border-border hover:border-primary/50 hover:bg-primary/50/5 transition-all text-left flex flex-col gap-4"
                             >
-                                <div className="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                                <div className="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                                     <Activity className="w-8 h-8" />
                                 </div>
                                 <div>
@@ -338,7 +338,7 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }:
     const getTypeColor = (type: string) => {
         const t = type?.toLowerCase() || ''
         if (t.includes('muscular')) return 'bg-red-500/30 text-red-600 border-red-500/40'
-        if (t.includes('ligamentosa')) return 'bg-blue-500/30 text-blue-600 border-blue-500/40'
+        if (t.includes('ligamentosa')) return 'bg-primary/50/30 text-primary border-primary/50/40'
         if (t.includes('tendinosa')) return 'bg-yellow-500/30 text-yellow-600 border-yellow-500/40'
         if (t.includes('articular')) return 'bg-emerald-500/30 text-emerald-600 border-emerald-500/40'
         if (t.includes('osea') || t.includes('ósea')) return 'bg-orange-500/30 text-orange-600 border-orange-500/40'
@@ -411,7 +411,7 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }:
     let barColor = 'bg-gray-200'
     if (pct < 33) barColor = 'bg-red-500'
     else if (pct < 66) barColor = 'bg-amber-500'
-    else barColor = 'bg-blue-600'
+    else barColor = 'bg-primary'
 
     // --- ACWR Calculation (Acute:Chronic Workload Ratio) ---
     const calculateACWR = () => {

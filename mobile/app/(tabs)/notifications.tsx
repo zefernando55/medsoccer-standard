@@ -21,6 +21,7 @@ import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'expo-router';
 import { useColorScheme as useRNColorScheme } from 'react-native';
+import { useI18n } from '../../context/i18n';
 
 interface Notification {
     id: string;
@@ -46,6 +47,7 @@ interface Notification {
 }
 
 export default function NotificationsScreen() {
+    const { t, language } = useI18n();
     const { user, profile, refreshUnread } = useAuth();
     const colorScheme = useRNColorScheme();
     const router = useRouter();
@@ -197,18 +199,18 @@ export default function NotificationsScreen() {
                     sender_id: user?.id,
                     recipient_id: replyModal.sender.id,
                     type: 'message',
-                    title: `Respuesta de ${profile?.full_name || 'Jugador'}`,
+                    title: t('mobile.notifications.types.message').replace('MESSAGE', 'Respuesta').replace('Respuesta', `Respuesta de ${profile?.full_name || t('mobile.home.unknown_player')}`),
                     message: replyText
                 });
             }
 
-            Alert.alert('¡Enviado!', 'Tu respuesta ha sido enviada.');
+            Alert.alert(t('mobile.notifications.sent_alert'), t('mobile.notifications.sent_success'));
             setReplyModal(null);
             setReplyText('');
             onRefresh();
         } catch (e) {
             console.error('Error sending reply:', e);
-            Alert.alert('Error', 'No se pudo enviar la respuesta.');
+            Alert.alert(t('common.error'), t('mobile.notifications.error_send'));
         } finally {
             setSending(false);
         }
@@ -223,18 +225,18 @@ export default function NotificationsScreen() {
                 sender_id: user?.id,
                 recipient_id: selectedStaff,
                 type: 'message',
-                title: `Nuevo mensaje de ${profile?.full_name || 'Jugador'}`,
+                title: t('mobile.notifications.types.message').replace('MESSAGE', 'Nuevo mensaje').replace('Nuevo mensaje', `Nuevo mensaje de ${profile?.full_name || t('mobile.home.unknown_player')}`),
                 message: replyText
             });
 
-            Alert.alert('¡Enviado!', 'Tu mensaje ha sido enviado.');
+            Alert.alert(t('mobile.notifications.sent_alert'), t('mobile.notifications.sent_success'));
             setComposeModal(false);
             setReplyText('');
             setSelectedStaff(null);
             onRefresh();
         } catch (e) {
             console.error('Error sending message:', e);
-            Alert.alert('Error', 'No se pudo enviar el mensaje.');
+            Alert.alert(t('common.error'), t('mobile.notifications.error_send'));
         } finally {
             setSending(false);
         }
@@ -300,13 +302,13 @@ export default function NotificationsScreen() {
 
     const getTypeLabel = (type: string) => {
         switch (type) {
-            case 'rpe_reminder': return 'ESFUERZO RPE';
-            case 'wellness_reminder': return 'WELLNESS';
-            case 'session_update': return 'CITA ACTUALIZADA';
-            case 'treatment_scheduled': return 'TRATAMIENTO';
-            case 'alert': return 'ALERTA MÉDICA';
-            case 'message': return 'MENSAJE';
-            default: return 'AVISO';
+            case 'rpe_reminder': return t('mobile.notifications.types.rpe');
+            case 'wellness_reminder': return t('mobile.notifications.types.wellness');
+            case 'session_update': return t('mobile.notifications.types.update');
+            case 'treatment_scheduled': return t('mobile.notifications.types.treatment');
+            case 'alert': return t('mobile.notifications.types.alert');
+            case 'message': return t('mobile.notifications.types.message');
+            default: return t('mobile.notifications.types.default');
         }
     };
 
@@ -318,11 +320,11 @@ export default function NotificationsScreen() {
         const diffHours = Math.floor(diffMins / 60);
         const diffDays = Math.floor(diffHours / 24);
 
-        if (diffMins < 1) return 'Ahora';
-        if (diffMins < 60) return `Hace ${diffMins}m`;
-        if (diffHours < 24) return `Hace ${diffHours}h`;
-        if (diffDays < 7) return `Hace ${diffDays}d`;
-        return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        if (diffMins < 1) return t('mobile.notifications.now');
+        if (diffMins < 60) return t('mobile.notifications.ago_mins').replace('{n}', diffMins.toString());
+        if (diffHours < 24) return t('mobile.notifications.ago_hours').replace('{n}', diffHours.toString());
+        if (diffDays < 7) return t('mobile.notifications.ago_days').replace('{n}', diffDays.toString());
+        return date.toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { day: 'numeric', month: 'short' });
     };
 
     const unreadCount = notifications.filter(n => !n.read_at).length;
@@ -368,10 +370,10 @@ export default function NotificationsScreen() {
                         <Bell size={22} className="text-blue-600 dark:text-blue-400" />
                     </View>
                     <View>
-                        <Text className="text-2xl font-black text-slate-900 dark:text-white">Avisos</Text>
+                        <Text className="text-2xl font-black text-slate-900 dark:text-white">{t('mobile.notifications.title')}</Text>
                         {unreadCount > 0 && (
                             <View className="bg-red-500 px-2 py-0.5 rounded-full self-start mt-0.5">
-                                <Text className="text-[10px] font-bold text-white uppercase">{unreadCount} pendientes</Text>
+                                <Text className="text-[10px] font-bold text-white uppercase">{t('mobile.notifications.unread_count').replace('{count}', unreadCount.toString())}</Text>
                             </View>
                         )}
                     </View>
@@ -412,7 +414,7 @@ export default function NotificationsScreen() {
                         fontSize: 14,
                         fontWeight: 'bold',
                         color: activeTab === 'received' ? (colorScheme === 'dark' ? '#60A5FA' : '#2563EB') : '#64748B'
-                    }}>Recibidos</Text>
+                    }}>{t('mobile.notifications.tabs.received')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                     style={{
@@ -433,7 +435,7 @@ export default function NotificationsScreen() {
                         fontSize: 14,
                         fontWeight: 'bold',
                         color: activeTab === 'sent' ? (colorScheme === 'dark' ? '#60A5FA' : '#2563EB') : '#64748B'
-                    }}>Enviados</Text>
+                    }}>{t('mobile.notifications.tabs.sent')}</Text>
                 </TouchableOpacity>
             </View>
 
@@ -449,9 +451,9 @@ export default function NotificationsScreen() {
                         <View className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mb-6">
                             <Bell size={40} className="text-slate-300 dark:text-slate-600" />
                         </View>
-                        <Text className="text-xl font-black text-slate-800 dark:text-white">Sin avisos</Text>
+                        <Text className="text-xl font-black text-slate-800 dark:text-white">{t('mobile.notifications.empty_title')}</Text>
                         <Text className="text-sm text-slate-500 dark:text-slate-400 mt-2 text-center">
-                            {activeTab === 'received' ? 'Cuando recibas un aviso, aparecerá aquí' : 'Aún no has enviado mensajes'}
+                            {activeTab === 'received' ? t('mobile.notifications.empty_received') : t('mobile.notifications.empty_sent')}
                         </Text>
                     </View>
                 ) : (
@@ -460,7 +462,7 @@ export default function NotificationsScreen() {
                         {todayNotifications.length > 0 && (
                             <>
                                 <View className="mb-4">
-                                    <Text className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2">Hoy</Text>
+                                    <Text className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2">{t('mobile.notifications.today')}</Text>
                                 </View>
                                 <View className="gap-4 mb-6">
                                     {todayNotifications.map((notification) => {
@@ -527,7 +529,7 @@ export default function NotificationsScreen() {
                         {historyNotifications.length > 0 && (
                             <>
                                 <View className="mb-4">
-                                    <Text className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2">Historial</Text>
+                                    <Text className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2">{t('mobile.notifications.history')}</Text>
                                 </View>
                                 <View className="gap-4">
                                     {historyNotifications.slice(0, showMore ? historyNotifications.length : 6).map((notification) => {
@@ -593,7 +595,7 @@ export default function NotificationsScreen() {
                                         className="flex-row items-center justify-center py-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 mt-4"
                                         onPress={() => setShowMore(true)}
                                     >
-                                        <Text className="text-sm font-black text-blue-600 dark:text-blue-400 mr-2">Mostrar todos ({historyNotifications.length})</Text>
+                                        <Text className="text-sm font-black text-blue-600 dark:text-blue-400 mr-2">{t('mobile.notifications.show_all').replace('{count}', historyNotifications.length.toString())}</Text>
                                         <ChevronRight size={16} className="text-blue-600 dark:text-blue-400" />
                                     </TouchableOpacity>
                                 )}
@@ -603,7 +605,7 @@ export default function NotificationsScreen() {
                                         className="flex-row items-center justify-center py-4"
                                         onPress={() => setShowMore(false)}
                                     >
-                                        <Text className="text-sm font-black text-slate-400">Ocultar</Text>
+                                        <Text className="text-sm font-black text-slate-400">{t('mobile.notifications.hide')}</Text>
                                     </TouchableOpacity>
                                 )}
                             </>
@@ -626,7 +628,7 @@ export default function NotificationsScreen() {
                     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                         <View className="bg-white dark:bg-slate-900 rounded-t-[40px] p-6 pb-12 shadow-2xl border-t border-slate-100 dark:border-slate-800">
                             <View className="flex-row justify-between items-center mb-6">
-                                <Text className="text-xl font-black text-slate-900 dark:text-white">Nuevo Mensaje</Text>
+                                <Text className="text-xl font-black text-slate-900 dark:text-white">{t('mobile.notifications.compose_title')}</Text>
                                 <TouchableOpacity
                                     onPress={() => setComposeModal(false)}
                                     className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
@@ -635,7 +637,7 @@ export default function NotificationsScreen() {
                                 </TouchableOpacity>
                             </View>
 
-                            <Text className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Enviar a:</Text>
+                            <Text className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">{t('mobile.notifications.compose_to')}</Text>
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
@@ -661,7 +663,7 @@ export default function NotificationsScreen() {
 
                             <TextInput
                                 className="bg-slate-50 dark:bg-slate-800 border-2 border-slate-50 dark:border-slate-800 rounded-3xl p-5 text-slate-900 dark:text-white text-base min-h-[140] mb-6"
-                                placeholder="Escribe tu mensaje aquí..."
+                                placeholder={t('mobile.notifications.compose_placeholder')}
                                 placeholderTextColor="#94A3B8"
                                 multiline
                                 value={replyText}
@@ -678,7 +680,7 @@ export default function NotificationsScreen() {
                                     <ActivityIndicator color="#FFF" />
                                 ) : (
                                     <>
-                                        <Text className="text-white text-base font-black mr-2">Enviar Mensaje</Text>
+                                        <Text className="text-white text-base font-black mr-2">{t('mobile.notifications.send_btn')}</Text>
                                         <Send size={18} color="#FFF" />
                                     </>
                                 )}
@@ -702,7 +704,7 @@ export default function NotificationsScreen() {
                     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                         <View className="bg-white dark:bg-slate-900 rounded-t-[40px] p-6 pb-12 shadow-2xl border-t border-slate-100 dark:border-slate-800">
                             <View className="flex-row justify-between items-center mb-6">
-                                <Text className="text-xl font-black text-slate-900 dark:text-white">Detalle del Aviso</Text>
+                                <Text className="text-xl font-black text-slate-900 dark:text-white">{t('mobile.notifications.reply_title')}</Text>
                                 <TouchableOpacity
                                     onPress={() => setReplyModal(null)}
                                     className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
@@ -719,7 +721,7 @@ export default function NotificationsScreen() {
                                         </View>
                                         <View>
                                             <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-3">
-                                                {activeTab === 'received' ? 'De:' : 'Para:'}
+                                                {activeTab === 'received' ? t('mobile.notifications.from') : t('mobile.notifications.to')}
                                             </Text>
                                             <Text className="text-sm font-black text-slate-700 dark:text-slate-200">
                                                 {activeTab === 'received'
@@ -728,8 +730,8 @@ export default function NotificationsScreen() {
                                             </Text>
                                         </View>
                                     </View>
-                                    <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{replyModal.title || 'Sin título'}</Text>
-                                    <Text className="text-base text-slate-600 dark:text-slate-400 leading-6">{replyModal.message || 'Sin mensaje'}</Text>
+                                    <Text className="text-lg font-black text-slate-900 dark:text-white mb-2">{replyModal.title || '...'}</Text>
+                                    <Text className="text-base text-slate-600 dark:text-slate-400 leading-6">{replyModal.message || '...'}</Text>
                                 </View>
                             )}
 
@@ -737,7 +739,7 @@ export default function NotificationsScreen() {
                                 <>
                                     <TextInput
                                         className="bg-slate-50 dark:bg-slate-800 border-2 border-slate-50 dark:border-slate-800 rounded-3xl p-5 text-slate-900 dark:text-white text-base min-h-[120] mb-6"
-                                        placeholder="Escribe tu respuesta..."
+                                        placeholder={t('mobile.notifications.reply_placeholder')}
                                         placeholderTextColor="#94A3B8"
                                         multiline
                                         value={replyText}
@@ -754,7 +756,7 @@ export default function NotificationsScreen() {
                                             <ActivityIndicator color="#FFF" />
                                         ) : (
                                             <>
-                                                <Text className="text-white text-base font-black mr-2">Enviar Respuesta</Text>
+                                                <Text className="text-white text-base font-black mr-2">{t('mobile.notifications.reply_btn')}</Text>
                                                 <Send size={18} color="#FFF" />
                                             </>
                                         )}
@@ -767,7 +769,7 @@ export default function NotificationsScreen() {
                                     className="h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex-row justify-center items-center"
                                     onPress={() => setReplyModal(null)}
                                 >
-                                    <Text className="text-slate-900 dark:text-white text-base font-black">Cerrar</Text>
+                                    <Text className="text-slate-900 dark:text-white text-base font-black">{t('common.close')}</Text>
                                 </TouchableOpacity>
                             )}
                         </View>

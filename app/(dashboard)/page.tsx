@@ -23,9 +23,20 @@ export default async function DashboardPage() {
     // Get user profile
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
 
-    // Redirect players to their mobile view
+    // Redirect players to their real profile
     if (profile?.role === 'jugador') {
-        redirect('/mobile-demo')
+        const { data: player } = await supabase
+            .from('players')
+            .select('id')
+            .eq('user_id', user.id)
+            .single()
+
+        if (player) {
+            redirect(`/players/${player.id}`)
+        } else {
+            // Fallback if player record is not linked yet
+            redirect('/mobile-demo')
+        }
     }
 
     const { data: players } = await supabase
@@ -122,6 +133,130 @@ export default async function DashboardPage() {
     // Load KPI
     const avgLoad = 2450
 
+    // --- ACWR CALCULATION FOR TEAM ---
+    // Need 28 days for chronic load calculation
+    const twentyEightDaysAgo = new Date(today)
+    twentyEightDaysAgo.setDate(today.getDate() - 28)
+
+    const { data: rpeLogsData } = await supabase.from('rpe_logs')
+        .select('*')
+        .gte('created_at', twentyEightDaysAgo.toISOString())
+
+    const { data: sessionRpe } = await supabase.from('sessions')
+        .select('player_id, rpe, duration_minutes, session_date')
+        .gte('session_date', twentyEightDaysAgo.toISOString().split('T')[0])
+        .not('rpe', 'is', null)
+
+    // Calculate Team ACWR
+    const internalMap: Record<string, any> = {}
+    const allInternalDates = new Set([
+        ...(rpeLogsData?.map(r => r.created_at.split('T')[0]) || []),
+        ...(sessionRpe?.map(s => s.session_date) || [])
+    ])
+
+    allInternalDates.forEach(date => {
+        if (!date) return
+        if (!internalMap[date]) {
+            internalMap[date] = { date, load: 0, loadCount: 0 }
+        }
+
+        const dayRpeLogs = (rpeLogsData as any[])?.filter(r => r.created_at.split('T')[0] === date) || []
+        const daySessionRpe = (sessionRpe as any[])?.filter(s => s.session_date === date) || []
+
+        dayRpeLogs.forEach(r => {
+            internalMap[date].load += (r.rpe_value * (r.session_duration || 90))
+            internalMap[date].loadCount++
+        })
+        daySessionRpe.forEach(s => {
+            internalMap[date].load += (s.rpe * (s.duration_minutes || 90))
+            internalMap[date].loadCount++
+        })
+    })
+
+    const sortedInternalDates = Array.from(allInternalDates).sort()
+    const teamInternalStats: any[] = []
+
+    let acuteEWMA = 0
+    let chronicEWMA = 0
+    const lambdaAcute = 2 / (7 + 1)
+    const lambdaChronic = 2 / (28 + 1)
+
+    sortedInternalDates.forEach((date, i) => {
+        const day = internalMap[date]
+        const avgDayLoad = day.loadCount > 0 ? day.load / day.loadCount : 0
+
+        if (i === 0) {
+            acuteEWMA = avgDayLoad
+            chronicEWMA = avgDayLoad
+        } else {
+            acuteEWMA = (avgDayLoad * lambdaAcute) + ((1 - lambdaAcute) * acuteEWMA)
+            chronicEWMA = (avgDayLoad * lambdaChronic) + ((1 - lambdaChronic) * chronicEWMA)
+        }
+
+        const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
+
+        // Only show last 7 days in chart
+        if (date >= sevenDaysAgo.toISOString().split('T')[0]) {
+            teamInternalStats.push({
+                date,
+                label: new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+                acwr
+            })
+        }
+    })
+
+    // Calculate per-player ACWR for alerts
+    const playersWithAlerts = players?.map(p => {
+        const pRpeLogs = (rpeLogsData as any[])?.filter(r => r.player_id === p.id) || []
+        const pSessionRpe = (sessionRpe as any[])?.filter(s => s.player_id === p.id) || []
+
+        const allRpeValues = [
+            ...pRpeLogs.map(r => ({ rpe: r.rpe_value, duration: r.session_duration || 90, date: r.created_at.split('T')[0] })),
+            ...pSessionRpe.map(s => ({ rpe: s.rpe, duration: s.duration_minutes || 90, date: s.session_date }))
+        ]
+
+        if (allRpeValues.length === 0) return null
+
+        // Sort by date
+        allRpeValues.sort((a, b) => a.date.localeCompare(b.date))
+
+        // Group by date and calculate daily load
+        const dailyLoads: Record<string, number> = {}
+        allRpeValues.forEach(val => {
+            if (!dailyLoads[val.date]) {
+                dailyLoads[val.date] = 0
+            }
+            dailyLoads[val.date] += val.rpe * val.duration
+        })
+
+        // Calculate ACWR using sorted dates
+        const sortedDates = Object.keys(dailyLoads).sort()
+        let pAcute = 0
+        let pChronic = 0
+
+        sortedDates.forEach((date, idx) => {
+            const load = dailyLoads[date]
+            if (idx === 0) {
+                pAcute = load
+                pChronic = load
+            } else {
+                pAcute = (load * lambdaAcute) + ((1 - lambdaAcute) * pAcute)
+                pChronic = (load * lambdaChronic) + ((1 - lambdaChronic) * pChronic)
+            }
+        })
+
+        const acwr = pChronic === 0 ? 0 : Number((pAcute / pChronic).toFixed(2))
+
+        if (acwr > 1.5 || acwr < 0.8) {
+            return {
+                ...p,
+                acwr,
+                alertType: acwr > 1.5 ? 'red' : 'yellow'
+            }
+        }
+        return null
+    }).filter(Boolean) || []
+
     // --- LISTS DATA ---
     const sortedInjuries = [...(activeInjuries || [])].sort((a, b) => b.injury_date.localeCompare(a.injury_date))
 
@@ -201,6 +336,8 @@ export default async function DashboardPage() {
             recentSessions={recentSessions || []}
             todayAlerts={todayAlertsFormatted}
             historyAlerts={historyAlertsFormatted}
+            teamAcwrData={teamInternalStats}
+            playersWithLoadAlerts={playersWithAlerts}
         />
     )
 }

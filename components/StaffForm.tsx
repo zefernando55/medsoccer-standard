@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Camera, Mail, Lock, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react'
 import ImageUploader from '@/components/shared/ImageUploader'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface StaffFormProps {
     onSuccess: () => void
@@ -53,6 +54,7 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
 
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -92,7 +94,8 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                             userType: 'staff',
                             role: ROLE_MAPPING[formData.role] || 'fisio',
                             firstName: formData.first_name,
-                            lastName: formData.last_name
+                            lastName: formData.last_name,
+                            organizationId
                         })
                     })
 
@@ -117,10 +120,11 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                     setSuccess(`¡Staff creado! Email: ${formData.email} | Contraseña: ${formData.password}`)
                 } else {
                     // Crear solo en tabla staff (sin cuenta de acceso)
+                    if (!organizationId) throw new Error('No organization found')
                     const { password, ...insertData } = formData
                     const { error: insertError } = await supabase
                         .from('staff')
-                        .insert(insertData)
+                        .insert({ ...insertData, organization_id: organizationId })
 
                     if (insertError) throw insertError
                     setSuccess('Staff creado (sin cuenta de acceso)')
@@ -231,7 +235,7 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-blue-100 rounded-lg">
-                                <UserPlus className="w-5 h-5 text-blue-600" />
+                                <UserPlus className="w-5 h-5 text-primary" />
                             </div>
                             <div>
                                 <h3 className="font-bold text-foreground">Cuenta de Acceso</h3>
@@ -247,12 +251,12 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                                 onChange={e => setCreateAccount(e.target.checked)}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                         </label>
                     </div>
 
                     {createAccount && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800 animate-fade-in">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-primary/5 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800 animate-fade-in">
                             <div>
                                 <label className="label flex items-center gap-2">
                                     <Mail className="w-4 h-4" />
@@ -292,7 +296,7 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                                 </div>
                             </div>
                             <div className="md:col-span-2">
-                                <p className="text-xs text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
+                                <p className="text-xs text-primary dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
                                     💡 El usuario podrá cambiar su contraseña después de iniciar sesión por primera vez.
                                     Asegúrate de comunicarle sus credenciales de forma segura.
                                 </p>
@@ -306,7 +310,7 @@ export default function StaffForm({ onSuccess, initialData }: StaffFormProps) {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 h-12 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm w-full md:w-auto disabled:opacity-50"
+                    className="bg-primary hover:bg-primary text-white px-8 py-3.5 h-12 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm w-full md:w-auto disabled:opacity-50"
                 >
                     {loading ? 'Guardando...' : initialData ? 'Actualizar Staff' : (createAccount ? 'Crear Staff con Cuenta' : 'Crear Staff')}
                 </button>

@@ -4,11 +4,63 @@ import React from 'react'
 import { Activity, Users, TrendingUp, Dumbbell } from 'lucide-react'
 import { useMethodology } from '@/hooks/useMethodology'
 import InjuryChart from '@/components/InjuryChart'
-import WellnessChart from '@/components/WellnessChart'
 import DashboardAlerts from '@/components/DashboardAlerts'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, ReferenceArea, CartesianGrid } from 'recharts'
+
+// ACWR Team Chart Component
+function ACWRTeamChart({ data }: { data: any[] }) {
+    const { t } = useI18n()
+    if (!data || data.length === 0) {
+        return <div className="h-full flex items-center justify-center text-muted-foreground text-sm">{t('load.no_data')}</div>
+    }
+
+    return (
+        <div className="h-full w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+
+                    {/* Green Safe Zone */}
+                    <ReferenceArea y1={0.8} y2={1.3} fill="#10b981" fillOpacity={0.25} strokeOpacity={0} />
+
+                    <XAxis
+                        dataKey="label"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    />
+                    <YAxis
+                        domain={[0, 2.5]}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    />
+                    <Tooltip
+                        contentStyle={{
+                            borderRadius: '12px',
+                            border: '1px solid hsl(var(--border))',
+                            backgroundColor: 'hsl(var(--card))',
+                            color: 'hsl(var(--foreground))',
+                            boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'
+                        }}
+                    />
+
+                    <Line
+                        name={t('load.acwr_ratio')}
+                        type="monotone"
+                        dataKey="acwr"
+                        stroke="#ef4444"
+                        strokeWidth={3}
+                        dot={{ r: 4, fill: '#ef4444' }}
+                    />
+                </ComposedChart>
+            </ResponsiveContainer>
+        </div>
+    )
+}
 
 interface DashboardAlert {
     id: string
@@ -28,6 +80,8 @@ interface DashboardClientProps {
     recentSessions: any[]
     todayAlerts: any[]
     historyAlerts: any[]
+    teamAcwrData: any[]
+    playersWithLoadAlerts: any[]
 }
 
 export default function DashboardClient({
@@ -42,7 +96,9 @@ export default function DashboardClient({
     activeInjuries,
     recentSessions,
     todayAlerts,
-    historyAlerts
+    historyAlerts,
+    teamAcwrData,
+    playersWithLoadAlerts
 }: DashboardClientProps) {
     const { t } = useI18n()
     const { phases, getTranslatedName, getPhaseColor } = useMethodology()
@@ -75,10 +131,10 @@ export default function DashboardClient({
                 <StatsCard title={t('dashboard.training_load')} value={avgLoad} secondaryValue="UA" icon={Dumbbell} color={avgLoad > 2200 ? 'warning' : 'success'} />
             </div>
 
-            {/* 2. Charts Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[380px]">
-                {/* Left: Status Pie (1/3 width) */}
-                <div className="card flex flex-col p-5 lg:col-span-1 bg-card text-card-foreground">
+            {/* 2. Charts Row - 3 Equal Cards */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Card 1: Status Pie */}
+                <div className="card flex flex-col p-5 bg-card text-card-foreground h-[380px]">
                     <h3 className="font-semibold mb-4 flex items-center gap-2">
                         <ChartPieIcon className="w-4 h-4 text-muted-foreground" />
                         {t('players.status')}
@@ -93,17 +149,95 @@ export default function DashboardClient({
                     </div>
                 </div>
 
-                {/* Right: Wellness Line Chart (2/3 width) */}
-                <div className="card flex flex-col p-5 lg:col-span-2 bg-card text-card-foreground">
+                {/* Card 2: ACWR Chart */}
+                <div className="card flex flex-col p-5 bg-card text-card-foreground h-[380px]">
                     <h3 className="font-semibold mb-4 flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4 text-muted-foreground" />
-                        {t('dashboard.wellness_status')} vs {t('nav.load_control')}
+                        <Activity className="w-4 h-4 text-red-500" />
+                        {t('load.team_acwr_risk')}
                     </h3>
                     <div className="flex-1 min-h-0">
-                        <WellnessChart
-                            data={wellnessChartData}
-                            footerText={t('players.wellness_footer')}
-                        />
+                        <ACWRTeamChart data={teamAcwrData} />
+                    </div>
+                </div>
+
+                {/* Card 3: Load Alerts */}
+                <div className="card flex flex-col p-5 bg-card text-card-foreground h-[380px] overflow-hidden">
+                    <h3 className="font-semibold mb-4 flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-amber-500" />
+                        {t('load.load_alerts')}
+                    </h3>
+                    <div className="flex-1 overflow-y-auto space-y-3 no-scrollbar">
+                        {playersWithLoadAlerts.length === 0 ? (
+                            <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground">
+                                <Activity className="w-12 h-12 mb-3 opacity-20" />
+                                <p className="text-sm font-medium">{t('load.all_in_order')}</p>
+                                <p className="text-xs opacity-60 mt-1">{t('load.no_load_alerts')}</p>
+                            </div>
+                        ) : (
+                            <>
+                                {/* Red Zone Players */}
+                                {playersWithLoadAlerts.filter((p: any) => p.alertType === 'red').length > 0 && (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                                            <span className="text-xs font-bold text-red-600 uppercase tracking-wider">{t('load.status_risk')}</span>
+                                        </div>
+                                        {playersWithLoadAlerts.filter((p: any) => p.alertType === 'red').map((player: any) => (
+                                            <Link
+                                                key={player.id}
+                                                href={`/load/internal/${player.id}`}
+                                                className="block p-3 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/20 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/20 transition-colors"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        {player.photo_url ? (
+                                                            <Image src={player.photo_url} alt={player.name} width={32} height={32} className="rounded-full object-cover" />
+                                                        ) : (
+                                                            <div className="w-8 h-8 rounded-full bg-red-200 dark:bg-red-800 flex items-center justify-center text-red-700 dark:text-red-300 font-bold text-xs">
+                                                                {player.name.charAt(0)}
+                                                            </div>
+                                                        )}
+                                                        <span className="text-sm font-bold text-foreground">{player.name}</span>
+                                                    </div>
+                                                    <span className="text-xs font-black text-red-600">{player.acwr}</span>
+                                                </div>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* Yellow Zone Players */}
+                                {playersWithLoadAlerts.filter((p: any) => p.alertType === 'yellow').length > 0 && (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+                                            <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">{t('load.status_low')}</span>
+                                        </div>
+                                        {playersWithLoadAlerts.filter((p: any) => p.alertType === 'yellow').map((player: any) => (
+                                            <Link
+                                                key={player.id}
+                                                href={`/load/internal/${player.id}`}
+                                                className="block p-3 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/20 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-900/20 transition-colors"
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        {player.photo_url ? (
+                                                            <Image src={player.photo_url} alt={player.name} width={32} height={32} className="rounded-full object-cover" />
+                                                        ) : (
+                                                            <div className="w-8 h-8 rounded-full bg-amber-200 dark:bg-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-300 font-bold text-xs">
+                                                                {player.name.charAt(0)}
+                                                            </div>
+                                                        )}
+                                                        <span className="text-sm font-bold text-foreground">{player.name}</span>
+                                                    </div>
+                                                    <span className="text-xs font-black text-amber-600">{player.acwr}</span>
+                                                </div>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
             </div>
@@ -139,7 +273,7 @@ export default function DashboardClient({
                                 const getTypeColor = (type: string) => {
                                     const t = type?.toLowerCase() || ''
                                     if (t.includes('muscular')) return 'bg-red-100 text-red-700 border-red-200'
-                                    if (t.includes('ligamentosa')) return 'bg-blue-100 text-blue-700 border-blue-200'
+                                    if (t.includes('ligamentosa')) return 'bg-blue-100 text-primary border-blue-200'
                                     if (t.includes('tendinosa')) return 'bg-yellow-100 text-yellow-700 border-yellow-200'
                                     if (t.includes('articular')) return 'bg-green-100 text-green-700 border-green-200'
                                     if (t.includes('osea') || t.includes('ósea')) return 'bg-orange-100 text-orange-700 border-orange-200'
@@ -326,7 +460,7 @@ interface StatsCardProps {
 
 function StatsCard({ title, value, secondaryValue, icon: Icon, color }: StatsCardProps) {
     const colorClasses = {
-        primary: { bg: 'bg-blue-500/10', text: 'text-blue-500', value: 'text-foreground' },
+        primary: { bg: 'bg-primary/50/10', text: 'text-primary/50', value: 'text-foreground' },
         success: { bg: 'bg-emerald-500/10', text: 'text-emerald-500', value: 'text-emerald-600 dark:text-emerald-400' },
         warning: { bg: 'bg-amber-500/10', text: 'text-amber-500', value: 'text-amber-600 dark:text-amber-400' },
         danger: { bg: 'bg-red-500/10', text: 'text-red-500', value: 'text-red-600 dark:text-red-400' },

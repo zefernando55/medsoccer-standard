@@ -197,7 +197,7 @@ export async function POST() {
                         running_imbalance: getMappedVal('running_imbalance', ['running_imbalance', '350e0f6f-3477-11ef-8148-06e64249fcaf']),
                         hr_max: getMappedVal('hr_max', ['max_heart_rate', 'b8253b86-8484-11e2-97f1-53b3868817d9']),
                         hr_max_percent: getMappedVal('hr_max_percent', ['heart_rate_max_percent']),
-
+                        organization_id: config.organization_id,
                         updated_at: new Date().toISOString()
                     }
                 }).filter(Boolean)

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Plus, Trash2 } from 'lucide-react'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface Exercise {
     name: string
@@ -21,6 +22,7 @@ const MICROCYCLES = [
 ]
 
 export default function SessionBuilder() {
+    const { organizationId } = useOrganizationId()
     const [players, setPlayers] = useState<any[]>([])
     const [loading, setLoading] = useState(false)
     const [exercises, setExercises] = useState<Exercise[]>([
@@ -74,10 +76,12 @@ export default function SessionBuilder() {
                 data: { user },
             } = await supabase.auth.getUser()
 
+            if (!organizationId) throw new Error('No organization found')
             const { error } = await supabase.from('rehab_sessions').insert({
                 ...formData,
                 exercises: exercises,
                 assigned_by: user!.id,
+                organization_id: organizationId
             })
 
             if (error) throw error

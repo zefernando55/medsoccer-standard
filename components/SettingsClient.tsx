@@ -3,8 +3,9 @@
 import { useI18n } from '@/lib/i18n/I18nContext'
 import Link from 'next/link'
 import { Settings as SettingsIcon, Layers, Users, Share2 } from 'lucide-react'
-import ClubSettingsForm from './ClubSettingsForm'
+import OrganizationProfileForm from './settings/OrganizationProfileForm'
 import MethodologySettingsForm from './MethodologySettingsForm'
+import OrganizationSelector from './settings/OrganizationSelector'
 
 interface SettingsClientProps {
     currentTab: string
@@ -25,14 +26,14 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
             <div className="flex gap-2 border-b border-gray-200 dark:border-zinc-800 mb-8 overflow-x-auto">
                 <Link
                     href="/settings?tab=general"
-                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'general' ? 'border-blue-600 text-blue-600 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
+                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'general' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                 >
                     <SettingsIcon className="w-4 h-4" />
                     {t('settings.general.title')}
                 </Link>
                 <Link
                     href="/settings?tab=methodology"
-                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'methodology' ? 'border-blue-600 text-blue-600 bg-blue-50/50' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
+                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'methodology' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                 >
                     <Layers className="w-4 h-4" />
                     {t('settings.methodology.title' as any) || 'Metodología'}
@@ -58,8 +59,11 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
                 <>
                     {currentTab === 'general' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <ClubSettingsForm />
-                            <div className="bg-gray-50 dark:bg-zinc-900 border border-dashed border-gray-200 dark:border-zinc-800 rounded-2xl p-8 flex flex-col items-center justify-center text-center">
+                            <div className="space-y-8">
+                                <OrganizationSelector />
+                                <OrganizationProfileForm />
+                            </div>
+                            <div className="bg-gray-50 dark:bg-zinc-900 border border-dashed border-gray-200 dark:border-zinc-800 rounded-2xl p-8 flex flex-col items-center justify-center text-center h-fit">
                                 <div className="w-16 h-16 bg-gray-100 dark:bg-zinc-800 rounded-full flex items-center justify-center mb-4 text-gray-400">
                                     <SettingsIcon className="w-8 h-8" />
                                 </div>

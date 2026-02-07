@@ -346,7 +346,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 </div>
                 <button
                     onClick={() => setNewCriteria({ mode: type, text: '' })}
-                    className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                    className="w-6 h-6 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors"
                 >
                     <Plus className="w-4 h-4" />
                 </button>
@@ -383,13 +383,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         autoFocus
                         type="text"
                         placeholder="Nuevo criterio..."
-                        className="flex-1 text-sm border-b-2 border-blue-500 outline-none bg-transparent"
+                        className="flex-1 text-sm border-b-2 border-primary/50 outline-none bg-transparent"
                         value={newCriteria.text}
                         onChange={(e) => setNewCriteria({ ...newCriteria, text: e.target.value })}
                         onKeyDown={(e) => e.key === 'Enter' && addCriteria(type)}
                         disabled={readOnly}
                     />
-                    <button onClick={() => addCriteria(type)} className="text-blue-600 font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>Añadir</button>
+                    <button onClick={() => addCriteria(type)} className="text-primary font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>Añadir</button>
                     <button onClick={() => setNewCriteria({ mode: null, text: '' })} className="text-muted-foreground text-xs uppercase hover:bg-gray-200 px-2 rounded">Cancelar</button>
                 </div>
             )}
@@ -438,7 +438,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Lesión: {getFormattedDate(injury.injury_date)}</p>
                     <input
                         type="text"
-                        className="text-xl md:text-2xl font-bold text-blue-900 leading-tight mb-3 text-right bg-transparent border-b border-transparent hover:border-blue-200 focus:border-blue-500 outline-none transition-all w-full sm:w-[600px]"
+                        className="text-xl md:text-2xl font-bold text-blue-900 leading-tight mb-3 text-right bg-transparent border-b border-transparent hover:border-blue-200 focus:border-primary/50 outline-none transition-all w-full sm:w-[600px]"
                         value={formData.diagnosis}
                         onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
                         placeholder="Diagnóstico..."
@@ -454,7 +454,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <div
                                 className={`h-full transition-all duration-500 ease-out rounded-full ${progress < 30 ? 'bg-gradient-to-r from-red-500 to-red-600' :
                                     progress < 70 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
-                                        'bg-gradient-to-r from-blue-500 to-blue-600'
+                                        'bg-gradient-to-r from-primary/50 to-primary'
                                     }`}
                                 style={{ width: `${progress}%` }}
                             />
@@ -471,13 +471,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         {/* Row 1: Date & Activity */}
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Fecha de Lesión</label>
-                            <input type="date" className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" value={formData.injury_date} onChange={(e) => setFormData({ ...formData, injury_date: e.target.value })} disabled={readOnly} />
+                            <input type="date" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" value={formData.injury_date} onChange={(e) => setFormData({ ...formData, injury_date: e.target.value })} disabled={readOnly} />
                         </div>
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Actividad</label>
                             <div className="relative">
                                 <select
-                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
                                     value={formData.activity_type}
                                     onChange={(e) => setFormData({ ...formData, activity_type: e.target.value })}
                                     disabled={readOnly}
@@ -495,7 +495,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Mecanismo Lesional</label>
                             <div className="relative">
                                 <select
-                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
                                     value={formData.mechanism_type}
                                     onChange={(e) => setFormData({ ...formData, mechanism_type: e.target.value })}
                                     disabled={readOnly}
@@ -507,7 +507,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         </div>
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Descripción del Mecanismo</label>
-                            <input type="text" className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Sprint, Choque..." value={formData.mechanism} onChange={(e) => setFormData({ ...formData, mechanism: e.target.value })} disabled={readOnly} />
+                            <input type="text" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Sprint, Choque..." value={formData.mechanism} onChange={(e) => setFormData({ ...formData, mechanism: e.target.value })} disabled={readOnly} />
                         </div>
 
                         {/* Row 3: Injury Type & Prognosis */}
@@ -515,7 +515,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Tipo Lesión</label>
                             <div className="relative">
                                 <select
-                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
                                     value={formData.injury_type}
                                     onChange={(e) => {
                                         if (e.target.value === 'Otro') setFormData({ ...formData, injury_type: '' })
@@ -534,7 +534,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     <input
                                         type="text"
                                         placeholder="Especificar otro..."
-                                        className="w-full text-sm border-b border-border py-1 text-gray-600 focus:border-blue-500 outline-none animate-fade-in"
+                                        className="w-full text-sm border-b border-border py-1 text-gray-600 focus:border-primary/50 outline-none animate-fade-in"
                                         value={formData.injury_type}
                                         onChange={(e) => setFormData({ ...formData, injury_type: e.target.value })}
                                         disabled={readOnly}
@@ -546,7 +546,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Pronóstico</label>
                             <div className="relative">
                                 <select
-                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
                                     value={formData.prognosis}
                                     onChange={(e) => setFormData({ ...formData, prognosis: e.target.value })}
                                     disabled={readOnly}
@@ -564,13 +564,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         {/* Row 4: Surface & Recurrence */}
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Superficie Terreno</label>
-                            <input type="text" className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Césped Natural" value={formData.surface} onChange={(e) => setFormData({ ...formData, surface: e.target.value })} disabled={readOnly} />
+                            <input type="text" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Césped Natural" value={formData.surface} onChange={(e) => setFormData({ ...formData, surface: e.target.value })} disabled={readOnly} />
                         </div>
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Recidiva</label>
                             <div className="relative">
                                 <select
-                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
                                     value={formData.recurrence ? 'Sí' : 'No'}
                                     onChange={(e) => setFormData({ ...formData, recurrence: e.target.value === 'Sí' })}
                                     disabled={readOnly}
@@ -584,7 +584,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Gravedad</label>
                             <div className="relative">
                                 <select
-                                    className="w-full border-b border-border focus:border-blue-500 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
                                     value={formData.severity}
                                     onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
                                     disabled={readOnly}
@@ -600,7 +600,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     </div>
                     <div className="mt-8 space-y-2">
                         <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Observaciones</label>
-                        <textarea className="w-full border border-border rounded-lg p-4 text-foreground font-medium md:h-24 resize-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-mono text-sm" placeholder="Sin observaciones adicionales." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} disabled={readOnly} />
+                        <textarea className="w-full border border-border rounded-lg p-4 text-foreground font-medium md:h-24 resize-none focus:ring-2 focus:ring-primary/50/20 focus:border-primary/50 outline-none transition-all font-mono text-sm" placeholder="Sin observaciones adicionales." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} disabled={readOnly} />
                     </div>
                 </div>
 
@@ -633,13 +633,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             {/* 3. NEW CRITERIA CARD */}
             <div className="injury-card p-8 shadow-sm rounded-xl border border-border">
                 <h3 className="font-bold text-foreground mb-6 flex items-center gap-2">
-                    <Stethoscope className="w-5 h-5 text-blue-600" />
+                    <Stethoscope className="w-5 h-5 text-primary" />
                     Criterios de Alta y Readaptación
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {renderCriteriaSection('Alta Médica', 'medical', 'medical_discharge_date', 'text-yellow-600')}
                     {renderCriteriaSection('Alta Deportiva', 'sport', 'sport_discharge_date', 'text-emerald-600')}
-                    {renderCriteriaSection('Alta Competitiva', 'competitive', 'competitive_discharge_date', 'text-blue-600')}
+                    {renderCriteriaSection('Alta Competitiva', 'competitive', 'competitive_discharge_date', 'text-primary')}
                 </div>
             </div>
 
@@ -650,7 +650,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 <div className="injury-card p-6 shadow-sm rounded-xl border border-border space-y-4">
                     <div className="flex justify-between items-center">
                         <h3 className="font-bold text-blue-900">Video Análisis</h3>
-                        <label className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors cursor-pointer" title="Adjuntar video">
+                        <label className="w-8 h-8 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors cursor-pointer" title="Adjuntar video">
                             <Plus className="w-5 h-5" />
                             <input type="file" accept="video/*" className="hidden" onChange={(e) => handleFileUpload(e, 'video_analysis')} disabled={uploading || readOnly} />
                         </label>
@@ -773,7 +773,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     </div>
                     <Link
                         href={`/sessions/new?player_id=${injury.player_id}&injury_id=${injury.id}&type=${sessionTab === 'treatments' ? 'treatment' : 'readaptation'}`}
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm"
+                        className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-2.5 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm"
                     >
                         <Plus className="w-5 h-5" />
                         Añadir {sessionTab === 'treatments' ? 'Tratamiento' : 'Sesión'}
@@ -805,7 +805,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-foreground">{t.technique}</span>
-                                                    <span className="text-[10px] text-blue-600 font-bold uppercase">{t.body_zone}</span>
+                                                    <span className="text-[10px] text-primary font-bold uppercase">{t.body_zone}</span>
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-muted-foreground/70 max-w-md truncate" title={t.notes}>
@@ -859,13 +859,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                                     <span className={`font-black px-2 py-1 rounded text-[10px] ${s.rpe >= 7 ? 'bg-red-50 text-red-700' : s.rpe >= 4 ? 'bg-yellow-50 text-yellow-700' : 'bg-green-50 text-green-700'}`}>
                                                         RPE: {s.rpe || 0}
                                                     </span>
-                                                    <span className="bg-blue-50 text-blue-700 font-bold px-2 py-1 rounded text-[10px]">
+                                                    <span className="bg-primary/5 text-primary font-bold px-2 py-1 rounded text-[10px]">
                                                         {s.duration_minutes}m
                                                     </span>
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-right">
-                                                <Link href={`/sessions/${s.id}`} className="text-blue-600 font-bold text-xs hover:underline flex items-center justify-end gap-1">
+                                                <Link href={`/sessions/${s.id}`} className="text-primary font-bold text-xs hover:underline flex items-center justify-end gap-1">
                                                     Ver <ArrowRight className="w-3 h-3" strokeWidth={3} />
                                                 </Link>
                                             </td>
@@ -884,14 +884,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     onClick={() => setShowReport(true)}
                     className="h-14 px-6 rounded-2xl bg-white text-slate-900 border-2 border-slate-200 shadow-xl flex items-center justify-center gap-2 hover:bg-slate-50 transition-all font-bold"
                 >
-                    <Printer className="w-6 h-6 text-blue-600" />
+                    <Printer className="w-6 h-6 text-primary" />
                     Generar Reporte
                 </button>
                 <PermissionGate resource="injuries" action="delete">
                     <button onClick={handleDelete} className="w-14 h-14 rounded-2xl bg-white text-destructive shadow-xl border-2 border-slate-200 flex items-center justify-center hover:bg-destructive/5 hover:scale-105 transition-all" title="Eliminar"><Trash2 className="w-5 h-5" /></button>
                 </PermissionGate>
                 <PermissionGate resource="injuries" action="update">
-                    <button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl bg-blue-600 text-white shadow-xl shadow-blue-900/40 flex items-center justify-center gap-2 hover:bg-blue-700 hover:scale-105 transition-all font-black text-lg">
+                    <button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl bg-primary text-white shadow-xl shadow-blue-900/40 flex items-center justify-center gap-2 hover:bg-primary hover:scale-105 transition-all font-black text-lg">
                         <Save className="w-6 h-6" />
                         {loading ? 'Guardando...' : 'Guardar Cambios'}
                     </button>

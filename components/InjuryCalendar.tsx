@@ -144,7 +144,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
             p.includes('compétition') || p.includes('конкуренц') || p.includes('vuelta a la competición') ||
             p.includes('return to comp') || p.includes('r. to comp')) {
             phase = 'comp'
-            color = 'bg-blue-600/40 text-blue-700'
+            color = 'bg-primary/40 text-primary'
         }
         // Fase 3: Return to Training (Verde)
         else if (p.includes('training') || p.includes('entrenamiento') || p.includes('entraînement') ||
@@ -230,7 +230,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                         <button
                             key={m}
                             onClick={() => { setView(m); setBaseDate(new Date()) }}
-                            className={`px-3 py-1 rounded-md text-xs font-bold capitalize transition-all ${view === m ? 'bg-blue-600 shadow-sm text-white' : 'text-muted-foreground hover:text-foreground'
+                            className={`px-3 py-1 rounded-md text-xs font-bold capitalize transition-all ${view === m ? 'bg-primary shadow-sm text-white' : 'text-muted-foreground hover:text-foreground'
                                 }`}
                         >
                             {m === 'week' ? t('calendar.week') : m === 'month' ? t('calendar.month') : t('calendar.year')}
@@ -325,7 +325,7 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                     <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-red-500/50"></div> {t('calendar.rehab_legend')}</div>
                     <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-yellow-500/50"></div> {t('calendar.on_field_legend')}</div>
                     <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-emerald-500/50"></div> {t('calendar.training_legend')}</div>
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-blue-600/50"></div> {t('calendar.competition_legend')}</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary/50"></div> {t('calendar.competition_legend')}</div>
                 </div>
             )}
         </div>

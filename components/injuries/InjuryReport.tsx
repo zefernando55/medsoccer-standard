@@ -6,6 +6,7 @@ import { format, differenceInDays } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useMethodology } from '@/hooks/useMethodology'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 interface InjuryReportProps {
     injury: any
@@ -32,26 +33,11 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
     const { t, language } = useI18n()
     const [isDetailed, setIsDetailed] = useState(false)
     const [mounted, setMounted] = useState(false)
-    const [clubInfo, setClubInfo] = useState<{ name: string, logo: string | null }>({ name: 'Tu Club', logo: null })
+    const { organization, loading: orgLoading } = useCurrentOrganization()
 
     useEffect(() => {
         setMounted(true)
         document.body.classList.add('printing-mode')
-
-        // Fetch club info
-        const fetchClub = async () => {
-            try {
-                const { createClient } = await import('@/lib/supabase/client')
-                const supabase = createClient()
-                const { data } = await supabase.from('club_settings').select('club_name, club_logo_url').maybeSingle()
-                if (data) {
-                    setClubInfo({ name: data.club_name, logo: data.club_logo_url })
-                }
-            } catch (e) {
-                console.error("Error fetching club info", e)
-            }
-        }
-        fetchClub()
 
         return () => document.body.classList.remove('printing-mode')
     }, [])
@@ -326,7 +312,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                 {/* Controls - No Print */}
                 <div className="no-print p-4 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white/90 backdrop-blur z-10">
                     <div className="flex gap-2">
-                        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary transition-colors font-medium">
                             <Printer size={18} />
                             Imprimir
                         </button>
@@ -351,17 +337,23 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                     {/* Header */}
                     <div className="flex justify-between items-center mb-6 border-b border-gray-100 pb-4 print:mb-4 print:pb-3">
                         <div className="flex items-center gap-3">
-                            <img src="/logo.png" alt="Logo" className="h-10 w-auto object-contain print:h-8" onError={(e) => e.currentTarget.style.display = 'none'} />
+                            {organization?.logo_url ? (
+                                <img src={organization.logo_url} alt={organization.name} className="h-10 w-10 object-contain print:h-8" />
+                            ) : (
+                                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-white font-black text-xs print:h-8 print:w-8">
+                                    {organization?.name?.charAt(0).toUpperCase() || 'M'}
+                                </div>
+                            )}
                             <div>
-                                <h2 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none">MedSoccer Pro</h2>
+                                <h2 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none">{organization?.name || 'MedSoccer Pro'}</h2>
                                 <p className="text-slate-500 font-bold uppercase tracking-widest text-[8px] mt-0.5">Departamento Médico</p>
                             </div>
                         </div>
                         <div className="flex flex-col items-end">
                             <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{clubInfo.name}</span>
-                                {clubInfo.logo && (
-                                    <img src={clubInfo.logo} alt="Club Logo" className="h-6 w-6 object-contain" />
+                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{organization?.name}</span>
+                                {organization?.logo_url && (
+                                    <img src={organization.logo_url} alt="Org Logo" className="h-6 w-6 object-contain" />
                                 )}
                             </div>
                             <p className="text-slate-400 text-[8px] font-mono uppercase tracking-tighter">
@@ -405,18 +397,18 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
 
                             {/* Right: Days Out + Progress */}
                             <div className="flex flex-col items-center">
-                                <div className="w-20 h-20 rounded-full border-4 border-blue-600 flex flex-col items-center justify-center mb-2 print:w-16 print:h-16">
+                                <div className="w-20 h-20 rounded-full border-4 border-primary flex flex-col items-center justify-center mb-2 print:w-16 print:h-16">
                                     <span className="text-3xl font-black text-slate-900 leading-none print:text-2xl">{stats.totalDays}</span>
                                 </div>
                                 <span className="text-xs text-slate-500 font-bold uppercase tracking-wide mb-3 print:text-[10px]">días de baja</span>
                                 <div className="w-full max-w-[200px]">
                                     <div className="flex items-center justify-between mb-1">
                                         <span className="text-[9px] text-slate-500 font-medium">Progreso</span>
-                                        <span className="text-[9px] text-blue-600 font-bold">{stats.progressPercent}%</span>
+                                        <span className="text-[9px] text-primary font-bold">{stats.progressPercent}%</span>
                                     </div>
                                     <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                                         <div
-                                            className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all"
+                                            className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full transition-all"
                                             style={{ width: `${stats.progressPercent}%` }}
                                         />
                                     </div>
@@ -443,7 +435,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         {/* Card 1: Mecanismo & Pronóstico */}
                         <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 print:p-3">
                             <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <Activity size={14} className="text-blue-500" />
+                                <Activity size={14} className="text-primary/50" />
                                 Mecanismo & Pronóstico
                             </h3>
                             <div className="space-y-2">
@@ -465,7 +457,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         {/* Card 2: Prueba Diagnóstica */}
                         <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 print:p-3">
                             <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <FileText size={14} className="text-blue-500" />
+                                <FileText size={14} className="text-primary/50" />
                                 Prueba Diagnóstica
                             </h3>
                             <div className="aspect-video bg-slate-200 rounded-lg overflow-hidden relative border border-slate-300">
@@ -492,7 +484,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         {/* Card 3: Timeline Altas */}
                         <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 print:p-3">
                             <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <Calendar size={14} className="text-blue-500" />
+                                <Calendar size={14} className="text-primary/50" />
                                 Timeline Altas
                             </h3>
                             <div className="space-y-3 pt-1">
@@ -509,7 +501,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                 )}
                                 {injury.sport_discharge_date && (
                                     <div className="flex items-center gap-2">
-                                        <div className="w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center">
+                                        <div className="w-4 h-4 rounded-full bg-primary/50 text-white flex items-center justify-center">
                                             <TrendingUp size={10} />
                                         </div>
                                         <div>
@@ -541,7 +533,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                     {/* Phase Progress Bar */}
                     <div className="mb-6 avoid-break print:mb-4">
                         <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <Activity size={14} className="text-blue-500" />
+                            <Activity size={14} className="text-primary/50" />
                             Sesiones x Fase
                         </h3>
                         <div className="flex h-10 w-full rounded-2xl overflow-hidden shadow-sm border border-slate-100 print:h-8">
@@ -592,7 +584,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tratamientos</h3>
-                                <Stethoscope className="text-blue-500" size={16} />
+                                <Stethoscope className="text-primary/50" size={16} />
                             </div>
                             <div className="text-4xl font-black text-slate-900 leading-none mb-1 print:text-3xl">
                                 {stats.totalTreatments}
@@ -657,7 +649,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
                             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center justify-between">
                                 GPS Última Semana
-                                <Activity size={12} className="text-blue-500" />
+                                <Activity size={12} className="text-primary/50" />
                             </h3>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
@@ -702,9 +694,9 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                         className="flex-1 rounded-t bg-blue-100/50 relative group min-w-[1px]"
                                         style={{ height: `${item.progress}%` }}
                                     >
-                                        <div className={`absolute inset-0 bg-blue-500 transition-opacity rounded-t ${i === stats.dailyEvolution.length - 1 ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`} />
+                                        <div className={`absolute inset-0 bg-primary/50 transition-opacity rounded-t ${i === stats.dailyEvolution.length - 1 ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`} />
                                         {stats.dailyEvolution.length < 31 && item.progress > 0 && (i === 0 || stats.dailyEvolution[i].progress !== stats.dailyEvolution[i - 1].progress) && (
-                                            <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[8px] font-bold text-blue-600 opacity-0 group-hover:opacity-100">{item.progress}%</span>
+                                            <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[8px] font-bold text-primary opacity-0 group-hover:opacity-100">{item.progress}%</span>
                                         )}
                                     </div>
                                 ))}
@@ -733,7 +725,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                             <div className="pt-10">
                                 <div className="flex justify-between items-center mb-8">
                                     <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Anexo: Listado de Tratamientos</h2>
-                                    <span className="bg-blue-50 text-blue-700 px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-widest">{treatments.length} registros</span>
+                                    <span className="bg-primary/5 text-primary px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-widest">{treatments.length} registros</span>
                                 </div>
                                 <table className="w-full text-left text-sm border-collapse rounded-xl overflow-hidden shadow-sm border border-slate-200">
                                     <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-black tracking-widest border-b border-slate-200">
@@ -752,7 +744,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                 <td className="py-4 px-6 font-black text-slate-800 whitespace-nowrap">
                                                     {format(new Date(t.treatment_date), "dd MMM, HH:mm", { locale: es })}
                                                 </td>
-                                                <td className="py-4 px-6 font-bold text-blue-600">{t.technique}</td>
+                                                <td className="py-4 px-6 font-bold text-primary">{t.technique}</td>
                                                 <td className="py-4 px-6 font-medium text-slate-700">{t.body_zone}</td>
                                                 <td className="py-4 px-6 text-slate-400 text-xs italic">{t.notes || '-'}</td>
                                             </tr>
@@ -805,7 +797,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                         );
                                                     })()}
                                                 </td>
-                                                <td className="py-4 px-6 font-black text-blue-600">{s.total_distance || 0} m</td>
+                                                <td className="py-4 px-6 font-black text-primary">{s.total_distance || 0} m</td>
                                                 <td className="py-4 px-6 font-black text-amber-600">{s.gym_volume || 0} kg</td>
                                             </tr>
                                         ))}

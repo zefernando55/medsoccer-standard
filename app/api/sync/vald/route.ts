@@ -88,6 +88,7 @@ export async function POST() {
                             right_value: right,
                             imbalance_pct: imbalance,
                             raw_metrics: test,
+                            organization_id: config.organization_id,
                             updated_at: new Date().toISOString()
                         }
                     }).filter(Boolean)

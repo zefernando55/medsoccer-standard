@@ -32,7 +32,7 @@ export default function MobileNav({ activeTab = 'hoy', onTabChange }: MobileNavP
                                 : 'text-muted-foreground hover:text-foreground'
                                 }`}
                         >
-                            <div className={`p-2 rounded-2xl transition-all ${isActive ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                            <div className={`p-2 rounded-2xl transition-all ${isActive ? 'bg-primary/5 dark:bg-blue-900/20' : ''
                                 }`}>
                                 <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5px]' : 'stroke-[2px]'}`} />
                             </div>

@@ -6,6 +6,7 @@ import { Activity, Dumbbell, AlertTriangle, X, Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface PlayerActionButtonsProps {
     playerId: string
@@ -16,6 +17,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
     const router = useRouter()
     const { can } = usePermissions()
     const { t } = useI18n()
+    const { organizationId } = useOrganizationId()
 
     const canCreateWellness = can('own_wellness', 'create')
     const canCreateRPE = can('load', 'create')
@@ -83,7 +85,8 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                 fatigue_level: wellnessData.fatigue,
                 pain_level: wellnessData.pain,
                 mood_level: wellnessData.mood,
-                log_date: new Date().toLocaleDateString('en-CA')
+                log_date: new Date().toLocaleDateString('en-CA'),
+                organization_id: organizationId
             }, { onConflict: 'player_id, log_date' })
 
             router.refresh()
@@ -106,12 +109,14 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                 }).eq('id', rpeData.sessionId)
             } else {
                 // General RPE log (team/group)
+                if (!organizationId) throw new Error('No organization found')
                 await supabase.from('rpe_logs').insert({
                     player_id: playerId,
                     rpe_value: rpeData.value,
                     notes: rpeData.notes,
                     session_duration: rpeData.duration,
-                    session_time: rpeData.time
+                    session_time: rpeData.time,
+                    organization_id: organizationId
                 })
             }
             router.refresh()
@@ -135,13 +140,15 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                 'other': 'Otro'
             }
 
+            if (!organizationId) throw new Error('No organization found')
             await supabase.from('incidents').insert({
                 player_id: playerId,
                 type: incidentData.type,
                 title: titles[incidentData.type] || 'Incidencia',
                 description: incidentData.description,
                 priority: incidentData.type === 'injury' || incidentData.type === 'illness' ? 'high' : 'medium',
-                active: true
+                active: true,
+                organization_id: organizationId
             })
             router.refresh()
             closeModal()
@@ -164,7 +171,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                         ? 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed opacity-60'
                         : wellnessExists
                             ? 'bg-green-50 text-green-700 hover:bg-green-100 border-green-200'
-                            : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200'}
+                            : 'bg-primary/5 text-primary hover:bg-blue-100 border-blue-200'}
                 `}
             >
                 {wellnessExists ? <Check className="w-6 h-6" /> : <Activity className="w-6 h-6" />}
@@ -206,7 +213,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
             {activeModal === 'wellness' && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-blue-900/40 backdrop-blur-md animate-fade-in" onClick={closeModal}>
                     <div className="bg-white dark:bg-zinc-900 rounded-[3rem] shadow-2xl w-full max-w-md overflow-hidden animate-fade-in border border-blue-100 dark:border-zinc-800" onClick={e => e.stopPropagation()}>
-                        <div className="p-8 bg-blue-600 text-white flex justify-between items-center relative overflow-hidden">
+                        <div className="p-8 bg-primary text-white flex justify-between items-center relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-20 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                             <div className="flex items-center gap-4 relative">
                                 <div className="p-2 bg-white/20 rounded-xl">
@@ -246,7 +253,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                             </div>
                                             <span className={`text-2xl font-black 
                                                 ${(wellnessData as any)[item.key] >= 4 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-green-600' : 'text-red-600') :
-                                                    (wellnessData as any)[item.key] <= 2 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-red-600' : 'text-green-600') : 'text-blue-600'}
+                                                    (wellnessData as any)[item.key] <= 2 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-red-600' : 'text-green-600') : 'text-primary'}
                                             `}>
                                                 {(wellnessData as any)[item.key]}
                                             </span>
@@ -254,7 +261,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                         <input
                                             type="range"
                                             min="1" max="5" step="1"
-                                            className="w-full h-2 bg-gray-100 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                                            className="w-full h-2 bg-gray-100 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-primary"
                                             value={(wellnessData as any)[item.key]}
                                             onChange={(e) => setWellnessData({ ...wellnessData, [item.key]: parseInt(e.target.value) })}
                                         />
@@ -265,7 +272,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                             <button
                                 onClick={handleWellnessSubmit}
                                 disabled={submitting}
-                                className="w-full bg-blue-600 text-white py-4 rounded-[1.5rem] text-base font-black shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 mt-2"
+                                className="w-full bg-primary text-white py-4 rounded-[1.5rem] text-base font-black shadow-xl shadow-primary/50/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 mt-2"
                             >
                                 {submitting ? t('common.loading') : (t('common.save') + ' ' + (t('players.metrics.wellness_daily') || 'Wellness'))}
                             </button>

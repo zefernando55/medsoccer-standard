@@ -9,6 +9,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 interface Player {
     id: string
@@ -30,7 +31,8 @@ interface PlayersPageClientProps {
 export default function PlayersPageClient({ initialPlayers, incidents = [], activeInjuries = [], wellness = [] }: PlayersPageClientProps) {
     const supabase = createClient()
     const { t } = useI18n()
-    const { canCreate, canUpdate, role: userRole } = usePermissions()
+    const { organization, organizationId, loading: orgLoading } = useCurrentOrganization()
+    const { canCreate, canUpdate, role: userRole, loading: permissionsLoading } = usePermissions()
     const [filter, setFilter] = useState<'all' | 'green' | 'red'>('all')
     const [sortBy, setSortBy] = useState<'number' | 'position' | 'alphabetical'>('number')
 
@@ -39,32 +41,21 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
     const [showAvailabilityModal, setShowAvailabilityModal] = useState(false)
     const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA'))
     const [availabilities, setAvailabilities] = useState<Record<string, { status: string, observations: string }>>({})
-    const [clubInfo, setClubInfo] = useState<{ name: string, logo: string | null }>({ name: '', logo: null })
 
     // ... (effects and fetch functions remain same)
 
     useEffect(() => {
-        fetchClubInfo()
-    }, [])
-
-    const fetchClubInfo = async () => {
-        const { data } = await supabase.from('club_settings').select('club_name, club_logo_url').maybeSingle()
-        if (data) {
-            setClubInfo({ name: data.club_name, logo: data.club_logo_url })
-        }
-    }
-
-    useEffect(() => {
-        if (showAvailabilityModal) {
+        if (showAvailabilityModal && organizationId) {
             fetchAvailabilities()
         }
-    }, [showAvailabilityModal, selectedDate])
+    }, [showAvailabilityModal, selectedDate, organizationId])
 
     const fetchAvailabilities = async () => {
         const { data } = await supabase
             .from('daily_availability')
             .select('*')
             .eq('report_date', selectedDate)
+            .eq('organization_id', organizationId)
 
         const map: Record<string, { status: string, observations: string }> = {}
         data?.forEach(d => {
@@ -94,6 +85,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                 report_date: selectedDate,
                 manual_status: newStatus,
                 observations: newObs,
+                organization_id: organizationId,
                 updated_at: new Date().toISOString()
             }, { onConflict: 'player_id, report_date' })
         } catch (error) {
@@ -170,7 +162,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                 <PermissionGate resource="players" action="create">
                     <Link
                         href="/players/new"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
                     >
                         <Plus className="h-5 w-5" />
                         {t('players.new_player')}
@@ -330,12 +322,16 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                             {/* Club Info (Top Right) */}
                             <div className="flex items-center gap-3 text-right shrink-0">
                                 <div className="flex flex-col justify-center">
-                                    <p className="text-sm font-black text-foreground print:text-[12px] print:text-black uppercase leading-tight max-w-[250px]">{clubInfo.name || 'Tu Club'}</p>
+                                    <p className="text-sm font-black text-foreground print:text-[12px] print:text-black uppercase leading-tight max-w-[250px]">{organization?.name || 'MedSoccer Pro'}</p>
                                     <p className="text-[10px] text-muted-foreground font-bold print:text-[8px] print:text-gray-600 mt-0.5">{t('players.availability_report_uc')}</p>
                                 </div>
-                                {clubInfo.logo && (
+                                {organization?.logo_url ? (
                                     <div className="w-16 h-16 relative print:w-14 print:h-14">
-                                        <Image src={clubInfo.logo} alt="Logo" fill className="object-contain" priority />
+                                        <Image src={organization.logo_url} alt="Logo" fill className="object-contain" priority />
+                                    </div>
+                                ) : (
+                                    <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-white font-black text-xl">
+                                        {organization?.name?.charAt(0).toUpperCase() || 'M'}
                                     </div>
                                 )}
                             </div>
@@ -343,7 +339,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                             <div className="flex items-center gap-2 print:hidden ml-4">
                                 <button
                                     onClick={handlePrint}
-                                    className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-md active:scale-95 whitespace-nowrap"
+                                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-bold hover:bg-primary transition-all shadow-md active:scale-95 whitespace-nowrap"
                                 >
                                     <Printer className="w-4 h-4" />
                                     {t('common.print')}
@@ -435,7 +431,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                                         rows={1}
                                                         disabled={userRole !== 'admin' && userRole !== 'medico'}
                                                         placeholder={t('players.no_observations_placeholder')}
-                                                        className="w-full bg-muted/40 border border-border rounded-xl px-4 py-2 text-xs text-foreground focus:ring-2 focus:ring-blue-500/20 outline-none transition-all resize-none min-h-[40px] print:hidden"
+                                                        className="w-full bg-muted/40 border border-border rounded-xl px-4 py-2 text-xs text-foreground focus:ring-2 focus:ring-primary/50/20 outline-none transition-all resize-none min-h-[40px] print:hidden"
                                                         value={avail.observations}
                                                         onChange={(e) => {
                                                             const val = e.target.value

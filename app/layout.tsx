@@ -4,6 +4,7 @@ import "./globals.css";
 import { AlertProvider } from "@/components/AlertProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { I18nProvider } from "@/lib/i18n/I18nContext";
+import ThemeColorManager from "@/components/ThemeColorManager";
 
 const fontSans = Open_Sans({ subsets: ["latin"] });
 
@@ -44,6 +45,7 @@ export default function RootLayout({
                     disableTransitionOnChange
                 >
                     <I18nProvider>
+                        <ThemeColorManager />
                         <AlertProvider>{children}</AlertProvider>
                     </I18nProvider>
                 </ThemeProvider>

@@ -249,21 +249,21 @@ export default function CalendarPage() {
                     <div className="flex items-center border-r border-border pr-2 mr-2">
                         <button
                             onClick={() => setView('day')}
-                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'day' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'day' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
                         >
-                            {t('treatments.filters.today' as any) || 'Día'}
+                            {t('calendar.views.day')}
                         </button>
                         <button
                             onClick={() => setView('week')}
-                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'week' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'week' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
                         >
-                            {t('treatments.filters.week' as any) || 'Semana'}
+                            {t('calendar.views.week')}
                         </button>
                         <button
                             onClick={() => setView('month')}
-                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'month' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
+                            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === 'month' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:bg-muted'}`}
                         >
-                            {t('treatments.filters.month' as any) || 'Mes'}
+                            {t('calendar.views.month')}
                         </button>
                     </div>
 
@@ -272,7 +272,7 @@ export default function CalendarPage() {
                             <ChevronLeft className="h-5 w-5" />
                         </button>
                         <button onClick={() => setCurrentDate(new Date())} className="px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/5 rounded-lg">
-                            {t('calendar.today' as any) || 'Hoy'}
+                            {t('calendar.today')}
                         </button>
                         <button onClick={() => navigate(1)} className="p-2 hover:bg-muted rounded-xl transition-colors">
                             <ChevronRight className="h-5 w-5" />
@@ -378,7 +378,7 @@ export default function CalendarPage() {
                                                                     return event.title
                                                                 }
                                                                 // Resto de eventos
-                                                                return event.is_team_event ? '👥 Todo el equipo' : event.player?.name.split(' ')[0] || event.title
+                                                                return event.is_team_event ? `👥 ${t('calendar.full_team')}` : event.player?.name.split(' ')[0] || event.title
                                                             })()}
                                                         </div>
                                                     )
@@ -413,7 +413,9 @@ export default function CalendarPage() {
                                     </div>
                                     <div className="flex-1 p-2 space-y-2 overflow-y-auto">
                                         {dayEvents.map(event => {
-                                            const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
+                                            // REGLA DE ORO: Si tiene treatment_id, es ROJO (physiotherapy) sí o sí
+                                            const effectiveType = event.treatment_id ? 'physiotherapy' : event.event_type;
+                                            const eventType = EVENT_TYPES[effectiveType as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
                                             return (
                                                 <div
                                                     key={event.id}
@@ -427,9 +429,16 @@ export default function CalendarPage() {
                                                     <p className="text-xs font-bold leading-tight line-clamp-2">
                                                         {event.title}
                                                     </p>
-                                                    <p className="text-[9px] font-bold mt-1 uppercase opacity-60 truncate">
-                                                        {event.is_team_event ? 'Todo el equipo' : event.player?.name}
-                                                    </p>
+                                                    <div className="flex items-center justify-between mt-1">
+                                                        <p className="text-[9px] font-bold uppercase opacity-60 truncate">
+                                                            {event.is_team_event ? t('calendar.full_team') : event.player?.name}
+                                                        </p>
+                                                        {event.staff && (
+                                                            <p className="text-[9px] font-bold opacity-40 italic">
+                                                                {event.staff.first_name}
+                                                            </p>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             )
                                         })}
@@ -452,7 +461,7 @@ export default function CalendarPage() {
                     // Day view (agenda style)
                     <div className="space-y-4 max-w-2xl mx-auto">
                         <div className="flex items-center justify-between mb-8">
-                            <h2 className="text-2xl font-black text-foreground">Plan del Día</h2>
+                            <h2 className="text-2xl font-black text-foreground">{t('calendar.plan_of_the_day')}</h2>
                             <button
                                 onClick={() => {
                                     setSelectedDate(currentDate)
@@ -462,19 +471,21 @@ export default function CalendarPage() {
                                 className="flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all"
                             >
                                 <Plus className="w-5 h-5" />
-                                Añadir Evento
+                                {t('calendar.add_event')}
                             </button>
                         </div>
 
                         {events.length === 0 ? (
                             <div className="text-center py-20 bg-muted/20 rounded-[2rem] border-2 border-dashed border-border">
                                 <CalendarIcon className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-                                <p className="text-muted-foreground font-bold">No hay eventos programados para hoy</p>
+                                <p className="text-muted-foreground font-bold">{t('calendar.no_events_today')}</p>
                             </div>
                         ) : (
                             <div className="space-y-3">
                                 {[...events].sort((a, b) => (a.event_time || '').localeCompare(b.event_time || '')).map((event) => {
-                                    const eventType = EVENT_TYPES[event.event_type as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
+                                    // REGLA DE ORO: Si tiene treatment_id, es ROJO (physiotherapy) sí o sí
+                                    const effectiveType = event.treatment_id ? 'physiotherapy' : event.event_type;
+                                    const eventType = EVENT_TYPES[effectiveType as keyof typeof EVENT_TYPES] || EVENT_TYPES.event
                                     const Icon = eventType.icon
                                     return (
                                         <div
@@ -484,7 +495,7 @@ export default function CalendarPage() {
                                         >
                                             <div className="w-16 flex flex-col items-center justify-center border-r border-black/5 pr-4">
                                                 <span className="text-lg font-black text-foreground leading-none">{event.event_time?.slice(0, 5) || '--:--'}</span>
-                                                <span className="text-[10px] font-black uppercase opacity-40">H</span>
+                                                <span className="text-[10px] font-black uppercase opacity-40">{t('calendar.hours_abbr')}</span>
                                             </div>
                                             <div className="flex-1">
                                                 <div className="flex items-center gap-2 mb-0.5">
@@ -495,7 +506,7 @@ export default function CalendarPage() {
                                                 <div className="flex items-center gap-3 mt-1">
                                                     <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
                                                         <Users className="w-3.5 h-3.5" />
-                                                        {event.is_team_event ? 'Equipo Completo' : event.player?.name}
+                                                        {event.is_team_event ? t('calendar.entire_team') : event.player?.name}
                                                     </div>
                                                     {event.location && (
                                                         <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground">

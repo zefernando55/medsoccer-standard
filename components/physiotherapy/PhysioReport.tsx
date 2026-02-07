@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { AlertTriangle, Printer, Download, Calendar, Activity, TrendingUp, TrendingDown, User, MapPin, Shield } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 interface PhysioReportProps {
     treatments: any[]
@@ -16,26 +17,11 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
     const [period, setPeriod] = useState<Period>('week')
     const [isDetailed, setIsDetailed] = useState(false)
     const [mounted, setMounted] = useState(false)
-    const [clubInfo, setClubInfo] = useState<{ name: string, logo: string | null }>({ name: 'Tu Club', logo: null })
+    const { organization, loading: orgLoading } = useCurrentOrganization()
 
     useEffect(() => {
         setMounted(true)
         document.body.classList.add('printing-mode')
-
-        // Fetch club info
-        const fetchClub = async () => {
-            try {
-                const { createClient } = await import('@/lib/supabase/client')
-                const supabase = createClient()
-                const { data } = await supabase.from('club_settings').select('club_name, club_logo_url').maybeSingle()
-                if (data) {
-                    setClubInfo({ name: data.club_name, logo: data.club_logo_url })
-                }
-            } catch (e) {
-                console.error("Error fetching club logo", e)
-            }
-        }
-        fetchClub()
 
         return () => document.body.classList.remove('printing-mode')
     }, [])
@@ -374,10 +360,10 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     }
                     
                     /* Specific utility classes that use colors */
-                    .bg-blue-50, .bg-blue-100, .bg-blue-600, .bg-indigo-700,
+                    .bg-primary/5, .bg-blue-100, .bg-primary, .bg-indigo-700,
                     .bg-emerald-50, .bg-emerald-100, .bg-amber-50, .bg-amber-100,
                     .bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-white,
-                    .text-blue-600, .text-blue-700, .text-emerald-500, .text-amber-700, .text-amber-900,
+                    .text-primary, .text-primary, .text-emerald-500, .text-amber-700, .text-amber-900,
                     .text-red-600, .text-slate-500, .text-slate-600, .text-slate-700, .text-slate-900,
                     .border-blue-100, .border-blue-200, .border-emerald-100, .border-amber-100,
                     .border-slate-100, .border-slate-200,
@@ -400,7 +386,7 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                                 <button
                                     key={p}
                                     onClick={() => setPeriod(p)}
-                                    className={`px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${period === p ? 'bg-white shadow text-blue-600' : 'text-gray-500 hover:text-gray-900'}`}
+                                    className={`px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${period === p ? 'bg-white shadow text-primary' : 'text-gray-500 hover:text-gray-900'}`}
                                 >
                                     {p === 'day' ? 'Diario' : p === 'week' ? 'Semana' : 'Mes'}
                                 </button>
@@ -411,13 +397,13 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                                 type="checkbox"
                                 checked={isDetailed}
                                 onChange={(e) => setIsDetailed(e.target.checked)}
-                                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300"
+                                className="w-4 h-4 rounded text-primary focus:ring-primary/50 border-gray-300"
                             />
                             <span className="text-sm font-medium text-gray-700">Informe Detallado</span>
                         </label>
                     </div>
                     <div className="flex gap-3">
-                        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium shadow-sm active:transform active:scale-95 transition-all">
+                        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary font-medium shadow-sm active:transform active:scale-95 transition-all">
                             <Printer size={18} /> Imprimir / PDF
                         </button>
                         <button onClick={onClose} className="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors">
@@ -432,24 +418,30 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     {/* Header */}
                     <div className="flex justify-between items-start mb-10 border-b border-gray-100 pb-6 print:mb-6 print:pb-4">
                         <div className="flex items-center gap-5">
-                            <img src="/logo.png" alt="Logo" className="h-12 w-auto object-contain print:h-10" onError={(e) => e.currentTarget.style.display = 'none'} />
+                            {organization?.logo_url ? (
+                                <img src={organization.logo_url} alt={organization.name} className="h-12 w-12 object-contain print:h-10" />
+                            ) : (
+                                <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center text-white font-black text-xl print:h-10 print:w-10">
+                                    {organization?.name?.charAt(0).toUpperCase() || 'M'}
+                                </div>
+                            )}
                             <div>
                                 <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tight leading-none print:text-xl">Reporte de Fisioterapia</h1>
-                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-2 print:text-[9px]">Departamento Médico • MedSoccer Pro</p>
+                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mt-2 print:text-[9px]">Departamento Médico • {organization?.name || 'MedSoccer Pro'}</p>
                             </div>
                         </div>
                         <div className="flex flex-col items-end">
                             <div className="flex items-center gap-2 mb-3 print:mb-2">
-                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest print:text-[10px]">{clubInfo.name}</span>
-                                {clubInfo.logo ? (
-                                    <img src={clubInfo.logo} alt="Club Logo" className="h-8 w-8 object-contain" />
+                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest print:text-[10px]">{organization?.name}</span>
+                                {organization?.logo_url ? (
+                                    <img src={organization.logo_url} alt="Org Logo" className="h-8 w-8 object-contain" />
                                 ) : (
                                     <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center border border-slate-100">
                                         <Shield className="w-4 h-4 text-slate-300" />
                                     </div>
                                 )}
                             </div>
-                            <div className="text-2xl font-black text-blue-600 capitalize tracking-tight leading-none">{periodLabel}</div>
+                            <div className="text-2xl font-black text-primary capitalize tracking-tight leading-none">{periodLabel}</div>
                             <p className="text-slate-400 text-[10px] mt-2 font-mono uppercase tracking-tighter">Generado el {format(new Date(), "d MMM yyyy, HH:mm", { locale: es })}</p>
                         </div>
                     </div>
@@ -496,7 +488,7 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                     <div className="grid grid-cols-3 gap-8 mb-10 h-80 print:h-64 print:gap-6 print:mb-8 avoid-break">
                         <div className="col-span-2 bg-white rounded-2xl border border-slate-100 p-6 shadow-sm print:shadow-none print:border print:p-4 print:border-slate-200">
                             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-6 flex items-center gap-2">
-                                <MapPin size={14} className="text-blue-500" /> Distribución por Zonas
+                                <MapPin size={14} className="text-primary/50" /> Distribución por Zonas
                             </h3>
                             <div className="flex h-full pb-8">
                                 <div className="w-1/3 flex flex-col justify-center space-y-4">
@@ -539,7 +531,7 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                             </div>
                         </div>
 
-                        <div className="col-span-1 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white print:bg-none print:bg-slate-50 print:text-slate-900 print:border print:border-slate-200 print:p-4">
+                        <div className="col-span-1 bg-gradient-to-br from-primary to-indigo-700 rounded-2xl p-6 text-white print:bg-none print:bg-slate-50 print:text-slate-900 print:border print:border-slate-200 print:p-4">
                             <h3 className="text-xs font-bold opacity-80 uppercase tracking-wide mb-6 flex items-center gap-2">
                                 <User size={14} /> Top Jugadores
                             </h3>
@@ -601,7 +593,7 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                                                 </td>
                                                 <td className="px-4 py-3 font-bold text-slate-900">{t.player?.name}</td>
                                                 <td className="px-4 py-3 text-slate-600">
-                                                    <span className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700">
+                                                    <span className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-primary/5 text-primary">
                                                         {t.body_zone}
                                                     </span>
                                                 </td>

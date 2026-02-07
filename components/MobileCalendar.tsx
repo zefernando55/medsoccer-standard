@@ -70,11 +70,11 @@ export default function MobileCalendar({ sessions, treatments }: MobileCalendarP
                         <div key={idx} className={`space-y-3 ${isToday ? 'relative' : ''}`}>
                             <div className="flex items-center gap-3">
                                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shadow-sm
-                                    ${isToday ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500'}
+                                    ${isToday ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500'}
                                 `}>
                                     {day.getDate()}
                                 </div>
-                                <span className={`text-[10px] font-black uppercase tracking-widest ${isToday ? 'text-blue-600' : 'text-gray-400'}`}>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${isToday ? 'text-primary' : 'text-gray-400'}`}>
                                     {day.toLocaleDateString('es-ES', { weekday: 'long' })}
                                 </span>
                             </div>

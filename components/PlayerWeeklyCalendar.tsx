@@ -61,7 +61,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
             if (!grouped[dateStr]) grouped[dateStr] = []
 
             let type = 'prevention'
-            let color = 'bg-blue-500'
+            let color = 'bg-primary/50'
             let label = 'Prevención'
 
             if (s.session_type === 'readaptation') {
@@ -185,7 +185,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                                         <div className={`
                                             p-2.5 rounded-xl border-l-[3px] shadow-sm transition-all duration-200 cursor-default
                                             ${event.type === 'readaptation' ? 'bg-orange-50 border-orange-500 hover:bg-orange-100' :
-                                                event.type === 'prevention' ? 'bg-blue-50 border-blue-500 hover:bg-blue-100' :
+                                                event.type === 'prevention' ? 'bg-primary/5 border-primary/50 hover:bg-blue-100' :
                                                     event.type === 'team' ? 'bg-emerald-50 border-emerald-500 hover:bg-emerald-100' :
                                                         'bg-red-50 border-red-500 hover:bg-red-100'}
                                             dark:bg-opacity-10 dark:hover:bg-opacity-20
@@ -299,7 +299,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('players.detail.readaptation')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-primary/50" />
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('players.detail.prevention')}</span>
                 </div>
                 <div className="flex items-center gap-2">

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useMethodology } from '@/hooks/useMethodology'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface ExerciseFormProps {
     onSuccess: () => void
@@ -28,6 +29,7 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
 
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
 
     useEffect(() => {
         if (initialData) {
@@ -64,7 +66,8 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                 if (error) throw error
             } else {
                 // Insert
-                const { error } = await supabase.from('exercises').insert(formData)
+                if (!organizationId) throw new Error('No organization found')
+                const { error } = await supabase.from('exercises').insert({ ...formData, organization_id: organizationId })
                 if (error) throw error
             }
 

@@ -6,6 +6,7 @@ import * as XLSX from 'xlsx'
 import { UploadCloud, Shield, Check, AlertTriangle, ArrowRight, Save, Database, Activity, Gauge } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface ParsedRow {
     [key: string]: any
@@ -25,16 +26,17 @@ export default function ImportVALDClient() {
 
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
 
     useEffect(() => {
         loadData()
     }, [])
 
     const loadData = async () => {
-        const { data: p } = await supabase.from('players').select('id, name, number').is('deleted_at', null)
+        const { data: p } = await supabase.from('players').select('id, name, number').is('deleted_at', null).eq('organization_id', organizationId)
         if (p) setDbPlayers(p)
 
-        const { data: m } = await supabase.from('player_external_mapping').select('*')
+        const { data: m } = await supabase.from('player_external_mapping').select('*').eq('organization_id', organizationId)
         if (m) setExternalMappings(m)
     }
 
@@ -154,7 +156,8 @@ export default function ImportVALDClient() {
                     left_rfd: parseFloat(row['L Max RFD (N/s)'] || row['L RFD (N/s)'] || 0),
                     right_rfd: parseFloat(row['R Max RFD (N/s)'] || row['R RFD (N/s)'] || 0),
                     notes: row.Notes || row.notes || null,
-                    raw_metrics: row // Keep original row data for later high-precision analysis
+                    raw_metrics: row, // Keep original row data for later high-precision analysis
+                    organization_id: organizationId
                 }
             }).filter(Boolean)
 

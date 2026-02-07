@@ -8,14 +8,16 @@ import { useColorScheme } from 'nativewind';
 import { WellnessModal, RpeModal, IncidentModal } from '../../components/QuickActionModals';
 import { router } from 'expo-router';
 import { getData, saveData, STORAGE_KEYS } from '../../utils/storage';
+import { useI18n } from '../../context/i18n';
 
 export default function HomeScreen() {
+    const { t, language } = useI18n();
     const { user, profile, player } = useAuth();
     const { colorScheme } = useColorScheme();
     const [sessions, setSessions] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const [playerName, setPlayerName] = useState('Jugador');
+    const [playerName, setPlayerName] = useState(t('mobile.home.unknown_player'));
     const [activeModal, setActiveModal] = useState<'wellness' | 'rpe' | 'incident' | null>(null);
     const [isOfflineMode, setIsOfflineMode] = useState(false);
 
@@ -38,7 +40,7 @@ export default function HomeScreen() {
             let eventsToSave = [];
 
             if (isStaff) {
-                setPlayerName('Staff');
+                setPlayerName(t('mobile.home.staff'));
                 const { data: events, error } = await supabase
                     .from('calendar_events')
                     .select('*, player:players(name, number), staff:staff(first_name, last_name)')
@@ -121,12 +123,12 @@ export default function HomeScreen() {
     }, []);
 
     const getEventTypeName = (event: any) => {
-        if (event.treatment_id || event.event_type === 'physiotherapy') return 'FISIOTERAPIA';
+        if (event.treatment_id || event.event_type === 'physiotherapy') return t('mobile.calendar.types.physiotherapy');
         switch (event.event_type) {
-            case 'prevention': return 'PREVENCIÓN';
-            case 'readaptation': return 'READAPTACIÓN';
-            case 'team_training': return 'ENTRENAMIENTO';
-            default: return event.event_type?.toUpperCase() || 'EVENTO';
+            case 'prevention': return t('mobile.calendar.types.prevention');
+            case 'readaptation': return t('mobile.calendar.types.readaptation');
+            case 'team_training': return t('mobile.calendar.types.team_training');
+            default: return t(`mobile.calendar.types.${event.event_type}` as any) || t('mobile.calendar.types.event');
         }
     };
 
@@ -178,9 +180,9 @@ export default function HomeScreen() {
                     <View className="flex-row justify-between items-center px-6 pt-2">
                         <View>
                             <Text className="text-slate-400 text-[10px] font-black tracking-[1.5px] uppercase mb-1">
-                                HOY, {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }).toUpperCase()}
+                                {t('mobile.home.today')}, {new Date().toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { weekday: 'long', day: 'numeric' }).toUpperCase()}
                             </Text>
-                            <Text className="text-3xl font-black text-white">Hola, {playerName}</Text>
+                            <Text className="text-3xl font-black text-white">{t('mobile.home.welcome')}, {playerName}</Text>
                         </View>
                         {player && (
                             <View className="relative">
@@ -224,50 +226,50 @@ export default function HomeScreen() {
                 {isOfflineMode && (
                     <View className="bg-orange-500 py-2 px-4 flex-row items-center justify-center mb-4 mx-6 rounded-xl border border-orange-400">
                         <WifiOff size={16} color="white" />
-                        <Text className="text-white text-xs font-bold ml-2">Modo Offline - Datos de caché</Text>
+                        <Text className="text-white text-xs font-bold ml-2">{t('mobile.home.offline_mode')}</Text>
                     </View>
                 )}
 
                 {/* Acciones Rápidas */}
                 <View className="px-6 mb-8 mt-2">
-                    <Text className="text-[11px] font-black text-slate-400 uppercase tracking-[2px] mb-4 ml-1 dark:text-slate-500">REPORTE DEL DÍA</Text>
+                    <Text className="text-[11px] font-black text-slate-400 uppercase tracking-[2px] mb-4 ml-1 dark:text-slate-500">{t('mobile.home.quick_actions')}</Text>
                     <View className="flex-row gap-3">
                         <TouchableOpacity
                             onPress={() => setActiveModal('wellness')}
-                            className="flex-1 bg-blue-500 p-4 rounded-[28px] h-36 justify-between shadow-lg shadow-blue-200 dark:shadow-none"
+                            className="flex-1 bg-blue-500 p-4 rounded-[28px] min-h-[144px] justify-between shadow-lg shadow-blue-200 dark:shadow-none"
                         >
                             <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center">
                                 <Thermometer color="white" size={20} />
                             </View>
                             <View>
-                                <Text className="text-white font-black text-lg">Wellness</Text>
-                                <Text className="text-blue-100 text-[10px] font-bold uppercase tracking-wider">Estado General</Text>
+                                <Text className="text-white font-black text-lg">{t('mobile.wellness.title')}</Text>
+                                <Text className="text-blue-100 text-[10px] font-bold uppercase tracking-wider">{t('mobile.home.wellness_desc')}</Text>
                             </View>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                             onPress={() => setActiveModal('rpe')}
-                            className="flex-1 bg-red-500 p-4 rounded-[28px] h-36 justify-between shadow-lg shadow-red-200 dark:shadow-none"
+                            className="flex-1 bg-red-500 p-4 rounded-[28px] min-h-[144px] justify-between shadow-lg shadow-red-200 dark:shadow-none"
                         >
                             <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center">
                                 <ActivityIcon color="white" size={20} />
                             </View>
                             <View>
-                                <Text className="text-white font-black text-lg">RPE</Text>
-                                <Text className="text-red-100 text-[10px] font-bold uppercase tracking-wider">Nivel Esfuerzo</Text>
+                                <Text className="text-white font-black text-lg">{t('mobile.rpe.title')}</Text>
+                                <Text className="text-red-100 text-[10px] font-bold uppercase tracking-wider">{t('mobile.home.rpe_desc')}</Text>
                             </View>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                             onPress={() => setActiveModal('incident')}
-                            className="flex-1 bg-slate-800 p-4 rounded-[28px] h-36 justify-between shadow-lg shadow-slate-300 dark:bg-slate-800 dark:shadow-none"
+                            className="flex-1 bg-slate-800 p-4 rounded-[28px] min-h-[144px] justify-between shadow-lg shadow-slate-300 dark:bg-slate-800 dark:shadow-none"
                         >
                             <View className="w-10 h-10 bg-white/10 rounded-full items-center justify-center">
                                 <AlertCircle color="white" size={20} />
                             </View>
                             <View>
-                                <Text className="text-white font-black text-lg">Alerta</Text>
-                                <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Médica</Text>
+                                <Text className="text-white font-black text-lg">{t('mobile.home.incident_title')}</Text>
+                                <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">{t('mobile.home.incident_desc')}</Text>
                             </View>
                         </TouchableOpacity>
                     </View>
@@ -276,9 +278,9 @@ export default function HomeScreen() {
                 {/* Plan Diario */}
                 <View className="px-6">
                     <View className="flex-row justify-between items-end mb-4 px-1">
-                        <Text className="text-[11px] font-black text-slate-400 uppercase tracking-[2px] dark:text-slate-500">TU PLAN DE HOY</Text>
+                        <Text className="text-[11px] font-black text-slate-400 uppercase tracking-[2px] dark:text-slate-500">{t('mobile.home.plan_today')}</Text>
                         <View className="bg-blue-50 px-2.5 py-1 rounded-full dark:bg-slate-800">
-                            <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400">{sessions.length} ACTIVIDADES</Text>
+                            <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400">{sessions.length} {t('mobile.home.activities')}</Text>
                         </View>
                     </View>
 
@@ -289,8 +291,8 @@ export default function HomeScreen() {
                             <View className="w-16 h-16 bg-white rounded-full items-center justify-center mb-4 shadow-sm dark:bg-slate-800">
                                 <CalendarIcon size={32} color="#94A3B8" />
                             </View>
-                            <Text className="text-lg font-black text-slate-900 mb-1 dark:text-white">¡Día de Descanso!</Text>
-                            <Text className="text-sm text-slate-500 font-medium dark:text-slate-400">No tienes sesiones programadas hoy.</Text>
+                            <Text className="text-lg font-black text-slate-900 mb-1 dark:text-white">{t('mobile.home.rest_day')}</Text>
+                            <Text className="text-sm text-slate-500 font-medium dark:text-slate-400">{t('mobile.home.no_sessions')}</Text>
                         </View>
                     ) : (
                         sessions.map((session) => {
@@ -330,7 +332,7 @@ export default function HomeScreen() {
                                         <View className="flex-row items-center mb-3">
                                             <MapPin size={14} color="#94A3B8" />
                                             <Text className="text-xs text-slate-400 font-bold ml-1 dark:text-slate-500">
-                                                {session.location || 'Campo de Entrenamiento'}
+                                                {session.location || t('mobile.home.location_default')}
                                             </Text>
                                         </View>
 

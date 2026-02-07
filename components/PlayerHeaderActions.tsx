@@ -50,7 +50,7 @@ export default function PlayerHeaderActions({ playerId, userId, userRole }: Play
         <div className="flex gap-2">
             <Link
                 href={`/players/${playerId}/edit`}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm flex items-center gap-2"
+                className="bg-primary hover:bg-primary text-white px-5 py-2 rounded-xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm flex items-center gap-2"
             >
                 <Pencil className="w-4 h-4" />
                 Editar

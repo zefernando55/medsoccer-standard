@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
             position,
             birthDate,
             nationality,
-            photo_url
+            photo_url,
+            organizationId // Organization ID for multi-tenancy
         } = body
 
         // Validaciones
@@ -105,7 +106,8 @@ export async function POST(request: NextRequest) {
                 id: userId,
                 email,
                 full_name: `${firstName} ${lastName || ''}`.trim(),
-                role: profileRole
+                role: profileRole,
+                current_organization_id: organizationId || null
             })
 
         if (profileError) {
@@ -127,7 +129,8 @@ export async function POST(request: NextRequest) {
                     first_name: firstName,
                     last_name: lastName || '',
                     email,
-                    role: role || 'fisio'
+                    role: role || 'fisio',
+                    organization_id: organizationId || null
                 })
 
             if (staffError) {
@@ -149,7 +152,8 @@ export async function POST(request: NextRequest) {
                     date_of_birth: birthDate || null,
                     user_id: userId,  // Vincular con el usuario de auth
                     photo_url: photo_url || null,
-                    status: 'disponible'
+                    status: 'disponible',
+                    organization_id: organizationId || null
                 })
 
             if (playerError) {
@@ -159,6 +163,17 @@ export async function POST(request: NextRequest) {
                     { status: 500 }
                 )
             }
+        }
+
+        // 4. Create organization membership if organizationId provided
+        if (organizationId) {
+            await supabaseAdmin
+                .from('organization_members')
+                .insert({
+                    organization_id: organizationId,
+                    user_id: userId,
+                    role: profileRole
+                })
         }
 
         return NextResponse.json({

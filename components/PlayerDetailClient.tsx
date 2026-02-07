@@ -74,7 +74,7 @@ export default function PlayerDetailClient({
         if (l.includes('MD-1')) return 'bg-amber-500 text-white'
         if (l.includes('MD-2')) return 'bg-orange-500 text-white'
         if (l.includes('MD-3')) return 'bg-purple-500 text-white'
-        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD-4')) return 'bg-primary/50 text-white'
         if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
         return 'bg-slate-500 text-white'
     }
@@ -214,7 +214,7 @@ export default function PlayerDetailClient({
             key={session.id}
             className="card bg-card border border-border p-0 hover:shadow-xl transition-all group relative overflow-hidden block rounded-3xl shadow-sm hover:-translate-y-0.5 flex flex-col md:flex-row items-stretch min-h-[100px]"
         >
-            <div className={`w-full md:w-3 h-2 md:h-auto ${session.session_type === 'readaptation' ? 'bg-orange-500' : 'bg-blue-500'}`} />
+            <div className={`w-full md:w-3 h-2 md:h-auto ${session.session_type === 'readaptation' ? 'bg-orange-500' : 'bg-primary/50'}`} />
             <div className="flex-1 p-5 flex flex-col md:flex-row gap-6 items-start md:items-center">
                 <div className="flex flex-row md:flex-col items-center md:items-start gap-3 w-full md:w-28 shrink-0">
                     <div className="text-3xl font-black text-muted-foreground/30 leading-none">
@@ -238,7 +238,7 @@ export default function PlayerDetailClient({
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 justify-end">
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 text-[10px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2.5 py-1 rounded-full whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 text-[10px] font-semibold bg-primary/50/10 text-primary dark:text-blue-400 px-2.5 py-1 rounded-full whitespace-nowrap">
                             <Clock className="w-3 h-3" />
                             {session.duration_minutes} min
                         </div>
@@ -328,7 +328,7 @@ export default function PlayerDetailClient({
                                     <div className="flex justify-between items-start mb-2">
                                         <div className="flex items-center gap-2">
                                             <span className="font-bold text-foreground text-base">{t.technique}</span>
-                                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full border border-blue-500/20">{t.body_zone}</span>
+                                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-primary/50/10 text-primary dark:text-blue-400 rounded-full border border-primary/50/20">{t.body_zone}</span>
                                         </div>
                                         <span className="text-xs font-bold text-muted-foreground bg-muted px-2 py-1 rounded-lg">{mounted ? new Date(t.treatment_date).toLocaleDateString() : ''}</span>
                                     </div>
@@ -429,7 +429,7 @@ export default function PlayerDetailClient({
                                         </td>
                                         <td className="px-4 py-5 rounded-r-xl border-y border-r border-border text-center">
                                             {day.ratio > 0 ? (
-                                                <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-black text-xs ${day.ratio > 1.3 ? 'bg-red-50 text-red-700 border border-red-100' : day.ratio < 0.8 ? 'bg-blue-50 text-blue-700 border border-blue-100' : 'bg-green-50 text-green-700 border border-green-100'}`}>
+                                                <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-black text-xs ${day.ratio > 1.3 ? 'bg-red-50 text-red-700 border border-red-100' : day.ratio < 0.8 ? 'bg-primary/5 text-primary border border-blue-100' : 'bg-green-50 text-green-700 border border-green-100'}`}>
                                                     {day.ratio > 1.3 ? <TrendingUp className="w-3.5 h-3.5" /> : day.ratio < 0.8 ? <TrendingDown className="w-3.5 h-3.5" /> : null}
                                                     {day.ratio}
                                                 </div>
@@ -585,7 +585,7 @@ export default function PlayerDetailClient({
                                                             </div>
                                                         </td>
                                                         <td className="p-4 font-black text-foreground">{(Number(log.total_distance) || 0).toFixed(0)}</td>
-                                                        <td className="p-4 font-semibold text-blue-500">{(Number(log.total_distance_min) || 0).toFixed(1)}</td>
+                                                        <td className="p-4 font-semibold text-primary/50">{(Number(log.total_distance_min) || 0).toFixed(1)}</td>
                                                         <td className="p-4">
                                                             <div className="flex flex-col">
                                                                 <span className="font-bold text-orange-600">{(Number(log.hsr_total) || 0).toFixed(0)}</span>
@@ -621,7 +621,7 @@ export default function PlayerDetailClient({
                                 <div key={c.id} className="bg-card p-6 rounded-3xl border border-border shadow-sm hover:shadow-md transition-all space-y-4">
                                     <div className="flex justify-between items-start">
                                         <div className="flex items-center gap-3">
-                                            <div className={`p-2 rounded-xl ${c.urgency === 'alta' ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'}`}>
+                                            <div className={`p-2 rounded-xl ${c.urgency === 'alta' ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-primary'}`}>
                                                 <AlertCircle className="w-5 h-5" />
                                             </div>
                                             <div>
@@ -675,7 +675,7 @@ export default function PlayerDetailClient({
                                                         href={url}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="relative w-14 h-14 rounded-2xl bg-muted border border-border overflow-hidden group hover:ring-2 hover:ring-blue-500 transition-all shadow-sm"
+                                                        className="relative w-14 h-14 rounded-2xl bg-muted border border-border overflow-hidden group hover:ring-2 hover:ring-primary/50 transition-all shadow-sm"
                                                     >
                                                         {isImage ? (
                                                             <div className="relative w-full h-full">
@@ -690,8 +690,8 @@ export default function PlayerDetailClient({
                                                                 </div>
                                                             </div>
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center bg-slate-100 group-hover:bg-blue-50">
-                                                                <Upload className="w-6 h-6 text-muted-foreground group-hover:text-blue-500" />
+                                                            <div className="w-full h-full flex items-center justify-center bg-slate-100 group-hover:bg-primary/5">
+                                                                <Upload className="w-6 h-6 text-muted-foreground group-hover:text-primary/50" />
                                                             </div>
                                                         )}
                                                     </a>

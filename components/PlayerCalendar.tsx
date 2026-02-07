@@ -35,10 +35,10 @@ const EVENT_TYPES = {
     prevention: {
         name: 'Prevención',
         color: '#3b82f6',
-        bgColor: 'bg-blue-500',
-        textColor: 'text-blue-500',
+        bgColor: 'bg-primary/50',
+        textColor: 'text-primary/50',
         lightBg: 'bg-blue-100',
-        darkBg: 'bg-blue-500',
+        darkBg: 'bg-primary/50',
         icon: Shield,
     },
     readaptation: {

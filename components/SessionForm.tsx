@@ -18,6 +18,8 @@ import SessionReport from './SessionReport'
 import ExerciseImage from './ExerciseImage'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useMethodology } from '@/hooks/useMethodology'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 const SESSION_PARTS = [
     'Calentamiento',
@@ -67,6 +69,7 @@ export default function SessionForm({
 }: SessionFormProps) {
     const { t } = useI18n()
     const { phases, exerciseTypes, getTranslatedName } = useMethodology()
+    const { organization, loading: orgLoading } = useCurrentOrganization()
     const [loading, setLoading] = useState(false)
     const [isNewExerciseModalOpen, setIsNewExerciseModalOpen] = useState(false)
     const [localLibrary, setLocalLibrary] = useState(libraryExercises)
@@ -104,18 +107,10 @@ export default function SessionForm({
     })
 
     const [showReportPreview, setShowReportPreview] = useState(false)
-    const [clubSettings, setClubSettings] = useState<{ name: string, logo: string | null }>({ name: '', logo: null })
 
     const supabase = createClient()
     const router = useRouter()
-
-    useEffect(() => {
-        const fetchClub = async () => {
-            const { data } = await supabase.from('club_settings').select('*').limit(1).maybeSingle()
-            if (data) setClubSettings({ name: data.club_name, logo: data.club_logo_url })
-        }
-        fetchClub()
-    }, [])
+    const { organizationId } = useOrganizationId()
 
     const handleDownloadPDF = async () => {
         const input = document.getElementById('session-report-print')
@@ -322,7 +317,7 @@ export default function SessionForm({
         if (l.includes('MD-1')) return 'bg-amber-500 text-white'
         if (l.includes('MD-2')) return 'bg-orange-500 text-white'
         if (l.includes('MD-3')) return 'bg-purple-500 text-white'
-        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD-4')) return 'bg-primary/50 text-white'
         if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
         return 'bg-slate-500 text-white'
     }
@@ -526,6 +521,7 @@ export default function SessionForm({
                         .eq('session_date', formData.session_date)
                         .eq('session_time', formData.session_time)
                         .eq('session_type', 'prevention')
+                        .eq('organization_id', organizationId)
 
                     if (existingSessions && existingSessions.length > 0) {
                         const duplicatePlayers = existingSessions.map(s => {
@@ -539,8 +535,10 @@ export default function SessionForm({
                     const records = selectedPlayerIds.map(pid => ({
                         ...commonData,
                         player_id: pid,
-                        injury_id: null
+                        injury_id: null,
+                        organization_id: organizationId
                     }))
+                    if (!organizationId) throw new Error('No organization found')
                     const { error } = await supabase.from('sessions').insert(records)
                     if (error) throw error
                 } else {
@@ -552,16 +550,19 @@ export default function SessionForm({
                         .eq('session_date', formData.session_date)
                         .eq('session_time', formData.session_time)
                         .eq('session_type', 'readaptation')
+                        .eq('organization_id', organizationId)
 
                     if (existingSessions && existingSessions.length > 0) {
                         const player = players.find(p => p.id === selectedPlayerId)
                         throw new Error(t('session_form.error_duplicate') + (player?.name || ''))
                     }
 
+                    if (!organizationId) throw new Error('No organization found')
                     const { error } = await supabase.from('sessions').insert({
                         ...commonData,
                         player_id: selectedPlayerId,
-                        injury_id: selectedInjuryId || null
+                        injury_id: selectedInjuryId || null,
+                        organization_id: organizationId
                     })
                     if (error) throw error
                 }
@@ -639,7 +640,7 @@ export default function SessionForm({
                                                 className={`
                                                 cursor-pointer rounded-xl border p-2 flex items-center gap-2 transition-all text-xs relative
                                                 ${isSelected
-                                                        ? 'bg-blue-600 text-white border-blue-500 shadow-lg scale-[1.02] font-bold'
+                                                        ? 'bg-primary text-white border-primary/50 shadow-lg scale-[1.02] font-bold'
                                                         : 'bg-white/5 border-white/10 hover:bg-white/10'
                                                     }
                                             `}
@@ -904,7 +905,7 @@ export default function SessionForm({
 
                         {/* TARJETA INFERIOR: Volumen de Carga (Gimnasio) */}
                         {gymExercises.length > 0 && (
-                            <div className="card bg-gradient-to-br from-blue-600 to-blue-700 p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
+                            <div className="card bg-gradient-to-br from-primary to-primary p-5 border-none rounded-[2rem] shadow-xl text-white relative overflow-hidden group">
                                 <div className="absolute top-0 right-0 p-12 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none group-hover:scale-125 transition-transform duration-500"></div>
                                 <div className="relative z-10 flex flex-col h-full justify-between">
                                     <div className="flex items-center gap-2 mb-4">
@@ -987,7 +988,7 @@ export default function SessionForm({
                         </h3>
                         <div className="flex gap-2">
                             {showGym && (
-                                <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
+                                <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-primary hover:bg-primary text-white rounded-xl px-4 font-bold border-none shadow-lg">
                                     {t('session_form.add_gym')}
                                 </button>
                             )}
@@ -1003,8 +1004,8 @@ export default function SessionForm({
                         {/* Ejercicios de Gimnasio */}
                         {showGym && gymExercises.length > 0 && (
                             <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm z-30">
-                                <div className="p-3 bg-blue-50 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-blue-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
-                                    <div className="w-2 h-2 rounded-full bg-blue-600" /> {t('session_form.gym_label')}
+                                <div className="p-3 bg-primary/5 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-primary font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
+                                    <div className="w-2 h-2 rounded-full bg-primary" /> {t('session_form.gym_label')}
                                 </div>
                                 <div className="p-3 space-y-2">
                                     {gymExercises.map((ex, idx) => (
@@ -1060,13 +1061,13 @@ export default function SessionForm({
                 {externalLoad && (
                     <div className="card bg-slate-900 border-slate-800 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden text-white mt-8">
                         {/* Decorative background element */}
-                        <div className="absolute top-0 right-0 p-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+                        <div className="absolute top-0 right-0 p-32 bg-primary/50/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
 
                         <div className="relative z-10 flex flex-col md:flex-row items-start gap-8">
                             {/* Left Summary Box */}
                             <div className="w-full md:w-1/3 space-y-6">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-3 bg-blue-600/20 rounded-2xl border border-blue-500/30">
+                                    <div className="p-3 bg-primary/20 rounded-2xl border border-primary/50/30">
                                         <Activity className="w-6 h-6 text-blue-400" />
                                     </div>
                                     <div>
@@ -1194,14 +1195,14 @@ export default function SessionForm({
                             onClick={() => setShowReportPreview(true)}
                             className="w-full md:w-auto flex items-center justify-center gap-3 bg-slate-100 hover:bg-slate-200 text-slate-700 px-8 py-5 h-16 rounded-2xl transition-all border border-slate-200 font-black text-lg group hover:scale-[1.05] active:scale-95"
                         >
-                            <FileText className="w-6 h-6 text-blue-500" />
+                            <FileText className="w-6 h-6 text-primary/50" />
                             <span>{t('sessions.preview_title') || 'VISTA PREVIA'}</span>
                         </button>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
+                            className="w-full md:w-auto flex items-center justify-center gap-3 bg-primary hover:bg-primary text-white px-8 py-5 h-16 rounded-2xl transition-all shadow-[0_20px_50px_rgba(37,99,235,0.4)] font-black text-lg group hover:scale-[1.05] active:scale-95"
                         >
                             {loading ? (
                                 <>
@@ -1283,7 +1284,7 @@ export default function SessionForm({
                                     gymExercises={gymExercises}
                                     fieldExercises={fieldExercises}
                                     library={localLibrary}
-                                    clubSettings={clubSettings}
+                                    clubSettings={organization}
                                     externalLoad={externalLoad}
                                     gpsMaxValues={gpsMaxValues}
                                 />
@@ -1302,6 +1303,7 @@ export default function SessionForm({
                 onSave={(newEx: any) => setLocalLibrary((prev: any[]) => [...prev, newEx])}
                 exerciseTypes={exerciseTypes}
                 getTranslatedName={getTranslatedName}
+                organizationId={organizationId}
             />
         </form >
     )
@@ -1436,7 +1438,7 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
                 <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                     {(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) && (
                         <div className="group/preview relative cursor-help p-1 hover:bg-slate-100 dark:hover:bg-zinc-700 rounded">
-                            <Eye className="w-3.5 h-3.5 text-blue-500" />
+                            <Eye className="w-3.5 h-3.5 text-primary/50" />
                             <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-3 w-40 aspect-video rounded-xl overflow-hidden border-2 border-white shadow-2xl z-50">
                                 <ExerciseImage src={photoUrl || matchedEx?.photo_url || mediaUrl || matchedEx?.media_url} name={value} />
                             </div>
@@ -1482,7 +1484,7 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
                                 onAddNew();
                                 setIsOpen(false);
                             }}
-                            className="w-full text-left px-3 py-3 text-xs text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 rounded-b-xl sticky bottom-0 backdrop-blur-sm transition-all"
+                            className="w-full text-left px-3 py-3 text-xs text-primary dark:text-blue-400 bg-primary/5/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 rounded-b-xl sticky bottom-0 backdrop-blur-sm transition-all"
                         >
                             <Plus className="w-3 h-3" /> {t('session_form.create_new_exercise')}
                         </button>
@@ -1493,7 +1495,7 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
     )
 }
 
-function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '' }: any) {
+function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '', organizationId }: any) {
     const { t } = useI18n()
     const [name, setName] = useState('')
     const [type, setType] = useState('')
@@ -1514,6 +1516,10 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 
     const handleSave = async () => {
         if (!name) return
+        if (!organizationId) {
+            alert('No organization found')
+            return
+        }
         setLoading(true)
         try {
             const payload = {
@@ -1522,7 +1528,8 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                 subtype,
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
-                media_url: mediaUrl || photoUrl || null
+                media_url: mediaUrl || photoUrl || null,
+                organization_id: organizationId
             }
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
             if (error) throw error
@@ -1547,7 +1554,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
             <div className="bg-white dark:bg-zinc-900 w-full max-w-lg rounded-3xl shadow-2xl p-6 border border-white/20 max-h-[90vh] overflow-y-auto custom-scrollbar">
                 <h3 className="text-xl font-bold mb-6 flex items-center gap-2 border-b border-border/50 pb-4">
-                    <Dumbbell className="w-6 h-6 text-blue-500" /> {t('session_form.new_exercise_title')}
+                    <Dumbbell className="w-6 h-6 text-primary/50" /> {t('session_form.new_exercise_title')}
                 </h3>
 
                 <div className="space-y-5 text-foreground">
@@ -1606,12 +1613,12 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                                             />
                                         </div>
                                     </div>
-                                    <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20">
+                                    <div className="p-4 rounded-2xl bg-primary/5 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20">
                                         <div className="flex gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0">
-                                                <ImageIcon className="w-4 h-4 text-blue-500" />
+                                            <div className="w-8 h-8 rounded-lg bg-primary/50/20 flex items-center justify-center shrink-0">
+                                                <ImageIcon className="w-4 h-4 text-primary/50" />
                                             </div>
-                                            <p className="text-[10px] leading-relaxed text-blue-700 dark:text-blue-300">
+                                            <p className="text-[10px] leading-relaxed text-primary dark:text-blue-300">
                                                 {t('session_form.instruction_media')}
                                             </p>
                                         </div>

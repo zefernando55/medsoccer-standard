@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { User, Calendar, ArrowRight, Activity, ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface Player {
     id: string
@@ -23,6 +24,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
+    const { organizationId } = useOrganizationId()
     const [loading, setLoading] = useState(false)
     const [selectedPlayer, setSelectedPlayer] = useState('')
     const [date, setDate] = useState(new Date().toISOString().split('T')[0])
@@ -30,6 +32,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
     const handleCreate = async () => {
         if (!selectedPlayer) return alert(t('injuries.form.error_select_player'))
         if (!date) return alert(t('injuries.form.error_select_date'))
+        if (!organizationId) return alert('No organization found')
 
         setLoading(true)
         try {
@@ -40,7 +43,8 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                     injury_date: date,
                     diagnosis: t('injuries.form.default_diagnosis'),
                     injury_type: t('injuries.form.default_type'),
-                    body_zone: t('injuries.form.default_zone')
+                    body_zone: t('injuries.form.default_zone'),
+                    organization_id: organizationId
                 })
                 .select()
                 .single()
@@ -61,14 +65,14 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
 
     return (
         <div className="max-w-3xl mx-auto py-12 px-4 animate-fade-in">
-            <Link href="/injuries" className="inline-flex items-center text-gray-500 hover:text-blue-600 mb-8 transition-colors font-bold uppercase tracking-widest text-xs">
+            <Link href="/injuries" className="inline-flex items-center text-gray-500 hover:text-primary mb-8 transition-colors font-bold uppercase tracking-widest text-xs">
                 <ChevronLeft className="w-4 h-4 mr-1" />
                 {t('injuries.form.back_to_list')}
             </Link>
 
             <div className="card bg-blue-900 text-white p-10 md:p-14 rounded-[3rem] shadow-2xl border border-blue-800 relative overflow-hidden">
                 {/* Decorative background element */}
-                <div className="absolute top-0 right-0 p-40 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+                <div className="absolute top-0 right-0 p-40 bg-primary/50/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
                 <div className="flex flex-col items-center text-center relative mb-14">
                     <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-[2rem] flex items-center justify-center mb-6 border border-white/20 shadow-inner group-hover:scale-110 transition-transform">
@@ -113,7 +117,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                             <select
                                 value={selectedPlayer}
                                 onChange={(e) => setSelectedPlayer(e.target.value)}
-                                className="w-full bg-blue-800/40 border border-blue-700/50 text-white text-xl rounded-[2rem] focus:ring-8 focus:ring-blue-500/20 focus:border-blue-400 block p-6 outline-none transition-all appearance-none font-black backdrop-blur-sm cursor-pointer hover:bg-blue-800/60"
+                                className="w-full bg-blue-800/40 border border-primary/50 text-white text-xl rounded-[2rem] focus:ring-8 focus:ring-primary/50/20 focus:border-blue-400 block p-6 outline-none transition-all appearance-none font-black backdrop-blur-sm cursor-pointer hover:bg-blue-800/60"
                             >
                                 <option value="" className="text-gray-900">{t('injuries.form.choose_player')}</option>
                                 {players.map((p) => (
@@ -136,7 +140,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                                 type="date"
                                 value={date}
                                 onChange={(e) => setDate(e.target.value)}
-                                className="w-full bg-blue-800/40 border border-blue-700/50 text-white text-xl rounded-[2rem] focus:ring-8 focus:ring-blue-500/20 focus:border-blue-400 block p-6 outline-none transition-all font-black backdrop-blur-sm cursor-pointer hover:bg-blue-800/60"
+                                className="w-full bg-blue-800/40 border border-primary/50 text-white text-xl rounded-[2rem] focus:ring-8 focus:ring-primary/50/20 focus:border-blue-400 block p-6 outline-none transition-all font-black backdrop-blur-sm cursor-pointer hover:bg-blue-800/60"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center px-8 pointer-events-none text-blue-400 group-hover:text-blue-200 transition-colors">
                                 <Calendar className="w-8 h-8" />

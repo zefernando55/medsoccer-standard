@@ -21,6 +21,7 @@ import MobileCalendar from './MobileCalendar'
 import MobileProfile from './MobileProfile'
 import PlayerActionButtons from './PlayerActionButtons' // Reusing some logic but UI will be custom
 import { useRouter } from 'next/navigation'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface PlayerMobileViewProps {
     player: any
@@ -52,6 +53,7 @@ export default function PlayerMobileView({
 }: PlayerMobileViewProps) {
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
 
     const [activeTab, setActiveTab] = useState<'hoy' | 'calendario' | 'perfil'>('hoy')
     const [showWellness, setShowWellness] = useState(false)
@@ -85,7 +87,8 @@ export default function PlayerMobileView({
                 fatigue_level: wellnessData.fatigue,
                 pain_level: wellnessData.pain,
                 mood_level: wellnessData.mood,
-                log_date: new Date().toLocaleDateString('en-CA')
+                log_date: new Date().toLocaleDateString('en-CA'),
+                organization_id: organizationId || player.organization_id
             }, { onConflict: 'player_id, log_date' })
 
             if (error) throw error
@@ -112,7 +115,8 @@ export default function PlayerMobileView({
                     rpe_value: rpeData.value,
                     notes: rpeData.notes,
                     session_duration: rpeData.duration,
-                    session_time: rpeData.time
+                    session_time: rpeData.time,
+                    organization_id: organizationId || player.organization_id
                 })
             }
             setShowRpe(false)
@@ -142,7 +146,8 @@ export default function PlayerMobileView({
                 title: titles[incidentData.type] || 'Incidencia',
                 description: incidentData.description,
                 priority: incidentData.type === 'injury' || incidentData.type === 'illness' ? 'high' : 'medium',
-                active: true
+                active: true,
+                organization_id: organizationId || player.organization_id
             })
             setShowIncident(false)
             router.refresh()
@@ -171,7 +176,7 @@ export default function PlayerMobileView({
                             {player.photo_url ? (
                                 <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
                             ) : (
-                                <div className="w-full h-full bg-blue-600 flex items-center justify-center text-white font-black text-xl">
+                                <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-xl">
                                     {player.name.charAt(0)}
                                 </div>
                             )}
@@ -186,12 +191,12 @@ export default function PlayerMobileView({
                                 className={`w-full p-8 rounded-[2.5rem] border transition-all duration-300 flex items-center justify-between group relative overflow-hidden shadow-sm
                                     ${wellnessDone
                                         ? 'bg-emerald-50 border-emerald-100 text-emerald-700 dark:bg-emerald-900/10 dark:border-emerald-800/30 dark:text-emerald-400'
-                                        : 'bg-white border-gray-100 text-gray-900 dark:bg-zinc-900 dark:border-zinc-800 dark:text-white hover:border-blue-500/30'
+                                        : 'bg-white border-gray-100 text-gray-900 dark:bg-zinc-900 dark:border-zinc-800 dark:text-white hover:border-primary/50/30'
                                     }
                                 `}
                             >
                                 <div className="flex items-center gap-5">
-                                    <div className={`p-4 rounded-3xl transition-all ${wellnessDone ? 'bg-emerald-500 text-white' : 'bg-blue-600 text-white'
+                                    <div className={`p-4 rounded-3xl transition-all ${wellnessDone ? 'bg-emerald-500 text-white' : 'bg-primary text-white'
                                         }`}>
                                         {wellnessDone ? <Check className="w-6 h-6" /> : <Activity className="w-6 h-6" />}
                                     </div>
@@ -312,7 +317,7 @@ export default function PlayerMobileView({
 
                         {/* 4. Previous Load Widget */}
                         <section className="bg-zinc-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden shadow-xl">
-                            <div className="absolute top-0 right-0 p-16 bg-blue-500/10 rounded-full blur-3xl -mr-8 -mt-8"></div>
+                            <div className="absolute top-0 right-0 p-16 bg-primary/50/10 rounded-full blur-3xl -mr-8 -mt-8"></div>
                             <div className="relative flex justify-between items-center">
                                 <div>
                                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">Carga de Ayer</p>
@@ -322,7 +327,7 @@ export default function PlayerMobileView({
                                     <div className="flex items-center gap-2 mt-2">
                                         <div className="w-32 h-2 bg-zinc-800 rounded-full overflow-hidden">
                                             <div
-                                                className="h-full bg-blue-500 rounded-full"
+                                                className="h-full bg-primary/50 rounded-full"
                                                 style={{ width: `${Math.min((yesterdayLoad / 1000) * 100, 100)}%` }}
                                             ></div>
                                         </div>

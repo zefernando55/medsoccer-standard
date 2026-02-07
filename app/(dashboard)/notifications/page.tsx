@@ -57,12 +57,12 @@ interface Notification {
     notification_recipients?: NotificationRecipient[]
 }
 
-const NOTIFICATION_TYPES = [
-    { value: 'message', label: 'Mensaje General', icon: MessageSquare, color: '#9333ea', bgColor: 'bg-purple-100', border: 'border-purple-200' },
-    { value: 'rpe_reminder', label: 'Recordatorio RPE', icon: Activity, color: '#ea580c', bgColor: 'bg-orange-100', border: 'border-orange-200' },
-    { value: 'wellness_reminder', label: 'Recordatorio Wellness', icon: Activity, color: '#2563eb', bgColor: 'bg-blue-100', border: 'border-blue-200' },
-    { value: 'session_update', label: 'Actualización Sesión', icon: Calendar, color: '#16a34a', bgColor: 'bg-green-100', border: 'border-green-200' },
-    { value: 'alert', label: 'Alerta Importante', icon: AlertTriangle, color: '#dc2626', bgColor: 'bg-red-100', border: 'border-red-200' },
+const NOTIFICATION_TYPES = (t: any) => [
+    { value: 'message', label: t('notifications.types.message'), icon: MessageSquare, color: '#9333ea', bgColor: 'bg-purple-100', border: 'border-purple-200' },
+    { value: 'rpe_reminder', label: t('notifications.types.rpe_reminder'), icon: Activity, color: '#ea580c', bgColor: 'bg-orange-100', border: 'border-orange-200' },
+    { value: 'wellness_reminder', label: t('notifications.types.wellness_reminder'), icon: Activity, color: '#2563eb', bgColor: 'bg-blue-100', border: 'border-blue-200' },
+    { value: 'session_update', label: t('notifications.types.session_update'), icon: Calendar, color: '#16a34a', bgColor: 'bg-green-100', border: 'border-green-200' },
+    { value: 'alert', label: t('notifications.types.alert'), icon: AlertTriangle, color: '#dc2626', bgColor: 'bg-red-100', border: 'border-red-200' },
 ]
 
 export default function NotificationsPage() {
@@ -90,6 +90,8 @@ export default function NotificationsPage() {
 
 
     const supabase = createClient()
+
+    const types = NOTIFICATION_TYPES(t)
 
     useEffect(() => {
         loadData()
@@ -269,12 +271,12 @@ export default function NotificationsPage() {
         setSuccess(null)
 
         if (selectedPlayers.length === 0) {
-            setError("Debes seleccionar al menos un destinatario")
+            setError(t('notifications.compose.error_recipients'))
             return
         }
 
         if (!formData.title.trim()) {
-            setError("El asunto es obligatorio")
+            setError(t('notifications.compose.error_title'))
             return
         }
 
@@ -311,7 +313,7 @@ export default function NotificationsPage() {
 
             // Success
             const skippedCount = selectedPlayers.length - validRecipients.length
-            let successMsg = `Se ha enviado el aviso a ${validRecipients.length} jugadores.`
+            let successMsg = t('notifications.compose.success').replace('{count}', validRecipients.length.toString())
             if (skippedCount > 0) {
                 successMsg += ` (${skippedCount} omitidos por no tener App/Usuario)`
             }
@@ -430,16 +432,16 @@ export default function NotificationsPage() {
                 prev.map(n => ({ ...n, read_at: new Date().toISOString() }))
             )
 
-            setSuccess('Todas las notificaciones marcadas como leídas')
+            setSuccess(t('notifications.mark_all_read_success'))
             setTimeout(() => setSuccess(null), 3000)
         } catch (error) {
             console.error('Error marking all as read:', error)
-            setError('Error al marcar como leídas')
+            setError(t('notifications.mark_all_read_error'))
         }
     }
 
     const getTypeConfig = (type: string) => {
-        return NOTIFICATION_TYPES.find(t => t.value === type) || NOTIFICATION_TYPES[0]
+        return types.find(t => t.value === type) || types[0]
     }
 
     return (
@@ -451,9 +453,9 @@ export default function NotificationsPage() {
 
                     {/* 1. Tipos de Aviso (Cards) */}
                     <div>
-                        <h2 className="text-xl font-black text-foreground mb-4">Selecciona el tipo de aviso</h2>
-                        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-                            {NOTIFICATION_TYPES.map((type) => {
+                        <h2 className="text-xl font-black text-foreground mb-4">{t('notifications.select_type')}</h2>
+                        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 p-2">
+                            {types.map((type) => {
                                 const Icon = type.icon
                                 const isSelected = formData.type === type.value
 
@@ -463,10 +465,13 @@ export default function NotificationsPage() {
                                         onClick={() => setFormData({ ...formData, type: type.value })}
                                         className={`relative p-4 rounded-2xl border-2 transition-all duration-200 flex flex-col items-center justify-center gap-3 text-center min-h-[140px]
                                             ${isSelected
-                                                ? `bg-white dark:bg-zinc-800 border-${type.color} shadow-lg scale-105 ring-2 ring-${type.color} ring-opacity-50`
+                                                ? `bg-white dark:bg-zinc-800 shadow-lg scale-105 ring-2 ring-opacity-50`
                                                 : 'bg-card border-border hover:border-blue-500/50 hover:bg-muted/50'
                                             }`}
-                                        style={{ borderColor: isSelected ? type.color : undefined }}
+                                        style={{
+                                            borderColor: isSelected ? type.color : undefined,
+                                            boxShadow: isSelected ? `0 10px 15px -3px ${type.color}20` : undefined
+                                        }}
                                     >
                                         <div
                                             className={`p-3 rounded-xl transition-colors flex-shrink-0 ${isSelected ? 'text-white' : 'text-muted-foreground bg-muted'}`}
@@ -491,22 +496,22 @@ export default function NotificationsPage() {
                     {/* 2. Asunto y Mensaje (Form Fields) */}
                     <div className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-muted-foreground ml-1">Asunto</label>
+                            <label className="text-sm font-bold text-muted-foreground ml-1">{t('notifications.subject')}</label>
                             <input
                                 type="text"
                                 value={formData.title}
                                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                placeholder="Escribe un asunto breve..."
+                                placeholder={t('notifications.subject_placeholder')}
                                 className="w-full px-5 py-4 text-lg font-bold rounded-2xl border-2 border-border bg-muted/30 focus:bg-background focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-muted-foreground ml-1">Mensaje/Descripción</label>
+                            <label className="text-sm font-bold text-muted-foreground ml-1">{t('notifications.message_label')}</label>
                             <textarea
                                 value={formData.message}
                                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                                placeholder="Escribe el contenido del aviso..."
+                                placeholder={t('notifications.message_placeholder')}
                                 rows={5}
                                 className="w-full px-5 py-4 text-base font-medium rounded-2xl border-2 border-border bg-muted/30 focus:bg-background focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none resize-none"
                             />
@@ -518,17 +523,17 @@ export default function NotificationsPage() {
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Users className="w-5 h-5 text-primary" />
-                                <h3 className="text-lg font-black text-foreground">Destinatarios</h3>
+                                <h3 className="text-lg font-black text-foreground">{t('notifications.recipients')}</h3>
                             </div>
                             <div className="flex items-center gap-3">
                                 <span className="text-xs font-bold text-muted-foreground">
-                                    {selectedPlayers.length} Seleccionados
+                                    {t('notifications.compose.selected').replace('{count}', selectedPlayers.length.toString())}
                                 </span>
                                 <button
                                     onClick={() => handleSelectAll(!selectAll)}
                                     className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${selectAll ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
                                 >
-                                    {selectAll ? "Deseleccionar" : "Seleccionar Todos"}
+                                    {selectAll ? t('notifications.compose.deselect_all') : t('notifications.compose.select_all')}
                                 </button>
                             </div>
                         </div>
@@ -574,7 +579,7 @@ export default function NotificationsPage() {
                                 className="w-full sm:w-auto px-8 py-4 bg-blue-600 text-white font-black rounded-2xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0 flex items-center justify-center gap-3 text-lg"
                             >
                                 {sending ? <RefreshCcw className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6" />}
-                                {sending ? "Enviando..." : "Enviar Aviso"}
+                                {sending ? t('notifications.sending') : t('notifications.send_btn')}
                             </button>
                         </div>
                     </div>
@@ -584,14 +589,14 @@ export default function NotificationsPage() {
                 <div className="w-full lg:w-[450px] xl:w-[500px] flex flex-col gap-6 h-full">
 
                     <div className="flex items-center justify-between px-1">
-                        <h2 className="text-xl font-black text-foreground">Actividad</h2>
+                        <h2 className="text-xl font-black text-foreground">{t('notifications.activity_title')}</h2>
                         <button
                             onClick={loadData}
                             disabled={loading}
-                            className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 border border-border rounded-xl text-sm font-bold text-blue-600 hover:bg-blue-50 transition-all shadow-sm disabled:opacity-50"
+                            className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-900 border border-border rounded-xl text-sm font-bold text-blue-600 hover:bg-blue-50 transition-all shadow-sm disabled:opacity-50"
                         >
                             <RefreshCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                            Refrescar
+                            {t('notifications.refresh')}
                         </button>
                     </div>
 
@@ -600,24 +605,24 @@ export default function NotificationsPage() {
                         <button
                             onClick={() => setActiveTab('received')}
                             className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${activeTab === 'received'
-                                ? 'bg-primary text-primary-foreground shadow-md'
+                                ? 'bg-blue-600 text-white shadow-md'
                                 : 'text-muted-foreground hover:bg-muted/50'
                                 }`}
                         >
                             <span className="relative">
-                                Recibidos
+                                {t('notifications.activity.received')}
                                 {/* Badge count if needed */}
                             </span>
                         </button>
                         <button
                             onClick={() => setActiveTab('sent')}
                             className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${activeTab === 'sent'
-                                ? 'bg-primary text-primary-foreground shadow-md'
+                                ? 'bg-blue-600 text-white shadow-md'
                                 : 'text-muted-foreground hover:bg-muted/50'
                                 }`}
                         >
                             <Send className="w-4 h-4" />
-                            Enviados
+                            {t('notifications.activity.sent')}
                         </button>
                     </div>
 
@@ -632,7 +637,7 @@ export default function NotificationsPage() {
                         <div className="p-4 border-b border-border bg-muted/20 flex justify-between items-center">
                             <h3 className="font-bold text-foreground flex items-center gap-2">
                                 <Activity className="w-4 h-4 text-primary" />
-                                Historial
+                                {t('notifications.history')}
                             </h3>
                             <div className="flex items-center gap-2">
                                 {notifications.some(n => !n.read_at) && (
@@ -641,7 +646,7 @@ export default function NotificationsPage() {
                                         className="px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center gap-1"
                                     >
                                         <CheckCircle2 className="w-3.5 h-3.5" />
-                                        Marcar todos leídos
+                                        {t('notifications.mark_all_read')}
                                     </button>
                                 )}
                                 <button onClick={loadData} className="p-2 hover:bg-muted rounded-full">
@@ -654,7 +659,7 @@ export default function NotificationsPage() {
                             {notifications.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center p-8">
                                     <Bell className="w-12 h-12 mb-4" />
-                                    <p className="font-medium">No hay notificaciones</p>
+                                    <p className="font-medium">{t('notifications.no_notifications')}</p>
                                 </div>
                             ) : (
                                 notifications.map((notif) => {
@@ -731,7 +736,7 @@ export default function NotificationsPage() {
                                                                 </div>
                                                             )}
                                                             {displayRecipients.length === 0 && (
-                                                                <span className="text-[10px] font-medium text-muted-foreground italic">Difusión</span>
+                                                                <span className="text-[10px] font-medium text-muted-foreground italic">{t('notifications.activity.broadcast')}</span>
                                                             )}
                                                         </div>
                                                     ) : (
@@ -759,7 +764,7 @@ export default function NotificationsPage() {
                                                         className="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-md"
                                                     >
                                                         <MessageSquare className="w-3 h-3" />
-                                                        Responder
+                                                        {t('notifications.reply')}
                                                     </button>
                                                 )}
                                             </div>

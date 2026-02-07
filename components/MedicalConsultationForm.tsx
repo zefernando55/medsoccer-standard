@@ -23,6 +23,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
 import { optimizeImage } from '@/lib/utils/media'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface Player {
     id: string
@@ -38,6 +39,7 @@ interface MedicalConsultationFormProps {
 export default function MedicalConsultationForm({ players }: MedicalConsultationFormProps) {
     const router = useRouter()
     const supabase = createClient()
+    const { organizationId } = useOrganizationId()
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [step, setStep] = useState(1)
 
@@ -114,6 +116,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
 
         setIsSubmitting(true)
         try {
+            if (!organizationId) throw new Error('No organization found')
             const { error } = await supabase.from('medical_consultations').insert([{
                 player_id: formData.player_id,
                 consultation_date: formData.consultation_date,
@@ -126,7 +129,8 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                 insurance_info: formData.insurance_info,
                 consent: formData.consent,
                 vitals: formData.vitals,
-                attachments: formData.attachments
+                attachments: formData.attachments,
+                organization_id: organizationId
             }])
 
             if (error) throw error
@@ -150,10 +154,10 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
             <div className="flex justify-between items-center mb-10">
                 {[1, 2, 3, 4].map(s => (
                     <div key={s} className="flex items-center">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${step >= s ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-muted text-muted-foreground'}`}>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${step >= s ? 'bg-primary text-white shadow-lg shadow-primary/50/20' : 'bg-muted text-muted-foreground'}`}>
                             {s}
                         </div>
-                        {s < 4 && <div className={`w-12 h-1 mx-2 rounded-full ${step > s ? 'bg-blue-600' : 'bg-muted'}`} />}
+                        {s < 4 && <div className={`w-12 h-1 mx-2 rounded-full ${step > s ? 'bg-primary' : 'bg-muted'}`} />}
                     </div>
                 ))}
             </div>
@@ -163,7 +167,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                 <div className="space-y-6 animate-slide-up">
                     <div className="card p-8 border-2 border-border shadow-sm">
                         <h3 className="text-xl font-black text-foreground uppercase tracking-tight flex items-center gap-3 mb-6">
-                            <User className="text-blue-600" />
+                            <User className="text-primary" />
                             Selección de Jugador y Ficha Básica
                         </h3>
 
@@ -171,7 +175,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Jugador</label>
                                 <select
-                                    className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                                    className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                     value={formData.player_id}
                                     onChange={(e) => setFormData(prev => ({ ...prev, player_id: e.target.value }))}
                                     required
@@ -189,7 +193,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                                     <input
                                         type="date"
-                                        className="w-full h-14 bg-muted/50 border border-border rounded-2xl pl-12 pr-4 font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                                        className="w-full h-14 bg-muted/50 border border-border rounded-2xl pl-12 pr-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                         value={formData.consultation_date}
                                         onChange={(e) => setFormData(prev => ({ ...prev, consultation_date: e.target.value }))}
                                         required
@@ -199,44 +203,44 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         </div>
 
                         {/* Quick Vitals Section */}
-                        <div className="mt-10 p-6 bg-blue-50/30 rounded-3xl border border-blue-100/50">
-                            <h4 className="text-sm font-black text-blue-700 uppercase tracking-widest flex items-center gap-2 mb-6">
+                        <div className="mt-10 p-6 bg-primary/5/30 rounded-3xl border border-blue-100/50">
+                            <h4 className="text-sm font-black text-primary uppercase tracking-widest flex items-center gap-2 mb-6">
                                 <Heart className="w-4 h-4" />
                                 Constantes Vitales (Opcional)
                             </h4>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-blue-600/70 uppercase">Frecuencia (ppm)</label>
+                                    <label className="text-[10px] font-bold text-primary/70 uppercase">Frecuencia (ppm)</label>
                                     <input
                                         placeholder="72"
-                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-primary/50 outline-none"
                                         value={formData.vitals.heart_rate}
                                         onChange={(e) => setFormData(prev => ({ ...prev, vitals: { ...prev.vitals, heart_rate: e.target.value } }))}
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-blue-600/70 uppercase">Tensión (mmHg)</label>
+                                    <label className="text-[10px] font-bold text-primary/70 uppercase">Tensión (mmHg)</label>
                                     <input
                                         placeholder="120/80"
-                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-primary/50 outline-none"
                                         value={formData.vitals.blood_pressure}
                                         onChange={(e) => setFormData(prev => ({ ...prev, vitals: { ...prev.vitals, blood_pressure: e.target.value } }))}
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-blue-600/70 uppercase">Temperatura (°C)</label>
+                                    <label className="text-[10px] font-bold text-primary/70 uppercase">Temperatura (°C)</label>
                                     <input
                                         placeholder="36.5"
-                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-primary/50 outline-none"
                                         value={formData.vitals.temperature}
                                         onChange={(e) => setFormData(prev => ({ ...prev, vitals: { ...prev.vitals, temperature: e.target.value } }))}
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-blue-600/70 uppercase">Saturación (%)</label>
+                                    <label className="text-[10px] font-bold text-primary/70 uppercase">Saturación (%)</label>
                                     <input
                                         placeholder="98"
-                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                                        className="w-full h-12 bg-white border border-blue-100 rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-primary/50 outline-none"
                                         value={formData.vitals.oxygen_saturation}
                                         onChange={(e) => setFormData(prev => ({ ...prev, vitals: { ...prev.vitals, oxygen_saturation: e.target.value } }))}
                                     />
@@ -246,7 +250,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                     </div>
 
                     <div className="flex justify-end pt-4">
-                        <button type="button" onClick={nextStep} className="px-10 py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-lg hover:scale-105 active:scale-95">
+                        <button type="button" onClick={nextStep} className="px-10 py-4 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-primary transition-all shadow-lg hover:scale-105 active:scale-95">
                             Siguiente Paso
                         </button>
                     </div>
@@ -266,7 +270,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Motivo de la Consulta *</label>
                                 <textarea
                                     placeholder="Describe los síntomas y el problema actual..."
-                                    className="w-full min-h-[120px] bg-muted/50 border border-border rounded-2xl p-4 font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                    className="w-full min-h-[120px] bg-muted/50 border border-border rounded-2xl p-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                     value={formData.reason}
                                     onChange={(e) => setFormData(prev => ({ ...prev, reason: e.target.value }))}
                                     required
@@ -278,7 +282,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Notas Profesionales</label>
                                 <textarea
-                                    className="w-full min-h-[100px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                    className="w-full min-h-[100px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                     value={formData.evaluation.professional_notes}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -289,7 +293,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Diagnóstico (si aplica)</label>
                                 <input
-                                    className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                                    className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                     value={formData.evaluation.diagnosis}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -303,7 +307,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Plan de Tratamiento y Recetas</label>
                             <textarea
                                 placeholder="Indicaciones, medicación prescrita, reposo..."
-                                className="w-full min-h-[100px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                className="w-full min-h-[100px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                 value={formData.evaluation.treatment_plan}
                                 onChange={(e) => setFormData(prev => ({
                                     ...prev,
@@ -317,7 +321,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         <button type="button" onClick={prevStep} className="px-8 py-4 border-2 border-border text-muted-foreground rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-muted transition-all">
                             Atrás
                         </button>
-                        <button type="button" onClick={nextStep} className="px-10 py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-lg hover:scale-105 active:scale-95">
+                        <button type="button" onClick={nextStep} className="px-10 py-4 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-primary transition-all shadow-lg hover:scale-105 active:scale-95">
                             Siguiente Paso
                         </button>
                     </div>
@@ -337,7 +341,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Alergias</label>
                                 <textarea
-                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                     value={formData.medical_history.allergies}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -348,7 +352,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Medicación Actual</label>
                                 <textarea
-                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                     value={formData.medical_history.medications}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -362,7 +366,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Enfermedades Previas</label>
                                 <textarea
-                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                     value={formData.medical_history.diseases}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -373,7 +377,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="space-y-2">
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Cirugías</label>
                                 <textarea
-                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                    className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                     value={formData.medical_history.surgeries}
                                     onChange={(e) => setFormData(prev => ({
                                         ...prev,
@@ -386,7 +390,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         <div className="space-y-2">
                             <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Antecedentes Familiares Relevantes</label>
                             <textarea
-                                className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
+                                className="w-full min-h-[80px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                 value={formData.medical_history.family_history}
                                 onChange={(e) => setFormData(prev => ({
                                     ...prev,
@@ -400,7 +404,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         <button type="button" onClick={prevStep} className="px-8 py-4 border-2 border-border text-muted-foreground rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-muted transition-all">
                             Atrás
                         </button>
-                        <button type="button" onClick={nextStep} className="px-10 py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-lg hover:scale-105 active:scale-95">
+                        <button type="button" onClick={nextStep} className="px-10 py-4 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-primary transition-all shadow-lg hover:scale-105 active:scale-95">
                             Siguiente Paso
                         </button>
                     </div>
@@ -458,7 +462,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                                 <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Información de Seguro</label>
                                 <input
                                     placeholder="Nº de póliza, compañía..."
-                                    className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                                    className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                     value={formData.insurance_info}
                                     onChange={(e) => setFormData(prev => ({ ...prev, insurance_info: e.target.value }))}
                                 />
@@ -484,14 +488,14 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <label className="flex items-start gap-4 cursor-pointer">
                                 <input
                                     type="checkbox"
-                                    className="w-6 h-6 mt-1 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    className="w-6 h-6 mt-1 rounded-lg border-slate-300 text-primary focus:ring-primary/50"
                                     checked={formData.consent}
                                     onChange={(e) => setFormData(prev => ({ ...prev, consent: e.target.checked }))}
                                     required
                                 />
                                 <div>
                                     <h4 className="font-bold text-slate-800 flex items-center gap-2 uppercase tracking-tight text-sm">
-                                        <ShieldCheck className="w-4 h-4 text-blue-600" />
+                                        <ShieldCheck className="w-4 h-4 text-primary" />
                                         Consentimiento y Privacidad
                                     </h4>
                                     <p className="text-xs text-slate-500 mt-1 leading-relaxed">

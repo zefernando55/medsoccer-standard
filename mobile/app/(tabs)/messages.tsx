@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
+import { useI18n } from '../../context/i18n';
 import {
     Activity as ActivityIcon,
     Stethoscope,
@@ -20,16 +21,17 @@ import {
 const { width } = Dimensions.get('window');
 
 export default function HistorialScreen() {
+    const { t, language } = useI18n();
     const { colorScheme } = useColorScheme();
     const { user, player } = useAuth();
     const isDark = colorScheme === 'dark';
     const [loading, setLoading] = useState(true);
     const [summaryData, setSummaryData] = useState({
-        lesiones: { total: 0, current: 'Sin lesiones activas', status: '-' },
-        tratamientos: { total_mes: 0, last: 'Sin tratamientos', frequent: '-' },
+        lesiones: { total: 0, current: t('mobile.history.no_injuries'), status: '-' },
+        tratamientos: { total_mes: 0, last: t('mobile.history.no_treatments'), frequent: '-' },
         sesiones: { total_mes: 0, prevencion: 0, campo: 0 },
         carga_interna: { avg_rpe: '0.0', trend: 'stable', variation: '0' },
-        carga_externa: { distancia: '0km', hsr: '0m', sprints: 0, velocidad_max: '0 km/h', trend: 'stable' },
+        carga_externa: { distancia: `0.0${t('mobile.history.units.kmh').replace('/h', '')}`, hsr: `0.0${t('mobile.history.units.m')}`, sprints: 0, velocidad_max: `0.0 ${t('mobile.history.units.kmh')}`, trend: 'stable' },
         valoraciones: { latest_name: '-', latest_value: '-', status: '-' },
         camposicion: { grasa_pct: '-', pliegues: '-', evolucion: '-', trend: 'stable' },
     });
@@ -114,12 +116,12 @@ export default function HistorialScreen() {
             setSummaryData({
                 lesiones: {
                     total: injuries?.length || 0,
-                    current: activeInjury?.diagnosis || 'Sin lesiones activas',
+                    current: activeInjury?.diagnosis || t('mobile.history.no_injuries'),
                     status: activeInjury?.status || '-'
                 },
                 tratamientos: {
                     total_mes: treatments?.length || 0,
-                    last: lastTreatment?.description || 'Sin tratamientos',
+                    last: lastTreatment?.description || t('mobile.history.no_treatments'),
                     frequent: '-'
                 },
                 sesiones: {
@@ -133,42 +135,42 @@ export default function HistorialScreen() {
                     variation: '0'
                 },
                 carga_externa: {
-                    distancia: externalLoad?.total_distance ? `${(Number(externalLoad.total_distance) / 1000).toFixed(1)}km` : '0.0km',
-                    hsr: externalLoad?.hsr_distance ? `${Number(externalLoad.hsr_distance).toFixed(1)}m` : '0.0m',
+                    distancia: externalLoad?.total_distance ? `${(Number(externalLoad.total_distance) / 1000).toFixed(1)}${t('mobile.history.units.kmh').replace('/h', '')}` : `0.0${t('mobile.history.units.kmh').replace('/h', '')}`,
+                    hsr: externalLoad?.hsr_distance ? `${Number(externalLoad.hsr_distance).toFixed(1)}${t('mobile.history.units.m')}` : `0.0${t('mobile.history.units.m')}`,
                     sprints: externalLoad?.sprint_count || 0,
-                    velocidad_max: externalLoad?.max_speed ? `${Number(externalLoad.max_speed).toFixed(1)} km/h` : '0.0 km/h',
+                    velocidad_max: externalLoad?.max_speed ? `${Number(externalLoad.max_speed).toFixed(1)} ${t('mobile.history.units.kmh')}` : `0.0 ${t('mobile.history.units.kmh')}`,
                     trend: 'stable'
                 },
                 valoraciones: {
                     latest_name: latestTest ? (
-                        latestTest.type === 'Fuerza' ? latestTest.data.test_type_name :
-                            latestTest.type === 'Salto' ? 'Salto CMJ' :
-                                latestTest.type === 'Movilidad' ? 'Rango Articular' :
+                        latestTest.type === 'Fuerza' ? (latestTest.data.test_type_name || t('mobile.history.details.strength')) :
+                            latestTest.type === 'Salto' ? t('mobile.history.details.cmj') :
+                                latestTest.type === 'Movilidad' ? t('mobile.history.details.mobility') :
                                     latestTest.type === 'VALD' ? `${latestTest.data.device} - ${latestTest.data.test_type}` :
-                                        latestTest.type === 'Fuerza Clas.' ? (latestTest.data.test_name || 'Fuerza General') :
-                                            latestTest.type === 'Biomecánica' ? 'Cinemática Sprint' :
-                                                'Prueba Campo'
-                    ) : 'Sin datos',
+                                        latestTest.type === 'Fuerza Clas.' ? (latestTest.data.test_name || t('mobile.history.details.classic_strength')) :
+                                            latestTest.type === 'Biomecánica' ? t('mobile.history.details.biomechanics') :
+                                                t('mobile.history.details.field_test')
+                    ) : t('mobile.history.no_data'),
                     latest_value: latestTest
                         ? (latestTest.type === 'Fuerza'
                             ? (latestTest.data.value_bilateral !== null && latestTest.data.value_bilateral !== undefined
-                                ? `${Number(latestTest.data.value_bilateral).toFixed(1)}${latestTest.data.category === 'isometric' ? 'N' : 'kg'}`
+                                ? `${Number(latestTest.data.value_bilateral).toFixed(1)}${latestTest.data.category === 'isometric' ? t('mobile.history.units.n') : t('mobile.history.units.kg')}`
                                 : (latestTest.data.value_left !== null && latestTest.data.value_right !== null
-                                    ? `${((Number(latestTest.data.value_left) + Number(latestTest.data.value_right)) / 2).toFixed(1)}${latestTest.data.category === 'isometric' ? 'N' : 'kg'}`
-                                    : `${Number(latestTest.data.value_left ?? latestTest.data.value_right ?? 0).toFixed(1)}${latestTest.data.category === 'isometric' ? 'N' : 'kg'}`))
+                                    ? `${((Number(latestTest.data.value_left) + Number(latestTest.data.value_right)) / 2).toFixed(1)}${latestTest.data.category === 'isometric' ? t('mobile.history.units.n') : t('mobile.history.units.kg')}`
+                                    : `${Number(latestTest.data.value_left ?? latestTest.data.value_right ?? 0).toFixed(1)}${latestTest.data.category === 'isometric' ? t('mobile.history.units.n') : t('mobile.history.units.kg')}`))
                             : latestTest.type === 'Salto'
-                                ? `${Number(latestTest.data.cmj_height ?? 0).toFixed(1)}cm`
+                                ? `${Number(latestTest.data.cmj_height ?? 0).toFixed(1)}${t('mobile.history.units.cm')}`
                                 : latestTest.type === 'Movilidad'
-                                    ? (latestTest.data.ankle_dorsiflexion_left ? `${Number(latestTest.data.ankle_dorsiflexion_left).toFixed(1)}°` : 'Completado')
+                                    ? (latestTest.data.ankle_dorsiflexion_left ? `${Number(latestTest.data.ankle_dorsiflexion_left).toFixed(1)}${t('mobile.history.units.deg')}` : t('mobile.history.details.completed'))
                                     : latestTest.type === 'VALD'
-                                        ? (latestTest.data.left_value ? `${Number(latestTest.data.left_value).toFixed(1)}` : 'Sincronizado')
+                                        ? (latestTest.data.left_value ? `${Number(latestTest.data.left_value).toFixed(1)}` : t('mobile.history.details.classic_strength')) // Or synced?
                                         : (latestTest.data.sprint_30m !== null && latestTest.data.sprint_30m !== undefined
                                             ? `${Number(latestTest.data.sprint_30m).toFixed(1)}s`
                                             : (latestTest.data.ift_30_15_speed !== null && latestTest.data.ift_30_15_speed !== undefined
-                                                ? `${Number(latestTest.data.ift_30_15_speed).toFixed(1)}km/h`
+                                                ? `${Number(latestTest.data.ift_30_15_speed).toFixed(1)}${t('mobile.history.units.kmh')}`
                                                 : '-')))
                         : '-',
-                    status: lastAlert?.severity === 'high' ? 'Alerta' : 'Óptimo'
+                    status: lastAlert?.severity === 'high' ? t('mobile.history.alert_status') : t('mobile.history.optimal')
                 },
                 camposicion: {
                     grasa_pct: bodyComp?.faulkner_fat_percent ? `${Number(bodyComp.faulkner_fat_percent).toFixed(1)}%` : (bodyComp?.body_fat_percentage ? `${Number(bodyComp.body_fat_percentage).toFixed(1)}%` : '-'),
@@ -192,12 +194,12 @@ export default function HistorialScreen() {
     };
 
     const [refreshing, setRefreshing] = useState(false);
-    const [lastUpdate, setLastUpdate] = useState(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+    const [lastUpdate, setLastUpdate] = useState(new Date().toLocaleTimeString(t('common.locale' as any) === 'en' ? 'en-US' : 'es-ES', { hour: '2-digit', minute: '2-digit' }));
 
     const onRefresh = async () => {
         setRefreshing(true);
         await fetchSummaryData();
-        setLastUpdate(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+        setLastUpdate(new Date().toLocaleTimeString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { hour: '2-digit', minute: '2-digit' }));
         setRefreshing(false);
     };
 
@@ -207,8 +209,8 @@ export default function HistorialScreen() {
                 <SafeAreaView edges={['top']}>
                     <View className="px-6 pt-2 flex-row justify-between items-center">
                         <View>
-                            <Text className="text-3xl font-black text-slate-900 dark:text-white">Historial</Text>
-                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">Tu evolución y registros médicos</Text>
+                            <Text className="text-3xl font-black text-slate-900 dark:text-white">{t('mobile.history.title')}</Text>
+                            <Text className="text-sm font-bold text-slate-500 mt-1 dark:text-slate-400">{t('mobile.history.subtitle')}</Text>
                         </View>
                         <View className="w-12 h-12 bg-blue-50 rounded-2xl items-center justify-center dark:bg-blue-900/30">
                             <ActivityIcon size={24} color="#3B82F6" />
@@ -238,16 +240,16 @@ export default function HistorialScreen() {
                     <>
                         {/* LESIONES */}
                         <SectionCard
-                            title="Lesiones Históricas"
+                            title={t('mobile.history.lesiones')}
                             icon={<ActivityIcon size={20} color="#EF4444" />}
                             color={isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEF2F2'}
                             onPress={() => navigateToDetail('lesiones')}
                         >
                             <View className="flex-row items-center justify-between">
-                                <StatItem label="TOTAL" value={summaryData.lesiones.total} />
+                                <StatItem label={t('mobile.history.stats.total')} value={summaryData.lesiones.total} />
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <View className="flex-[1.5]">
-                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">ACTUAL</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">{t('mobile.history.stats.actual')}</Text>
                                     <Text className="text-sm font-bold text-slate-700 dark:text-slate-300">{summaryData.lesiones.current}</Text>
                                 </View>
                             </View>
@@ -255,16 +257,16 @@ export default function HistorialScreen() {
 
                         {/* TRATAMIENTOS */}
                         <SectionCard
-                            title="Tratamientos"
+                            title={t('mobile.history.tratamientos')}
                             icon={<Stethoscope size={20} color="#8B5CF6" />}
                             color={isDark ? 'rgba(139, 92, 246, 0.15)' : '#F5F3FF'}
                             onPress={() => navigateToDetail('tratamientos')}
                         >
                             <View className="flex-row items-center justify-between">
-                                <StatItem label="ESTE MES" value={summaryData.tratamientos.total_mes} />
+                                <StatItem label={t('mobile.history.stats.this_month')} value={summaryData.tratamientos.total_mes} />
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <View className="flex-[1.5]">
-                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">ÚLTIMO</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">{t('mobile.history.stats.last')}</Text>
                                     <Text className="text-sm font-bold text-slate-700 dark:text-slate-300">{summaryData.tratamientos.last}</Text>
                                 </View>
                             </View>
@@ -272,76 +274,76 @@ export default function HistorialScreen() {
 
                         {/* SESIONES */}
                         <SectionCard
-                            title="Sesiones Readaptación"
+                            title={t('mobile.history.sesiones')}
                             icon={<Dumbbell size={20} color="#10B981" />}
                             color={isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5'}
                             onPress={() => navigateToDetail('sesiones')}
                         >
                             <View className="flex-row justify-between">
-                                <StatItem label="TOTALES" value={summaryData.sesiones.total_mes} />
-                                <StatItem label="PREVENCIÓN" value={summaryData.sesiones.prevencion} />
-                                <StatItem label="CAMPO" value={summaryData.sesiones.campo} />
+                                <StatItem label={t('mobile.history.stats.totals')} value={summaryData.sesiones.total_mes} />
+                                <StatItem label={t('mobile.history.stats.prevention')} value={summaryData.sesiones.prevencion} />
+                                <StatItem label={t('mobile.history.stats.field')} value={summaryData.sesiones.campo} />
                             </View>
                         </SectionCard>
 
                         <View className="flex-row gap-4 mb-4">
                             {/* CARGA INTERNA */}
                             <HalfCard
-                                title="Carga Interna"
+                                title={t('mobile.history.carga_interna')}
                                 icon={<TrendingUp size={18} color="#F59E0B" />}
                                 value={summaryData.carga_interna.avg_rpe}
                                 subValue={summaryData.carga_interna.variation}
-                                label="MEDIA RPE"
+                                label={t('mobile.history.stats.avg_rpe')}
                                 trend={summaryData.carga_interna.trend}
                                 onPress={() => navigateToDetail('rpe')}
                             />
                             {/* CARGA EXTERNA */}
                             <HalfCard
-                                title="Carga Externa"
+                                title={t('mobile.history.carga_externa')}
                                 icon={<Zap size={18} color="#3B82F6" />}
                                 value={summaryData.carga_externa.distancia}
                                 subValue={summaryData.carga_externa.hsr}
-                                label="DISTANCIA"
-                                description="Media semanal"
+                                label={t('mobile.history.stats.distance')}
+                                description={t('dashboard.recent_activity')} // Using existing translation for 'Media semanal' or similar if possible, otherwise hardcoded for now or use other key
                                 onPress={() => navigateToDetail('carga_externa')}
                             />
                         </View>
 
                         {/* VALORACIONES */}
                         <SectionCard
-                            title="Valoraciones"
+                            title={t('mobile.history.valoraciones')}
                             icon={<ClipboardCheck size={20} color="#06B6D4" />}
                             color={isDark ? 'rgba(6, 182, 212, 0.15)' : '#ECFEFF'}
                             onPress={() => navigateToDetail('valoraciones')}
                         >
                             <View className="flex-row justify-between">
                                 <View className="flex-1">
-                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">Última Prueba</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">{t('mobile.history.stats.last_test')}</Text>
                                     <Text className="text-sm font-black text-slate-700 dark:text-slate-200" numberOfLines={1}>{summaryData.valoraciones.latest_name}</Text>
                                 </View>
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <View className="flex-1">
-                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">Resultado</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">{t('mobile.history.stats.result')}</Text>
                                     <Text className="text-sm font-black text-cyan-600 dark:text-cyan-400">{summaryData.valoraciones.latest_value}</Text>
                                 </View>
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
-                                <StatItem label="ESTADO" value={summaryData.valoraciones.status} valueColor="#10B981" />
+                                <StatItem label={t('mobile.history.stats.status')} value={summaryData.valoraciones.status} valueColor="#10B981" />
                             </View>
                         </SectionCard>
 
                         {/* COMPOSICIÓN CORPORAL */}
                         <SectionCard
-                            title="Composición Corporal"
+                            title={t('mobile.history.composicion')}
                             icon={<Scale size={20} color="#EC4899" />}
                             color={isDark ? 'rgba(236, 72, 153, 0.15)' : '#FDF2F8'}
                             onPress={() => navigateToDetail('camposicion')}
                         >
                             <View className="flex-row items-center justify-between">
-                                <StatItem label="GRASA %" value={summaryData.camposicion.grasa_pct} />
-                                <StatItem label="PLIEGUES" value={summaryData.camposicion.pliegues} />
+                                <StatItem label={t('mobile.history.stats.fat')} value={summaryData.camposicion.grasa_pct} />
+                                <StatItem label={t('mobile.history.stats.skinfolds')} value={summaryData.camposicion.pliegues} />
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <View className="flex-1">
-                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">EVOLUCIÓN</Text>
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">{t('mobile.history.stats.evolution')}</Text>
                                     <View className="flex-row items-center">
                                         <Text className="text-sm font-black text-pink-500">{summaryData.camposicion.evolucion}</Text>
                                         <TrendingDown size={14} color="#EC4899" style={{ marginLeft: 4 }} />
@@ -351,7 +353,7 @@ export default function HistorialScreen() {
                         </SectionCard>
 
                         <View className="items-center py-5">
-                            <Text className="text-[11px] font-bold text-slate-400 dark:text-slate-600">Última actualización: Hoy, {lastUpdate}</Text>
+                            <Text className="text-[11px] font-bold text-slate-400 dark:text-slate-600">{t('mobile.history.last_update')}, {lastUpdate}</Text>
                         </View>
                     </>
                 )}

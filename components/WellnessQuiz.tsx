@@ -32,7 +32,7 @@ export default function WellnessQuiz({ onClose, onSubmit, initialData }: Wellnes
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-blue-900/40 backdrop-blur-md p-4 animate-fade-in">
             <div className="bg-white dark:bg-zinc-900 w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate-slide-up flex flex-col max-h-[90vh]">
                 {/* Header */}
-                <div className="p-6 bg-blue-600 text-white flex justify-between items-center relative overflow-hidden shrink-0">
+                <div className="p-6 bg-primary text-white flex justify-between items-center relative overflow-hidden shrink-0">
                     <div className="absolute top-0 right-0 p-16 bg-white/10 rounded-full blur-2xl -mr-8 -mt-8"></div>
                     <div className="flex items-center gap-3 relative">
                         <div className="p-2 bg-white/20 rounded-xl">
@@ -62,7 +62,7 @@ export default function WellnessQuiz({ onClose, onSubmit, initialData }: Wellnes
                                 </div>
                                 <span className={`text-2xl font-black 
                                     ${(data as any)[item.key] >= 4 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-green-600' : 'text-red-600') :
-                                        (data as any)[item.key] <= 2 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-red-600' : 'text-green-600') : 'text-blue-600'}
+                                        (data as any)[item.key] <= 2 ? (item.key === 'sleep' || item.key === 'mood' ? 'text-red-600' : 'text-green-600') : 'text-primary'}
                                 `}>
                                     {(data as any)[item.key]}
                                 </span>
@@ -70,7 +70,7 @@ export default function WellnessQuiz({ onClose, onSubmit, initialData }: Wellnes
                             <input
                                 type="range"
                                 min="1" max="5" step="1"
-                                className="w-full h-2.5 bg-gray-100 dark:bg-zinc-800 rounded-full appearance-none cursor-pointer accent-blue-600"
+                                className="w-full h-2.5 bg-gray-100 dark:bg-zinc-800 rounded-full appearance-none cursor-pointer accent-primary"
                                 value={(data as any)[item.key]}
                                 onChange={(e) => setData({ ...data, [item.key]: parseInt(e.target.value) })}
                             />
@@ -82,7 +82,7 @@ export default function WellnessQuiz({ onClose, onSubmit, initialData }: Wellnes
                 <div className="p-6 border-t border-gray-100 dark:border-zinc-800 shrink-0">
                     <button
                         onClick={() => onSubmit(data)}
-                        className="w-full bg-blue-600 text-white py-4 rounded-[1.5rem] text-base font-black shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3"
+                        className="w-full bg-primary text-white py-4 rounded-[1.5rem] text-base font-black shadow-xl shadow-primary/50/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3"
                     >
                         <Save className="w-5 h-5" />
                         {t('wellness_quiz.save_btn')}

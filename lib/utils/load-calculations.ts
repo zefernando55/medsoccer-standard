@@ -195,12 +195,12 @@ export const calculateMonotonyAndStrain = (
 /**
  * Determines Alerts Status based on metrics
  */
-export const getLoadStatus = (acwr: number, wellnessScore: number): { status: 'success' | 'warning' | 'destructive', text: string } => {
+export const getLoadStatus = (acwr: number, wellnessScore: number): { status: 'success' | 'warning' | 'destructive', labelKey: string } => {
     if (acwr > 1.5 || (acwr > 1.3 && wellnessScore < 40)) {
-        return { status: 'destructive', text: 'Riesgo Alto' }
+        return { status: 'destructive', labelKey: 'status_risk' }
     }
     if (acwr < 0.8 || (acwr > 1.2 && wellnessScore < 60)) {
-        return { status: 'warning', text: 'Precaución' }
+        return { status: 'warning', labelKey: 'status_caution' }
     }
-    return { status: 'success', text: 'Óptimo' }
+    return { status: 'success', labelKey: 'status_optimal' }
 }

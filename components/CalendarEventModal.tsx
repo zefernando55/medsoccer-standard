@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { X, Heart, Shield, Activity, Users, Calendar, Clock, MapPin } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface CalendarEventModalProps {
     isOpen: boolean
@@ -39,9 +40,9 @@ const EVENT_TYPES = {
     prevention: {
         name: 'prevention',
         color: '#3b82f6',
-        bgColor: 'bg-blue-500',
-        textColor: 'text-blue-500',
-        lightBg: 'bg-blue-50',
+        bgColor: 'bg-primary/50',
+        textColor: 'text-primary/50',
+        lightBg: 'bg-primary/5',
         icon: Shield,
     },
     readaptation: {
@@ -73,14 +74,17 @@ const EVENT_TYPES = {
 export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEventCreated, userRole = 'player', initialEvent = null }: CalendarEventModalProps) {
     const { t, language } = useI18n()
     const supabase = createClient()
+    const { organizationId } = useOrganizationId()
     const [step, setStep] = useState(1) // 1: Tipo, 2: Formulario
     const [selectedType, setSelectedType] = useState<keyof typeof EVENT_TYPES | null>(null)
     const [loading, setLoading] = useState(false)
     const [players, setPlayers] = useState<any[]>([])
     const [availablePlayers, setAvailablePlayers] = useState<any[]>([])
+    const [staffList, setStaffList] = useState<any[]>([])
 
     const [formData, setFormData] = useState({
         player_id: '',
+        staff_id: '',
         title: '',
         description: '',
         event_time: '09:00',
@@ -91,10 +95,12 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
     useEffect(() => {
         if (isOpen) {
             loadPlayers()
+            loadStaff()
             if (initialEvent) {
                 setSelectedType(initialEvent.event_type)
                 setFormData({
                     player_id: initialEvent.player_id || '',
+                    staff_id: initialEvent.staff_id || '',
                     title: initialEvent.title || '',
                     description: initialEvent.description || '',
                     event_time: initialEvent.event_time?.slice(0, 5) || '09:00',
@@ -109,11 +115,23 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
         }
     }, [isOpen, initialEvent])
 
+    const loadStaff = async () => {
+        const { data } = await supabase
+            .from('staff')
+            .select('id, first_name, last_name, role')
+            .eq('active', true)
+            .eq('organization_id', organizationId)
+            .order('first_name')
+
+        if (data) setStaffList(data)
+    }
+
     const loadPlayers = async () => {
         const { data } = await supabase
             .from('players')
             .select('id, name, number, status')
             .is('deleted_at', null)
+            .eq('organization_id', organizationId)
             .order('number')
 
         setPlayers(data || [])
@@ -156,6 +174,7 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                         p_duration: formData.duration,
                         p_location: formData.location,
                         p_created_by: userData.user?.id,
+                        p_organization_id: organizationId
                     })
                     if (error) throw error
                 }
@@ -177,6 +196,7 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                     duration: formData.duration,
                     location: formData.location,
                     player_id: formData.player_id,
+                    staff_id: formData.staff_id || null,
                     is_team_event: false,
                     created_by: userData.user?.id
                 }
@@ -185,7 +205,8 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                     const { error } = await supabase.from('calendar_events').update(payload).eq('id', initialEvent.id)
                     if (error) throw error
                 } else {
-                    const { error } = await supabase.from('calendar_events').insert(payload)
+                    if (!organizationId) throw new Error('No organization found')
+                    const { error } = await supabase.from('calendar_events').insert({ ...payload, organization_id: organizationId })
                     if (error) throw error
                 }
             }
@@ -226,6 +247,7 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
         setSelectedType(null)
         setFormData({
             player_id: '',
+            staff_id: '',
             title: '',
             description: '',
             event_time: '09:00',
@@ -322,6 +344,35 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                                                 #{player.number} - {player.name}
                                             </option>
                                         ))}
+                                    </select>
+                                </div>
+                            )}
+
+                            {/* Selector de fisioterapeuta (solo para eventos de fisioterapia o con tratamiento vinculado) */}
+                            {(selectedType === 'physiotherapy' || (initialEvent && initialEvent.treatment_id)) && (
+                                <div className="animate-fade-in">
+                                    <label className="block text-sm font-bold text-foreground mb-2">Fisioterapeuta Responsable</label>
+                                    <select
+                                        value={formData.staff_id}
+                                        onChange={(e) => setFormData({ ...formData, staff_id: e.target.value })}
+                                        className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary outline-none"
+                                    >
+                                        <option value="">-- Seleccionar Fisioterapeuta --</option>
+                                        {staffList
+                                            .filter(s => s.role?.toLowerCase().includes('fisio'))
+                                            .map(staff => (
+                                                <option key={staff.id} value={staff.id}>
+                                                    {staff.first_name} {staff.last_name}
+                                                </option>
+                                            ))
+                                        }
+                                        {staffList.filter(s => s.role?.toLowerCase().includes('fisio')).length === 0 && (
+                                            staffList.map(staff => (
+                                                <option key={staff.id} value={staff.id}>
+                                                    {staff.first_name} {staff.last_name} ({staff.role})
+                                                </option>
+                                            ))
+                                        )}
                                     </select>
                                 </div>
                             )}

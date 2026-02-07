@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Shield, Save, Search, User, ExternalLink, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface Player {
     id: string
@@ -37,6 +38,7 @@ export default function ExternalMappingsManager({ players, initialMappings }: Ex
     const { t } = useI18n()
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
     const [mappings, setMappings] = useState<Mapping[]>(initialMappings)
     const [searchTerm, setSearchTerm] = useState('')
     const [loading, setLoading] = useState(false)
@@ -66,7 +68,8 @@ export default function ExternalMappingsManager({ players, initialMappings }: Ex
                     player_id: newMapping.player_id,
                     platform_name: newMapping.platform_name,
                     external_id: newMapping.external_id,
-                    external_name: newMapping.external_name || null
+                    external_name: newMapping.external_name || null,
+                    organization_id: organizationId
                 })
                 .select()
                 .single()
@@ -235,7 +238,7 @@ export default function ExternalMappingsManager({ players, initialMappings }: Ex
                                                 <td className="p-6 text-sm font-medium">
                                                     <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${m.platform_name === 'vald' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' :
                                                         m.platform_name === 'catapult' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' :
-                                                            'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                                                            'bg-blue-100 text-primary dark:bg-blue-900/40 dark:text-blue-300'
                                                         }`}>
                                                         {m.platform_name}
                                                     </span>

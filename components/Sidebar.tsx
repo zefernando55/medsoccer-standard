@@ -23,6 +23,7 @@ import { useTheme } from 'next-themes'
 import { useState, useEffect } from 'react'
 import { Sun, Moon } from 'lucide-react'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 import type { Resource } from '@/lib/permissions'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -42,7 +43,8 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     const pathname = usePathname()
     const router = useRouter()
     const supabase = createClient()
-    const { canRead, loading } = usePermissions()
+    const { canRead, loading: permissionsLoading } = usePermissions()
+    const { organization, loading: orgLoading } = useCurrentOrganization()
     const { t } = useI18n()
     const { theme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
@@ -104,7 +106,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         }
     }, [])
 
-    if (!mounted || loading) {
+    if (!mounted || permissionsLoading || orgLoading) {
         return null
     }
 
@@ -130,10 +132,20 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     return (
         <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-sidebar border-r border-sidebar-border shadow-soft">
             <div className="flex h-full flex-col">
-                {/* Logo */}
-                <div className="border-b border-sidebar-border p-5 flex flex-col items-center gap-4 relative">
-                    <img src="/logo.png" alt="MedSoccer Pro" className="h-[60px] w-auto object-contain mt-2" />
+                {/* Logo Section - Brand Identity (As per photo) */}
+                <div className="p-8 pb-6">
+                    <div className="flex flex-col items-center justify-center">
+                        <div className="w-full max-w-[170px] h-20 relative">
+                            <img
+                                src="/logo.png"
+                                alt="MedSoccer Pro"
+                                className="h-full w-full object-contain"
+                            />
+                        </div>
+                    </div>
                 </div>
+
+                <div className="border-b border-sidebar-border mx-4 mb-4" />
 
                 {/* Navigation */}
                 <nav className="flex-1 space-y-1 p-4 overflow-y-auto no-scrollbar">
@@ -147,7 +159,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                             const isSettingsActive = item.href === '/settings' && pathname?.startsWith('/settings')
 
                             const activeClass = isActive || isSettingsActive
-                                ? 'bg-blue-600 text-white shadow-md'
+                                ? 'bg-primary text-white shadow-md'
                                 : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-hover:text-foreground'
 
                             const Icon = item.icon

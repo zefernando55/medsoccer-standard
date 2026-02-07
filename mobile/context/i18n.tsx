@@ -21,7 +21,7 @@ function getNestedValue(obj: any, path: string): string {
 interface I18nContextProps {
     language: Locale
     setLanguage: (lang: Locale) => void
-    t: (key: DeepKeys<Dictionary>) => string
+    t: (key: DeepKeys<Dictionary>, params?: Record<string, string | number>) => string
 }
 
 const I18nContext = createContext<I18nContextProps | undefined>(undefined);
@@ -53,9 +53,15 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
-    const t = (key: DeepKeys<Dictionary>) => {
+    const t = (key: DeepKeys<Dictionary>, params?: Record<string, string | number>) => {
         const dict = dictionaries[language];
-        return getNestedValue(dict, key);
+        let val = getNestedValue(dict, key);
+        if (params) {
+            Object.entries(params).forEach(([k, v]) => {
+                val = val.replace(`{${k}}`, String(v));
+            });
+        }
+        return val;
     };
 
     return (

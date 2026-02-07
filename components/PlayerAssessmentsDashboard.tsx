@@ -292,7 +292,7 @@ export default function PlayerAssessmentsDashboard({
 
                     <Link
                         href="/assessments/new"
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold border border-blue-500/30"
+                        className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold border border-primary/50/30"
                     >
                         <Plus className="w-5 h-5" />
                         {t('assessments.new_btn')}
@@ -318,44 +318,44 @@ export default function PlayerAssessmentsDashboard({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Tarjeta: Pruebas de Campo */}
                 {latestField && (
-                    <div className="card bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-6 rounded-2xl shadow-lg border-2 border-blue-200 dark:border-blue-800">
+                    <div className="card bg-gradient-to-br from-primary/5 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-6 rounded-2xl shadow-lg border-2 border-blue-200 dark:border-blue-800">
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
-                                <Activity className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                                <Activity className="w-6 h-6 text-primary dark:text-blue-400" />
                                 <h3 className="text-lg font-black text-blue-900 dark:text-blue-100">{t('assessments.field_tests')}</h3>
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'field', data: fieldTests })}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
                         </div>
-                        <p className="text-xs text-blue-700 dark:text-blue-300 mb-4">
+                        <p className="text-xs text-primary dark:text-blue-300 mb-4">
                             {new Date(latestField.assessment_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </p>
                         <div className="space-y-2">
                             {latestField.sprint_10m && (
                                 <div className="flex justify-between items-center">
-                                    <span className="text-sm text-blue-700 dark:text-blue-300">10m</span>
+                                    <span className="text-sm text-primary dark:text-blue-300">10m</span>
                                     <span className="text-lg font-black text-blue-900 dark:text-blue-100">{Number(latestField.sprint_10m).toFixed(2)}s</span>
                                 </div>
                             )}
                             {latestField.sprint_20m && (
                                 <div className="flex justify-between items-center">
-                                    <span className="text-sm text-blue-700 dark:text-blue-300">20m</span>
+                                    <span className="text-sm text-primary dark:text-blue-300">20m</span>
                                     <span className="text-lg font-black text-blue-900 dark:text-blue-100">{Number(latestField.sprint_20m).toFixed(2)}s</span>
                                 </div>
                             )}
                             {latestField.sprint_30m && (
                                 <div className="flex justify-between items-center">
-                                    <span className="text-sm text-blue-700 dark:text-blue-300">30m</span>
+                                    <span className="text-sm text-primary dark:text-blue-300">30m</span>
                                     <span className="text-lg font-black text-blue-900 dark:text-blue-100">{Number(latestField.sprint_30m).toFixed(2)}s</span>
                                 </div>
                             )}
                             {latestField.yo_yo_ir1_distance && (
                                 <div className="flex justify-between items-center">
-                                    <span className="text-sm text-blue-700 dark:text-blue-300">Yo-Yo IR1</span>
+                                    <span className="text-sm text-primary dark:text-blue-300">Yo-Yo IR1</span>
                                     <span className="text-lg font-black text-blue-900 dark:text-blue-100">{Number(latestField.yo_yo_ir1_distance).toFixed(2)}m</span>
                                 </div>
                             )}
@@ -373,7 +373,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'strength', data: strengthTests })}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -414,7 +414,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'sprint', data: sprintKinematics })}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -452,7 +452,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'jump', data: jumpTests })}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -489,11 +489,11 @@ export default function PlayerAssessmentsDashboard({
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Heart className="w-6 h-6 text-pink-600 dark:text-pink-400" />
-                                <h3 className="text-lg font-black text-pink-900 dark:text-pink-100">{t('assessments.mobility')}</h3>
+                                <h3 className="text-lg font-black text-pink-900 dark:text-pink-100">{t('assessments.mobility_title')}</h3>
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'mobility', data: mobilityTests })}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -534,7 +534,7 @@ export default function PlayerAssessmentsDashboard({
                                     e.stopPropagation();
                                     setSelectedHistory({ type: 'body', data: bodyComposition });
                                 }}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -581,7 +581,7 @@ export default function PlayerAssessmentsDashboard({
                             </div>
                             <button
                                 onClick={() => setSelectedHistory({ type: 'vald', data: valdTests })}
-                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-black hover:bg-blue-700 transition-colors uppercase"
+                                className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
                             </button>
@@ -850,9 +850,9 @@ export default function PlayerAssessmentsDashboard({
                                         <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
                                             <h3 className="text-[10px] font-black uppercase text-cyan-600 mb-4 tracking-widest">Objetivos (10%)</h3>
                                             <div className="space-y-4">
-                                                <div className="bg-blue-500/10 p-4 rounded-2xl border border-blue-500/20">
-                                                    <p className="text-[9px] font-black text-blue-600 uppercase mb-1 text-center">KG a Perder</p>
-                                                    <p className="text-2xl font-black text-blue-700 text-center">{selectedAssessment.data.kg_to_lose} kg</p>
+                                                <div className="bg-primary/50/10 p-4 rounded-2xl border border-primary/50/20">
+                                                    <p className="text-[9px] font-black text-primary uppercase mb-1 text-center">KG a Perder</p>
+                                                    <p className="text-2xl font-black text-primary text-center">{selectedAssessment.data.kg_to_lose} kg</p>
                                                 </div>
                                                 <div className="bg-orange-500/10 p-4 rounded-2xl border border-orange-500/20">
                                                     <p className="text-[9px] font-black text-orange-600 uppercase mb-1 text-center">MM a Perder</p>
@@ -865,8 +865,8 @@ export default function PlayerAssessmentsDashboard({
                                     {/* Comparativa Fórmulas */}
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-lg border border-border relative overflow-hidden">
-                                            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
-                                            <h4 className="text-sm font-black text-blue-600 uppercase tracking-[0.2em] mb-6 flex items-center justify-between">
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/50/5 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+                                            <h4 className="text-sm font-black text-primary uppercase tracking-[0.2em] mb-6 flex items-center justify-between">
                                                 Fórmula de Carter
                                                 <div className="text-slate-900 dark:text-white flex items-baseline gap-1">
                                                     <span className="text-2xl font-black">{Number(selectedAssessment.data.carter_fat_percent || 0).toFixed(2)}%</span>
@@ -882,7 +882,7 @@ export default function PlayerAssessmentsDashboard({
                                                 ].map((item, idx) => (
                                                     <div key={idx} className="space-y-0.5">
                                                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{item.label}</p>
-                                                        <p className="text-xl font-black text-blue-600">{Number(item.pct || 0).toFixed(2)}%</p>
+                                                        <p className="text-xl font-black text-primary">{Number(item.pct || 0).toFixed(2)}%</p>
                                                         <p className="text-[10px] font-bold text-slate-500">{Number(item.val || 0).toFixed(2)} <span className="font-medium text-slate-400">kg</span></p>
                                                     </div>
                                                 ))}

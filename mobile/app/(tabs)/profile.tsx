@@ -75,7 +75,7 @@ export default function ProfileScreen() {
             setIsBiometricEnabled(true);
             setShowAuthConfirmModal(false);
             setAuthPassword('');
-            Alert.alert('Éxito', 'Acceso biométrico habilitado correctamente');
+            Alert.alert(t('common.success'), t('mobile.profile.security.biometric_success' as any) || 'Acceso biométrico habilitado correctamente');
         }
     };
 
@@ -155,11 +155,11 @@ export default function ProfileScreen() {
 
     const handleChangePassword = async () => {
         if (newPassword !== confirmPassword) {
-            Alert.alert('Error', 'Las contraseñas no coinciden.');
+            Alert.alert(t('common.error'), t('auth.passwords_not_match' as any) || 'Las contraseñas no coinciden.');
             return;
         }
         if (newPassword.length < 6) {
-            Alert.alert('Error', 'La contraseña debe tener al menos 6 caracteres.');
+            Alert.alert(t('common.error'), t('auth.password_min_length' as any) || 'La contraseña debe tener al menos 6 caracteres.');
             return;
         }
 
@@ -168,9 +168,9 @@ export default function ProfileScreen() {
         setLoading(false);
 
         if (error) {
-            Alert.alert('Error', error.message);
+            Alert.alert(t('common.error'), error.message);
         } else {
-            Alert.alert('Éxito', 'Contraseña actualizada correctamente.');
+            Alert.alert(t('common.success'), t('mobile.profile.security.password_updated' as any) || 'Contraseña actualizada correctamente.');
             setActiveModal(null);
             setNewPassword('');
             setConfirmPassword('');
@@ -178,11 +178,11 @@ export default function ProfileScreen() {
     };
 
     const menuItems = [
-        { id: 'notifications', icon: Bell, label: 'Notificaciones', color: '#3B82F6', bgColor: '#EFF6FF' },
-        { id: 'security', icon: Shield, label: 'Seguridad y Privacidad', color: '#10B981', bgColor: '#ECFDF5' },
-        { id: 'language', icon: Globe, label: 'Idioma / Language', color: '#F59E0B', bgColor: '#FFFBEB' },
-        { id: 'club', icon: CreditCard, label: 'Datos del Club', color: '#8B5CF6', bgColor: '#F5F3FF' },
-        { id: 'help', icon: HelpCircle, label: 'Centro de Ayuda', color: '#64748B', bgColor: '#F8FAFC' },
+        { id: 'notifications', icon: Bell, label: t('mobile.profile.sections.notifications'), color: '#3B82F6', bgColor: '#EFF6FF' },
+        { id: 'security', icon: Shield, label: t('mobile.profile.sections.security'), color: '#10B981', bgColor: '#ECFDF5' },
+        { id: 'language', icon: Globe, label: t('mobile.profile.sections.language'), color: '#F59E0B', bgColor: '#FFFBEB' },
+        { id: 'club', icon: CreditCard, label: t('mobile.profile.sections.club'), color: '#8B5CF6', bgColor: '#F5F3FF' },
+        { id: 'help', icon: HelpCircle, label: t('mobile.profile.sections.help'), color: '#64748B', bgColor: '#F8FAFC' },
     ];
 
     return (
@@ -250,12 +250,12 @@ export default function ProfileScreen() {
                     <View className="mr-3">
                         <LogOut size={20} color="#EF4444" />
                     </View>
-                    <Text className="text-red-500 font-black text-base">Cerrar Sesión</Text>
+                    <Text className="text-red-500 font-black text-base">{t('mobile.profile.logout')}</Text>
                 </TouchableOpacity>
 
                 <View className="items-center mt-10">
-                    <Text className="text-[11px] text-slate-300 font-bold dark:text-slate-600">MedSoccer v1.0.0 (SDK 54)</Text>
-                    <Text className="text-[10px] text-slate-200 font-semibold mt-1 dark:text-slate-700">DeepMind AI Assistant</Text>
+                    <Text className="text-[11px] text-slate-300 font-bold dark:text-slate-600">{t('mobile.profile.version')}</Text>
+                    <Text className="text-[10px] text-slate-200 font-semibold mt-1 dark:text-slate-700">{t('mobile.profile.credits')}</Text>
                 </View>
             </ScrollView>
 
@@ -264,12 +264,12 @@ export default function ProfileScreen() {
             <ModalSettings
                 visible={activeModal === 'notifications'}
                 onClose={() => setActiveModal(null)}
-                title="Notificaciones"
+                title={t('mobile.profile.notifications.title')}
             >
                 <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl mb-6 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
                     <View className="flex-1 mr-4">
-                        <Text className="text-base font-bold text-slate-900 dark:text-white">Activar Notificaciones</Text>
-                        <Text className="text-sm text-slate-500 mt-1 dark:text-slate-400">Recibe avisos push en tu móvil</Text>
+                        <Text className="text-base font-bold text-slate-900 dark:text-white">{t('mobile.profile.notifications.enable_push')}</Text>
+                        <Text className="text-sm text-slate-500 mt-1 dark:text-slate-400">{t('mobile.profile.notifications.enable_push_desc')}</Text>
                     </View>
                     <Switch
                         value={pushEnabled}
@@ -285,8 +285,8 @@ export default function ProfileScreen() {
 
                 <View className="h-[1px] bg-slate-100 my-2 dark:bg-slate-800" />
 
-                <Text className="text-[11px] font-black text-slate-400 tracking-[1.5px] mb-4 mt-4 ml-1 dark:text-slate-500">HORARIO DE ACTIVACIÓN</Text>
-                <Text className="text-sm text-slate-500 mb-4 ml-1 dark:text-slate-400">No recibirás avisos fuera de este horario</Text>
+                <Text className="text-[11px] font-black text-slate-400 tracking-[1.5px] mb-4 mt-4 ml-1 dark:text-slate-500">{t('mobile.profile.notifications.schedule_title')}</Text>
+                <Text className="text-sm text-slate-500 mb-4 ml-1 dark:text-slate-400">{t('mobile.profile.notifications.schedule_desc')}</Text>
 
                 <View className="flex-row items-center gap-3">
                     <View className="flex-1 flex-row items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 dark:bg-slate-800 dark:border-slate-700">
@@ -300,7 +300,7 @@ export default function ProfileScreen() {
                             placeholderTextColor="#94A3B8"
                         />
                     </View>
-                    <Text className="text-slate-400 font-bold text-xs">hasta</Text>
+                    <Text className="text-slate-400 font-bold text-xs">{t('mobile.profile.notifications.until')}</Text>
                     <View className="flex-1 flex-row items-center bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 dark:bg-slate-800 dark:border-slate-700">
                         <Clock size={16} color="#64748B" />
                         <TextInput
@@ -319,10 +319,10 @@ export default function ProfileScreen() {
             <ModalSettings
                 visible={activeModal === 'security'}
                 onClose={() => setActiveModal(null)}
-                title="Seguridad"
+                title={t('mobile.profile.security.title')}
             >
                 <View className="mb-4">
-                    <Text className="text-sm font-bold text-slate-700 mb-2 ml-1 dark:text-slate-300">Nueva Contraseña</Text>
+                    <Text className="text-sm font-bold text-slate-700 mb-2 ml-1 dark:text-slate-300">{t('mobile.profile.security.new_password')}</Text>
                     <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 dark:bg-slate-800 dark:border-slate-700">
                         <Lock size={18} color="#94A3B8" />
                         <TextInput
@@ -330,14 +330,14 @@ export default function ProfileScreen() {
                             secureTextEntry
                             value={newPassword}
                             onChangeText={setNewPassword}
-                            placeholder="Mínimo 6 caracteres"
+                            placeholder={t('mobile.profile.security.password_placeholder')}
                             placeholderTextColor="#94A3B8"
                         />
                     </View>
                 </View>
 
                 <View className="mb-6">
-                    <Text className="text-sm font-bold text-slate-700 mb-2 ml-1 dark:text-slate-300">Confirmar Contraseña</Text>
+                    <Text className="text-sm font-bold text-slate-700 mb-2 ml-1 dark:text-slate-300">{t('mobile.profile.security.confirm_password')}</Text>
                     <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 dark:bg-slate-800 dark:border-slate-700">
                         <Lock size={18} color="#94A3B8" />
                         <TextInput
@@ -345,7 +345,7 @@ export default function ProfileScreen() {
                             secureTextEntry
                             value={confirmPassword}
                             onChangeText={setConfirmPassword}
-                            placeholder="Repite la contraseña"
+                            placeholder={t('mobile.profile.security.confirm_placeholder')}
                             placeholderTextColor="#94A3B8"
                         />
                     </View>
@@ -356,21 +356,21 @@ export default function ProfileScreen() {
                     onPress={handleChangePassword}
                     disabled={loading}
                 >
-                    {loading ? <ActivityIndicator color="white" /> : <Text className="text-white font-bold text-base">Actualizar Contraseña</Text>}
+                    {loading ? <ActivityIndicator color="white" /> : <Text className="text-white font-bold text-base">{t('mobile.profile.security.update_btn')}</Text>}
                 </TouchableOpacity>
 
                 <View className="h-[1px] bg-slate-100 mb-6 dark:bg-slate-800" />
 
-                <Text className="text-[11px] font-black text-slate-400 tracking-[1.5px] mb-4 ml-1 dark:text-slate-500">SEGURIDAD BIOMÉTRICA</Text>
+                <Text className="text-[11px] font-black text-slate-400 tracking-[1.5px] mb-4 ml-1 dark:text-slate-500">{t('mobile.profile.security.biometric_title')}</Text>
 
                 {isCompatible ? (
                     <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl mb-8 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
                         <View className="flex-1 pr-4">
-                            <Text className="text-base font-bold text-slate-900 dark:text-white">Acceso Biométrico</Text>
+                            <Text className="text-base font-bold text-slate-900 dark:text-white">{t('mobile.profile.security.biometric_access')}</Text>
                             <Text className="text-sm text-slate-500 mt-1 dark:text-slate-400">
                                 {isBiometricEnabled
-                                    ? 'Habilitado para iniciar sesión'
-                                    : 'Usa FaceID/TouchID para entrar'}
+                                    ? t('mobile.profile.security.biometric_enabled')
+                                    : t('mobile.profile.security.biometric_disabled')}
                             </Text>
                         </View>
                         <Switch
@@ -391,16 +391,16 @@ export default function ProfileScreen() {
                         />
                     </View>
                 ) : (
-                    <Text className="text-sm text-slate-500 mb-8 ml-1 italic">Tu dispositivo no soporta biometría</Text>
+                    <Text className="text-sm text-slate-500 mb-8 ml-1 italic">{t('mobile.profile.security.not_supported')}</Text>
                 )}
 
                 <View className="h-[1px] bg-slate-100 mb-6 dark:bg-slate-800" />
 
                 {/* El modo de interfaz se gestiona automáticamente por el sistema para garantizar la máxima estabilidad */}
                 <View className="bg-blue-50/50 p-4 rounded-2xl mb-10 border border-blue-100 dark:bg-blue-900/20 dark:border-blue-800">
-                    <Text className="text-sm font-bold text-blue-800 mb-1 dark:text-blue-300">Modo de Interfaz Inteligente</Text>
+                    <Text className="text-sm font-bold text-blue-800 mb-1 dark:text-blue-300">{t('mobile.profile.security.smart_title')}</Text>
                     <Text className="text-xs text-blue-600 leading-relaxed dark:text-blue-400">
-                        La aplicación se adapta automáticamente a la configuración de tu dispositivo para ofrecerte la mejor experiencia visual.
+                        {t('mobile.profile.security.smart_desc')}
                     </Text>
                 </View>
 
@@ -414,18 +414,18 @@ export default function ProfileScreen() {
                     <View className="flex-1 bg-slate-900/50 justify-end">
                         <View className="bg-white rounded-t-[32px] p-6 pb-10 dark:bg-slate-900">
                             <View className="flex-row justify-between items-center mb-6">
-                                <Text className="text-xl font-black text-slate-900 dark:text-white">Confirmar Contraseña</Text>
+                                <Text className="text-xl font-black text-slate-900 dark:text-white">{t('mobile.profile.security.confirm_modal_title')}</Text>
                                 <TouchableOpacity onPress={() => setShowAuthConfirmModal(false)} className="w-9 h-9 items-center justify-center bg-slate-100 rounded-full dark:bg-slate-800">
                                     <X size={20} color="#64748B" />
                                 </TouchableOpacity>
                             </View>
 
                             <Text className="text-sm text-slate-500 mb-6 dark:text-slate-400">
-                                Para habilitar el acceso biométrico, necesitamos verificar y guardar tu contraseña de forma segura.
+                                {t('mobile.profile.security.confirm_modal_desc')}
                             </Text>
 
                             <View className="mb-6">
-                                <Text className="text-sm font-bold text-slate-700 mb-2 ml-1 dark:text-slate-300">Tu Contraseña Actual</Text>
+                                <Text className="text-sm font-bold text-slate-700 mb-2 ml-1 dark:text-slate-300">{t('mobile.profile.security.current_password')}</Text>
                                 <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 dark:bg-slate-800 dark:border-slate-700">
                                     <Lock size={18} color="#94A3B8" />
                                     <TextInput
@@ -443,7 +443,7 @@ export default function ProfileScreen() {
                                 className="bg-blue-600 py-4 rounded-2xl items-center shadow-lg shadow-blue-200 dark:shadow-none"
                                 onPress={handleEnableBiometrics}
                             >
-                                <Text className="text-white font-bold text-base">Habilitar FaceID</Text>
+                                <Text className="text-white font-bold text-base">{t('mobile.profile.security.enable_faceid')}</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -457,9 +457,9 @@ export default function ProfileScreen() {
             <ModalSettings
                 visible={activeModal === 'language'}
                 onClose={() => setActiveModal(null)}
-                title="Idioma / Language"
+                title={t('mobile.profile.language.title')}
             >
-                <Text className="text-sm text-slate-500 mb-6 dark:text-slate-400">Selecciona el idioma de la aplicación / Select application language</Text>
+                <Text className="text-sm text-slate-500 mb-6 dark:text-slate-400">{t('mobile.profile.language.desc')}</Text>
                 <View className="flex-col gap-2">
                     {[
                         { id: 'es', label: 'Español', icon: '🇪🇸' },
@@ -492,7 +492,7 @@ export default function ProfileScreen() {
             <ModalSettings
                 visible={activeModal === 'club'}
                 onClose={() => setActiveModal(null)}
-                title="Datos del Club"
+                title={t('mobile.profile.club.title')}
             >
                 <View className="items-center mb-8 mt-4">
                     <View className="w-20 h-20 bg-blue-50 rounded-full items-center justify-center mb-4 border-4 border-blue-100 dark:bg-slate-800 dark:border-slate-700">
@@ -502,34 +502,34 @@ export default function ProfileScreen() {
                 </View>
 
                 <View className="bg-white rounded-3xl p-2 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
-                    <InfoItem icon={MapPin} label="Ubicación" value={clubInfo.address} />
-                    <InfoItem icon={Phone} label="Teléfono" value={clubInfo.phone} />
-                    <InfoItem icon={Mail} label="Email Contacto" value={clubInfo.email} />
-                    <InfoItem icon={Globe} label="Sitio Web" value={clubInfo.website} isLink />
+                    <InfoItem icon={MapPin} label={t('mobile.profile.club.location')} value={clubInfo.address} />
+                    <InfoItem icon={Phone} label={t('mobile.profile.club.phone')} value={clubInfo.phone} />
+                    <InfoItem icon={Mail} label={t('mobile.profile.club.email')} value={clubInfo.email} />
+                    <InfoItem icon={Globe} label={t('mobile.profile.club.website')} value={clubInfo.website} isLink />
                 </View>
             </ModalSettings>
 
             <ModalSettings
                 visible={activeModal === 'help'}
                 onClose={() => setActiveModal(null)}
-                title="Centro de Ayuda"
+                title={t('mobile.profile.help.title')}
             >
                 <ScrollView showsVerticalScrollIndicator={false}>
                     <HelpSection
-                        title="Registro de RPE"
-                        text="Después de cada entrenamiento, verás una campana en la pantalla de inicio. Pulsa sobre ella para registrar tu nivel de esfuerzo del 1 al 10."
+                        title={t('mobile.profile.help.sections.rpe.title')}
+                        text={t('mobile.profile.help.sections.rpe.desc')}
                     />
                     <HelpSection
-                        title="Diario Wellness"
-                        text="Cada mañana debes registrar tu calidad de sueño, estrés y fatiga. Es vital para prevenir lesiones."
+                        title={t('mobile.profile.help.sections.wellness.title')}
+                        text={t('mobile.profile.help.sections.wellness.desc')}
                     />
                     <HelpSection
-                        title="Citas de Fisioterapia"
-                        text="Tus sesiones programadas aparecen en 'Agenda'. Si no puedes asistir, contacta directamente con el club."
+                        title={t('mobile.profile.help.sections.calendar.title')}
+                        text={t('mobile.profile.help.sections.calendar.desc')}
                     />
                     <HelpSection
-                        title="Avisos Importantes"
-                        text="Los mensajes directos del staff aparecerán en la pestaña 'Avisos' con un punto rojo cuando sean nuevos."
+                        title={t('mobile.profile.help.sections.notifs.title')}
+                        text={t('mobile.profile.help.sections.notifs.desc')}
                     />
 
                     <TouchableOpacity
@@ -537,7 +537,7 @@ export default function ProfileScreen() {
                         onPress={() => Linking.openURL(`mailto:${clubInfo.email}`)}
                     >
                         <Mail size={18} color="white" />
-                        <Text className="text-white font-bold ml-2">Contactar con Soporte</Text>
+                        <Text className="text-white font-bold ml-2">{t('mobile.profile.help.support_btn')}</Text>
                     </TouchableOpacity>
                 </ScrollView>
             </ModalSettings>

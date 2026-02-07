@@ -17,6 +17,7 @@ import {
     AlertCircle
 } from 'lucide-react'
 import Image from 'next/image'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface AssessmentFormProps {
     players: any[]
@@ -29,6 +30,7 @@ export default function AssessmentForm({ players, initialData, isEditing = false
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const router = useRouter()
     const supabase = createClient()
+    const { organizationId } = useOrganizationId()
 
     const [selectedPlayerId, setSelectedPlayerId] = useState(initialData?.player_id || '')
     const [formData, setFormData] = useState({
@@ -181,9 +183,11 @@ export default function AssessmentForm({ players, initialData, isEditing = false
         setErrorMsg(null)
 
         try {
+            if (!organizationId) throw new Error('No organization found')
             const payload = {
                 player_id: selectedPlayerId,
-                ...formData
+                ...formData,
+                organization_id: organizationId
             }
 
             let error;
@@ -480,7 +484,7 @@ export default function AssessmentForm({ players, initialData, isEditing = false
                 <button
                     type="submit"
                     disabled={loading}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-3.5 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-bold flex items-center gap-2"
+                    className="bg-primary hover:bg-primary text-white px-10 py-3.5 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-bold flex items-center gap-2"
                 >
                     {loading ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Guardar Valoración')}
                     <Save className="w-5 h-5" />

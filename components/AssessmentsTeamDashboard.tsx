@@ -116,7 +116,7 @@ export default function AssessmentsTeamDashboard({
                 </div>
                 <Link
                     href="/assessments/new"
-                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-semibold border border-blue-500/30"
+                    className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-semibold border border-primary/50/30"
                 >
                     <Plus className="w-5 h-5" />
                     {t('assessments.new_btn')}
@@ -158,7 +158,7 @@ export default function AssessmentsTeamDashboard({
 
             {/* Tarjetas de Resumen */}
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6">
-                <div className="card bg-gradient-to-br from-blue-600 to-blue-700 text-white p-6 rounded-2xl shadow-lg border border-white/10">
+                <div className="card bg-gradient-to-br from-primary to-primary text-white p-6 rounded-2xl shadow-lg border border-white/10">
                     <div className="flex items-center justify-between mb-4">
                         <Activity className="w-8 h-8 opacity-80" />
                         <span className="text-3xl font-black">{fieldTests.length}</span>
@@ -199,7 +199,7 @@ export default function AssessmentsTeamDashboard({
                         <Heart className="w-8 h-8 opacity-80" />
                         <span className="text-3xl font-black">{mobilityTests.length}</span>
                     </div>
-                    <p className="text-sm font-bold opacity-90">{t('assessments.mobility')}</p>
+                    <p className="text-sm font-bold opacity-90">{t('assessments.mobility_title')}</p>
                     <p className="text-xs opacity-70 mt-1">{t('assessments.last_month')}</p>
                 </div>
 
@@ -218,7 +218,7 @@ export default function AssessmentsTeamDashboard({
                 {/* Gráfica de Velocidad */}
                 <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
                     <h3 className="text-sm font-black text-foreground mb-4 uppercase tracking-tight flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-blue-500" />
+                        <Activity className="w-4 h-4 text-primary/50" />
                         {t('assessments.chart_speed')}
                     </h3>
                     <div className="h-64">

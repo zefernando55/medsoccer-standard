@@ -24,6 +24,7 @@ import {
 } from 'recharts'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 interface SessionsPageClientProps {
     sessions: any[]
@@ -36,6 +37,7 @@ interface SessionsPageClientProps {
 export default function SessionsPageClient({ sessions, players, activeInjuries, exercises, canManage }: SessionsPageClientProps) {
     const { t } = useI18n()
     const { can } = usePermissions()
+    const { organization, loading: orgLoading } = useCurrentOrganization()
     const canCreate = can('sessions_readaptation', 'create') || can('sessions_prevention', 'create')
 
     const [filter, setFilter] = useState('all') // 'all', 'readaptation', 'prevention'
@@ -44,7 +46,6 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
     const [previewExternalLoad, setPreviewExternalLoad] = useState<any>(null)
     const [sessionToDelete, setSessionToDelete] = useState<any>(null)
     const [isDeleting, setIsDeleting] = useState(false)
-    const [clubSettings, setClubSettings] = useState<{ name: string, logo: string | null }>({ name: 'MedSoccer', logo: null })
     const [externalLoadList, setExternalLoadList] = useState<any[]>([])
     const [gpsMaxValues, setGpsMaxValues] = useState<Record<string, any>>({})
 
@@ -110,7 +111,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
         if (l.includes('MD-1')) return 'bg-amber-500 text-white'
         if (l.includes('MD-2')) return 'bg-orange-500 text-white'
         if (l.includes('MD-3')) return 'bg-purple-500 text-white'
-        if (l.includes('MD-4')) return 'bg-blue-500 text-white'
+        if (l.includes('MD-4')) return 'bg-primary/50 text-white'
         if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
         return 'bg-slate-500 text-white'
     }
@@ -191,14 +192,6 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
         } catch (error) { console.error(error); }
     };
 
-    useEffect(() => {
-        const fetchClub = async () => {
-            const { data } = await supabase.from('club_settings').select('*').limit(1).maybeSingle()
-            if (data) setClubSettings({ name: data.club_name, logo: data.club_logo_url })
-        }
-        fetchClub()
-    }, [])
-
     const filteredSessions = sessions.filter(session => {
         const matchesType = filter === 'all' ||
             (filter === 'readaptation' && session.session_type === 'readaptation') ||
@@ -250,7 +243,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                 {canCreate && (
                     <Link
                         href="/sessions/new"
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-semibold text-lg"
+                        className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-semibold text-lg"
                     >
                         <Plus className="w-6 h-6" />
                         {t('sessions.new_session')}
@@ -325,7 +318,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                     <button
                         onClick={() => setFilter('all')}
                         className={`px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all duration-300 ${filter === 'all'
-                            ? 'bg-white text-blue-600 shadow-[0_8px_20px_rgba(0,0,0,0.12)] border-2 border-blue-600/10 scale-105'
+                            ? 'bg-white text-primary shadow-[0_8px_20px_rgba(0,0,0,0.12)] border-2 border-primary/10 scale-105'
                             : 'text-muted-foreground hover:bg-white/50 hover:text-foreground'}`}
                     >
                         {t('sessions.filter_all')}
@@ -341,8 +334,8 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                     <button
                         onClick={() => setFilter('prevention')}
                         className={`px-8 py-3 rounded-2xl text-sm font-black uppercase tracking-wider transition-all duration-300 ${filter === 'prevention'
-                            ? 'bg-blue-600 text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)] scale-105'
-                            : 'text-muted-foreground hover:bg-blue-600/10 hover:text-blue-600'}`}
+                            ? 'bg-primary text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)] scale-105'
+                            : 'text-muted-foreground hover:bg-primary/10 hover:text-primary'}`}
                     >
                         {t('sessions.filter_prevention')}
                     </button>
@@ -388,7 +381,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                 {filteredSessions.map((session) => (
                     <div key={session.id} className="relative group">
                         <Link href={`/sessions/${session.id}`} className="card bg-card border border-border p-0 hover:shadow-xl transition-all relative overflow-hidden block rounded-3xl shadow-sm hover:-translate-y-0.5 flex flex-col md:flex-row items-stretch min-h-[120px]">
-                            <div className={`w-full md:w-3 h-2 md:h-auto ${session.session_type === 'readaptation' ? 'bg-orange-500' : 'bg-blue-500'}`} />
+                            <div className={`w-full md:w-3 h-2 md:h-auto ${session.session_type === 'readaptation' ? 'bg-orange-500' : 'bg-primary/50'}`} />
                             <div className="flex-1 p-5 md:p-6 flex flex-col md:flex-row gap-6 items-start md:items-center">
                                 <div className="flex flex-row md:flex-col items-center md:items-start gap-3 w-full md:w-32 shrink-0">
                                     <div className="text-4xl font-black text-muted/30 leading-none">{session.session_type === 'prevention' ? session.session_time?.substring(0, 5) || '10:00' : `#${session.session_number}`}</div>
@@ -514,7 +507,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                         </div>
                         <div className="flex gap-3">
                             <button type="button" onClick={() => setPreviewSession(null)} className="px-6 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl transition-all text-sm font-bold border border-white/10">{t('common.close')}</button>
-                            <button type="button" onClick={() => window.print()} className="flex items-center gap-2 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-blue-900/40"><Printer className="w-4 h-4" />{t('common.print')}</button>
+                            <button type="button" onClick={() => window.print()} className="flex items-center gap-2 px-8 py-3 bg-primary hover:bg-primary text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-blue-900/40"><Printer className="w-4 h-4" />{t('common.print')}</button>
                             <button type="button" onClick={handleDownloadPDF} className="flex items-center gap-2 px-8 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-black/20"><FileText className="w-4 h-4" />{t('sessions.download_pdf')}</button>
                         </div>
                     </div>
@@ -539,7 +532,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                                     } catch (e) { return []; }
                                 })()}
                                 library={exercises}
-                                clubSettings={clubSettings}
+                                clubSettings={organization}
                                 externalLoad={previewExternalLoad}
                             />
                         </div>

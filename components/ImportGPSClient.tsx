@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import CatapultSyncManager from './CatapultSyncManager'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface ParsedRow {
     [key: string]: any
@@ -51,6 +52,7 @@ export default function ImportGPSClient() {
 
     const supabase = createClient()
     const router = useRouter()
+    const { organizationId } = useOrganizationId()
 
     useEffect(() => {
         loadDbPlayers()
@@ -96,7 +98,7 @@ export default function ImportGPSClient() {
     }
 
     const loadDbPlayers = async () => {
-        const { data } = await supabase.from('players').select('id, name, number').is('deleted_at', null)
+        const { data } = await supabase.from('players').select('id, name, number').is('deleted_at', null).eq('organization_id', organizationId)
         if (data) setDbPlayers(data)
     }
 
@@ -192,6 +194,7 @@ export default function ImportGPSClient() {
                         hr_max_percent: parseFloat(row[mapping['hr_max_percent']] || 0),
                         red_zone: parseFloat(row[mapping['red_zone']] || 0),
                         running_imbalance: parseFloat(row[mapping['running_imbalance']] || 0),
+                        organization_id: organizationId
                     }
                 }
             }
@@ -216,7 +219,7 @@ export default function ImportGPSClient() {
     return (
         <div className="p-8 max-w-6xl mx-auto space-y-8 animate-fade-in">
             <div className="flex items-center gap-4 mb-8">
-                <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-xl text-blue-600 dark:text-blue-400">
+                <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-xl text-primary dark:text-blue-400">
                     <UploadCloud className="w-8 h-8" />
                 </div>
                 <div>
@@ -320,9 +323,9 @@ export default function ImportGPSClient() {
                                 </select>
                             </div>
                         </div>
-                        <div className="flex items-center gap-4 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-2xl border border-blue-100 dark:border-blue-900/30">
-                            <Check className="text-blue-500" />
-                            <span className="text-sm font-bold text-blue-700 dark:text-blue-400">
+                        <div className="flex items-center gap-4 bg-primary/5 dark:bg-blue-900/20 p-4 rounded-2xl border border-blue-100 dark:border-blue-900/30">
+                            <Check className="text-primary/50" />
+                            <span className="text-sm font-bold text-primary dark:text-blue-400">
                                 {Object.keys(playersMap).length} {t('sessions.players_linked')} {rawData.length} {t('sessions.detected')}
                             </span>
                         </div>

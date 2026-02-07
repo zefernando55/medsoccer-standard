@@ -121,19 +121,19 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                     <div className="flex bg-muted p-1 rounded-xl ml-2">
                         <button
                             onClick={() => onViewChange?.('day')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'day' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'day' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('treatments.filters.today' as any) || 'DÍA'}
                         </button>
                         <button
                             onClick={() => onViewChange?.('week')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'week' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'week' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('treatments.filters.week' as any) || 'SEM'}
                         </button>
                         <button
                             onClick={() => onViewChange?.('month')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'month' ? 'bg-blue-600 text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${calendarView === 'month' ? 'bg-primary text-white shadow-md' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('treatments.filters.month' as any) || 'MES'}
                         </button>
@@ -188,7 +188,7 @@ export default function TreatmentCalendar({ treatments, view: externalView, onDa
                                             >
                                                 <div className="flex items-center gap-2 mb-1">
                                                     <span className="font-bold text-xs">{treatment.treatment_time.slice(0, 5)}</span>
-                                                    <div className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ml-auto max-w-fit ${treatment.treatment_type === 'lesion' ? 'bg-rose-500/20 text-rose-500' : 'bg-primary/20 text-primary'}`}>
+                                                    <div className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ml-auto max-w-fit ${treatment.treatment_type === 'lesion' ? 'bg-rose-500/20 text-rose-500' : 'bg-red-500/20 text-red-500'}`}>
                                                         {treatment.treatment_type === 'lesion' ? t('calendar.rehab_legend') : t('calendar.prevention_legend')}
                                                     </div>
                                                 </div>

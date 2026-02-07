@@ -50,8 +50,8 @@ export default function ImageUploader({
             >
                 {isUploading ? (
                     <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-                        <span className="text-[10px] font-bold text-blue-500 uppercase">Comprimiendo...</span>
+                        <Loader2 className="w-8 h-8 text-primary/50 animate-spin" />
+                        <span className="text-[10px] font-bold text-primary/50 uppercase">Comprimiendo...</span>
                     </div>
                 ) : (
                     <>
@@ -87,7 +87,7 @@ export default function ImageUploader({
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider"
+                    className="text-xs font-bold text-primary hover:text-primary uppercase tracking-wider"
                 >
                     Cambiar foto
                 </button>

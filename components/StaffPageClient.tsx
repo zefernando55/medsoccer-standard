@@ -54,7 +54,7 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
                 </div>
                 <button
                     onClick={handleAdd}
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-blue-900/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg flex items-center gap-2"
+                    className="bg-primary hover:bg-primary text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-lg flex items-center gap-2"
                 >
                     <Plus className="w-5 h-5" />
                     <span>Nuevo Miembro</span>
@@ -78,7 +78,7 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
                 {filteredStaff.map((staff) => (
                     <div key={staff.id} className="card bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all group relative">
                         <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-                            <button onClick={() => handleEdit(staff)} className="p-2 bg-gray-100 hover:bg-blue-50 hover:text-blue-600 rounded-full transition-colors">
+                            <button onClick={() => handleEdit(staff)} className="p-2 bg-gray-100 hover:bg-primary/5 hover:text-primary rounded-full transition-colors">
                                 <Edit2 className="w-4 h-4" />
                             </button>
                             <button onClick={() => handleDelete(staff.id)} className="p-2 bg-gray-100 hover:bg-red-50 hover:text-red-600 rounded-full transition-colors">
@@ -97,8 +97,8 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
                             <div>
                                 <h3 className="font-bold text-gray-900 text-lg">{staff.first_name} {staff.last_name}</h3>
                                 <div className="flex items-center gap-1.5 mt-1">
-                                    <Shield className="w-3.5 h-3.5 text-blue-500" />
-                                    <span className="text-sm font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                                    <Shield className="w-3.5 h-3.5 text-primary/50" />
+                                    <span className="text-sm font-medium text-primary bg-primary/5 px-2 py-0.5 rounded-full">
                                         {staff.role || 'Sin cargo'}
                                     </span>
                                 </div>
