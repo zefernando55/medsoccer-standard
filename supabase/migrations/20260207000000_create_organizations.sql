@@ -38,6 +38,7 @@ ALTER TABLE public.organization_members ENABLE ROW LEVEL SECURITY;
 
 -- 5. RLS Policies for organizations
 -- Users can view organizations they are members of
+DROP POLICY IF EXISTS "Users can view their organizations" ON public.organizations;
 CREATE POLICY "Users can view their organizations" ON public.organizations
 FOR SELECT TO authenticated
 USING (
@@ -49,6 +50,7 @@ USING (
 );
 
 -- Only owners can update organization details
+DROP POLICY IF EXISTS "Owners can update their organizations" ON public.organizations;
 CREATE POLICY "Owners can update their organizations" ON public.organizations
 FOR UPDATE TO authenticated
 USING (
@@ -60,6 +62,7 @@ USING (
 );
 
 -- Only owners can delete organizations
+DROP POLICY IF EXISTS "Owners can delete their organizations" ON public.organizations;
 CREATE POLICY "Owners can delete their organizations" ON public.organizations
 FOR DELETE TO authenticated
 USING (
@@ -72,6 +75,7 @@ USING (
 
 -- 6. RLS Policies for organization_members
 -- Users can view members of their organizations
+DROP POLICY IF EXISTS "Users can view organization members" ON public.organization_members;
 CREATE POLICY "Users can view organization members" ON public.organization_members
 FOR SELECT TO authenticated
 USING (
@@ -83,6 +87,7 @@ USING (
 );
 
 -- Admins and owners can add members
+DROP POLICY IF EXISTS "Admins can add members" ON public.organization_members;
 CREATE POLICY "Admins can add members" ON public.organization_members
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -94,6 +99,7 @@ WITH CHECK (
 );
 
 -- Admins and owners can update member roles
+DROP POLICY IF EXISTS "Admins can update members" ON public.organization_members;
 CREATE POLICY "Admins can update members" ON public.organization_members
 FOR UPDATE TO authenticated
 USING (
@@ -105,6 +111,7 @@ USING (
 );
 
 -- Admins and owners can remove members
+DROP POLICY IF EXISTS "Admins can remove members" ON public.organization_members;
 CREATE POLICY "Admins can remove members" ON public.organization_members
 FOR DELETE TO authenticated
 USING (
@@ -124,11 +131,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS update_organizations_updated_at ON public.organizations;
 CREATE TRIGGER update_organizations_updated_at
     BEFORE UPDATE ON public.organizations
     FOR EACH ROW
     EXECUTE FUNCTION public.update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_organization_members_updated_at ON public.organization_members;
 CREATE TRIGGER update_organization_members_updated_at
     BEFORE UPDATE ON public.organization_members
     FOR EACH ROW

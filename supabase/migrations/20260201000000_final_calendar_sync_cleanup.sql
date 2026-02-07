@@ -8,6 +8,7 @@ DROP TRIGGER IF EXISTS tr_sync_treatment_to_calendar ON public.treatments;
 DROP TRIGGER IF EXISTS tr_sync_session_to_calendar ON public.sessions;
 DROP TRIGGER IF EXISTS tr_sync_calendar_to_treatment ON public.calendar_events;
 DROP TRIGGER IF EXISTS tr_sync_calendar_to_session ON public.calendar_events;
+DROP TRIGGER IF EXISTS tr_sync_calendar_to_parent ON public.calendar_events;
 
 DROP FUNCTION IF EXISTS public.sync_treatment_to_calendar() CASCADE;
 DROP FUNCTION IF EXISTS public.sync_session_to_calendar() CASCADE;
