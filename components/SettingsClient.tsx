@@ -6,6 +6,8 @@ import { Settings as SettingsIcon, Layers, Users, Share2 } from 'lucide-react'
 import OrganizationProfileForm from './settings/OrganizationProfileForm'
 import MethodologySettingsForm from './MethodologySettingsForm'
 import OrganizationSelector from './settings/OrganizationSelector'
+import IntegrationsTab from './settings/IntegrationsTab'
+import StaffTab from './settings/StaffTab'
 
 interface SettingsClientProps {
     currentTab: string
@@ -39,15 +41,15 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
                     {t('settings.methodology.title' as any) || 'Metodología'}
                 </Link>
                 <Link
-                    href="/settings/staff"
-                    className="flex items-center gap-2 px-6 py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 font-bold text-sm transition-all whitespace-nowrap"
+                    href="/settings?tab=staff"
+                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'staff' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                 >
                     <Users className="w-4 h-4" />
                     {t('settings.staff.title')}
                 </Link>
                 <Link
-                    href="/settings/integrations"
-                    className="flex items-center gap-2 px-6 py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 font-bold text-sm transition-all whitespace-nowrap"
+                    href="/settings?tab=integrations"
+                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'integrations' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
                 >
                     <Share2 className="w-4 h-4" />
                     {t('settings.integrations.title')}
@@ -60,7 +62,6 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
                     {currentTab === 'general' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <div className="space-y-8">
-                                <OrganizationSelector />
                                 <OrganizationProfileForm />
                             </div>
                             <div className="bg-gray-50 dark:bg-zinc-900 border border-dashed border-gray-200 dark:border-zinc-800 rounded-2xl p-8 flex flex-col items-center justify-center text-center h-fit">
@@ -77,6 +78,14 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
 
                     {currentTab === 'methodology' && (
                         <MethodologySettingsForm />
+                    )}
+
+                    {currentTab === 'integrations' && (
+                        <IntegrationsTab />
+                    )}
+
+                    {currentTab === 'staff' && (
+                        <StaffTab />
                     )}
                 </>
             ) : (

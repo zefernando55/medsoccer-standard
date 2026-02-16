@@ -3,7 +3,7 @@
 
 -- 1. Phases
 CREATE TABLE IF NOT EXISTS public.methodology_phases (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name_es TEXT NOT NULL,
     name_en TEXT,
     name_fr TEXT,
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.methodology_phases (
 
 -- 2. Exercise Types (Type & Subtype)
 CREATE TABLE IF NOT EXISTS public.methodology_exercise_types (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     type_es TEXT NOT NULL,
     type_en TEXT,
     type_fr TEXT,
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS public.methodology_exercise_types (
 
 -- 3. Treatment Techniques
 CREATE TABLE IF NOT EXISTS public.methodology_treatment_techniques (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name_es TEXT NOT NULL,
     name_en TEXT,
     name_fr TEXT,

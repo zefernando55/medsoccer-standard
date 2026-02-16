@@ -291,6 +291,8 @@ export const es = {
             carga_externa: 'Carga Externa',
             valoraciones: 'Valoraciones',
             composicion: 'Composición Corporal',
+            nutricion: 'Nutrición / Menús',
+            suplementacion: 'Suplementación',
             last_update: 'Última actualización: Hoy',
             no_injuries: 'Sin lesiones activas',
             no_treatments: 'Sin tratamientos',
@@ -374,7 +376,9 @@ export const es = {
                 mob_short: 'Mob.',
                 vald_short: 'VALD',
                 biomech_short: 'Biom.',
-                strength_short: 'Fuerza'
+                strength_short: 'Fuerza',
+                nut_short: 'Nut.',
+                sup_short: 'Supl.'
             },
             stats: {
                 total: 'TOTAL',
@@ -391,7 +395,8 @@ export const es = {
                 status: 'ESTADO',
                 fat: 'GRASA %',
                 skinfolds: 'PLIEGUES',
-                evolution: 'EVOLUCIÓN'
+                evolution: 'EVOLUCIÓN',
+                last_menu: 'ÚLTIMO MENÚ'
             }
         },
         event: {
@@ -507,7 +512,8 @@ export const es = {
                 discomfort: 'Molestia / Dolor',
                 injury: 'Lesión Nueva',
                 illness: 'Enfermedad / Malestar',
-                treatment: 'Petición Tratamiento',
+                treatment: 'Solicitud de tratamiento',
+                training: 'Solicitud de entrenamiento',
                 other: 'Otros'
             }
         },

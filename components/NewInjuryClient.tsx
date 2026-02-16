@@ -49,7 +49,10 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                 .select()
                 .single()
 
-            if (error) throw error
+            if (error) {
+                console.error('Error creating injury (full):', JSON.stringify(error, null, 2))
+                throw error
+            }
 
             // Update player status to injured
             await supabase.from('players').update({ status: 'lesionado' }).eq('id', selectedPlayer)
@@ -57,7 +60,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
             router.push(`/injuries/${data.id}`)
         } catch (error: any) {
             console.error('Error creating injury:', error)
-            alert(t('injuries.form.error_creating') + error.message)
+            alert(`${t('injuries.form.error_creating')}${error.message || JSON.stringify(error) || 'Unknown error'}`)
         } finally {
             setLoading(false)
         }

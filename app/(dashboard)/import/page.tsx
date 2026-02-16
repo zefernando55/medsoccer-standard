@@ -14,19 +14,54 @@ export default async function ImportGPSPage() {
         redirect('/login')
     }
 
-    // Get user role
+    // 1. Get user profile and organization
     const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, current_organization_id')
         .eq('id', user.id)
         .single()
 
-    const canManage = profile?.role === 'admin' || profile?.role === 'fisio' || profile?.role === 'readaptador'
+    // 2. Role Check
+    const allowedRoles = ['admin', 'owner', 'fisio', 'readaptador', 'preparador', 'superadmin']
+    const isMainUser = user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com'
+    const canManage = isMainUser || allowedRoles.includes(profile?.role || '')
 
     if (!canManage) {
         return (
             <div className="p-8 text-center text-gray-500">
                 No tienes permisos para acceder a esta sección.
+            </div>
+        )
+    }
+
+    // 3. Plan Check (New Feature Gating)
+    const { data: org } = await supabase
+        .from('organizations')
+        .select('subscription_plan, name')
+        .eq('id', profile?.current_organization_id)
+        .single()
+
+    const isProfessional = org?.subscription_plan === 'professional' || org?.subscription_plan === 'enterprise' || isMainUser
+
+    if (!isProfessional) {
+        return (
+            <div className="p-8 flex items-center justify-center min-h-[60vh]">
+                <div className="bg-card border-2 border-primary/20 p-10 rounded-[3rem] shadow-2xl max-w-md text-center space-y-6">
+                    <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto text-primary">
+                        <Shield className="w-8 h-8" />
+                    </div>
+                    <div>
+                        <h2 className="text-2xl font-black uppercase tracking-tight">Plan Profesional Requerido</h2>
+                        <p className="text-muted-foreground mt-2">
+                            El Centro de Importación y las integraciones API (Catapult, VALD) solo están disponibles para organizaciones con el <span className="text-primary font-bold">Plan Profesional</span>.
+                        </p>
+                    </div>
+                    <div className="pt-4">
+                        <Link href="/settings" className="btn btn-primary px-8 py-3 rounded-xl font-bold">
+                            Gestionar Suscripción
+                        </Link>
+                    </div>
+                </div>
             </div>
         )
     }

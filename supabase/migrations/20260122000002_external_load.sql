@@ -2,7 +2,7 @@
 -- Stores physical performance data from external providers (Catapult, StatsSports, GPEXE, etc.)
 
 CREATE TABLE IF NOT EXISTS public.external_load (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     player_id UUID REFERENCES public.players(id) ON DELETE CASCADE NOT NULL,
     session_date DATE NOT NULL,
     session_type TEXT, -- 'Training', 'Match', 'Rehab'

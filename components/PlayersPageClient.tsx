@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Plus, Users, FileText, Printer, X, Calendar as CalendarIcon, Check, ChevronDown, Activity } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Plus, Users, FileText, Printer, X, Calendar as CalendarIcon, Check, ChevronDown, Activity, UploadCloud } from 'lucide-react'
 import Image from 'next/image'
 import PlayerCard from '@/components/PlayerCard'
+import PlayerImportModal from '@/components/PlayerImportModal'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { createClient } from '@/lib/supabase/client'
@@ -30,11 +32,16 @@ interface PlayersPageClientProps {
 
 export default function PlayersPageClient({ initialPlayers, incidents = [], activeInjuries = [], wellness = [] }: PlayersPageClientProps) {
     const supabase = createClient()
+    const router = useRouter()
     const { t } = useI18n()
     const { organization, organizationId, loading: orgLoading } = useCurrentOrganization()
-    const { canCreate, canUpdate, role: userRole, loading: permissionsLoading } = usePermissions()
+    const { isAdmin, isMedico, isOwner, canCreate, canUpdate, role: userRole, loading: permissionsLoading } = usePermissions()
+    const canEditAvailability = isAdmin || isMedico || isOwner
     const [filter, setFilter] = useState<'all' | 'green' | 'red'>('all')
     const [sortBy, setSortBy] = useState<'number' | 'position' | 'alphabetical'>('number')
+    const [showImportModal, setShowImportModal] = useState(false)
+
+    // ... (rest of states remain same)
 
     // ... (rest of states remain same)
 
@@ -68,7 +75,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
     }
 
     const saveAvailability = async (playerId: string, status: string, observations?: string) => {
-        if (userRole !== 'admin' && userRole !== 'medico') return
+        if (!canEditAvailability) return
 
         const current = availabilities[playerId]
         const newStatus = status || (current?.status ?? 'disponible')
@@ -160,13 +167,23 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                 </div>
 
                 <PermissionGate resource="players" action="create">
-                    <Link
-                        href="/players/new"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
-                    >
-                        <Plus className="h-5 w-5" />
-                        {t('players.new_player')}
-                    </Link>
+                    <div className="flex gap-3">
+                        <button
+                            onClick={() => setShowImportModal(true)}
+                            className="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-zinc-900 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-zinc-800 rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-zinc-800 transition-all shadow-sm hover:shadow active:scale-95"
+                        >
+                            <UploadCloud className="h-5 w-5" />
+                            Importar CSV
+                        </button>
+
+                        <Link
+                            href="/players/new"
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all shadow-lg hover:shadow-xl hover:scale-105 active:scale-95"
+                        >
+                            <Plus className="h-5 w-5" />
+                            {t('players.new_player')}
+                        </Link>
+                    </div>
                 </PermissionGate>
             </div>
 
@@ -330,8 +347,8 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                         <Image src={organization.logo_url} alt="Logo" fill className="object-contain" priority />
                                     </div>
                                 ) : (
-                                    <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-white font-black text-xl">
-                                        {organization?.name?.charAt(0).toUpperCase() || 'M'}
+                                    <div className="w-16 h-16 p-2 bg-white rounded-xl">
+                                        <img src="/logo.png" alt="MedSoccer Pro" className="w-full h-full object-contain" />
                                     </div>
                                 )}
                             </div>
@@ -408,14 +425,14 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                                 {/* Status Badge */}
                                                 <div className="w-[130px] flex justify-center items-center shrink-0 print:w-[80px]">
                                                     <button
-                                                        disabled={userRole !== 'admin' && userRole !== 'medico'}
+                                                        disabled={!canEditAvailability}
                                                         onClick={() => {
                                                             const cycle = ['disponible', 'duda', 'lesionado']
                                                             const next = cycle[(cycle.indexOf(avail.status) + 1) % cycle.length]
                                                             saveAvailability(player.id, next)
                                                         }}
                                                         className={`inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase shadow-sm print:border print:shadow-none print:text-[6px] print:px-1 print:py-0.5 print:w-full print:leading-none ${statusColors[avail.status as keyof typeof statusColors]}
-                                                            ${(userRole === 'admin' || userRole === 'medico') && !window.matchMedia('print').matches ? 'cursor-pointer hover:scale-105 active:scale-95' : 'cursor-default'}
+                                                            ${canEditAvailability && !window.matchMedia('print').matches ? 'cursor-pointer hover:scale-105 active:scale-95' : 'cursor-default'}
                                                         `}
                                                     >
                                                         <div className={`w-0.5 h-0.5 rounded-full bg-white print:bg-current ${avail.status === 'duda' ? 'animate-pulse' : ''} shrink-0`} />
@@ -429,7 +446,7 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                                 <div className="flex-1 min-w-0">
                                                     <textarea
                                                         rows={1}
-                                                        disabled={userRole !== 'admin' && userRole !== 'medico'}
+                                                        disabled={!canEditAvailability}
                                                         placeholder={t('players.no_observations_placeholder')}
                                                         className="w-full bg-muted/40 border border-border rounded-xl px-4 py-2 text-xs text-foreground focus:ring-2 focus:ring-primary/50/20 outline-none transition-all resize-none min-h-[40px] print:hidden"
                                                         value={avail.observations}
@@ -467,6 +484,16 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                         </div>
                     </div>
                 </div>
+            )}
+
+            {showImportModal && (
+                <PlayerImportModal
+                    onClose={() => setShowImportModal(false)}
+                    onSuccess={() => {
+                        setShowImportModal(false)
+                        router.refresh()
+                    }}
+                />
             )}
 
             <style jsx global>{`

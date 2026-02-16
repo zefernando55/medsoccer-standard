@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import Image from 'next/image'
 import { getPermissions } from '@/lib/permissions'
 import { getThumbnailUrl } from '@/lib/utils/media'
-import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle, Gauge } from 'lucide-react'
+import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle, Gauge, Utensils, FlaskConical, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 
@@ -18,6 +18,10 @@ interface PlayerDetailClientProps {
     externalLoad: any[]
     valdTests: any[]
     consultations?: any[]
+    analytics?: any[]
+    cpkData?: any[]
+    supplements?: any[]
+    menuData?: any
     userRole?: string
     currentUserId?: string
     playerUserId?: string
@@ -35,6 +39,10 @@ export default function PlayerDetailClient({
     externalLoad,
     valdTests = [],
     consultations = [],
+    analytics = [],
+    cpkData = [],
+    supplements = [],
+    menuData,
     userRole = 'jugador',
     currentUserId,
     playerUserId
@@ -42,22 +50,22 @@ export default function PlayerDetailClient({
     const { t } = useI18n()
     const searchParams = useSearchParams()
     const [mounted, setMounted] = useState(false)
-    const [activeTab, setActiveTab] = useState<'injuries' | 'treatments' | 'readaptation' | 'prevention' | 'load' | 'gps' | 'vald' | 'consultations'>('injuries')
+    const [activeTab, setActiveTab] = useState<'injuries' | 'treatments' | 'readaptation' | 'prevention' | 'nutrition' | 'load' | 'gps' | 'vald' | 'consultations' | 'analytics' | 'cpk'>('injuries')
 
     useEffect(() => {
         const tab = searchParams.get('tab')
-        if (tab && ['injuries', 'treatments', 'readaptation', 'prevention', 'load', 'gps', 'vald', 'consultations'].includes(tab)) {
+        if (tab && ['injuries', 'treatments', 'readaptation', 'prevention', 'nutrition', 'load', 'gps', 'vald', 'consultations', 'analytics', 'cpk'].includes(tab)) {
             setActiveTab(tab as any)
         }
     }, [searchParams])
 
     const GPS_METRICS = [
-        { id: 'total_distance', label: t('players.load.total_distance'), unit: 'm' },
-        { id: 'hsr_total', label: t('players.load.hsr_total'), unit: 'm' },
-        { id: 'total_distance_min', label: t('players.load.dist_min'), unit: '' },
-        { id: 'max_speed', label: t('players.load.vmax'), unit: 'km/h' },
-        { id: 'player_load', label: t('players.load.player_load'), unit: 'ua' },
-        { id: 'hmld', label: t('players.load.hmld'), unit: 'm' },
+        { id: 'total_distance', label: t('load.total_distance'), unit: 'm' },
+        { id: 'hsr_total', label: t('load.hsr_total'), unit: 'm' },
+        { id: 'total_distance_min', label: t('load.dist_min'), unit: '' },
+        { id: 'max_speed', label: t('load.vmax'), unit: 'km/h' },
+        { id: 'player_load', label: t('load.player_load'), unit: 'ua' },
+        { id: 'hmld', label: t('load.hmld'), unit: 'm' },
     ]
 
     useEffect(() => {
@@ -77,6 +85,47 @@ export default function PlayerDetailClient({
         if (l.includes('MD-4')) return 'bg-primary/50 text-white'
         if (l.includes('MD+1') || l.includes('MD+2')) return 'bg-emerald-500 text-white'
         return 'bg-slate-500 text-white'
+    }
+
+    const [selectedMetric, setSelectedMetric] = useState<'max' | 'avg' | 'rfd' | 'impulse'>('max')
+
+    const getUnit = (test: any) => {
+        if (!test) return 'N'
+        const type = (test.test_type || '').toUpperCase()
+        const movement = (test.movement || '').toUpperCase()
+        const device = (test.device || '').toUpperCase()
+
+        // Jump tests (CMJ, SJ, etc) are always cm for the 'max' metric (height)
+        if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => movement.includes(m)))) {
+            return 'cm'
+        }
+
+        // ROM or Mobility tests are always degrees for the 'max' metric
+        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && (movement.includes('FLEXI') || movement.includes('EXTEN') || movement.includes('ROM'))))) {
+            return '°'
+        }
+
+        if (selectedMetric === 'rfd') return 'N/s'
+        if (selectedMetric === 'impulse') return 'N·s'
+
+        return 'N'
+    }
+
+    const VALD_METRICS = [
+        { id: 'max', label: 'Pico / Max', key_l: 'left_value', key_r: 'right_value' },
+        { id: 'avg', label: 'Media', key_l: 'left_avg', key_r: 'right_avg' },
+        { id: 'rfd', label: 'RFD', key_l: 'left_rfd', key_r: 'right_rfd' },
+        { id: 'impulse', label: 'Impulso', key_l: 'left_impulse', key_r: 'right_impulse' },
+    ]
+
+    const getMetricLabel = (test?: any) => {
+        if (selectedMetric !== 'max') return VALD_METRICS.find(m => m.id === selectedMetric)?.label || ''
+        if (!test) return 'Pico / Max'
+        const type = (test.test_type || '').toUpperCase()
+        const move = (test.movement || '').toUpperCase()
+        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => move.includes(m))) return 'Altura Salto'
+        if (type === 'ROM' || move.includes('FLEXI') || move.includes('EXTEN') || move.includes('ROM')) return 'Movilidad'
+        return 'Pico / Máximo'
     }
 
     const dailyData = useMemo(() => {
@@ -100,10 +149,15 @@ export default function PlayerDetailClient({
         rpeLogs.forEach(l => {
             const date = new Date(l.created_at).toISOString().split('T')[0]
             if (!dataByDate[date]) dataByDate[date] = { sessions: [] }
+
+            // Fix: Use joined duration from calendar_events
+            const eventDuration = l.calendar_events?.duration || (l.session_type === 'match' ? 90 : 60);
+            const eventTime = l.calendar_events?.event_time || l.created_at.substring(11, 16);
+
             dataByDate[date].sessions.push({
-                time: l.session_time,
+                time: eventTime,
                 rpe: l.rpe_value || 0,
-                duration: l.session_duration || 0,
+                duration: eventDuration,
                 type: 'group',
                 objective: 'Sesión Grupal'
             })
@@ -196,15 +250,22 @@ export default function PlayerDetailClient({
             return { avgs, count: filtered.length }
         }
 
+        const matches = externalLoad.filter(l => l.session_type === 'match')
+        const trainings = externalLoad.filter(l => l.session_type === 'training')
+
+        const getMetricsMax = (records: any[]) => ({
+            total_distance: records.length > 0 ? Math.max(...records.map(l => Number(l.total_distance) || 0)) : 0,
+            max_speed: records.length > 0 ? Math.max(...records.map(l => Number(l.max_speed) || 0)) : 0,
+            hsr_total: records.length > 0 ? Math.max(...records.map(l => Number(l.hsr_total) || 0)) : 0,
+            hmld: records.length > 0 ? Math.max(...records.map(l => Number(l.hmld) || 0)) : 0,
+        })
+
         return {
             last7d: calculateAvg(7),
             last30d: calculateAvg(30),
-            allTimeMax: {
-                total_distance: Math.max(...externalLoad.map(l => Number(l.total_distance) || 0)),
-                max_speed: Math.max(...externalLoad.map(l => Number(l.max_speed) || 0)),
-                hsr_total: Math.max(...externalLoad.map(l => Number(l.hsr_total) || 0)),
-                hmld: Math.max(...externalLoad.map(l => Number(l.hmld) || 0)),
-            }
+            matchMax: getMetricsMax(matches),
+            trainingMax: getMetricsMax(trainings),
+            allTimeMax: getMetricsMax(externalLoad)
         }
     }, [externalLoad])
 
@@ -261,29 +322,149 @@ export default function PlayerDetailClient({
                 {[
                     { id: 'injuries', label: t('players.tabs.injuries'), icon: Activity, visible: true },
                     { id: 'treatments', label: t('players.tabs.treatments'), icon: Stethoscope, visible: true },
+                    { id: 'nutrition', label: t('players.tabs.nutrition') || 'Nutrición', icon: Utensils, visible: true },
                     { id: 'readaptation', label: t('players.tabs.readaptation'), icon: Dumbbell, visible: true },
                     { id: 'prevention', label: t('players.tabs.prevention'), icon: Activity, visible: true },
-                    { id: 'consultations', label: t('players.tabs.consultations'), icon: ShieldCheck, visible: userRole === 'medico' || userRole === 'admin' || (currentUserId === playerUserId) },
+                    { id: 'consultations', label: t('players.tabs.consultations'), icon: ShieldCheck, visible: ['medico', 'admin', 'owner', 'superadmin'].includes(userRole || '') || (currentUserId === playerUserId) },
+                    { id: 'analytics', label: 'Analíticas', icon: FlaskConical, visible: ['medico', 'admin', 'owner', 'superadmin'].includes(userRole || '') || (currentUserId === playerUserId) },
+                    { id: 'cpk', label: 'CPK', icon: TrendingUp, visible: ['medico', 'admin', 'owner', 'superadmin'].includes(userRole || '') || (currentUserId === playerUserId) },
                     { id: 'load', label: t('players.tabs.internal_load'), icon: TrendingUp, visible: true },
                     { id: 'gps', label: t('players.tabs.external_load'), icon: Activity, visible: true },
                     { id: 'vald', label: t('assessments.vald_hub'), icon: Gauge, visible: true },
-                ].filter(t => t.visible).map((tab: any) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex-1 min-w-[120px] py-4 text-sm font-medium flex items-center justify-center gap-2 transition-all relative
+                ]
+                    .filter(t => t.visible).map((tab: any) => (
+                        <button
+                            key={tab.id}
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`flex-1 min-w-[120px] py-4 text-sm font-medium flex items-center justify-center gap-2 transition-all relative
                             ${activeTab === tab.id ? 'text-primary' : 'text-muted-foreground hover:bg-muted'}
                         `}
-                    >
-                        <tab.icon className="w-4 h-4" />
-                        {tab.label}
-                        {activeTab === tab.id && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
-                    </button>
-                ))}
+                        >
+                            <tab.icon className="w-4 h-4" />
+                            {tab.label}
+                            {activeTab === tab.id && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
+                        </button>
+                    ))}
             </div>
 
             {/* Content */}
             <div className="p-6 bg-muted/30 min-h-[400px]">
+                {activeTab === 'nutrition' && (
+                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        {/* Supplements Section */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-black text-foreground flex items-center gap-2">
+                                <Utensils className="w-5 h-5 text-primary" />
+                                {t('nutrition.supplements')}
+                            </h3>
+
+                            {supplements.length === 0 ? (
+                                <div className="text-center py-10 bg-card rounded-2xl border border-dashed border-border text-muted-foreground">
+                                    <p className="text-sm">No hay suplementos programados.</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {supplements.map((sup: any) => (
+                                        <div key={sup.id} className="bg-card p-5 rounded-2xl border border-border shadow-sm flex items-start gap-4">
+                                            <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center flex-shrink-0">
+                                                <Utensils className="w-5 h-5 text-orange-500" />
+                                            </div>
+                                            <div>
+                                                <h4 className="font-bold text-foreground">{sup.name}</h4>
+                                                <div className="flex flex-wrap gap-2 mt-2">
+                                                    <span className="text-[10px] font-bold bg-muted px-2 py-1 rounded-lg text-muted-foreground uppercase">{sup.time_of_day}</span>
+                                                    <span className="text-[10px] font-bold bg-primary/10 text-primary px-2 py-1 rounded-lg uppercase">{sup.dosage}</span>
+                                                </div>
+                                                {sup.notes && <p className="text-xs text-muted-foreground mt-2 italic">"{sup.notes}"</p>}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Menu Section */}
+                        <div className="space-y-4 pt-4 border-t border-border/50">
+                            <h3 className="text-lg font-black text-foreground flex items-center gap-2">
+                                <Calendar className="w-5 h-5 text-primary" />
+                                {t('nutrition.menus')}
+                            </h3>
+
+                            {!menuData ? (
+                                <div className="text-center py-10 bg-card rounded-2xl border border-dashed border-border text-muted-foreground">
+                                    <p className="text-sm">No hay menú activo asignado.</p>
+                                </div>
+                            ) : (
+                                <div className="space-y-6">
+                                    <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl flex items-center justify-between">
+                                        <span className="font-bold text-primary">{menuData.menu.title || 'Menú Actual'}</span>
+                                        <span className="text-xs font-semibold bg-white px-2 py-1 rounded-lg text-primary shadow-sm">
+                                            Semana {menuData.menu.week_start_date}
+                                        </span>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                        {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((dayName, index) => {
+                                            const daySelections = menuData.selections.filter((s: any) => {
+                                                // Assuming selections have a logic to map to day index or we use daily_menu_options structure
+                                                // The selections table has 'date', let's match by index relative to start date
+                                                // But wait, the previous logic I wrote for MenuStatsModal was complex.
+                                                // Let's rely on finding the option in options list and checking its day_of_week?
+                                                // NO, selection links to option_id. Option has day_of_week.
+
+                                                // Let's optimize:
+                                                // Find options for this day index
+                                                // Find selections that match these options
+                                                return true
+                                            })
+
+                                            // Filter selections for this day index based on the option they reference
+                                            const lunchSelection = menuData.selections.find((s: any) => {
+                                                const opt = menuData.options.find((o: any) => o.id === s.option_id)
+                                                return opt && opt.day_of_week === index && opt.meal_type === 'lunch'
+                                            })
+
+                                            const dinnerSelection = menuData.selections.find((s: any) => {
+                                                const opt = menuData.options.find((o: any) => o.id === s.option_id)
+                                                return opt && opt.day_of_week === index && opt.meal_type === 'dinner'
+                                            })
+
+                                            // Helper to get option name
+                                            const getOptionName = (sel: any) => {
+                                                if (!sel) return null
+                                                const opt = menuData.options.find((o: any) => o.id === sel.option_id)
+                                                return opt ? opt.name : '?'
+                                            }
+
+                                            return (
+                                                <div key={dayName} className="bg-card border border-border rounded-2xl overflow-hidden flex flex-col">
+                                                    <div className="bg-muted/30 p-3 border-b border-border text-center">
+                                                        <span className="text-xs font-black uppercase text-muted-foreground">{dayName}</span>
+                                                    </div>
+                                                    <div className="p-4 space-y-4 flex-1">
+                                                        <div>
+                                                            <span className="text-[10px] font-bold text-orange-500 uppercase block mb-1">Almuerzo</span>
+                                                            <p className={`text-sm font-medium ${lunchSelection ? 'text-foreground' : 'text-muted-foreground italic'}`}>
+                                                                {getOptionName(lunchSelection) || 'No seleccionado'}
+                                                            </p>
+                                                        </div>
+                                                        <div className="border-t border-dashed border-border pt-2">
+                                                            <span className="text-[10px] font-bold text-indigo-500 uppercase block mb-1">Cena</span>
+                                                            <p className={`text-sm font-medium ${dinnerSelection ? 'text-foreground' : 'text-muted-foreground italic'}`}>
+                                                                {getOptionName(dinnerSelection) || 'No seleccionado'}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {activeTab === 'injuries' && (
                     <div className="space-y-4">
                         {injuries.length === 0 ? (
@@ -385,9 +566,9 @@ export default function PlayerDetailClient({
                             <thead>
                                 <tr className="text-muted-foreground text-[10px] uppercase tracking-wider font-bold">
                                     <th className="px-4 py-2">{t('common.date')}</th>
-                                    <th className="px-4 py-2">{t('players.load.wellness')}</th>
-                                    <th className="px-4 py-2">{t('players.load.sessions_title')}</th>
-                                    <th className="px-4 py-2 text-center">{t('players.load.acwr_ratio')}</th>
+                                    <th className="px-4 py-2">{t('load.wellness')}</th>
+                                    <th className="px-4 py-2">{t('load.sessions_title')}</th>
+                                    <th className="px-4 py-2 text-center">{t('load.acwr_ratio')}</th>
                                 </tr>
                             </thead>
                             <tbody className="text-sm">
@@ -444,7 +625,7 @@ export default function PlayerDetailClient({
                         {dailyData.length === 0 && (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground mt-4">
                                 <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                {t('players.load.no_data')}
+                                {t('load.no_data')}
                             </div>
                         )}
                     </div>
@@ -455,33 +636,67 @@ export default function PlayerDetailClient({
                         {externalLoad.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
                                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                {t('players.load.no_gps_data')}
+                                {t('load.no_gps_data')}
                             </div>
                         ) : (
                             <>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                     {[
-                                        { label: t('players.load.gym_load_7d'), value: sessions.filter(s => new Date(s.session_date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0), unit: 'kg', icon: Dumbbell },
-                                        { label: t('players.load.dist_avg_7d'), value: gpsStats?.last7d?.avgs.total_distance || 0, unit: 'm', secondary: `${t('players.load.max')}: ${gpsStats?.allTimeMax.total_distance.toFixed(0)}m` },
-                                        { label: t('players.load.hsr_avg_7d'), value: gpsStats?.last7d?.avgs.hsr_total || 0, unit: 'm', secondary: `${t('players.load.max')}: ${gpsStats?.allTimeMax.hsr_total.toFixed(0)}m` },
-                                        { label: t('players.load.intensity_avg_7d'), value: gpsStats?.last7d?.avgs.total_distance_min || 0, unit: 'm/min' },
+                                        { label: t('load.gym_load_7d'), value: sessions.filter(s => new Date(s.session_date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0), unit: 'kg', icon: Dumbbell },
+                                        {
+                                            label: t('load.dist_avg_7d'),
+                                            value: gpsStats?.last7d?.avgs.total_distance || 0,
+                                            unit: 'm',
+                                            secondary: gpsStats?.matchMax.total_distance > 0 ? (
+                                                <div className="flex justify-between items-center text-[8px] mt-1 space-x-2">
+                                                    <span className="text-rose-500 font-black">MATCH: {gpsStats.matchMax.total_distance.toFixed(0)}m</span>
+                                                    <span className="text-slate-400 font-bold">ENT: {gpsStats.trainingMax.total_distance.toFixed(0)}m</span>
+                                                </div>
+                                            ) : `${t('load.max')}: ${gpsStats?.allTimeMax.total_distance.toFixed(0)}m`
+                                        },
+                                        {
+                                            label: t('load.hsr_avg_7d'),
+                                            value: gpsStats?.last7d?.avgs.hsr_total || 0,
+                                            unit: 'm',
+                                            secondary: gpsStats?.matchMax.hsr_total > 0 ? (
+                                                <div className="flex justify-between items-center text-[8px] mt-1 space-x-2">
+                                                    <span className="text-rose-500 font-black">MATCH: {gpsStats.matchMax.hsr_total.toFixed(0)}m</span>
+                                                    <span className="text-slate-400 font-bold">ENT: {gpsStats.trainingMax.hsr_total.toFixed(0)}m</span>
+                                                </div>
+                                            ) : `${t('load.max')}: ${gpsStats?.allTimeMax.hsr_total.toFixed(0)}m`
+                                        },
+                                        {
+                                            label: t('load.intensity_avg_7d'),
+                                            value: gpsStats?.last7d?.avgs.total_distance_min || 0,
+                                            unit: 'm/min',
+                                            secondary: gpsStats?.matchMax.max_speed > 0 ? (
+                                                <div className="flex justify-between items-center text-[8px] mt-1">
+                                                    <span className="text-rose-600 font-black">VMAX: {gpsStats.matchMax.max_speed.toFixed(1)} km/h</span>
+                                                </div>
+                                            ) : null
+                                        },
                                     ].map((stat, i) => (
-                                        <div key={i} className="bg-card p-5 rounded-2xl border border-border shadow-sm">
-                                            <div className="flex items-center gap-2 mb-1">
-                                                {stat.icon && <stat.icon className="w-3 h-3 text-primary" />}
-                                                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{stat.label}</p>
+                                        <div key={i} className="bg-card p-5 rounded-2xl border border-border shadow-sm flex flex-col justify-between">
+                                            <div>
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    {stat.icon && <stat.icon className="w-3 h-3 text-primary" />}
+                                                    <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{stat.label}</p>
+                                                </div>
+                                                <p className="text-2xl font-black text-slate-900 leading-none">
+                                                    {stat.value > 0 ? (mounted ? stat.value.toLocaleString() : stat.value) : '-'} <span className="text-sm text-slate-400 font-medium">{stat.unit}</span>
+                                                </p>
                                             </div>
-                                            <p className="text-2xl font-black text-slate-900">
-                                                {stat.value > 0 ? (mounted ? stat.value.toLocaleString() : stat.value) : '-'} <span className="text-sm text-slate-400 font-medium">{stat.unit}</span>
-                                            </p>
-                                            {stat.secondary && <p className="text-[9px] text-slate-400 mt-1 font-medium">{stat.secondary}</p>}
+                                            {typeof stat.secondary === 'string' ? (
+                                                <p className="text-[9px] text-slate-400 mt-1 font-medium">{stat.secondary}</p>
+                                            ) : stat.secondary}
                                         </div>
-                                    ))}
+                                    ))
+                                    }
                                 </div>
 
                                 {/* Main Chart: HSR Stacked Breakdown */}
                                 <div className="bg-card p-6 rounded-xl border border-border shadow-sm h-80">
-                                    <h3 className="font-bold text-foreground mb-4">{t('players.load.hsr_profile')}</h3>
+                                    <h3 className="font-bold text-foreground mb-4">{t('load.hsr_profile')}</h3>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={[...externalLoad].reverse()}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
@@ -526,7 +741,7 @@ export default function PlayerDetailClient({
                                             />
                                             <Legend iconType="plainline" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                                             <Line yAxisId="left" type="monotone" dataKey="hmld" name="HMLD (m)" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} />
-                                            <Line yAxisId="right" type="monotone" dataKey="red_zone" name={`${t('players.load.red_zone')} (min)`} stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
+                                            <Line yAxisId="right" type="monotone" dataKey="red_zone" name={`${t('load.red_zone')} (min)`} stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -534,7 +749,7 @@ export default function PlayerDetailClient({
                                 {/* Detailed History Table */}
                                 <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden mt-6">
                                     <div className="p-4 border-b border-border bg-muted/40">
-                                        <h3 className="text-sm font-bold text-foreground">{t('players.load.detailed_history')}</h3>
+                                        <h3 className="text-sm font-bold text-foreground">{t('load.detailed_history')}</h3>
                                     </div>
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left text-[11px]">
@@ -543,22 +758,25 @@ export default function PlayerDetailClient({
                                                     <th className="p-4">{t('common.date')}</th>
                                                     <th className="p-4">{t('common.type')}</th>
                                                     <th className="p-4">{t('players.metrics.gym_volume')} (kg)</th>
-                                                    <th className="p-4">{t('players.load.total_distance')} (m)</th>
-                                                    <th className="p-4">{t('players.load.dist_min')}</th>
-                                                    <th className="p-4">{t('players.load.hsr_total')}</th>
-                                                    <th className="p-4">{t('players.load.vmax')}</th>
-                                                    <th className="p-4">{t('players.load.player_load')}</th>
-                                                    <th className="p-4">{t('players.load.hmld')}</th>
-                                                    <th className="p-4">{t('players.load.acc_label')}/{t('players.load.dec_label')}</th>
+                                                    <th className="p-4">{t('load.total_distance')} (m)</th>
+                                                    <th className="p-4">{t('load.dist_min')}</th>
+                                                    <th className="p-4">{t('load.hsr_total')}</th>
+                                                    <th className="p-4">{t('load.vmax')}</th>
+                                                    <th className="p-4">{t('load.player_load')}</th>
+                                                    <th className="p-4">{t('load.hmld')}</th>
+                                                    <th className="p-4">{t('load.acc_label')}/{t('load.dec_label')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border">
                                                 {externalLoad.map((log, i) => (
-                                                    <tr key={i} className="hover:bg-muted/30 transition-colors">
-                                                        <td className="p-4 font-bold text-foreground">{mounted ? new Date(log.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : log.date}</td>
+                                                    <tr key={i} className={`hover:bg-muted/30 transition-colors ${log.session_type === 'match' ? 'bg-rose-50/30' : ''}`}>
+                                                        <td className="p-4 font-bold text-foreground">
+                                                            {mounted ? new Date(log.date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : log.date}
+                                                            {log.session_type === 'match' && <span className="ml-2 inline-block px-1 rounded bg-rose-500 text-[8px] text-white font-black uppercase">Match</span>}
+                                                        </td>
                                                         <td className="p-4 flex items-center gap-2">
-                                                            <span className="text-muted-foreground whitespace-nowrap">
-                                                                {log.session_type === 'match' ? 'Partido' : 'Entrenamiento'}
+                                                            <span className={`text-muted-foreground whitespace-nowrap font-bold ${log.session_type === 'match' ? 'text-rose-600' : ''}`}>
+                                                                {log.session_type === 'match' ? 'PARTIDO' : 'ENTRENAMIENTO'}
                                                             </span>
                                                             {(() => {
                                                                 const cleanLabel = (log.session_label || '')
@@ -589,7 +807,7 @@ export default function PlayerDetailClient({
                                                         <td className="p-4">
                                                             <div className="flex flex-col">
                                                                 <span className="font-bold text-orange-600">{(Number(log.hsr_total) || 0).toFixed(0)}</span>
-                                                                <span className="text-[9px] text-slate-400">{(Number(log.hsr_efforts) || 0)} {t('players.load.efforts')}</span>
+                                                                <span className="text-[9px] text-slate-400">{(Number(log.hsr_efforts) || 0)} {t('load.efforts')}</span>
                                                             </div>
                                                         </td>
                                                         <td className="p-4 font-bold text-red-600">{(Number(log.max_speed) || 0).toFixed(1)}</td>
@@ -705,98 +923,283 @@ export default function PlayerDetailClient({
                     </div>
                 )}
                 {activeTab === 'vald' && (
-                    <div className="space-y-6">
+                    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
                         {valdTests.length === 0 ? (
-                            <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border text-muted-foreground">
-                                <Gauge className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                {t('players.vald.no_data')}
+                            <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border text-muted-foreground shadow-sm">
+                                <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                                <p className="font-medium text-sm">{t('players.vald.no_data') || 'Sin datos de VALD disponibles'}</p>
                             </div>
                         ) : (
-                            <div className="space-y-6">
-                                {/* Evolution Charts (Summarized) */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).slice(0, 4).map((testId) => {
-                                        const history = valdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
-                                        if (history.length < 2) return null
+                            <div className="space-y-8">
+                                {/* Parameter Selector */}
+                                <div className="flex flex-wrap gap-2 p-1 bg-muted/50 rounded-2xl w-fit">
+                                    {VALD_METRICS.map((m) => {
+                                        // For the individual view, we try to use the first test found as a sample for the label
+                                        const sampleTest = valdTests[0]
+                                        const label = m.id === 'max' ? getMetricLabel(sampleTest) : m.label
+
                                         return (
-                                            <div key={`chart-${testId}`} className="bg-card p-6 rounded-3xl border border-border shadow-sm">
-                                                <h4 className="font-black text-slate-800 text-[10px] uppercase mb-4 tracking-wider">{t('players.vald.evolution')}: {testId}</h4>
-                                                <div className="h-48">
-                                                    <ResponsiveContainer width="100%" height="100%">
-                                                        <LineChart data={history}>
-                                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                                                            <XAxis
-                                                                dataKey="test_date"
-                                                                tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
-                                                                tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }}
+                                            <button
+                                                key={m.id}
+                                                onClick={() => setSelectedMetric(m.id as any)}
+                                                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${selectedMetric === m.id
+                                                    ? 'bg-white text-indigo-600 shadow-sm'
+                                                    : 'text-slate-500 hover:text-slate-800'
+                                                    }`}
+                                            >
+                                                {label}
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+
+                                {/* Summary Cards by Device */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {['ForceFrame', 'ForceDecks', 'DynaMo'].map((device) => {
+                                        const latest = valdTests.find((t: any) => t.device === device)
+                                        if (!latest) return null
+
+                                        const unit = getUnit(latest)
+                                        const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
+                                        const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
+
+                                        return (
+                                            <div key={`summary-${device}`} className="relative group overflow-hidden bg-card rounded-[32px] p-6 border border-border shadow-sm hover:shadow-xl transition-all duration-300">
+                                                <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
+                                                    <Activity className="w-24 h-24 rotate-12" />
+                                                </div>
+
+                                                <div className="flex items-center gap-3 mb-6">
+                                                    <div className="p-2 bg-indigo-50 rounded-xl">
+                                                        <Activity className="w-4 h-4 text-indigo-600" />
+                                                    </div>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{device}</span>
+                                                </div>
+
+                                                <div className="space-y-1 mb-6">
+                                                    <h4 className="text-xs font-black text-slate-800 uppercase line-clamp-1">
+                                                        {latest.movement || latest.test_type}
+                                                        <span className="block text-[9px] text-indigo-500 mt-0.5">{getMetricLabel(latest)}</span>
+                                                    </h4>
+                                                    <p className="text-[10px] text-slate-400 font-bold uppercase">{mounted ? new Date(latest.test_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : latest.test_date}</p>
+                                                </div>
+
+                                                <div className="grid grid-cols-2 gap-4">
+                                                    <div className="space-y-1">
+                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">L</span>
+                                                        <div className="flex items-baseline gap-1">
+                                                            <span className="text-xl font-black text-slate-800 tracking-tighter">{(latest[metricKeyL] || 0).toFixed(selectedMetric === 'max' ? 0 : 1)}</span>
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{unit}</span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">R</span>
+                                                        <div className="flex items-baseline gap-1">
+                                                            <span className="text-xl font-black text-slate-800 tracking-tighter">{(latest[metricKeyR] || 0).toFixed(selectedMetric === 'max' ? 0 : 1)}</span>
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{unit}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {latest.imbalance_pct !== undefined && (
+                                                    <div className="mt-6 pt-6 border-t border-border/50">
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Asimetría</span>
+                                                            <div className={`px-2 py-0.5 rounded-full text-[10px] font-black ${Math.abs(latest.imbalance_pct) > 15 ? 'bg-rose-50 text-rose-600' :
+                                                                Math.abs(latest.imbalance_pct) > 10 ? 'bg-amber-50 text-amber-600' :
+                                                                    'bg-emerald-50 text-emerald-600'
+                                                                }`}>
+                                                                {Math.abs(latest.imbalance_pct).toFixed(1)}%
+                                                            </div>
+                                                        </div>
+                                                        <div className="mt-2 h-1 bg-slate-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className={`h-full rounded-full transition-all duration-1000 ${Math.abs(latest.imbalance_pct) > 15 ? 'bg-rose-500' :
+                                                                    Math.abs(latest.imbalance_pct) > 10 ? 'bg-amber-500' :
+                                                                        'bg-emerald-500'
+                                                                    }`}
+                                                                style={{ width: `${Math.min(Math.abs(latest.imbalance_pct) * 2, 100)}%` }}
                                                             />
-                                                            <YAxis tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))' }} />
-                                                            <RechartsTooltip
-                                                                labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
-                                                                contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
-                                                            />
-                                                            <Line type="monotone" dataKey="left_value" name={t('players.vald.left')} stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
-                                                            <Line type="monotone" dataKey="right_value" name={t('players.vald.right')} stroke="#f43f5e" strokeWidth={2} dot={{ r: 3 }} />
-                                                        </LineChart>
-                                                    </ResponsiveContainer>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+
+                                {/* Evolution Charts */}
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    {Array.from(new Set(valdTests.map((t: any) => `${t.device}-${t.movement || t.test_type}`))).slice(0, 4).map((testKey) => {
+                                        const [device, ...moveParts] = testKey.split('-')
+                                        const movement = moveParts.join('-')
+                                        const history = valdTests.filter((t: any) => t.device === device && (t.movement || t.test_type) === movement).reverse()
+                                        const unit = getUnit(history[0])
+                                        const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
+                                        const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
+
+                                        return (
+                                            <div key={`chart-${testKey}`} className="bg-card p-8 rounded-[32px] border border-border shadow-sm">
+                                                <div className="flex items-center justify-between mb-8">
+                                                    <div className="space-y-1">
+                                                        <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">{movement}</h4>
+                                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{device}</p>
+                                                    </div>
+                                                    <div className="flex gap-4">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <div className="w-2 h-2 rounded-full bg-blue-500" />
+                                                            <span className="text-[9px] font-black text-slate-400 uppercase">L</span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5">
+                                                            <div className="w-2 h-2 rounded-full bg-orange-500" />
+                                                            <span className="text-[9px] font-black text-slate-400 uppercase">R</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="h-56">
+                                                    {history.length >= 2 ? (
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <LineChart data={history} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                                                                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                                                                <XAxis
+                                                                    dataKey="test_date"
+                                                                    tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
+                                                                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontWeight: 700 }}
+                                                                    axisLine={false}
+                                                                    tickLine={false}
+                                                                />
+                                                                <YAxis
+                                                                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontWeight: 700 }}
+                                                                    axisLine={false}
+                                                                    tickLine={false}
+                                                                    tickFormatter={(val) => `${val}${unit}`}
+                                                                />
+                                                                <RechartsTooltip
+                                                                    content={({ active, payload, label }) => {
+                                                                        if (active && payload && payload.length) {
+                                                                            return (
+                                                                                <div className="bg-white/95 backdrop-blur-md p-3 border border-border shadow-2xl rounded-2xl">
+                                                                                    <p className="text-[10px] font-black text-slate-800 uppercase mb-2 border-b border-slate-100 pb-2">{mounted ? new Date(label).toLocaleDateString() : label}</p>
+                                                                                    <div className="space-y-1.5">
+                                                                                        {payload.map((entry: any) => (
+                                                                                            <div key={entry.name} className="flex items-center justify-between gap-4">
+                                                                                                <div className="flex items-center gap-2">
+                                                                                                    <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: entry.color }} />
+                                                                                                    <span className="text-[10px] font-bold text-slate-500 uppercase">{entry.name}</span>
+                                                                                                </div>
+                                                                                                <span className="text-[10px] font-black text-slate-800">{entry.value.toFixed(1)} {unit}</span>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                </div>
+                                                                            )
+                                                                        }
+                                                                        return null
+                                                                    }}
+                                                                />
+                                                                <Line
+                                                                    type="monotone"
+                                                                    dataKey={metricKeyL}
+                                                                    name="Izquierda"
+                                                                    stroke="#3b82f6"
+                                                                    strokeWidth={4}
+                                                                    dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }}
+                                                                    activeDot={{ r: 6, strokeWidth: 0 }}
+                                                                />
+                                                                <Line
+                                                                    type="monotone"
+                                                                    dataKey={metricKeyR}
+                                                                    name="Derecha"
+                                                                    stroke="#f97316"
+                                                                    strokeWidth={4}
+                                                                    dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }}
+                                                                    activeDot={{ r: 6, strokeWidth: 0 }}
+                                                                />
+                                                            </LineChart>
+                                                        </ResponsiveContainer>
+                                                    ) : (
+                                                        <div className="h-full flex flex-col items-center justify-center bg-muted/20 rounded-2xl border-2 border-dashed border-border gap-2">
+                                                            <p className="text-[10px] font-black text-muted-foreground uppercase">Datos insuficientes para gráfica</p>
+                                                            <p className="text-[12px] font-bold text-foreground">{(history[0]?.[metricKeyL] || 0).toFixed(1)} {unit} (L) / {(history[0]?.[metricKeyR] || 0).toFixed(1)} {unit} (R)</p>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         )
                                     })}
                                 </div>
 
-                                {/* Detailed Tests Table (NEW) */}
-                                <div className="bg-card rounded-3xl border border-border shadow-sm overflow-hidden">
-                                    <div className="p-4 border-b border-border bg-muted/40 flex justify-between items-center">
-                                        <h3 className="text-sm font-black text-slate-800 uppercase tracking-tight">{t('players.load.detailed_history')} - VALD</h3>
+                                {/* Detailed Tests Table */}
+                                <div className="bg-card rounded-[32px] border border-border shadow-sm overflow-hidden">
+                                    <div className="p-6 border-b border-border bg-muted/20 flex justify-between items-center">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-slate-100 rounded-xl">
+                                                <Activity className="w-4 h-4 text-slate-600" />
+                                            </div>
+                                            <h3 className="text-sm font-black text-slate-800 uppercase tracking-tight">Historial Detallado - VALD</h3>
+                                        </div>
                                     </div>
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-left text-[11px]">
                                             <thead>
-                                                <tr className="bg-muted/20 text-muted-foreground uppercase font-black border-b border-border">
-                                                    <th className="p-4">{t('common.date')}</th>
-                                                    <th className="p-4">{t('players.vald.test_type')}</th>
-                                                    <th className="p-4">{t('players.vald.device')}</th>
-                                                    <th className="p-4">{t('players.vald.left')}</th>
-                                                    <th className="p-4">{t('players.vald.right')}</th>
-                                                    <th className="p-4 text-center">{t('players.vald.asymmetry')}</th>
+                                                <tr className="bg-muted/10 text-muted-foreground uppercase font-black border-b border-border">
+                                                    <th className="p-5 font-black tracking-widest">{t('common.date')}</th>
+                                                    <th className="p-5 font-black tracking-widest">{t('players.vald.test_type')}</th>
+                                                    <th className="p-5 font-black tracking-widest">{t('players.vald.device')}</th>
+                                                    <th className="p-5 font-black tracking-widest">L</th>
+                                                    <th className="p-5 font-black tracking-widest">R</th>
+                                                    <th className="p-5 font-black tracking-widest text-center">{t('players.vald.asymmetry')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border">
-                                                {valdTests.map((test: any) => (
-                                                    <tr key={test.id} className="hover:bg-muted/30 transition-colors group">
-                                                        <td className="p-4">
-                                                            <div className="flex flex-col">
-                                                                <span className="font-bold text-slate-800 uppercase">{mounted ? new Date(test.test_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : test.test_date}</span>
-                                                                <span className="text-[9px] text-slate-400 font-medium">{test.test_time?.substring(0, 5)}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="p-4">
-                                                            <div className="flex flex-col">
-                                                                <span className="font-black text-slate-700 uppercase tracking-tight">{test.movement || test.test_type}</span>
-                                                                <span className="text-[9px] text-slate-400 font-bold">{test.position || ''} {test.direction ? `(${test.direction})` : ''}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="p-4">
-                                                            <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full font-bold uppercase tracking-widest text-[9px] border border-slate-200">
-                                                                {test.device}
-                                                            </span>
-                                                        </td>
-                                                        <td className="p-4">
-                                                            <span className="font-bold text-slate-700">{(Number(test.left_value) || 0).toFixed(1)}</span>
-                                                            <span className="text-[9px] text-slate-400 ml-1">{test.test_type === 'Strength' ? 'N' : '°'}</span>
-                                                        </td>
-                                                        <td className="p-4">
-                                                            <span className="font-bold text-slate-700">{(Number(test.right_value) || 0).toFixed(1)}</span>
-                                                            <span className="text-[9px] text-slate-400 ml-1">{test.test_type === 'Strength' ? 'N' : '°'}</span>
-                                                        </td>
-                                                        <td className="p-4 text-center">
-                                                            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-black text-[10px] ${Math.abs(Number(test.imbalance_pct) || 0) > 15 ? 'bg-rose-50 text-rose-700 border border-rose-100' : Math.abs(Number(test.imbalance_pct) || 0) > 10 ? 'bg-amber-50 text-amber-700 border border-amber-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'}`}>
-                                                                {(Number(test.imbalance_pct) || 0).toFixed(1)}%
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
+                                                {valdTests.map((test: any) => {
+                                                    const unit = getUnit(test)
+                                                    const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
+                                                    const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
+
+                                                    return (
+                                                        <tr key={test.id} className="hover:bg-muted/30 transition-all group border-transparent">
+                                                            <td className="p-5">
+                                                                <div className="flex flex-col">
+                                                                    <span className="font-black text-slate-800 uppercase text-[12px]">{mounted ? new Date(test.test_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : test.test_date}</span>
+                                                                    <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter">{test.test_time?.substring(0, 5)}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="p-5">
+                                                                <div className="flex flex-col">
+                                                                    <span className="font-black text-slate-800 uppercase tracking-tight">{test.movement || test.test_type}</span>
+                                                                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{test.position || ''}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="p-5">
+                                                                <span className="px-3 py-1 bg-slate-50 text-slate-500 rounded-full font-black uppercase tracking-widest text-[9px] border border-slate-100">
+                                                                    {test.device}
+                                                                </span>
+                                                            </td>
+                                                            <td className="p-5">
+                                                                <div className="flex items-baseline gap-1">
+                                                                    <span className="font-black text-blue-600 text-sm">{(Number(test[metricKeyL]) || 0).toFixed(selectedMetric === 'max' ? 0 : 1)}</span>
+                                                                    <span className="text-[9px] font-bold text-slate-400 uppercase">{unit}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="p-5">
+                                                                <div className="flex items-baseline gap-1">
+                                                                    <span className="font-black text-orange-600 text-sm">{(Number(test[metricKeyR]) || 0).toFixed(selectedMetric === 'max' ? 0 : 1)}</span>
+                                                                    <span className="text-[9px] font-bold text-slate-400 uppercase">{unit}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="p-5 text-center">
+                                                                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl font-black text-[10px] shadow-sm ${Math.abs(Number(test.imbalance_pct) || 0) > 15 ? 'bg-rose-50 text-rose-700 border border-rose-100' :
+                                                                    Math.abs(Number(test.imbalance_pct) || 0) > 10 ? 'bg-amber-50 text-amber-700 border border-amber-100' :
+                                                                        'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                                                                    }`}>
+                                                                    {(Number(test.imbalance_pct) || 0).toFixed(1)}%
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    )
+                                                })}
                                             </tbody>
                                         </table>
                                     </div>
@@ -806,6 +1209,121 @@ export default function PlayerDetailClient({
                     </div>
                 )}
 
+
+                {activeTab === 'analytics' && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        {analytics.length === 0 ? (
+                            <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border text-muted-foreground">
+                                <FlaskConical className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                                <p className="font-medium text-sm">Sin analíticas registradas.</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-4">
+                                {analytics.map((item) => (
+                                    <div key={item.id} className="bg-card p-6 rounded-3xl border border-border shadow-sm hover:shadow-md transition-all">
+                                        <div className="flex justify-between items-center mb-6">
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-2 bg-purple-100 rounded-xl">
+                                                    <FlaskConical className="w-5 h-5 text-purple-600" />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-black text-slate-800 uppercase tracking-tight">Analítica Completa</h4>
+                                                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{mounted ? new Date(item.test_date).toLocaleDateString() : ''}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                                            {[
+                                                { label: 'Hemoglobina', value: item.hemoglobin, unit: 'g/dL' },
+                                                { label: 'Hematocrito', value: item.hematocrit, unit: '%' },
+                                                { label: 'Glucosa', value: item.glucose, unit: 'mg/dL' },
+                                                { label: 'Creatinina', value: item.creatinine, unit: 'mg/dL' },
+                                                { label: 'Sodio', value: item.sodium, unit: 'mEq/L' },
+                                                { label: 'Potasio', value: item.potassium, unit: 'mEq/L' },
+                                                { label: 'Hierro', value: item.iron, unit: 'μg/dL' },
+                                                { label: 'Ferritina', value: item.ferritin, unit: 'ng/mL' },
+                                                { label: 'Vitamina D', value: item.vitamin_d, unit: 'ng/mL' },
+                                                { label: 'CPK', value: item.cpk, unit: 'U/L' },
+                                            ].map(metric => metric.value && (
+                                                <div key={metric.label} className="p-3 bg-muted/20 border border-border rounded-2xl flex flex-col items-center gap-1">
+                                                    <p className="text-[8px] font-black text-muted-foreground uppercase tracking-tighter text-center">{metric.label}</p>
+                                                    <p className="text-xs font-black text-primary">
+                                                        {metric.value} <span className="text-[8px] opacity-40">{metric.unit}</span>
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {item.notes && (
+                                            <div className="mt-6 p-4 bg-slate-50 border border-slate-100 rounded-2xl">
+                                                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mb-1">Observaciones</p>
+                                                <p className="text-xs text-slate-600 italic">"{item.notes}"</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {activeTab === 'cpk' && (
+                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        {cpkData.length === 0 ? (
+                            <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border text-muted-foreground">
+                                <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                                <p className="font-medium text-sm">Sin registros de CPK.</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-6">
+                                {/* CPK Chart */}
+                                <div className="bg-card p-6 rounded-3xl border border-border shadow-sm h-64">
+                                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-tight mb-4">Evolución de Carga Muscular (CPK)</h3>
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <LineChart data={[...cpkData].reverse()}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                                            <XAxis
+                                                dataKey="test_date"
+                                                tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
+                                                tick={{ fontSize: 10, fontWeight: 700 }}
+                                            />
+                                            <YAxis tick={{ fontSize: 10, fontWeight: 700 }} />
+                                            <RechartsTooltip
+                                                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                                labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
+                                            />
+                                            <Line type="monotone" dataKey="cpk_value" name="CPK (U/L)" stroke="#f97316" strokeWidth={4} dot={{ r: 6, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }} />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                </div>
+
+                                {/* CPK List */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {cpkData.map((item) => (
+                                        <div key={item.id} className="bg-card p-5 rounded-3xl border border-border shadow-sm flex items-center justify-between group hover:border-orange-200 transition-all">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 rounded-2xl bg-orange-50 flex flex-col items-center justify-center border border-orange-100 group-hover:bg-orange-500 group-hover:text-white transition-all">
+                                                    <span className="text-[9px] font-black uppercase leading-none">{mounted ? new Date(item.test_date).toLocaleDateString('es-ES', { month: 'short' }) : ''}</span>
+                                                    <span className="text-lg font-black leading-none">{mounted ? new Date(item.test_date).getDate() : ''}</span>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{mounted ? new Date(item.test_date).getFullYear() : ''}</p>
+                                                    <h4 className="font-black text-lg text-slate-800">{item.cpk_value} <span className="text-[10px] text-slate-400">U/L</span></h4>
+                                                </div>
+                                            </div>
+                                            {item.notes && (
+                                                <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-300 group-hover:text-orange-500 transition-all" title={item.notes}>
+                                                    <FileText className="w-4 h-4" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     )

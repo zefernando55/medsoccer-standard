@@ -70,13 +70,21 @@ export default async function InjuryDetailPage(props: any) {
         .lte('date', endDate)
         .order('date', { ascending: false })
 
+    // Fetch Daily Progress
+    const { data: dailyRecovery } = await supabase
+        .from('injury_recovery_daily')
+        .select('*')
+        .eq('injury_id', id)
+        .order('recovery_date', { ascending: true })
+
     return (
         <InjuryDetailClient
-            injury={injury}
+            injury={{ ...injury, daily_recovery: dailyRecovery }}
             userRole={profile?.role || 'staff'}
             sessions={sessions || []}
             treatments={treatments || []}
             externalLoad={externalLoad || []}
+            dailyRecovery={dailyRecovery || []}
         />
     )
 }

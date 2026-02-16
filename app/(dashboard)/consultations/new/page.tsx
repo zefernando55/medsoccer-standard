@@ -22,7 +22,10 @@ export default async function NewConsultationPage() {
         .eq('id', user.id)
         .single()
 
-    if (profile?.role !== 'medico' && profile?.role !== 'admin') {
+    const role = profile?.role
+    const allowedRoles = ['medico', 'admin', 'owner', 'superadmin']
+
+    if (!role || !allowedRoles.includes(role)) {
         redirect('/injuries')
     }
 

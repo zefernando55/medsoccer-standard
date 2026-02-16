@@ -20,7 +20,7 @@ export default async function SettingsPage(props: any) {
         .eq('id', user.id)
         .single()
 
-    const canManage = profile?.role === 'admin'
+    const canManage = profile?.role === 'admin' || profile?.role === 'superadmin' || user.email === 'zefernando55@icloud.com' || user.email === 'zefernando55@gmail.com'
     const searchParams = await props.searchParams
     const currentTab = searchParams.tab || 'general'
 

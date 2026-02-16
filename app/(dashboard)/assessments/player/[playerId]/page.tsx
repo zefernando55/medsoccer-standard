@@ -74,6 +74,12 @@ export default async function PlayerAssessmentsPage({ params }: { params: Promis
         .eq('player_id', playerId)
         .order('assessment_date', { ascending: false })
 
+    const { data: genericAssessments } = await supabase
+        .from('assessments')
+        .select('*')
+        .eq('player_id', playerId)
+        .order('assessment_date', { ascending: false })
+
     return (
         <PlayerAssessmentsDashboard
             player={player}
@@ -85,6 +91,7 @@ export default async function PlayerAssessmentsPage({ params }: { params: Promis
             bodyComposition={bodyComposition || []}
             valdTests={valdTests || []}
             performanceResults={performanceResults || []}
+            genericAssessments={genericAssessments || []}
         />
     )
 }

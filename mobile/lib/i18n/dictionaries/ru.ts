@@ -293,6 +293,8 @@ export const ru: Dictionary = {
             carga_externa: 'Внешняя нагрузка',
             valoraciones: 'Оценки',
             composicion: 'Состав тела',
+            nutricion: 'Питание / Меню',
+            suplementacion: 'Добавки',
             last_update: 'Последнее обновление: Сегодня',
             no_injuries: 'Нет активных травм',
             no_treatments: 'Нет зарегистрированных процедур',
@@ -376,7 +378,9 @@ export const ru: Dictionary = {
                 mob_short: 'Моб.',
                 vald_short: 'VALD',
                 biomech_short: 'Биом.',
-                strength_short: 'Сила'
+                strength_short: 'Сила',
+                nut_short: 'Пит.',
+                sup_short: 'Доп.'
             },
             stats: {
                 total: 'ВСЕГО',
@@ -393,7 +397,8 @@ export const ru: Dictionary = {
                 status: 'СТАТУС',
                 fat: '% ЖИРА',
                 skinfolds: 'СКЛАДКИ',
-                evolution: 'ЭВОЛЮЦИЯ'
+                evolution: 'ЭВОЛЮЦИЯ',
+                last_menu: 'ПОСЛЕДНЕЕ МЕНЮ'
             }
         },
         event: {
@@ -499,7 +504,7 @@ export const ru: Dictionary = {
             title: 'Сообщить об инциденте',
             subtitle: 'МЕД. ОПОВЕЩЕНИЕ / ПЕРСОНАЛ',
             type_label: 'ТИП ИНЦИДЕНТА',
-            details_label: 'DETALLES / OBSERVATIONS',
+            details_label: 'ПОДРОБНОСТИ / НАБЛЮДЕНИЯ',
             placeholder: 'Кратко опишите, что произошло...',
             submit_btn: 'Отправить отчет',
             success_title: 'Отчет отправлен!',
@@ -510,6 +515,7 @@ export const ru: Dictionary = {
                 injury: 'Новая травма',
                 illness: 'Болезнь / Недомогание',
                 treatment: 'Запрос на лечение',
+                training: 'Запрос на тренировку',
                 other: 'Другое'
             }
         },

@@ -14,6 +14,7 @@ interface InjuryReportProps {
     sessions: any[]
     externalLoad: any[]
     assessments: any[]
+    dailyRecovery?: any[]
     onClose: () => void
 }
 
@@ -26,14 +27,24 @@ const INJURY_TYPE_COLORS: Record<string, string> = {
 }
 
 
-const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
+// Default colors, will be updated with organization primary color if available
+const DEFAULT_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
 
-export default function InjuryReport({ injury, treatments, sessions, externalLoad, assessments, onClose }: InjuryReportProps) {
+export default function InjuryReport({ injury, treatments, sessions, externalLoad, assessments, dailyRecovery = [], onClose }: InjuryReportProps) {
     const { phases, getTranslatedName, getPhaseColor } = useMethodology()
     const { t, language } = useI18n()
     const [isDetailed, setIsDetailed] = useState(false)
     const [mounted, setMounted] = useState(false)
     const { organization, loading: orgLoading } = useCurrentOrganization()
+
+    const brandColor = organization?.primary_color || '#0055FF'
+    const chartColors = useMemo(() => {
+        const colors = [...DEFAULT_COLORS]
+        if (organization?.primary_color) {
+            colors[0] = organization.primary_color
+        }
+        return colors
+    }, [organization?.primary_color])
 
     useEffect(() => {
         setMounted(true)
@@ -54,8 +65,17 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         // Total sessions count
         const totalSessions = sessions.length
 
+        // Deduplicate phases by name to prevent bar overflow
+        const uniquePhases = phases.reduce((acc, current) => {
+            const name = getTranslatedName(current)
+            if (!acc.find(p => getTranslatedName(p) === name)) {
+                acc.push(current)
+            }
+            return acc
+        }, [] as typeof phases)
+
         // Phase breakdown (Iterate through ALL methodology phases to ensure colors and order)
-        const phaseItems = phases.sort((a, b) => a.sort_order - b.sort_order).map(p => {
+        const phaseItems = uniquePhases.sort((a, b) => a.sort_order - b.sort_order).map(p => {
             const pName = getTranslatedName(p)
             const count = sessions.filter(s => {
                 const sPhaseName = s.phase || s.readaptation_phase || (s.session_type === 'prevention' ? 'Prevention' : 'Sin fase');
@@ -68,6 +88,8 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                 color: p.color || '#3B82F6'
             }
         })
+
+        const totalPhaseCount = phaseItems.reduce((acc, item) => acc + item.count, 0)
 
         // Treatment zones
         const treatmentZones = treatments.reduce((acc, t) => {
@@ -107,9 +129,12 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                 : 0
         }
 
-        // GPS Last Week (Priority to externalLoad)
-        const oneWeekAgo = new Date()
+        // Date thresholds for stats
+        const now = new Date()
+        const oneWeekAgo = new Date(now)
         oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
+        const fourWeeksAgo = new Date(now)
+        fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28)
         const lastWeekGPSItems = allGPSItems.filter(s => new Date(s.session_date || s.date) >= oneWeekAgo)
 
         const lastWeekGPS = {
@@ -118,15 +143,20 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         }
 
         // Acute/Chronic ratio (actual calculation based on sessions RPE + GPS volume if available)
-        const calculateLoad = (periodSessions: any[]) => periodSessions.reduce((sum, s) => sum + ((s.rpe || 0) * (s.duration_minutes || 90)), 0)
-        const acuteLoad = calculateLoad(sessions.filter(s => new Date(s.session_date) >= oneWeekAgo))
-        const chronicSessions = sessions.filter(s => {
-            const date = new Date(s.session_date)
-            const fourWeeksAgo = new Date()
-            fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28)
-            return date >= fourWeeksAgo
-        })
-        const chronicLoad = calculateLoad(chronicSessions) / 4
+        const calculateLoad = (periodSessions: any[], periodGPS: any[]) => {
+            const internalLoad = periodSessions.reduce((sum, s) => sum + ((Number(s.rpe) || 0) * (Number(s.duration_minutes) || 90)), 0)
+            const gpsLoad = periodGPS.reduce((sum, g) => sum + (Number(g.player_load) || (Number(g.total_distance) / 10) || 0), 0)
+            return internalLoad + gpsLoad
+        }
+
+        const acuteSessions = sessions.filter(s => new Date(s.session_date) >= oneWeekAgo)
+        const acuteGPS = externalLoad.filter(g => new Date(g.date) >= oneWeekAgo)
+        const acuteLoad = calculateLoad(acuteSessions, acuteGPS)
+
+        const chronicSessions = sessions.filter(s => new Date(s.session_date) >= fourWeeksAgo)
+        const chronicGPS = externalLoad.filter(g => new Date(g.date) >= fourWeeksAgo)
+        const chronicLoad = calculateLoad(chronicSessions, chronicGPS) / 4
+
         const acuteChronicRatio = chronicLoad > 0 ? (acuteLoad / chronicLoad) : 1.0
 
         // Progress percentage
@@ -139,24 +169,24 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         const completedCriteria = allCriteria.filter((c: any) => c.checked).length
         const progressPercent = allCriteria.length > 0 ? Math.round((completedCriteria / allCriteria.length) * 100) : 0
 
-        // Daily Evolution (Step-wise logic requested)
-        const daysToShow = Math.max(7, totalDays)
+        // Daily Evolution 
+        // fallback to flat line showing current progress to avoid confusing jumps from legacy data
+        const daysToShow = Math.max(14, totalDays)
+        const dailyProgressData = dailyRecovery.length > 0 ? dailyRecovery : (injury.daily_recovery || [])
+        const sortedDaily = [...dailyProgressData].sort((a, b) => a.recovery_date.localeCompare(b.recovery_date))
+
         const dailyEvolution = Array.from({ length: daysToShow }, (_, i) => {
             const currentDayDate = new Date(injuryDate || new Date())
             currentDayDate.setDate(currentDayDate.getDate() + i)
+            const dateStr = format(currentDayDate, 'yyyy-MM-dd')
 
-            // Progress At Day: sum of criteria checked BEFORE OR ON this day
-            const completedCount = allCriteria.filter(c => {
-                if (!c.checked) return false
-                // If it has a timestamp, check if it's past
-                if (c.updated_at) return new Date(c.updated_at) <= currentDayDate
-                // Fallback for old data: assume everything checked was checked at the very end
-                // unless i is the last day
-                return i === daysToShow - 1
-            }).length
+            // 1. Try to find explicit record
+            const explicitRecord = sortedDaily.find((d: any) => d.recovery_date === dateStr)
+            if (explicitRecord) return { day: i, progress: explicitRecord.recovery_percentage }
 
-            const progressAtDay = allCriteria.length > 0 ? Math.round((completedCount / allCriteria.length) * 100) : 0
-            return { day: i, progress: progressAtDay }
+            // 2. Simple fallback: Show the CURRENT progress percent for all days of the injury
+            // This prevents the confusing 0% jump if timestamps aren't precise.
+            return { day: i, progress: progressPercent }
         })
 
         // Current phase logic based on user rules:
@@ -177,7 +207,6 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                 );
 
                 if (sPhase) {
-                    // Logic: If session selected a phase, and it's >= current baseline, OR it's a specific phase 4 override.
                     if (sPhase.sort_order >= sortOrder || sPhase.sort_order === 4) {
                         sortOrder = sPhase.sort_order;
                     }
@@ -190,6 +219,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         return {
             totalDays,
             totalSessions,
+            totalPhaseCount,
             totalTreatments: treatments.length,
             phaseItems,
             topZones,
@@ -213,11 +243,8 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
 
     const getCurrentPhaseName = (phase: string) => {
         if (!phase || phase === 'available') return (t('players.available' as any) || 'Disponible').toUpperCase()
-
-        // Find if this phase is one of the custom ones
         const found = phases.find(p => p.name_es === phase || p.name_en === phase || getTranslatedName(p) === phase)
         if (found) return getTranslatedName(found).toUpperCase()
-
         return (phase || 'Proceso Readaptación').toUpperCase()
     }
 
@@ -231,19 +258,14 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         size: A4 portrait; 
                         margin: 12mm 10mm 12mm 10mm;
                     }
-                    
-                    /* Force color printing */
                     * {
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
                         color-adjust: exact !important;
                     }
-                    
-                    /* Hide non-print elements */
                     body > *:not(.report-portal-root) {
                         display: none !important;
                     }
-                    
                     .report-portal-root {
                         position: relative !important;
                         display: block !important;
@@ -252,37 +274,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         overflow: visible !important;
                         background: white !important;
                     }
-
                     .no-print { display: none !important; }
-                    .page-break { page-break-before: always; }
-                    .avoid-break { page-break-inside: avoid; }
-                    
-                    /* Chart rendering fixes */
-                    svg {
-                        display: block !important;
-                        visibility: visible !important;
-                        opacity: 1 !important;
-                    }
-                    
-                    .recharts-wrapper,
-                    .recharts-responsive-container {
-                        max-width: 100% !important;
-                        position: relative !important;
-                    }
-                    
-                    /* Force SVG paths visibility */
-                    .recharts-pie-sector,
-                    .recharts-sector,
-                    path[class*="recharts"] {
-                        display: block !important;
-                        visibility: visible !important;
-                        opacity: 1 !important;
-                    }
-                    
-                    [class*="recharts"] {
-                        visibility: visible !important;
-                    }
-
                     .report-container {
                         height: auto !important;
                         margin: 0 !important;
@@ -290,29 +282,24 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                         box-shadow: none !important;
                         overflow: visible !important;
                     }
-
-                    /* Fix for blank second page and unwanted breaks */
                     html, body {
                         height: auto !important;
                         overflow: visible !important;
                         margin: 0 !important;
                         padding: 0 !important;
-                    }
-
-                    section, .card, .avoid-break {
-                        page-break-inside: avoid !important;
-                        break-inside: avoid !important;
-                        margin-bottom: 10px !important;
+                        background: white !important;
                     }
                 }
             `}</style>
 
             <div className="report-container w-full max-w-5xl min-h-screen bg-white shadow-2xl print:shadow-none print:w-full print:max-w-none print:h-auto animate-fade-in-up">
-
-                {/* Controls - No Print */}
                 <div className="no-print p-4 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white/90 backdrop-blur z-10">
                     <div className="flex gap-2">
-                        <button onClick={handlePrint} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary transition-colors font-medium">
+                        <button
+                            onClick={handlePrint}
+                            className="flex items-center gap-2 px-4 py-2 text-white rounded-lg transition-colors font-medium shadow-lg hover:brightness-110 active:scale-95"
+                            style={{ backgroundColor: brandColor }}
+                        >
                             <Printer size={18} />
                             Imprimir
                         </button>
@@ -331,518 +318,132 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                     </button>
                 </div>
 
-                {/* Report Content - A4 Optimized */}
                 <div className="p-8 print:p-0">
-
                     {/* Header */}
                     <div className="flex justify-between items-center mb-6 border-b border-gray-100 pb-4 print:mb-4 print:pb-3">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-4">
                             {organization?.logo_url ? (
-                                <img src={organization.logo_url} alt={organization.name} className="h-10 w-10 object-contain print:h-8" />
+                                <img src={organization.logo_url} alt={organization.name} className="h-16 w-16 object-contain" />
                             ) : (
-                                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-white font-black text-xs print:h-8 print:w-8">
-                                    {organization?.name?.charAt(0).toUpperCase() || 'M'}
+                                <div className="h-14 w-14 rounded-lg flex items-center justify-center text-white font-black text-xl" style={{ backgroundColor: brandColor }}>
+                                    {organization?.name?.charAt(0).toUpperCase()}
                                 </div>
                             )}
                             <div>
-                                <h2 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none">{organization?.name || 'MedSoccer Pro'}</h2>
-                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[8px] mt-0.5">Departamento Médico</p>
+                                <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">{organization?.name || 'Club'}</h2>
+                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Departamento Médico</p>
                             </div>
                         </div>
                         <div className="flex flex-col items-end">
                             <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{organization?.name}</span>
-                                {organization?.logo_url && (
-                                    <img src={organization.logo_url} alt="Org Logo" className="h-6 w-6 object-contain" />
-                                )}
+                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest opacity-60">Powered by</span>
+                                <img src="/logo.png" alt="MedSoccer Pro" className="h-8 w-auto opacity-80" />
                             </div>
-                            <p className="text-slate-400 text-[8px] font-mono uppercase tracking-tighter">
-                                Generado el {format(new Date(), "d MMM yyyy, HH:mm", { locale: es })}
+                            <p className="text-slate-300 text-[8px] font-mono">
+                                {format(new Date(), "d MMM yyyy • HH:mm", { locale: es })}
                             </p>
                         </div>
                     </div>
 
-                    {/* Hero Card - Player & Injury Info */}
-                    <div className="bg-white rounded-xl border-2 border-slate-200 overflow-hidden mb-6 avoid-break print:mb-4">
-                        <div className="p-5 flex items-center justify-between print:p-4">
-                            {/* Left: Photo + Info */}
+                    {/* Basic Info */}
+                    <div className="bg-white rounded-xl border-2 border-slate-200 overflow-hidden mb-6">
+                        <div className="p-5 flex items-center justify-between">
                             <div className="flex items-center gap-5">
-                                <div className="relative">
-                                    <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-lg print:w-20 print:h-20 transition-transform hover:scale-105 duration-300">
-                                        {injury.player?.photo_url ? (
-                                            <img src={injury.player.photo_url} alt={injury.player.name} className="w-full h-full object-cover" />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center bg-slate-200 text-slate-400">
-                                                <User className="w-14 h-14" />
-                                            </div>
-                                        )}
-                                    </div>
+                                <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-lg">
+                                    {injury.player?.photo_url ? (
+                                        <img src={injury.player.photo_url} alt={injury.player.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-slate-200 text-slate-400">
+                                            <User className="w-14 h-14" />
+                                        </div>
+                                    )}
                                 </div>
                                 <div>
-                                    <h1 className="text-4xl font-black text-slate-900 leading-none mb-2 print:text-2xl tracking-tighter">{injury.player?.name || 'Jugador'}</h1>
-                                    <p className="text-xl font-bold text-slate-700 mb-3 print:text-base">{injury.diagnosis || 'Sin diagnóstico'}</p>
-                                    <div className="flex items-center gap-2">
-                                        <span
-                                            className="px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wide print:px-2 print:py-0.5 print:text-[10px]"
-                                            style={{ backgroundColor: getInjuryTypeColor(injury.injury_type) }}
-                                        >
-                                            {injury.injury_type || 'Sin especificar'}
-                                        </span>
-                                        <span className="text-xs text-slate-500 font-medium">
-                                            {injury.injury_date && format(new Date(injury.injury_date), "d MMM yyyy", { locale: es })}
-                                        </span>
-                                    </div>
+                                    <h1 className="text-4xl font-black text-slate-900 leading-none mb-2 tracking-tighter">{injury.player?.name}</h1>
+                                    <p className="text-xl font-bold text-slate-700 mb-2">{injury.diagnosis}</p>
+                                    <span className="px-3 py-1 rounded-full text-xs font-bold text-white uppercase" style={{ backgroundColor: getInjuryTypeColor(injury.injury_type) }}>
+                                        {injury.injury_type}
+                                    </span>
                                 </div>
                             </div>
-
-                            {/* Right: Days Out + Progress */}
                             <div className="flex flex-col items-center">
-                                <div className="w-20 h-20 rounded-full border-4 border-primary flex flex-col items-center justify-center mb-2 print:w-16 print:h-16">
-                                    <span className="text-3xl font-black text-slate-900 leading-none print:text-2xl">{stats.totalDays}</span>
+                                <div className="w-20 h-20 rounded-full border-4 flex flex-col items-center justify-center mb-1" style={{ borderColor: brandColor }}>
+                                    <span className="text-3xl font-black text-slate-900">{stats.totalDays}</span>
                                 </div>
-                                <span className="text-xs text-slate-500 font-bold uppercase tracking-wide mb-3 print:text-[10px]">días de baja</span>
-                                <div className="w-full max-w-[200px]">
-                                    <div className="flex items-center justify-between mb-1">
-                                        <span className="text-[9px] text-slate-500 font-medium">Progreso</span>
-                                        <span className="text-[9px] text-primary font-bold">{stats.progressPercent}%</span>
-                                    </div>
-                                    <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-gradient-to-r from-primary/50 to-primary rounded-full transition-all"
-                                            style={{ width: `${stats.progressPercent}%` }}
-                                        />
-                                    </div>
-                                </div>
+                                <span className="text-[10px] text-slate-500 font-bold uppercase">días de baja</span>
                             </div>
                         </div>
-
-                        {/* Bottom Stripe - Current Phase */}
-                        <div
-                            className="px-5 py-2 flex items-center justify-center gap-2 print:py-1.5"
-                            style={{
-                                backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase),
-                                color: 'white'
-                            }}
-                        >
-                            {stats.currentPhase === 'available' ? <Award className="w-4 h-4" /> : <Activity className="w-4 h-4" />}
-                            <span className="text-sm font-bold uppercase tracking-wide print:text-xs">
-                                {getCurrentPhaseName(stats.currentPhase)}
-                            </span>
+                        <div className="px-5 py-2 flex items-center justify-center gap-2" style={{ backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase), color: 'white' }}>
+                            <Activity className="w-4 h-4" />
+                            <span className="text-sm font-bold uppercase tracking-wide">{getCurrentPhaseName(stats.currentPhase)}</span>
                         </div>
                     </div>
-                    {/* Information Cards Row */}
-                    <div className="grid grid-cols-3 gap-4 mb-6 avoid-break print:gap-3 print:mb-4">
-                        {/* Card 1: Mecanismo & Pronóstico */}
-                        <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 print:p-3">
-                            <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <Activity size={14} className="text-primary/50" />
-                                Mecanismo & Pronóstico
-                            </h3>
-                            <div className="space-y-2">
-                                <div>
-                                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">Mecanismo</p>
-                                    <p className="text-xs font-bold text-slate-700">{injury.mechanism || 'Sin descripción'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">Actividad</p>
-                                    <p className="text-xs font-bold text-slate-700">{injury.activity_type || 'Entrenamiento'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">Pronóstico Inicial</p>
-                                    <p className="text-xs font-bold text-slate-700">{injury.prognosis || '1-3 semanas'}</p>
-                                </div>
-                            </div>
-                        </div>
 
-                        {/* Card 2: Prueba Diagnóstica */}
-                        <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 print:p-3">
-                            <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <FileText size={14} className="text-primary/50" />
-                                Prueba Diagnóstica
-                            </h3>
-                            <div className="aspect-video bg-slate-200 rounded-lg overflow-hidden relative border border-slate-300">
-                                {injury.diagnostic_files && injury.diagnostic_files.length > 0 ? (
-                                    <img
-                                        src={injury.diagnostic_files[0].url}
-                                        alt="Diagnostic"
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                            e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full flex flex-col items-center justify-center"><p class="text-[8px] font-bold text-slate-400 uppercase">Ver Adjuntos</p></div>'
-                                        }}
-                                    />
-                                ) : (
-                                    <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 italic">
-                                        <p className="text-[10px]">Sin imagen adjunta</p>
-                                    </div>
-                                )}
-                            </div>
-                            <p className="text-[9px] text-slate-400 font-bold uppercase mt-2 text-center">
-                                {injury.diagnostic_files?.[0]?.name || 'Prueba por el cuerpo médico'}
+                    {/* Stats */}
+                    <div className="grid grid-cols-3 gap-6 mb-8">
+                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5">
+                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Tratamientos</h3>
+                            <div className="text-4xl font-black text-slate-900 leading-none">{stats.totalTreatments}</div>
+                            <p className="text-[10px] font-bold text-slate-500 uppercase mt-1">Sesiones registradas</p>
+                        </div>
+                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5">
+                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Ratio A/C</h3>
+                            <div className="text-4xl font-black text-slate-900 leading-none">{stats.acuteChronicRatio.toFixed(2)}</div>
+                            <p className="text-[10px] font-bold uppercase mt-1" style={{ color: stats.acuteChronicRatio > 1.3 ? '#EF4444' : '#10B981' }}>
+                                {stats.acuteChronicRatio > 1.3 ? 'Riesgo Alto' : 'Zona Óptima'}
                             </p>
                         </div>
-
-                        {/* Card 3: Timeline Altas */}
-                        <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 print:p-3">
-                            <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                <Calendar size={14} className="text-primary/50" />
-                                Timeline Altas
-                            </h3>
-                            <div className="space-y-3 pt-1">
-                                {injury.medical_discharge_date && (
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-                                            <TrendingUp size={10} />
-                                        </div>
-                                        <div>
-                                            <p className="text-[10px] font-bold text-slate-700 leading-none">Alta Médica</p>
-                                            <p className="text-[9px] text-slate-500">{format(new Date(injury.medical_discharge_date), "d MMM yyyy", { locale: es })}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                {injury.sport_discharge_date && (
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-4 h-4 rounded-full bg-primary/50 text-white flex items-center justify-center">
-                                            <TrendingUp size={10} />
-                                        </div>
-                                        <div>
-                                            <p className="text-[10px] font-bold text-slate-700 leading-none">Alta Deportiva</p>
-                                            <p className="text-[9px] text-slate-500">{format(new Date(injury.sport_discharge_date), "d MMM yyyy", { locale: es })}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                {injury.competitive_discharge_date && (
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
-                                            <Award size={10} />
-                                        </div>
-                                        <div>
-                                            <p className="text-[10px] font-bold text-slate-700 leading-none">Alta Competitiva</p>
-                                            <p className="text-[9px] text-slate-500">{format(new Date(injury.competitive_discharge_date), "d MMM yyyy", { locale: es })}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                {!injury.medical_discharge_date && !injury.sport_discharge_date && !injury.competitive_discharge_date && (
-                                    <div className="text-center py-4 bg-white/50 rounded border border-slate-100 italic">
-                                        <p className="text-[10px] text-slate-400">Sin altas registradas</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Phase Progress Bar */}
-                    <div className="mb-6 avoid-break print:mb-4">
-                        <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <Activity size={14} className="text-primary/50" />
-                            Sesiones x Fase
-                        </h3>
-                        <div className="flex h-10 w-full rounded-2xl overflow-hidden shadow-sm border border-slate-100 print:h-8">
-                            {stats.phaseItems.map((phase, i, arr) => {
-                                // Calculate relative width based on count, but give at least some width if they want to see all phases?
-                                // User said: "5 sesiones... 4 sesiones... 9... 5... el grafico deberia ser una barra..."
-                                // This implies segments should be proportional to session counts.
-                                // If 0 sessions, maybe skip or show tiny? Usually skipped or fixed width.
-                                // The user wants to see the counts inside.
-                                const total = stats.totalSessions || 1;
-                                const width = stats.totalSessions > 0 ? (phase.count / total) * 100 : 100 / arr.length;
-
-                                if (stats.totalSessions > 0 && phase.count === 0) return null;
-
-                                return (
-                                    <div
-                                        key={phase.name}
-                                        className="h-full flex items-center justify-center text-white font-black text-sm print:text-xs"
-                                        style={{
-                                            width: `${width}%`,
-                                            backgroundColor: phase.color,
-                                            borderRight: i < arr.length - 1 ? '2px solid white' : 'none'
-                                        }}
-                                    >
-                                        {phase.count > 0 ? phase.count : ''}
-                                    </div>
-                                )
-                            })}
-                            {stats.totalSessions === 0 && (
-                                <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-400 italic text-xs">
-                                    0 sesiones registradas
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3 print:mt-2">
-                            {stats.phaseItems.map(p => (
-                                <div key={p.name} className="flex items-center gap-1.5">
-                                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
-                                    <span className="text-[9px] font-bold text-slate-500 uppercase whitespace-nowrap">{p.name}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Stats Grid */}
-                    <div className="grid grid-cols-3 gap-6 mb-8 avoid-break print:gap-4 print:mb-6">
-                        {/* KPI 1: Tratamientos */}
-                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
-                            <div className="flex items-center justify-between mb-4">
-                                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tratamientos</h3>
-                                <Stethoscope className="text-primary/50" size={16} />
-                            </div>
-                            <div className="text-4xl font-black text-slate-900 leading-none mb-1 print:text-3xl">
-                                {stats.totalTreatments}
-                            </div>
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Recibidos en total</p>
-                        </div>
-
-                        {/* KPI 2: Zonas Tratadas (PieChart) */}
-                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4 h-48">
-                            <div className="flex items-center justify-between mb-2">
-                                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Zonas Tratadas</h3>
-                                <MapPin className="text-emerald-500" size={16} />
-                            </div>
-                            <div className="h-32 w-full mt-2">
-                                {stats.topZones.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <PieChart>
-                                            <Pie
-                                                data={stats.topZones}
-                                                cx="50%"
-                                                cy="45%"
-                                                innerRadius="40%"
-                                                outerRadius="80%"
-                                                paddingAngle={4}
-                                                dataKey="value"
-                                                label={({ name, percent }) => `${name.substring(0, 5)} ${(percent * 100).toFixed(0)}%`}
-                                                labelLine={false}
-                                                style={{ fontSize: '9px', fontWeight: 'bold' }}
-                                                stroke="none"
-                                            >
-                                                {stats.topZones.map((_, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <div className="flex items-center justify-center h-full text-slate-400 italic text-[10px]">Sin datos</div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* KPI 3: Volumen Gym */}
-                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4 h-48">
-                            <div className="flex items-center justify-between mb-4">
-                                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Carga Gimnasio</h3>
-                                <Dumbbell className="text-amber-500" size={16} />
-                            </div>
-                            <div className="text-4xl font-black text-slate-900 leading-none mb-1 print:text-3xl">
-                                {(stats.gymVolume / 1000).toFixed(1)}k
-                            </div>
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Kg movidos totales</p>
-                            <div className="mt-4 flex items-center gap-2">
-                                <div className="h-2 flex-1 bg-slate-100 rounded-full overflow-hidden">
-                                    <div className="h-full bg-amber-500 w-[65%]" />
-                                </div>
-                                <span className="text-[9px] font-bold text-amber-600">65% Vol. habitual</span>
-                            </div>
-                        </div>
-
-                        {/* Row 2: GPS Promedios */}
-                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
-                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center justify-between">
-                                GPS Última Semana
-                                <Activity size={12} className="text-primary/50" />
-                            </h3>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Dist. Total</p>
-                                    <p className="text-sm font-black text-slate-800">{(stats.lastWeekGPS.totalDistance / 1000).toFixed(1)} km</p>
-                                </div>
-                                <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">SAI (HSR)</p>
-                                    <p className="text-sm font-black text-slate-800">{stats.lastWeekGPS.totalSAI.toFixed(1)} m</p>
-                                </div>
-                                <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Vel. Máx</p>
-                                    <p className="text-sm font-black text-slate-800">{stats.gpsAverages.maxSpeed.toFixed(1)} km/h</p>
-                                </div>
-                                <div>
-                                    <p className="text-[8px] font-bold text-slate-400 uppercase mb-0.5 whitespace-nowrap">Hist. Prom</p>
-                                    <p className="text-sm font-black text-slate-400">{(stats.gpsAverages.distance / 1000).toFixed(1)} km</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* KPI 5: Ratio AC */}
-                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4 text-center flex flex-col items-center justify-center">
-                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Ratio A/C</h3>
-                            <div className="relative w-24 h-12 overflow-hidden mb-2">
-                                <div className="absolute top-0 left-0 w-24 h-24 rounded-full border-8 border-slate-100" />
-                                <div className="absolute top-0 left-0 w-24 h-24 rounded-full border-8 border-emerald-500" style={{ clipPath: 'inset(0 50% 0 0)', transform: 'rotate(150deg)' }} />
-                            </div>
-                            <div className="text-3xl font-black text-slate-900 leading-none print:text-2xl">
-                                {stats.acuteChronicRatio.toFixed(2)}
-                            </div>
-                            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-widest mt-1">Óptimo (Zona Verde)</p>
-                        </div>
-
-                        {/* KPI 6: Timeline Días */}
-                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4">
-                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Evolución Recuperación</h3>
-                            <div className="h-20 w-full flex items-end gap-[1px] pb-2">
+                        <div className="bg-white rounded-xl border-2 border-slate-100 p-5">
+                            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Evolución</h3>
+                            <div className="h-16 w-full flex items-end gap-1">
                                 {stats.dailyEvolution.map((item, i) => (
-                                    <div
-                                        key={i}
-                                        className="flex-1 rounded-t bg-blue-100/50 relative group min-w-[1px]"
-                                        style={{ height: `${item.progress}%` }}
-                                    >
-                                        <div className={`absolute inset-0 bg-primary/50 transition-opacity rounded-t ${i === stats.dailyEvolution.length - 1 ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`} />
-                                        {stats.dailyEvolution.length < 31 && item.progress > 0 && (i === 0 || stats.dailyEvolution[i].progress !== stats.dailyEvolution[i - 1].progress) && (
-                                            <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[8px] font-bold text-primary opacity-0 group-hover:opacity-100">{item.progress}%</span>
-                                        )}
+                                    <div key={i} className="flex-1 bg-slate-100 rounded-t relative group" style={{ height: `${Math.max(5, item.progress)}%` }}>
+                                        <div className="absolute inset-0 bg-primary opacity-60 rounded-t" style={{ backgroundColor: brandColor }} />
                                     </div>
                                 ))}
                             </div>
-                            <div className="flex justify-between text-[8px] font-bold text-slate-400 uppercase">
-                                <span>Lesión</span>
-                                <span>Hoy</span>
+                            <div className="flex justify-between text-[8px] font-bold text-slate-400 uppercase mt-1">
+                                <span>Inicio</span>
+                                <span>{stats.progressPercent}% - Hoy</span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Footer - Only Print */}
-                    <div className="hidden print:flex justify-between items-end mt-12 pt-10 border-t border-slate-100">
-                        <div className="text-[9px] text-slate-400 max-w-[250px]">
-                            Documento informativo generado para el seguimiento de la lesión deportiva. Confidencial y de uso exclusivo interno.
-                        </div>
-                        <div className="text-[10px] font-bold text-slate-900">
-                            Resumen Ejecutivo Lesional • Hoja 1
-                        </div>
-                    </div>
-
-                    {/* Detailed Report Pages */}
+                    {/* Detailed tables if requested */}
                     {isDetailed && (
-                        <>
-                            <div className="page-break" />
-                            <div className="pt-10">
-                                <div className="flex justify-between items-center mb-8">
-                                    <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Anexo: Listado de Tratamientos</h2>
-                                    <span className="bg-primary/5 text-primary px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-widest">{treatments.length} registros</span>
-                                </div>
-                                <table className="w-full text-left text-sm border-collapse rounded-xl overflow-hidden shadow-sm border border-slate-200">
-                                    <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-black tracking-widest border-b border-slate-200">
-                                        <tr>
-                                            <th className="py-4 px-6">Día</th>
-                                            <th className="py-4 px-6">Fecha</th>
-                                            <th className="py-4 px-6">Técnica</th>
-                                            <th className="py-4 px-6">Zona</th>
-                                            <th className="py-4 px-6">Observaciones</th>
+                        <div className="mt-10 space-y-10">
+                            <h3 className="text-xl font-black uppercase text-slate-900 border-b-2 border-slate-900 pb-2">Desglose Detallado</h3>
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] font-black">
+                                        <th className="p-4 text-left">Fecha</th>
+                                        <th className="p-4 text-left">Tipo</th>
+                                        <th className="p-4 text-left">Descripción / Técnica</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {treatments.map((t, i) => (
+                                        <tr key={i}>
+                                            <td className="p-4 font-bold">{format(new Date(t.treatment_date), 'dd/MM/yy')}</td>
+                                            <td className="p-4 text-primary font-bold">Tratamiento</td>
+                                            <td className="p-4">{t.technique}</td>
                                         </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {treatments.map((t, i) => (
-                                            <tr key={i} className="hover:bg-slate-50 transition-colors">
-                                                <td className="py-4 px-6 font-bold text-slate-400">{i + 1}</td>
-                                                <td className="py-4 px-6 font-black text-slate-800 whitespace-nowrap">
-                                                    {format(new Date(t.treatment_date), "dd MMM, HH:mm", { locale: es })}
-                                                </td>
-                                                <td className="py-4 px-6 font-bold text-primary">{t.technique}</td>
-                                                <td className="py-4 px-6 font-medium text-slate-700">{t.body_zone}</td>
-                                                <td className="py-4 px-6 text-slate-400 text-xs italic">{t.notes || '-'}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className="page-break" />
-                            <div className="pt-10">
-                                <div className="flex justify-between items-center mb-8">
-                                    <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Anexo: Sesiones de Readaptación</h2>
-                                    <span className="bg-amber-50 text-amber-700 px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-widest">{sessions.length} registros</span>
-                                </div>
-                                <table className="w-full text-left text-sm border-collapse rounded-xl overflow-hidden shadow-sm border border-slate-200">
-                                    <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-black tracking-widest border-b border-slate-200">
-                                        <tr>
-                                            <th className="py-4 px-6">Sesión</th>
-                                            <th className="py-4 px-6">Fecha</th>
-                                            <th className="py-4 px-6">Fase</th>
-                                            <th className="py-4 px-6">Distancia</th>
-                                            <th className="py-4 px-6">Vol. Gym</th>
+                                    ))}
+                                    {sessions.map((s, i) => (
+                                        <tr key={i}>
+                                            <td className="p-4 font-bold">{format(new Date(s.session_date), 'dd/MM/yy')}</td>
+                                            <td className="p-4 text-amber-600 font-bold">Sesión</td>
+                                            <td className="p-4">{s.readaptation_phase || 'Readaptación'}</td>
                                         </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {sessions.map((s, i) => (
-                                            <tr key={i} className="hover:bg-slate-50 transition-colors">
-                                                <td className="py-4 px-6 font-bold text-slate-400">{i + 1}</td>
-                                                <td className="py-4 px-6 font-black text-slate-800 whitespace-nowrap">
-                                                    {format(new Date(s.session_date), "dd MMM, HH:mm", { locale: es })}
-                                                </td>
-                                                <td className="py-4 px-6">
-                                                    {(() => {
-                                                        const sPhaseName = s.phase || s.readaptation_phase || (s.session_type === 'prevention' ? 'Prevention' : 'Sin fase');
-                                                        const mPhase = phases.find(p =>
-                                                            p.name_es === sPhaseName ||
-                                                            p.name_en === sPhaseName ||
-                                                            getTranslatedName(p) === sPhaseName
-                                                        );
-                                                        const color = mPhase?.color || '#94a3b8';
-                                                        const label = mPhase ? getTranslatedName(mPhase) : sPhaseName;
-
-                                                        return (
-                                                            <span
-                                                                className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm"
-                                                                style={{ backgroundColor: color }}
-                                                            >
-                                                                {label}
-                                                            </span>
-                                                        );
-                                                    })()}
-                                                </td>
-                                                <td className="py-4 px-6 font-black text-primary">{s.total_distance || 0} m</td>
-                                                <td className="py-4 px-6 font-black text-amber-600">{s.gym_volume || 0} kg</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className="page-break" />
-                            <div className="pt-10 pb-10">
-                                <div className="flex justify-between items-center mb-8">
-                                    <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Anexo: Valoraciones & Tests</h2>
-                                    <span className="bg-emerald-50 text-emerald-700 px-4 py-1.5 rounded-full font-black text-xs uppercase tracking-widest">{assessments.length} registros</span>
-                                </div>
-                                {assessments.length > 0 ? (
-                                    <div className="grid grid-cols-2 gap-6">
-                                        {assessments.map((a, i) => (
-                                            <div key={i} className="bg-white rounded-xl border-2 border-slate-100 p-6 shadow-sm">
-                                                <div className="flex justify-between mb-4 border-b border-slate-50 pb-2">
-                                                    <h4 className="font-black text-slate-800 uppercase text-xs">{a.title || 'Valoración funcional'}</h4>
-                                                    <span className="text-[10px] font-bold text-slate-400">{format(new Date(a.date), "dd/MM/yy")}</span>
-                                                </div>
-                                                <div className="space-y-4">
-                                                    <p className="text-sm text-slate-600 font-bold leading-relaxed">{a.results || a.observations || 'Sin observaciones registradas'}</p>
-                                                    {a.score !== undefined && (
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="h-2 flex-1 bg-slate-100 rounded-full overflow-hidden">
-                                                                <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(a.score / 10) * 100}%` }} />
-                                                            </div>
-                                                            <span className="text-sm font-black text-emerald-600">{a.score}</span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="text-center py-20 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                                        <FileText className="mx-auto text-slate-200 mb-4" size={48} />
-                                        <p className="font-bold text-slate-400 uppercase text-sm tracking-widest">No hay valoraciones registradas en este periodo</p>
-                                    </div>
-                                )}
-                            </div>
-                        </>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     )}
 
+                    <div className="hidden print:block mt-20 pt-10 border-t border-slate-100 text-[10px] text-slate-400 italic">
+                        Informe generado por MedSoccer Pro. Confidencial para uso interno deportivo y médico.
+                    </div>
                 </div>
             </div>
         </div>,

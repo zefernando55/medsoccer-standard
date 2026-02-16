@@ -107,6 +107,7 @@ export const en: Dictionary = {
         exercises: 'Exercises',
         calendar: 'Calendar',
         notifications: 'Notifications',
+        nutrition: 'Nutrition',
         alerts: {
             today_title: 'Today\'s Alerts',
             history_title: 'Alerts History',
@@ -132,6 +133,90 @@ export const en: Dictionary = {
         training_load: 'Training Load',
         recent_activity: 'Recent Activity',
         wellness_status: 'Wellness Status',
+        days_lost_cost: 'DAYS LOST (COST)',
+    },
+    nutrition: {
+        title: 'Nutritional Management',
+        subtitle: 'Supplementation, hydration and menu control.',
+        supplements: 'Supplementation',
+        hydration: 'Hydration',
+        menus: 'Menus',
+        energy_supplements: 'Energy Supplements',
+        timing: {
+            pre: 'Pre-workout',
+            during: 'During workout',
+            post: 'Post-workout'
+        },
+        duration: 'Duration',
+        pre_weight: 'Pre Weight (kg)',
+        post_weight: 'Post Weight (kg)',
+        fluid_intake: 'Intake (ml)',
+        urine_color: 'Urine Color',
+        dehydration: 'Dehydration',
+        sweat_loss: 'Sweat Loss',
+        weekly_plan: 'Weekly Plan',
+        send_survey: 'Send Survey',
+        active_pautas: 'Active Plans',
+        new_supplement: 'New Supplementation',
+        new_hydration: 'New Hydration Log',
+        new_menu: 'New Menu',
+        recipients: 'Recipients',
+        recipients_all: 'All squad',
+        recipients_selection: 'Select players',
+        recipients_individual: 'Individual',
+        recipients_group: 'Specific group',
+        select_recipients: 'Select recipients',
+        send_menu_btn: 'Send Menu Now',
+        sent_success: 'Menu sent successfully',
+        summary: 'Summary',
+        charts: {
+            history_title: 'Hydration History',
+            daily_status_title: 'Daily Hydration Status',
+            status_summary_title: 'Status Summary',
+            score_label: 'Score (mOsm)',
+            hydrated: 'Hydrated',
+            mildly_dehydrated: 'Mildly Deh.',
+            moderately_dehydrated: 'Moderately Deh.',
+            severely_dehydrated: 'Severely Deh.',
+            filter_day: 'Today',
+            filter_week: 'Week',
+            filter_month: 'Month',
+            filter_all: 'All'
+        },
+        mx3: {
+            sync_btn: 'Sync MX3',
+            mapping_btn: 'MX3 Mapping',
+            import_csv: 'Import CSV',
+            reset_btn: 'Reset Mapping',
+            reset_confirm: 'Are you sure you want to delete all current MX3 links?',
+            reset_success: 'Links deleted. Please go to "MX3 Mapping" to re-link your players.',
+            search_placeholder: 'Search player or date...',
+            mapping_modal: {
+                title: 'MX3 Player Mapping',
+                subtitle: 'Link Medsoccer profiles with MX3 Portal profiles',
+                search: 'Search player...',
+                loading: 'Loading MX3 data...',
+                no_players: 'No players found with that name',
+                linked: 'Linked',
+                not_linked: '-- Not linked --',
+                no_api_profiles: 'No profiles received from MX3 API',
+                close: 'Close and Update'
+            },
+            csv_modal: {
+                title: 'Import Hydration CSV',
+                subtitle: 'Upload a .csv file with columns: Player, Date, SOSM, Status',
+                select_file: 'Select CSV File',
+                drag_drop: 'Drag or click to upload',
+                change: 'Change',
+                original: 'Original',
+                recognized: 'Recognized as',
+                not_recognized: 'Not recognized',
+                more_rows: 'And {count} more rows...',
+                no_players_error: 'No players were recognized in the file. Check names.',
+                importing: 'Importing...',
+                import_btn: 'Import Data'
+            }
+        }
     },
     players: {
         filter_by_player: 'Filter by Player',
@@ -211,7 +296,8 @@ export const en: Dictionary = {
             consultations: 'Medical Consultations',
             internal_load: 'Internal Load',
             external_load: 'External Load',
-            rpe_post_training: 'RPE Post-Training'
+            rpe_post_training: 'RPE Post-Training',
+            nutrition: 'Nutrition'
         },
         detail: {
             no_injuries: 'No injury history',
@@ -417,7 +503,9 @@ export const en: Dictionary = {
         alert_warning_desc: 'Monitor training response over the next 24 hours.',
         alert_success_desc: 'Load within optimal parameters for progression.',
         match_icon: '⚽ Match',
-        training_icon: '🏋️ Training'
+        training_icon: '🏋️ Training',
+        load_alerts: 'Load Alerts',
+        no_load_alerts: 'No load alerts',
     },
     injuries: {
         list_title: 'Injury Registry',
@@ -1463,7 +1551,22 @@ export const en: Dictionary = {
             save: 'Save Settings',
             saving: 'Saving...',
             success: 'Settings saved successfully.',
-            error: 'Error saving settings.'
+            error: 'Error saving settings.',
+            color_label: 'Primary Color',
+            color_desc: 'Main brand color for the interface'
+        },
+        organizations: {
+            title: 'Your Organizations',
+            subtitle: 'Switch club or create a new one to manage their data separately.',
+            current: 'Active Organization',
+            switch: 'Switch to this organization',
+            create_new: 'Create New Organization',
+            create_title: 'New Organization',
+            name_label: 'Organization Name',
+            slug_label: 'Identifier (slug)',
+            create_btn: 'Create and Switch',
+            switch_success: 'Successfully switched organization.',
+            create_success: 'Organization created and activated.'
         },
         methodology: {
             title: 'Methodology',
@@ -1600,7 +1703,8 @@ export const en: Dictionary = {
                 discomfort: 'Discomfort',
                 injury: 'Injury',
                 illness: 'Illness',
-                treatment: 'Treatment',
+                treatment: 'Treatment Request',
+                training: 'Training Request',
                 other: 'Other'
             }
         },

@@ -37,12 +37,13 @@ async function syncValdUniversal() {
                 // 1. ForceFrame
                 const ffUrl = `https://prd-euw-api-externalforceframe.valdperformance.com/tests/v2?tenantId=${tenant_id}&profileId=${mapping.external_id}&modifiedFromUtc=${syncFrom}`
                 const ffRes = await fetch(ffUrl, { headers })
-                if (ffRes.ok) {
+                if (ffRes.ok && ffRes.status !== 204) {
                     const data = await ffRes.json()
                     const tests = data.tests || []
+                    if (tests.length > 0) console.log(`   🔎 Encontrados ${tests.length} tests de ForceFrame.`)
                     const records = tests.map((test: any) => ({
                         player_id: mapping.player_id,
-                        test_date: test.testDateUtc.split('T')[0],
+                        test_date: test.testDateUtc?.split('T')[0],
                         test_time: test.testDateUtc.split('T')[1].split('.')[0],
                         device: 'ForceFrame',
                         test_type: 'Strength',
@@ -51,13 +52,27 @@ async function syncValdUniversal() {
                         right_value: test.outerRightMaxForce || test.innerRightMaxForce || 0,
                         imbalance_pct: Math.abs(((test.outerLeftMaxForce - (test.outerRightMaxForce || 1)) / Math.max(test.outerLeftMaxForce, test.outerRightMaxForce || 1)) * 100),
                         raw_metrics: test,
+                        organization_id: mapping.organization_id,
                         updated_at: new Date().toISOString()
                     }))
                     if (records.length > 0) {
-                        const { error } = await supabase.from('vald_tests').upsert(records, { onConflict: 'player_id, test_date, test_time, movement' })
-                        if (!error) {
-                            totalSaved += records.length
-                            console.log(`   ✅ ForceFrame: ${records.length} guardados.`)
+                        console.log(`   🔎 Encontrados ${records.length} tests de ForceFrame.`)
+                        for (const record of records) {
+                            const { error } = await supabase.from('vald_tests').upsert(record, {
+                                onConflict: 'player_id,test_date,test_time,movement'
+                            })
+                            if (!error) {
+                                totalSaved++
+                            } else if (error.message.includes('unique or exclusion constraint')) {
+                                // Fallback to old constraint if new one hasn't been applied
+                                const { error: oldError } = await supabase.from('vald_tests').upsert(record, {
+                                    onConflict: 'player_id,test_date,test_type,device'
+                                })
+                                if (!oldError) totalSaved++
+                                else console.error(`   ⚠️ Fallback error para ${record.test_date}:`, oldError.message)
+                            } else {
+                                console.error(`   ❌ Error al guardar ForceFrame (${record.test_date}):`, error.message)
+                            }
                         }
                     }
                 }
@@ -65,7 +80,7 @@ async function syncValdUniversal() {
                 // 2. ForceDecks
                 const fdUrl = `https://prd-euw-api-extforcedecks.valdperformance.com/tests?tenantId=${tenant_id}&profileId=${mapping.external_id}&modifiedFromUtc=${syncFrom}`
                 const fdRes = await fetch(fdUrl, { headers })
-                if (fdRes.ok) {
+                if (fdRes.ok && fdRes.status !== 204) {
                     const fdData = await fdRes.json()
                     const tests = fdData.tests || []
                     if (tests.length > 0) console.log(`   🔎 Encontrados ${tests.length} tests de ForceDecks.`)
@@ -73,7 +88,7 @@ async function syncValdUniversal() {
                     for (const test of tests) {
                         const trialsUrl = `https://prd-euw-api-extforcedecks.valdperformance.com/v2019q3/teams/${tenant_id}/tests/${test.testId}/trials`
                         const trialsRes = await fetch(trialsUrl, { headers })
-                        if (trialsRes.ok) {
+                        if (trialsRes.ok && trialsRes.status !== 204) {
                             const trials = await trialsRes.json() as any[]
                             if (trials.length > 0) {
                                 const trial = trials[0]
@@ -95,9 +110,10 @@ async function syncValdUniversal() {
                                     right_value: 0,
                                     imbalance_pct: 0,
                                     raw_metrics: { ...test, trial_summary: trial.results },
+                                    organization_id: mapping.organization_id,
                                     updated_at: new Date().toISOString()
                                 }
-                                await supabase.from('vald_tests').upsert(record, { onConflict: 'player_id, test_date, test_time, movement' })
+                                await supabase.from('vald_tests').upsert(record, { onConflict: 'player_id,test_date,test_type,device' })
                                 totalSaved++
                                 console.log(`      ✅ CMJ/Jump Height: ${jumpHeightMetric?.value} cm`)
                             }

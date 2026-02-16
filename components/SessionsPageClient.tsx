@@ -35,9 +35,15 @@ interface SessionsPageClientProps {
 }
 
 export default function SessionsPageClient({ sessions, players, activeInjuries, exercises, canManage }: SessionsPageClientProps) {
-    const { t } = useI18n()
+    const { language, t } = useI18n()
     const { can } = usePermissions()
     const { organization, loading: orgLoading } = useCurrentOrganization()
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
     const canCreate = can('sessions_readaptation', 'create') || can('sessions_prevention', 'create')
 
     const [filter, setFilter] = useState('all') // 'all', 'readaptation', 'prevention'
@@ -228,7 +234,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
         .slice(0, 10)
         .reverse()
         .map(s => ({
-            date: new Date(s.session_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+            date: mounted ? new Date(s.session_date).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short' }) : '',
             name: s.player?.name?.split(' ')[0] || 'Jugador',
             kg: s.gym_volume
         }))
@@ -385,7 +391,7 @@ export default function SessionsPageClient({ sessions, players, activeInjuries, 
                             <div className="flex-1 p-5 md:p-6 flex flex-col md:flex-row gap-6 items-start md:items-center">
                                 <div className="flex flex-row md:flex-col items-center md:items-start gap-3 w-full md:w-32 shrink-0">
                                     <div className="text-4xl font-black text-muted/30 leading-none">{session.session_type === 'prevention' ? session.session_time?.substring(0, 5) || '10:00' : `#${session.session_number}`}</div>
-                                    <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground bg-muted/50 px-2.5 py-1.5 rounded-lg whitespace-nowrap"><Calendar className="w-3.5 h-3.5" />{new Date(session.session_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                                    <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground bg-muted/50 px-2.5 py-1.5 rounded-lg whitespace-nowrap"><Calendar className="w-3.5 h-3.5" />{mounted ? new Date(session.session_date).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</div>
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1">

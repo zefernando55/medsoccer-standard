@@ -292,7 +292,9 @@ export const fr: Dictionary = {
             carga_interna: 'Charge Interne',
             carga_externa: 'Charge Externe',
             valoraciones: 'Évaluations',
-            composicion: 'Body Comp.',
+            composicion: 'Compo. Corporelle',
+            nutricion: 'Nutrition / Menus',
+            suplementacion: 'Supplémentation',
             last_update: 'Dernière mise à jour : Aujourd\'hui',
             no_injuries: 'Pas de blessures actives',
             no_treatments: 'Pas de traitements',
@@ -376,7 +378,9 @@ export const fr: Dictionary = {
                 mob_short: 'Mob.',
                 vald_short: 'VALD',
                 biomech_short: 'Biom.',
-                strength_short: 'Force'
+                strength_short: 'Force',
+                nut_short: 'Nut.',
+                sup_short: 'Supl.'
             },
             stats: {
                 total: 'TOTAL',
@@ -393,7 +397,8 @@ export const fr: Dictionary = {
                 status: 'STATUT',
                 fat: 'GRASSE %',
                 skinfolds: 'PLIS',
-                evolution: 'ÉVOLUTION'
+                evolution: 'ÉVOLUTION',
+                last_menu: 'DERNIER MENU'
             }
         },
         event: {
@@ -509,7 +514,8 @@ export const fr: Dictionary = {
                 discomfort: 'Gêne / Douleur',
                 injury: 'Nouvelle Blessure',
                 illness: 'Maladie / Malaise',
-                treatment: 'Demande de Traitement',
+                treatment: 'Demande de traitement',
+                training: 'Demande d’entraînement',
                 other: 'Autres'
             }
         },

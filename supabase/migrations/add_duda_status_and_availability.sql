@@ -15,7 +15,7 @@ ALTER TABLE players ADD CONSTRAINT players_status_check
 
 -- 2. Crear tabla para informes diarios de disponibilidad
 CREATE TABLE IF NOT EXISTS daily_availability (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     report_date DATE DEFAULT CURRENT_DATE,
     player_id UUID REFERENCES players(id) ON DELETE CASCADE,
     manual_status TEXT DEFAULT 'disponible', -- 'disponible', 'duda', 'lesionado'

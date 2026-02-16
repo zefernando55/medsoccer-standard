@@ -4,7 +4,9 @@ import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer } from 'lucide-react'
+import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer, TrendingUp, X, ChevronDown } from 'lucide-react'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import BodyMap from './BodyMap'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
@@ -18,9 +20,10 @@ interface InjuryDetailClientProps {
     sessions: any[]
     treatments: any[]
     externalLoad: any[]
+    dailyRecovery: any[]
 }
 
-export default function InjuryDetailClient({ injury, userRole, sessions, treatments, externalLoad }: InjuryDetailClientProps) {
+export default function InjuryDetailClient({ injury, userRole, sessions, treatments, externalLoad, dailyRecovery }: InjuryDetailClientProps) {
     const supabase = createClient()
     const router = useRouter()
     const { t } = useI18n()
@@ -195,6 +198,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         }))
     }
 
+
     // --- UPLOAD HANDLER ---
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'video_analysis' | 'diagnostic') => {
         if (!e.target.files || e.target.files.length === 0) return
@@ -295,6 +299,23 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 .eq('id', injury.id)
 
             if (error) throw error
+
+            // --- AUTO-SAVE DAILY PROGRESS ---
+            // Save today's progress percentage automatically
+            const today = new Date().toISOString().split('T')[0]
+            const dailyData = {
+                injury_id: injury.id,
+                recovery_date: today,
+                recovery_percentage: progress,
+                organization_id: injury.organization_id
+            }
+
+            // Upsert today's progress
+            const { error: dailyError } = await supabase
+                .from('injury_recovery_daily')
+                .upsert(dailyData, { onConflict: 'injury_id, recovery_date' })
+
+            if (dailyError) console.error('Error saving daily progress:', dailyError)
 
             alert(t('injuries.form.updated_success'))
             router.refresh()
@@ -564,7 +585,20 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         {/* Row 4: Surface & Recurrence */}
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Superficie Terreno</label>
-                            <input type="text" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder="Ej: Césped Natural" value={formData.surface} onChange={(e) => setFormData({ ...formData, surface: e.target.value })} disabled={readOnly} />
+                            <div className="relative">
+                                <select
+                                    className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors appearance-none pr-8 cursor-pointer"
+                                    value={formData.surface}
+                                    onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
+                                    disabled={readOnly}
+                                >
+                                    <option value="" disabled>Seleccionar...</option>
+                                    <option value="cesped">Césped</option>
+                                    <option value="sintetico">Sintético</option>
+                                    <option value="tierra">Tierra</option>
+                                </select>
+                                <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                            </div>
                         </div>
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Recidiva</label>
@@ -906,6 +940,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     sessions={sessions}
                     externalLoad={externalLoad}
                     assessments={assessments}
+                    dailyRecovery={dailyRecovery}
                     onClose={() => setShowReport(false)}
                 />
             )}

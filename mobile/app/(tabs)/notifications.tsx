@@ -13,7 +13,8 @@ import {
     Platform,
     KeyboardAvoidingView,
     Keyboard,
-    TouchableWithoutFeedback
+    TouchableWithoutFeedback,
+    Linking
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bell, CheckCircle, MessageCircle, Clock, Send, X, Calendar as CalendarIcon, Activity as ActivityIcon, ChevronRight, PlusCircle, User } from 'lucide-react-native';
@@ -22,6 +23,7 @@ import { supabase } from '../../lib/supabase';
 import { useRouter } from 'expo-router';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 import { useI18n } from '../../context/i18n';
+import * as WebBrowser from 'expo-web-browser';
 
 interface Notification {
     id: string;
@@ -167,6 +169,32 @@ export default function NotificationsScreen() {
                     pathname: `/event/${notification.action_id}`,
                     params: { from: 'notifications' }
                 });
+            } else if (notification.action_type === 'medical_questionnaire' && notification.action_id) {
+                // Descargar el PDF directamente
+                // Si action_id ya es una URL completa (ej: Supabase Storage), usarla tal cual.
+                // Si es relativa, usar el dominio de producción.
+                const pdfUrl = notification.action_id?.startsWith('http')
+                    ? notification.action_id
+                    : `https://medsoccer-pro.vercel.app/${notification.action_id}`;
+
+                Alert.alert(
+                    '📋 Cuestionario Médico',
+                    '¿Deseas descargar el cuestionario médico para rellenarlo?',
+                    [
+                        { text: t('common.cancel'), style: 'cancel' },
+                        {
+                            text: 'Descargar',
+                            onPress: async () => {
+                                try {
+                                    await WebBrowser.openBrowserAsync(pdfUrl);
+                                } catch (err) {
+                                    console.error("Error opening URL:", err);
+                                    Alert.alert('Error', 'No se ha podido abrir el enlace de descarga.');
+                                }
+                            }
+                        }
+                    ]
+                );
             } else {
                 // Por defecto, mostrar el contenido en el modal
                 setReplyModal(notification);

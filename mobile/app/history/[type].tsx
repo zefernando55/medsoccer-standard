@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Platform } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Platform, Modal, Image } from 'react-native';
 import { useLocalSearchParams, Redirect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
@@ -17,7 +17,11 @@ import {
     Scale,
     Calendar as CalendarIcon,
     Clock,
-    User
+    User,
+    Apple,
+    Pill,
+    X,
+    Check
 } from 'lucide-react-native';
 
 export default function HistoryDetailScreen() {
@@ -30,6 +34,12 @@ export default function HistoryDetailScreen() {
     const [refreshing, setRefreshing] = useState(false);
     const [data, setData] = useState<any[]>([]);
     const [expandedItem, setExpandedItem] = useState<number | null>(null);
+    const [selectedMenu, setSelectedMenu] = useState<any | null>(null);
+    const [menuOptions, setMenuOptions] = useState<any[]>([]);
+    const [playerSelections, setPlayerSelections] = useState<Record<string, string>>({});
+    const [isMenuModalVisible, setIsMenuModalVisible] = useState(false);
+    const [menuLoading, setMenuLoading] = useState(false);
+    const [submittingMenu, setSubmittingMenu] = useState(false);
 
     useEffect(() => {
         if (type) fetchData();
@@ -86,10 +96,6 @@ export default function HistoryDetailScreen() {
                         .eq('player_id', player.id)
                         .order('created_at', { ascending: false })
                         .limit(30);
-                    console.log('RPE data fetched:', response?.data?.length, 'records');
-                    if (response?.data && response.data.length > 0) {
-                        console.log('Sample RPE record:', response.data[0]);
-                    }
                     break;
                 case 'carga_externa':
                     response = await supabase
@@ -129,6 +135,42 @@ export default function HistoryDetailScreen() {
                         .eq('player_id', player.id)
                         .order('assessment_date', { ascending: false });
                     break;
+                case 'nutricion':
+                    // Fetch all sent menus for the organization first
+                    console.log('Fetching menus for org:', player.organization_id);
+                    const { data: menuData, error: menuError } = await supabase
+                        .from('weekly_menus')
+                        .select('*')
+                        .eq('organization_id', player.organization_id)
+                        .eq('status', 'sent')
+                        .order('week_start_date', { ascending: false });
+
+                    console.log('Menu Data:', menuData?.length, 'Error:', menuError);
+
+                    if (menuError) throw menuError;
+
+                    // Filter client-side to be safe against missing columns or query syntax issues
+                    const filteredMenus = (menuData || []).filter((m: any) => {
+                        // If recipients column doesn't exist or is null, show to everyone (backward compatibility)
+                        if (!m.recipients) return true;
+
+                        // If it's a list, check if player is in it
+                        if (Array.isArray(m.recipients)) {
+                            return m.recipients.includes(player.id);
+                        }
+
+                        return true;
+                    });
+
+                    response = { data: filteredMenus, error: null };
+                    break;
+                case 'suplementacion':
+                    response = await supabase
+                        .from('nutrition_supplements')
+                        .select('*')
+                        .eq('player_id', player.id)
+                        .order('start_date', { ascending: false });
+                    break;
                 default:
                     response = { data: [], error: null };
             }
@@ -148,8 +190,6 @@ export default function HistoryDetailScreen() {
         if (typeof v === 'string' && isNaN(Number(v))) return v;
         const n = Number(v);
         if (isNaN(n)) return v;
-        // Si es un entero redondo, no hace falta forzar .0 a menos que sea necesario, 
-        // pero el usuario pide "solo un decimal", así que usaremos .toFixed(1)
         return n.toFixed(1);
     };
 
@@ -163,7 +203,110 @@ export default function HistoryDetailScreen() {
             case 'carga_externa': return <TrendingUp size={iconSize} color={color} />;
             case 'valoraciones': return <ClipboardCheck size={iconSize} color={color} />;
             case 'camposicion': return <Scale size={iconSize} color={color} />;
+            case 'nutricion': return <Apple size={iconSize} color={color} />;
+            case 'suplementacion': return <Pill size={iconSize} color={color} />;
             default: return <ActivityIcon size={iconSize} color={color} />;
+        }
+    };
+
+    const formatNutritionTag = (tag: string) => {
+        const tags: Record<string, string> = {
+            'low_carb': 'Low Carb',
+            'high_protein': 'High Protein',
+            'match_day': 'Match Day',
+            'recovery': 'Recovery',
+            'vegan': 'Vegan',
+            'gluten_free': 'Gluten Free'
+        };
+        return tags[tag] || tag;
+    };
+
+    const fetchMenuOptions = async (menu: any) => {
+        if (!player) return;
+        try {
+            setMenuLoading(true);
+            setSelectedMenu(menu);
+
+            // Fetch menu options
+            const { data: options, error: optionsError } = await supabase
+                .from('daily_menu_options')
+                .select('*')
+                .eq('weekly_menu_id', menu.id)
+                .order('day_of_week', { ascending: true });
+
+            if (optionsError) throw optionsError;
+            setMenuOptions(options || []);
+
+            // Fetch player selections for this menu
+            const { data: selections, error: selectionsError } = await supabase
+                .from('player_menu_selections')
+                .select('*')
+                .eq('weekly_menu_id', menu.id)
+                .eq('player_id', player.id);
+
+            if (selectionsError) throw selectionsError;
+
+            const selectionMap: Record<string, string> = {};
+            selections?.forEach(s => {
+                const key = `${s.date}_${s.meal_type}`;
+                selectionMap[key] = s.option_id;
+            });
+            setPlayerSelections(selectionMap);
+
+            setIsMenuModalVisible(true);
+        } catch (e) {
+            console.error('Error fetching menu options:', e);
+            alert('Error al cargar las opciones del menú');
+        } finally {
+            setMenuLoading(false);
+        }
+    };
+
+    const handleSelectOption = (dayDate: string, mealType: string, optionId: string) => {
+        setPlayerSelections({
+            ...playerSelections,
+            [`${dayDate}_${mealType}`]: optionId
+        });
+    };
+
+    const handleSaveSelections = async () => {
+        if (!player || !selectedMenu) return;
+
+        setSubmittingMenu(true);
+        try {
+            // Convert playerSelections map to array for batch insert
+            const selections = Object.entries(playerSelections).map(([key, option_id]) => {
+                const [date, meal_type] = key.split('_');
+                return {
+                    weekly_menu_id: selectedMenu.id,
+                    player_id: player.id,
+                    date,
+                    meal_type,
+                    option_id,
+                    organization_id: player.organization_id
+                };
+            });
+
+            if (selections.length === 0) {
+                setIsMenuModalVisible(false);
+                return;
+            }
+
+            const { error } = await supabase
+                .from('player_menu_selections')
+                .upsert(selections, {
+                    onConflict: 'player_id,date,meal_type'
+                });
+
+            if (error) throw error;
+
+            alert('¡Selección guardada con éxito!');
+            setIsMenuModalVisible(false);
+        } catch (e: any) {
+            console.error('Error saving selections:', e);
+            alert('Error al guardar las selecciones: ' + (e.message || 'Error desconocido'));
+        } finally {
+            setSubmittingMenu(false);
         }
     };
 
@@ -450,6 +593,62 @@ export default function HistoryDetailScreen() {
                         </View>
                     </View>
                 );
+            case 'nutricion':
+                return (
+                    <TouchableOpacity
+                        key={index}
+                        onPress={() => fetchMenuOptions(item)}
+                        activeOpacity={0.8}
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                    >
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2">
+                                <Apple size={16} color={iconColor} />
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.nutricion')}</Text>
+                            </View>
+                            <Text className="text-xs font-bold text-slate-400">{new Date(item.week_start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
+                        </View>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">
+                            {item.title || `${t('mobile.history.nutricion')} - ${new Date(item.week_start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}`}
+                        </Text>
+                        <View className="flex-row items-center gap-2 mt-2">
+                            <View className="bg-emerald-50 px-3 py-1 rounded-lg dark:bg-emerald-900/30">
+                                <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase">Disponible</Text>
+                            </View>
+                            <Text className="text-xs text-slate-500 dark:text-slate-400 ml-1">Toca para seleccionar tus opciones</Text>
+                        </View>
+                    </TouchableOpacity>
+                );
+            case 'suplementacion':
+                return (
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2">
+                                <Pill size={16} color={iconColor} />
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.suplementacion')}</Text>
+                            </View>
+                            <Text className="text-xs font-bold text-slate-400">
+                                {new Date(item.start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}
+                                {item.end_date ? ` - ${new Date(item.end_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}` : ''}
+                            </Text>
+                        </View>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">{item.name}</Text>
+                        <View className="flex-row items-center gap-2 mb-3">
+                            <View className="bg-slate-100 px-2 py-0.5 rounded dark:bg-slate-800">
+                                <Text className="text-[10px] font-black text-slate-500 uppercase">{item.dosage}</Text>
+                            </View>
+                            <View className="bg-slate-100 px-2 py-0.5 rounded dark:bg-slate-800">
+                                <Text className="text-[10px] font-black text-slate-500 uppercase">{item.frequency}</Text>
+                            </View>
+                        </View>
+                        {item.instructions && (
+                            <Text className="text-sm text-slate-500 dark:text-slate-400 mb-1">{item.instructions}</Text>
+                        )}
+                        {item.notes && (
+                            <Text className="text-xs italic text-slate-400 dark:text-slate-500 mt-1">{item.notes}</Text>
+                        )}
+                    </View>
+                );
             default:
                 return (
                     <View key={index} className="bg-white p-4 rounded-2xl mb-3 border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
@@ -506,6 +705,116 @@ export default function HistoryDetailScreen() {
                     data.map((item, index) => renderItem(item, index))
                 )}
             </ScrollView>
+
+            <Modal
+                visible={isMenuModalVisible}
+                animationType="slide"
+                presentationStyle="pageSheet"
+                onRequestClose={() => setIsMenuModalVisible(false)}
+            >
+                <View className="flex-1 bg-slate-50 dark:bg-slate-950">
+                    <View className="p-5 border-b border-slate-100 dark:border-slate-800 flex-row justify-between items-center bg-white dark:bg-slate-900">
+                        <View>
+                            <Text className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Selección de Menú</Text>
+                            <Text className="text-xs font-bold text-slate-400">{selectedMenu?.title || 'Menú Semanal'}</Text>
+                        </View>
+                        <TouchableOpacity
+                            onPress={() => setIsMenuModalVisible(false)}
+                            className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center"
+                        >
+                            <X size={20} color={isDark ? '#FFF' : '#0F172A'} />
+                        </TouchableOpacity>
+                    </View>
+
+                    <ScrollView className="flex-1 p-5">
+                        {menuLoading ? (
+                            <ActivityIndicator size="large" color="#2563EB" className="mt-10" />
+                        ) : menuOptions.length === 0 ? (
+                            <Text className="text-center text-slate-400 mt-10">No hay opciones configuradas para este menú.</Text>
+                        ) : (
+                            [0, 1, 2, 3, 4, 5, 6].map(dayIdx => {
+                                // Safer way to handle dates without timezone shifts
+                                const dateParts = selectedMenu.week_start_date.split('-');
+                                const dayDate = new Date(parseInt(dateParts[0]), parseInt(dateParts[1]) - 1, parseInt(dateParts[2]));
+                                dayDate.setDate(dayDate.getDate() + dayIdx);
+
+                                const y = dayDate.getFullYear();
+                                const m = String(dayDate.getMonth() + 1).padStart(2, '0');
+                                const d = String(dayDate.getDate()).padStart(2, '0');
+                                const dateStr = `${y}-${m}-${d}`;
+
+                                const dayName = dayDate.toLocaleDateString(language === 'en' ? 'en-US' : 'es-ES', { weekday: 'long' });
+
+                                const dayOptions = menuOptions.filter(o => o.day_of_week === dayIdx);
+                                if (dayOptions.length === 0) return null;
+
+                                return (
+                                    <View key={dayIdx} className="mb-8">
+                                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize mb-4">{dayName} {dayDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</Text>
+
+                                        {(['lunch', 'dinner'] as const).map(meal => {
+                                            const mealData = dayOptions.find(o => o.meal_type === meal);
+                                            if (!mealData || !mealData.options || mealData.options.length === 0) return null;
+
+                                            return (
+                                                <View key={meal} className="mb-4">
+                                                    <View className="flex-row items-center gap-2 mb-2 ml-1">
+                                                        <Clock size={12} color="#94A3B8" />
+                                                        <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{meal === 'lunch' ? 'Almuerzo' : 'Cena'}</Text>
+                                                    </View>
+                                                    <View className="gap-2">
+                                                        {mealData.options.map((opt: any) => {
+                                                            const isSelected = playerSelections[`${dateStr}_${meal}`] === opt.id;
+                                                            return (
+                                                                <TouchableOpacity
+                                                                    key={opt.id}
+                                                                    onPress={() => handleSelectOption(dateStr, meal, opt.id)}
+                                                                    className={`p-4 rounded-2xl border ${isSelected ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'bg-white border-slate-100 dark:bg-slate-900 dark:border-slate-800'}`}
+                                                                >
+                                                                    <View className="flex-row justify-between items-center">
+                                                                        <View className="flex-1">
+                                                                            <Text className={`font-bold ${isSelected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-white'}`}>{opt.name}</Text>
+                                                                            {opt.description && <Text className="text-xs text-slate-500 mt-1">{opt.description}</Text>}
+                                                                        </View>
+                                                                        {isSelected && (
+                                                                            <View className="w-6 h-6 rounded-full bg-blue-600 items-center justify-center">
+                                                                                <Check size={14} color="#FFF" />
+                                                                            </View>
+                                                                        )}
+                                                                    </View>
+                                                                </TouchableOpacity>
+                                                            );
+                                                        })}
+                                                    </View>
+                                                </View>
+                                            );
+                                        })}
+                                    </View>
+                                );
+                            })
+                        )}
+                        <View className="h-20" />
+                    </ScrollView>
+
+                    <View className="p-5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                        <TouchableOpacity
+                            onPress={handleSaveSelections}
+                            disabled={submittingMenu}
+                            className={`h-16 rounded-3xl items-center justify-center bg-blue-600 shadow-xl shadow-blue-200 dark:shadow-none ${submittingMenu ? 'opacity-50' : ''}`}
+                        >
+                            {submittingMenu ? (
+                                <ActivityIndicator color="white" />
+                            ) : (
+                                <View className="flex-row items-center">
+                                    <Check size={20} color="white" className="mr-2" />
+                                    <Text className="text-white text-lg font-black ml-2">Confirmar Pedido</Text>
+                                </View>
+                            )}
+                        </TouchableOpacity>
+                        <SafeAreaView edges={['bottom']} />
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 }

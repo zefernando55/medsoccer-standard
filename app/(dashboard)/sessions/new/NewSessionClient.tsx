@@ -14,21 +14,34 @@ interface NewSessionClientProps {
     activeInjuries: any[]
     exercises: any[]
     staff: any[]
+    initialData?: any
 }
 
 import { usePermissions } from '@/hooks/usePermissions'
 
-export default function NewSessionClient({ players, activeInjuries, exercises, staff }: NewSessionClientProps) {
+export default function NewSessionClient({ players, activeInjuries, exercises, staff, initialData: propInitialData }: NewSessionClientProps) {
     const { can, loading: permissionsLoading } = usePermissions()
     const { t } = useI18n()
     const searchParams = useSearchParams()
     const [type, setType] = useState<'readaptation' | 'prevention' | 'treatment' | null>(null)
-    const [initialData, setInitialData] = useState<any>(null)
+    const [initialData, setInitialData] = useState<any>(propInitialData)
 
     useEffect(() => {
         const typeParam = searchParams.get('type')
         const playerId = searchParams.get('player_id')
         const injuryId = searchParams.get('injury_id')
+
+        if (propInitialData) {
+            setInitialData(propInitialData)
+            if (propInitialData.session_type) {
+                setType(propInitialData.session_type)
+            }
+            // Strip ID to ensure it's a new session
+            if (propInitialData.id) {
+                const { id, created_at, updated_at, ...rest } = propInitialData
+                setInitialData(rest)
+            }
+        }
 
         if (typeParam === 'readaptation') {
             setType('readaptation')
@@ -45,7 +58,7 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                 treatment_type: typeParam === 'treatment' ? 'lesion' : undefined
             })
         }
-    }, [searchParams])
+    }, [searchParams, propInitialData])
 
     if (permissionsLoading) {
         return (

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Shield, Key, Smartphone, Download, Trash2, Eye, EyeOff, Copy, Check } from 'lucide-react'
+import { Shield, Key, Smartphone, Download, Trash2, Eye, EyeOff, Copy, Check, Fingerprint, Loader2 } from 'lucide-react'
 import QRCode from 'qrcode'
+import { base64URLToBuffer, bufferToBase64URL } from '@/lib/utils'
 
 export default function SecuritySettingsClient() {
     const supabase = createClient()
@@ -33,6 +34,9 @@ export default function SecuritySettingsClient() {
     const [confirmPassword, setConfirmPassword] = useState('')
     const [showCurrentPassword, setShowCurrentPassword] = useState(false)
     const [showNewPassword, setShowNewPassword] = useState(false)
+
+    // Passkeys State
+    const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
 
     // GDPR State
     const [exportRequested, setExportRequested] = useState(false)
@@ -78,15 +82,22 @@ export default function SecuritySettingsClient() {
             const response = await fetch('/api/auth/2fa/setup', { method: 'POST' })
             const data = await response.json()
 
+            if (!response.ok) {
+                throw new Error(data.error || 'Error desconocido al configurar 2FA')
+            }
+
             setSecret(data.secret)
             setBackupCodes(data.backupCodes)
 
-            // Generate QR code
-            const otpauthUrl = `otpauth://totp/MedsoccerPro:${user?.email}?secret=${data.secret}&issuer=MedsoccerPro`
-            const qrUrl = await QRCode.toDataURL(otpauthUrl)
-            setQrCodeUrl(qrUrl)
-
-            setShowSetup2FA(true)
+            // Use the QR code URL from the server for better compatibility
+            if (data.qrCode) {
+                const qrUrl = await QRCode.toDataURL(data.qrCode)
+                setQrCodeUrl(qrUrl)
+                setShowSetup2FA(true)
+            } else {
+                console.error('No QR code URL returned from server')
+                alert('Error al generar el código QR. Por favor, inténtalo de nuevo.')
+            }
         } catch (error) {
             console.error('Error setting up 2FA:', error)
         }
@@ -94,10 +105,13 @@ export default function SecuritySettingsClient() {
 
     async function verify2FA() {
         try {
+            // Clean the code (remove spaces if any)
+            const cleanCode = verificationCode.replace(/\s/g, '')
+
             const response = await fetch('/api/auth/2fa/verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ code: verificationCode, secret })
+                body: JSON.stringify({ code: cleanCode, secret })
             })
 
             if (response.ok) {
@@ -122,6 +136,97 @@ export default function SecuritySettingsClient() {
             alert('2FA desactivado')
         } catch (error) {
             console.error('Error disabling 2FA:', error)
+        }
+    }
+
+
+    async function registerPasskey() {
+        setIsRegisteringPasskey(true)
+        try {
+            // Check if WebAuthn is supported
+            if (!window.PublicKeyCredential) {
+                alert('Tu navegador no soporta Passkeys / WebAuthn.')
+                return
+            }
+
+            // 1. Enroll (Create Factor)
+            const { data: enrollData, error: enrollError } = await supabase.auth.mfa.enroll({
+                factorType: 'webauthn',
+                friendlyName: 'Biometría (Medsoccer Pro)'
+            })
+
+            if (enrollError) throw enrollError
+
+            // 2. Challenge (Get Options)
+            const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+                factorId: enrollData.id
+            })
+
+            if (challengeError) throw challengeError
+
+            // Prepare options for navigator.credentials.create
+            // challengeData is typed as AuthMFAChallengeWebauthnResponseFields & ...
+            const webauthnChallenge = (challengeData as any).webauthn
+            if (!webauthnChallenge) throw new Error('No se pudo obtener el desafío WebAuthn.')
+
+            const publicKey = webauthnChallenge.credential_options.publicKey
+
+            // Convert text fields to Buffers
+            if (typeof publicKey.challenge === 'string') {
+                publicKey.challenge = base64URLToBuffer(publicKey.challenge)
+            }
+            if (typeof publicKey.user?.id === 'string') {
+                publicKey.user.id = base64URLToBuffer(publicKey.user.id)
+            }
+
+            // 3. Create Credential (Browser Prompt)
+            let credential
+            try {
+                credential = await navigator.credentials.create({
+                    publicKey: publicKey
+                })
+            } catch (e: any) {
+                console.warn('Credential creation cancelled/failed', e)
+                await supabase.auth.mfa.unenroll({ factorId: enrollData.id })
+                return
+            }
+
+            if (!credential) throw new Error('No se creó la credencial.')
+
+            // 4. Verify (Complete Registration)
+            const rawId = bufferToBase64URL((credential as any).rawId)
+            const attestationObject = bufferToBase64URL((credential as any).response.attestationObject)
+            const clientDataJSON = bufferToBase64URL((credential as any).response.clientDataJSON)
+            const transports = (credential as any).response.getTransports ? (credential as any).response.getTransports() : []
+
+            const verifyResponse = await supabase.auth.mfa.verify({
+                factorId: enrollData.id,
+                challengeId: challengeData.id,
+                webauthn: {
+                    rpId: webauthnChallenge.rpId || location.hostname, // Fallback or strict from challenge
+                    credential_response: {
+                        id: (credential as any).id,
+                        rawId,
+                        type: (credential as any).type,
+                        response: {
+                            attestationObject,
+                            clientDataJSON,
+                            transports
+                        }
+                    } as any,
+                    type: 'create'
+                }
+            })
+
+            if (verifyResponse.error) throw verifyResponse.error
+
+            alert('¡Passkey (Biometría) activada con éxito!')
+            setTwoFactorEnabled(true)
+        } catch (error: any) {
+            console.error('Error registering passkey:', error)
+            alert('Error al registrar Passkey: ' + error.message)
+        } finally {
+            setIsRegisteringPasskey(false)
         }
     }
 
@@ -165,19 +270,49 @@ export default function SecuritySettingsClient() {
     }
 
     async function requestDataExport() {
+        setExportRequested(true)
+        try {
+            const response = await fetch('/api/user/export')
+            if (!response.ok) throw new Error('Error al exportar datos')
+
+            const data = await response.json()
+
+            // Create downloadable file
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+            const url = window.URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `medsoccer_data_export_${new Date().toISOString().split('T')[0]}.json`
+            document.body.appendChild(a)
+            a.click()
+            window.URL.revokeObjectURL(url)
+            document.body.removeChild(a)
+
+            alert('Tus datos han sido exportados correctamente.')
+        } catch (error) {
+            console.error('Error requesting data export:', error)
+            alert('Error al exportar los datos. Inténtalo de nuevo más tarde.')
+        } finally {
+            setExportRequested(false)
+        }
+    }
+
+    async function requestAccountDeletion() {
+        if (!confirm('¿Estás seguro de que quieres eliminar tu cuenta? Esta acción es irreversible y será procesada manualmente por el equipo de soporte.')) return
+
         try {
             await supabase
                 .from('data_export_requests')
                 .insert({
                     user_id: user?.id,
-                    request_type: 'export',
+                    request_type: 'delete',
                     status: 'pending'
                 })
 
-            setExportRequested(true)
-            alert('Solicitud de exportación enviada. Recibirás un email cuando esté lista.')
+            alert('Solicitud de eliminación enviada. Recibirás un email de confirmación.')
         } catch (error) {
-            console.error('Error requesting data export:', error)
+            console.error('Error requesting account deletion:', error)
+            alert('Error al solicitar la eliminación. Inténtalo de nuevo.')
         }
     }
 
@@ -434,7 +569,21 @@ export default function SecuritySettingsClient() {
                             className="btn-secondary flex items-center gap-2"
                         >
                             <Download className="w-4 h-4" />
-                            {exportRequested ? 'Solicitud Enviada' : 'Solicitar Exportación'}
+                            {exportRequested ? 'Exportando...' : 'Descargar mis datos (JSON)'}
+                        </button>
+                    </div>
+
+                    <div>
+                        <h3 className="font-bold mb-2 text-red-600">Eliminar Cuenta (Derecho al olvido)</h3>
+                        <p className="text-sm text-muted-foreground mb-3">
+                            Solicita el borrado permanente de tu cuenta y todos tus datos personales asociados. Esta acción es irreversible.
+                        </p>
+                        <button
+                            onClick={requestAccountDeletion}
+                            className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition-colors font-medium text-sm"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                            Solicitar Eliminación
                         </button>
                     </div>
 

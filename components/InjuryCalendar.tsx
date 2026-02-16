@@ -131,36 +131,38 @@ export default function InjuryCalendar({ injuries, treatments = [], sessions = [
                 return sTime <= time
             })
 
-        if (!lastSession || !lastSession.phase) return null
+
 
         let phase = 'rehab'
         let color = 'bg-red-500/40 text-red-700'  // Rehabilitación - Rojo
 
-        const p = lastSession.phase.toLowerCase()
+        if (lastSession && lastSession.phase) {
+            const p = lastSession.phase.toLowerCase()
 
-        // Check against ALL possible phase names in ALL languages
-        // Fase 4: Return to Competition (Azul)
-        if (p.includes('competition') || p.includes('competición') || p.includes('competitiva') ||
-            p.includes('compétition') || p.includes('конкуренц') || p.includes('vuelta a la competición') ||
-            p.includes('return to comp') || p.includes('r. to comp')) {
-            phase = 'comp'
-            color = 'bg-primary/40 text-primary'
+            // Check against ALL possible phase names in ALL languages
+            // Fase 4: Return to Competition (Azul)
+            if (p.includes('competition') || p.includes('competición') || p.includes('competitiva') ||
+                p.includes('compétition') || p.includes('конкуренц') || p.includes('vuelta a la competición') ||
+                p.includes('return to comp') || p.includes('r. to comp')) {
+                phase = 'comp'
+                color = 'bg-primary/40 text-primary'
+            }
+            // Fase 3: Return to Training (Verde)
+            else if (p.includes('training') || p.includes('entrenamiento') || p.includes('entraînement') ||
+                p.includes('тренировк') || p.includes('vuelta al entrenamiento') ||
+                p.includes('return to train') || p.includes('r. to train')) {
+                phase = 'sport'
+                color = 'bg-emerald-500/40 text-emerald-700'
+            }
+            // Fase 2: On Field Recovery (Amarillo)
+            else if (p.includes('field') || p.includes('campo') || p.includes('terrain') ||
+                p.includes('поле') || p.includes('readaptación en campo') ||
+                p.includes('on field')) {
+                phase = 'field'
+                color = 'bg-yellow-500/40 text-yellow-700'
+            }
+            // Fase 1: Rehabilitación (Rojo) - default, ya está asignado arriba
         }
-        // Fase 3: Return to Training (Verde)
-        else if (p.includes('training') || p.includes('entrenamiento') || p.includes('entraînement') ||
-            p.includes('тренировк') || p.includes('vuelta al entrenamiento') ||
-            p.includes('return to train') || p.includes('r. to train')) {
-            phase = 'sport'
-            color = 'bg-emerald-500/40 text-emerald-700'
-        }
-        // Fase 2: On Field Recovery (Amarillo)
-        else if (p.includes('field') || p.includes('campo') || p.includes('terrain') ||
-            p.includes('поле') || p.includes('readaptación en campo') ||
-            p.includes('on field')) {
-            phase = 'field'
-            color = 'bg-yellow-500/40 text-yellow-700'
-        }
-        // Fase 1: Rehabilitación (Rojo) - default, ya está asignado arriba
 
         // Treatments for the numeric indicator
         const sessionCount = [...treatments, ...sessions].filter(t => {

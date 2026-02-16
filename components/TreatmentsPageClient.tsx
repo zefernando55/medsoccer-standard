@@ -36,12 +36,24 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
     }, [])
 
     const loadStaff = async () => {
-        const { data } = await supabase
-            .from('staff')
-            .select('id, first_name, last_name, role')
-            .eq('active', true)
-            .order('first_name')
-        if (data) setStaffList(data)
+        try {
+            console.log('Loading staff list...')
+            const { data, error } = await supabase
+                .from('staff')
+                .select('id, first_name, last_name, role, photo_url')
+                .eq('active', true)
+                .order('first_name')
+
+            if (error) {
+                console.error('Error loading staff:', error)
+                return
+            }
+
+            console.log('Staff loaded:', data?.length || 0, 'records')
+            if (data) setStaffList(data)
+        } catch (err) {
+            console.error('Unexpected error loading staff:', err)
+        }
     }
 
     // --- Filter Logic ---

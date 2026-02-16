@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Activity, Stethoscope, Dumbbell, Calendar, Filter, Plus, X } from 'lucide-react'
+import { Activity, Stethoscope, Dumbbell, Calendar, Filter, Plus, X, Euro } from 'lucide-react'
 import Link from 'next/link'
 import InjuryChart from './InjuryChart'
 import BodyMap from './BodyMap'
@@ -81,6 +81,17 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
 
     const barData = Object.entries(monthCounts).map(([name, count]) => ({ name, count }))
 
+    // --- Cost Calculation ---
+    const calculateCost = (injury: any) => {
+        const salary = injury.player?.monthly_salary || 0
+        if (!salary) return 0
+        const start = new Date(injury.injury_date)
+        const end = injury.competitive_discharge_date ? new Date(injury.competitive_discharge_date) : new Date()
+        const days = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+        return Math.max(0, days) * (salary / 30)
+    }
+
+    const totalCost = injuries.reduce((acc, curr) => acc + calculateCost(curr), 0)
 
     return (
         <div className="space-y-6 animate-fade-in pb-10">
@@ -93,7 +104,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
             </div>
 
             {/* Interactive Filters (Cards) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div
                     onClick={() => setFilter('active')}
                     className={`card cursor-pointer transition-all duration-200 border-2 
@@ -146,6 +157,21 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                     {/* Ratio Badge */}
                     <div className="absolute top-0 right-0 bg-gray-900 text-white text-[10px] px-2 py-1 rounded-bl-xl font-bold">
                         {ratio} / 1000h
+                    </div>
+                </div>
+
+                {/* Cost Card */}
+                <div className="card border-transparent bg-amber-50 border border-amber-100 relative overflow-hidden">
+                    <div className="flex items-center gap-3">
+                        <div className="p-3 bg-amber-100 text-amber-600 rounded-xl">
+                            <Euro className="h-6 w-6" />
+                        </div>
+                        <div>
+                            <p className="text-2xl font-bold text-amber-900">
+                                {mounted ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(totalCost) : '...'}
+                            </p>
+                            <p className="text-sm text-amber-700/70 font-medium">Coste Estimado (Temp)</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -282,53 +308,57 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                 )}
             </div>
             {/* --- SELECTION MODAL --- */}
-            {showTypeSelector && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-                    <div className="bg-card w-full max-w-2xl rounded-3xl shadow-2xl border border-border overflow-hidden">
-                        <div className="p-8 border-b border-border bg-muted/30 flex justify-between items-center">
-                            <div>
-                                <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">{t('injuries.new_medical_entry')}</h2>
-                                <p className="text-sm text-muted-foreground mt-1">{t('injuries.select_entry_type')}</p>
+            {
+                showTypeSelector && (
+                    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                        <div className="bg-card w-full max-w-2xl rounded-3xl shadow-2xl border border-border overflow-hidden">
+                            <div className="p-8 border-b border-border bg-muted/30 flex justify-between items-center">
+                                <div>
+                                    <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">{t('injuries.new_medical_entry')}</h2>
+                                    <p className="text-sm text-muted-foreground mt-1">{t('injuries.select_entry_type')}</p>
+                                </div>
+                                <button onClick={() => setShowTypeSelector(false)} className="p-2 hover:bg-muted rounded-full transition-colors">
+                                    <X className="w-6 h-6" />
+                                </button>
                             </div>
-                            <button onClick={() => setShowTypeSelector(false)} className="p-2 hover:bg-muted rounded-full transition-colors">
-                                <X className="w-6 h-6" />
-                            </button>
-                        </div>
 
-                        <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Option 1: Injury */}
-                            <Link
-                                href="/injuries/new"
-                                className="group p-6 rounded-2xl border-2 border-border hover:border-primary/50 hover:bg-primary/50/5 transition-all text-left flex flex-col gap-4"
-                            >
-                                <div className="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                                    <Activity className="w-8 h-8" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-xl text-foreground">{t('injuries.sports_injury')}</h3>
-                                    <p className="text-sm text-muted-foreground mt-1">{t('injuries.sports_injury_desc')}</p>
-                                </div>
-                            </Link>
+                            <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {/* Option 1: Injury */}
+                                <Link
+                                    href="/injuries/new"
+                                    className="group p-6 rounded-2xl border-2 border-border hover:border-primary/50 hover:bg-primary/50/5 transition-all text-left flex flex-col gap-4"
+                                >
+                                    <div className="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                        <Activity className="w-8 h-8" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-xl text-foreground">{t('injuries.sports_injury')}</h3>
+                                        <p className="text-sm text-muted-foreground mt-1">{t('injuries.sports_injury_desc')}</p>
+                                    </div>
+                                </Link>
 
-                            {/* Option 2: Medical Consultation */}
-                            <Link
-                                href="/consultations/new"
-                                onClick={() => setShowTypeSelector(false)}
-                                className="group p-6 rounded-2xl border-2 border-border hover:border-emerald-500 hover:bg-emerald-500/5 transition-all text-left flex flex-col gap-4"
-                            >
-                                <div className="w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                                    <Stethoscope className="w-8 h-8" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-xl text-foreground">{t('injuries.medical_consultation')}</h3>
-                                    <p className="text-sm text-muted-foreground mt-1">{t('injuries.medical_consultation_desc')}</p>
-                                </div>
-                            </Link>
+                                {/* Option 2: Medical Consultation */}
+                                {canCreate('medical_consultations') && (
+                                    <Link
+                                        href="/consultations/new"
+                                        onClick={() => setShowTypeSelector(false)}
+                                        className="group p-6 rounded-2xl border-2 border-border hover:border-emerald-500 hover:bg-emerald-500/5 transition-all text-left flex flex-col gap-4"
+                                    >
+                                        <div className="w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+                                            <Stethoscope className="w-8 h-8" />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-bold text-xl text-foreground">{t('injuries.medical_consultation')}</h3>
+                                            <p className="text-sm text-muted-foreground mt-1">{t('injuries.medical_consultation_desc')}</p>
+                                        </div>
+                                    </Link>
+                                )}
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     )
 }
 
@@ -511,6 +541,16 @@ function InjuryCard({ injury, t, phases, getTranslatedName, sessions, mounted }:
                                 <span className="text-[11px] font-black text-muted-foreground uppercase tracking-widest text-center opacity-80">
                                     {mounted ? new Date(injury.injury_date).toLocaleDateString() : ''}
                                 </span>
+                                {injury.player?.monthly_salary > 0 && (
+                                    <span className="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded-md font-bold border border-amber-100/50 mt-1 shadow-sm">
+                                        {new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(
+                                            Math.max(0, Math.floor((
+                                                (injury.competitive_discharge_date ? new Date(injury.competitive_discharge_date).getTime() : new Date().getTime()) -
+                                                new Date(injury.injury_date).getTime()
+                                            ) / (1000 * 60 * 60 * 24))) * (injury.player.monthly_salary / 30)
+                                        )}
+                                    </span>
+                                )}
                             </div>
                         </div>
 

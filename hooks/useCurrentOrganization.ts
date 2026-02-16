@@ -30,14 +30,28 @@ export function useCurrentOrganization() {
                     return
                 }
 
-                // Get current organization ID from profile
-                const { data: profile } = await supabase
+                // Get current organization ID and role from profile
+                let { data: profile } = await supabase
                     .from('profiles')
-                    .select('current_organization_id')
+                    .select('current_organization_id, role')
                     .eq('id', user.id)
                     .single()
 
-                if (!profile?.current_organization_id) {
+                let orgId = profile?.current_organization_id
+
+                // SUPER ADMIN FALLBACK: If no org selected, pick the first one
+                if (!orgId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com')) {
+                    const { data: firstOrg } = await supabase
+                        .from('organizations')
+                        .select('id')
+                        .order('created_at', { ascending: true }) // Stable order
+                        .limit(1)
+                        .single()
+
+                    if (firstOrg) orgId = firstOrg.id
+                }
+
+                if (!orgId) {
                     setOrganization(null)
                     setLoading(false)
                     return
@@ -47,7 +61,7 @@ export function useCurrentOrganization() {
                 const { data: org } = await supabase
                     .from('organizations')
                     .select('*')
-                    .eq('id', profile.current_organization_id)
+                    .eq('id', orgId)
                     .single()
 
                 setOrganization(org || null)

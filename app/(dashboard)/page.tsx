@@ -11,6 +11,8 @@ interface DashboardStats {
     lesionados: number
     totalTreatments: number
     totalInjuries: number
+    totalDaysLost: number
+    totalCost: number
 }
 
 export default async function DashboardPage() {
@@ -20,8 +22,28 @@ export default async function DashboardPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return null
 
-    // Get user profile
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+    // Get user profile and organization
+    let { data: profile } = await supabase
+        .from('profiles')
+        .select('role, current_organization_id')
+        .eq('id', user.id)
+        .single()
+
+    let organizationId = profile?.current_organization_id
+
+    // Force Superadmin Role/Fallback
+    if (user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com') {
+        profile = { role: 'owner', current_organization_id: organizationId } as any
+    }
+
+    if (!organizationId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com')) {
+        const { data: firstOrg } = await supabase.from('organizations').select('id').limit(1).single()
+        organizationId = firstOrg?.id
+    }
+
+    if (!organizationId) {
+        return <div className="p-8 text-center text-muted-foreground">No hay organización vinculada a este perfil.</div>
+    }
 
     // Redirect players to their real profile
     if (profile?.role === 'jugador') {
@@ -29,12 +51,12 @@ export default async function DashboardPage() {
             .from('players')
             .select('id')
             .eq('user_id', user.id)
+            .eq('organization_id', organizationId)
             .single()
 
         if (player) {
             redirect(`/players/${player.id}`)
         } else {
-            // Fallback if player record is not linked yet
             redirect('/mobile-demo')
         }
     }
@@ -42,35 +64,64 @@ export default async function DashboardPage() {
     const { data: players } = await supabase
         .from('players')
         .select('*')
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .order('name')
 
-    // --- DATA FETCHING: INJURIES ---
-    const { data: activeInjuries } = await supabase
+    // --- DATA FETCHING: ALL INJURIES ---
+    const { data: allInjuries } = await supabase
         .from('injuries')
         .select('*, player:players(*)')
-        .is('competitive_discharge_date', null)
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .order('injury_date', { ascending: false })
 
-    // Fetch recent sessions for phase overrides
+    const activeInjuries = allInjuries?.filter(i => !i.competitive_discharge_date) || []
+
+    // Fetch recent sessions
     const { data: recentSessions } = await supabase
         .from('sessions')
         .select('*')
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .order('session_date', { ascending: false })
         .limit(500)
 
-    const injuredPlayerIds = new Set(activeInjuries?.map(i => i.player_id) || [])
+    const injuredPlayerIds = new Set(activeInjuries.map(i => i.player_id))
 
     // --- Stats Calculations ---
+    let totalDaysLost = 0
+    let totalCost = 0
+    const injuryTypeCounts: Record<string, number> = {}
+
+    allInjuries?.forEach(injury => {
+        // Days Lost Calculation
+        const start = new Date(injury.injury_date)
+        const end = injury.competitive_discharge_date ? new Date(injury.competitive_discharge_date) : new Date()
+        const diffTime = Math.abs(end.getTime() - start.getTime())
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+        totalDaysLost += diffDays
+
+        // Cost Calculation
+        const salary = injury.player?.monthly_salary || 0
+        if (salary > 0) {
+            totalCost += (diffDays * (salary / 30))
+        }
+
+        // Type Distribution
+        const type = injury.injury_type || 'Desconocido'
+        injuryTypeCounts[type] = (injuryTypeCounts[type] || 0) + 1
+    })
+
     const stats: DashboardStats = {
         totalPlayers: players?.length || 0,
         disponibles: (players?.length || 0) - injuredPlayerIds.size,
-        enTratamiento: activeInjuries?.filter(i => i.medical_discharge_date && !i.sport_discharge_date).length || 0,
-        lesionados: activeInjuries?.length || 0,
+        enTratamiento: activeInjuries.filter(i => i.medical_discharge_date && !i.sport_discharge_date).length,
+        lesionados: activeInjuries.length,
         totalTreatments: 0,
-        totalInjuries: 0,
+        totalInjuries: allInjuries?.length || 0,
+        totalDaysLost,
+        totalCost
     }
 
     // --- KPI 1: Injury Ratio ---
@@ -87,6 +138,7 @@ export default async function DashboardPage() {
     const { data: logs } = await supabase
         .from('wellness_logs')
         .select('log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level')
+        .eq('organization_id', organizationId)
         .gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
         .order('log_date', { ascending: true })
 
@@ -140,10 +192,12 @@ export default async function DashboardPage() {
 
     const { data: rpeLogsData } = await supabase.from('rpe_logs')
         .select('*')
+        .eq('organization_id', organizationId)
         .gte('created_at', twentyEightDaysAgo.toISOString())
 
     const { data: sessionRpe } = await supabase.from('sessions')
         .select('player_id, rpe, duration_minutes, session_date')
+        .eq('organization_id', organizationId)
         .gte('session_date', twentyEightDaysAgo.toISOString().split('T')[0])
         .not('rpe', 'is', null)
 
@@ -273,6 +327,7 @@ export default async function DashboardPage() {
     const { data: allIncidents } = await supabase
         .from('incidents')
         .select('*, players(name)')
+        .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -338,6 +393,7 @@ export default async function DashboardPage() {
             historyAlerts={historyAlertsFormatted}
             teamAcwrData={teamInternalStats}
             playersWithLoadAlerts={playersWithAlerts}
+            injuryTypeCounts={injuryTypeCounts}
         />
     )
 }

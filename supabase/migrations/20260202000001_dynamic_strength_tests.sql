@@ -1,7 +1,7 @@
 -- Dynamic Strength Tests Migration
 -- 1. Table for test types (names)
 CREATE TABLE IF NOT EXISTS public.performance_test_types (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE,
     category TEXT NOT NULL, -- 'max_strength', 'isometric', etc.
     preferred_mode TEXT DEFAULT 'bilateral', -- 'bilateral', 'unilateral'
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS public.performance_test_types (
 
 -- 2. Table for test results
 CREATE TABLE IF NOT EXISTS public.performance_test_results (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     player_id UUID REFERENCES public.players(id) ON DELETE CASCADE NOT NULL,
     assessment_date DATE NOT NULL,
     test_type_name TEXT NOT NULL, -- Storing name directly for easier lookup if type is deleted

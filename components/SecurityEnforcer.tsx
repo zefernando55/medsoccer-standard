@@ -1,0 +1,129 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { ShieldAlert, ArrowRight, Smartphone } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+
+export default function SecurityEnforcer() {
+    const supabase = createClient()
+    const pathname = usePathname()
+    const [status, setStatus] = useState<'loading' | 'safe' | 'locked'>('loading')
+    const [userRole, setUserRole] = useState<string | null>(null)
+    const [needsVerification, setNeedsVerification] = useState(false)
+
+    useEffect(() => {
+        checkSecurity()
+    }, [pathname])
+
+    async function checkSecurity() {
+        // Skip check for shared report pages or login/register
+        if (pathname.includes('/share/') || pathname.includes('/login') || pathname.includes('/register') || pathname.includes('/settings/security')) {
+            setStatus('safe')
+            return
+        }
+
+        try {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) {
+                setStatus('safe')
+                return
+            }
+
+            // 1. Get user profile/role
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('role')
+                .eq('id', user.id)
+                .single()
+
+            setUserRole(profile?.role || null)
+
+            // Roles that REQUIRE 2FA
+            const sensitiveRoles = ['admin', 'director_medico', 'fisioterapeuta', 'preparador_fisico', 'medico']
+            const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
+
+            if (!isSensitiveRole) {
+                setStatus('safe')
+                return
+            }
+
+            // 2. Check if 2FA settings REQUIRE it globally or for this org
+            const { data: settings } = await supabase
+                .from('security_settings')
+                .select('require_2fa')
+                .single()
+
+            const isRequired = settings?.require_2fa || isSensitiveRole // For now, we force it for sensitive roles
+
+            if (!isRequired) {
+                setStatus('safe')
+                return
+            }
+
+            // 3. Check if user actually has it enabled AND if they verified it in this session
+            const { data: twoFA } = await supabase
+                .from('user_2fa')
+                .select('enabled')
+                .eq('user_id', user.id)
+                .single()
+
+            if (twoFA?.enabled) {
+                // Check for verification cookie
+                const isVerified = document.cookie.split('; ').find(row => row.startsWith('2fa_verified='))
+
+                if (isVerified) {
+                    setStatus('safe')
+                } else {
+                    setStatus('locked')
+                    setNeedsVerification(true)
+                }
+            } else {
+                setStatus('locked')
+                setNeedsVerification(false)
+            }
+        } catch (error) {
+            console.error('Error in SecurityEnforcer:', error)
+            setStatus('safe') // Fallback to safe to not block users on DB errors
+        }
+    }
+
+    if (status === 'loading' || status === 'safe') return null
+
+    return (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-500">
+            <div className="bg-card border-2 border-primary/20 max-w-lg w-full rounded-3xl shadow-2xl p-8 text-center space-y-6">
+                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                    <ShieldAlert className="w-10 h-10 text-primary" />
+                </div>
+
+                <div className="space-y-2">
+                    <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">Seguridad Requerida</h2>
+                    <p className="text-muted-foreground">
+                        Como miembro del <span className="text-primary font-bold">Staff Médico</span>, el acceso a datos sensibles requiere la activación de la autenticación de dos factores (2FA).
+                    </p>
+                </div>
+
+                <div className="bg-muted p-4 rounded-2xl flex items-start gap-3 text-left">
+                    <Smartphone className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                    <p className="text-xs text-muted-foreground">
+                        Esto protege el historial de los jugadores y cumple con las normativas internacionales de protección de datos médicos.
+                    </p>
+                </div>
+
+                <Link
+                    href={needsVerification ? "/verify-2fa" : "/settings/security"}
+                    className="flex items-center justify-center gap-2 w-full h-14 bg-primary text-white rounded-2xl font-black text-lg shadow-lg shadow-blue-900/20 hover:scale-[1.02] transition-transform"
+                >
+                    {needsVerification ? 'Verificar Identidad' : 'Configurar 2FA Ahora'}
+                    <ArrowRight className="w-5 h-5" />
+                </Link>
+
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
+                    Medsoccer Pro Security Protocol v1.2
+                </p>
+            </div>
+        </div>
+    )
+}

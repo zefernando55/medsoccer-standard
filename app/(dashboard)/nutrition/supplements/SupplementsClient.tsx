@@ -1,0 +1,878 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useI18n } from '@/lib/i18n/I18nContext'
+import { createClient } from '@/lib/supabase/client'
+import { Pill, Plus, Search, Trash2, Calendar, Clock, User, CheckCircle2, XCircle, Edit2, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+
+interface CatalogSupplement {
+    id: string
+    name: string
+    type: string
+    photo_url: string | null
+}
+
+interface SupplementItem {
+    id: string
+    supplement_name: string
+    dosage: string
+    type: string
+    timing: string
+}
+
+interface Supplement {
+    id: string
+    player_id: string
+    supplement_names: string[]
+    type: string
+    timing: string
+    dosage: string
+    start_date: string
+    end_date: string | null
+    notes: string | null
+    days_of_week: number[]
+    supplement_items?: SupplementItem[]
+    player?: {
+        name: string
+        photo_url: string | null
+    }
+}
+
+interface Player {
+    id: string
+    name: string
+}
+
+export default function SupplementsClient({ initialSupplements, players, catalog: initialCatalog }: { initialSupplements: Supplement[], players: Player[], catalog: CatalogSupplement[] }) {
+    const { t } = useI18n()
+    const { organizationId } = useOrganizationId()
+    const supabase = createClient()
+    const [supplements, setSupplements] = useState<Supplement[]>(initialSupplements)
+    const [catalog, setCatalog] = useState<CatalogSupplement[]>(initialCatalog)
+    const [isModalOpen, setIsModalOpen] = useState(false)
+    const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false)
+    const [editingId, setEditingId] = useState<string | null>(null)
+    const [editingCatalogId, setEditingCatalogId] = useState<string | null>(null)
+    const [searchTerm, setSearchTerm] = useState('')
+    const [loading, setLoading] = useState(false)
+    const [view, setView] = useState<'grid' | 'calendar' | 'catalog'>('grid')
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    const [formData, setFormData] = useState({
+        player_ids: [] as string[],
+        days_of_week: [] as number[],
+        supplement_items: [] as SupplementItem[],
+        start_date: format(new Date(), 'yyyy-MM-dd'),
+        end_date: '',
+        notes: ''
+    })
+
+    const [catalogFormData, setCatalogFormData] = useState({
+        name: '',
+        type: 'energy',
+        photo_url: ''
+    })
+
+    const filteredSupplements = supplements.filter(s =>
+        (s.supplement_names || []).some(name => name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (s.player?.name || '').toLowerCase().includes(searchTerm.toLowerCase())
+    )
+
+    const daysOfWeekLabels = ['D', 'L', 'M', 'X', 'J', 'V', 'S']
+
+    const addSupplementItem = () => {
+        setFormData({
+            ...formData,
+            supplement_items: [
+                ...formData.supplement_items,
+                {
+                    id: crypto.randomUUID(),
+                    supplement_name: '',
+                    dosage: '',
+                    type: 'energy',
+                    timing: 'pre'
+                }
+            ]
+        })
+    }
+
+    const removeSupplementItem = (id: string) => {
+        setFormData({
+            ...formData,
+            supplement_items: formData.supplement_items.filter(item => item.id !== id)
+        })
+    }
+
+    const updateSupplementItem = (id: string, field: keyof SupplementItem, value: string) => {
+        setFormData({
+            ...formData,
+            supplement_items: formData.supplement_items.map(item =>
+                item.id === id ? { ...item, [field]: value } : item
+            )
+        })
+    }
+
+    const toggleDay = (day: number) => {
+        if (formData.days_of_week.includes(day)) {
+            setFormData({ ...formData, days_of_week: formData.days_of_week.filter(d => d !== day) })
+        } else {
+            setFormData({ ...formData, days_of_week: [...formData.days_of_week, day].sort() })
+        }
+    }
+
+    const togglePlayer = (playerId: string) => {
+        if (formData.player_ids.includes(playerId)) {
+            setFormData({ ...formData, player_ids: formData.player_ids.filter(id => id !== playerId) })
+        } else {
+            setFormData({ ...formData, player_ids: [...formData.player_ids, playerId] })
+        }
+    }
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        if (e) e.preventDefault()
+        if (!organizationId) return
+
+        if (formData.player_ids.length === 0) {
+            alert('Selecciona al menos un jugador')
+            return
+        }
+
+        if (formData.supplement_items.length === 0) {
+            alert('Añade al menos un suplemento')
+            return
+        }
+
+        setLoading(true)
+        try {
+            if (editingId) {
+                // UPDATE
+                const { error: guidelineError } = await supabase
+                    .from('nutrition_supplements')
+                    .update({
+                        player_id: formData.player_ids[0], // GUID is single player when editing
+                        supplement_names: formData.supplement_items.map(item => item.supplement_name),
+                        name_old: formData.supplement_items.map(item => item.supplement_name).join(', '), // Maintain legacy field
+                        start_date: formData.start_date,
+                        end_date: formData.end_date || null,
+                        notes: formData.notes,
+                        days_of_week: formData.days_of_week
+                    })
+                    .eq('id', editingId)
+
+                if (guidelineError) throw guidelineError
+
+                // Delete old items and insert new ones
+                await supabase.from('nutrition_supplement_items').delete().eq('supplement_guideline_id', editingId)
+
+                const itemsToInsert = formData.supplement_items.map(item => ({
+                    supplement_guideline_id: editingId,
+                    supplement_name: item.supplement_name,
+                    dosage: item.dosage,
+                    type: item.type,
+                    timing: item.timing
+                }))
+
+                const { error: itemsError } = await supabase
+                    .from('nutrition_supplement_items')
+                    .insert(itemsToInsert)
+
+                if (itemsError) throw itemsError
+            } else {
+                // CREATE
+                // Create one guideline per player
+                for (const playerId of formData.player_ids) {
+                    const { data: guideline, error: guidelineError } = await supabase
+                        .from('nutrition_supplements')
+                        .insert([{
+                            player_id: playerId,
+                            supplement_names: formData.supplement_items.map(item => item.supplement_name),
+                            name_old: formData.supplement_items.map(item => item.supplement_name).join(', '), // Fix NOT NULL constraint
+                            type: 'mixed', // deprecated field
+                            timing: 'mixed', // deprecated field
+                            dosage: 'See items', // deprecated field
+                            start_date: formData.start_date,
+                            end_date: formData.end_date || null,
+                            notes: formData.notes,
+                            days_of_week: formData.days_of_week,
+                            organization_id: organizationId
+                        }])
+                        .select('id')
+                        .single()
+
+                    if (guidelineError) throw guidelineError
+
+                    // Insert supplement items
+                    const itemsToInsert = formData.supplement_items.map(item => ({
+                        supplement_guideline_id: guideline.id,
+                        supplement_name: item.supplement_name,
+                        dosage: item.dosage,
+                        type: item.type,
+                        timing: item.timing
+                    }))
+
+                    const { error: itemsError } = await supabase
+                        .from('nutrition_supplement_items')
+                        .insert(itemsToInsert)
+
+                    if (itemsError) throw itemsError
+                }
+            }
+
+            // Refresh the list
+            const { data: refreshedSupplements } = await supabase
+                .from('nutrition_supplements')
+                .select('*, player:players(name, photo_url), supplement_items:nutrition_supplement_items(*)')
+                .eq('organization_id', organizationId)
+                .order('created_at', { ascending: false })
+
+            if (refreshedSupplements) {
+                setSupplements(refreshedSupplements)
+            }
+
+            setIsModalOpen(false)
+            resetForm()
+            setEditingId(null)
+        } catch (err: any) {
+            console.error('Error saving supplement:', err)
+            alert(`Error al guardar: ${err?.message || 'Error desconocido'}`)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleCatalogSubmit = async (e: React.FormEvent) => {
+        if (e) e.preventDefault()
+        if (!organizationId) return
+
+        setLoading(true)
+        try {
+            if (editingCatalogId) {
+                const { data, error } = await supabase
+                    .from('supplements')
+                    .update({
+                        name: catalogFormData.name,
+                        type: catalogFormData.type,
+                        photo_url: catalogFormData.photo_url || null
+                    })
+                    .eq('id', editingCatalogId)
+                    .select()
+                    .single()
+
+                if (error) throw error
+                setCatalog(catalog.map(s => s.id === editingCatalogId ? data : s))
+            } else {
+                const { data, error } = await supabase
+                    .from('supplements')
+                    .insert([{
+                        ...catalogFormData,
+                        photo_url: catalogFormData.photo_url || null,
+                        organization_id: organizationId
+                    }])
+                    .select()
+                    .single()
+
+                if (error) throw error
+                setCatalog([data, ...catalog])
+            }
+
+            setIsCatalogModalOpen(false)
+            setEditingCatalogId(null)
+            setCatalogFormData({ name: '', type: 'energy', photo_url: '' })
+        } catch (err: any) {
+            alert(`Error: ${err.message}`)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const resetForm = () => {
+        setFormData({
+            player_ids: [],
+            days_of_week: [],
+            supplement_items: [],
+            start_date: format(new Date(), 'yyyy-MM-dd'),
+            end_date: '',
+            notes: ''
+        })
+        setEditingId(null)
+    }
+
+    const handleEdit = (s: Supplement) => {
+        setEditingId(s.id)
+        setFormData({
+            player_ids: [s.player_id],
+            days_of_week: s.days_of_week || [],
+            supplement_items: (s.supplement_items || []).map(item => ({
+                id: item.id || crypto.randomUUID(),
+                supplement_name: item.supplement_name,
+                dosage: item.dosage,
+                type: item.type,
+                timing: item.timing
+            })),
+            start_date: s.start_date,
+            end_date: s.end_date || '',
+            notes: s.notes || ''
+        })
+        setIsModalOpen(true)
+    }
+
+    const handleEditCatalog = (s: CatalogSupplement) => {
+        setEditingCatalogId(s.id)
+        setCatalogFormData({
+            name: s.name,
+            type: s.type,
+            photo_url: s.photo_url || ''
+        })
+        setIsCatalogModalOpen(true)
+    }
+
+    const handleDeleteCatalog = async (id: string) => {
+        if (!confirm('¿Eliminar este suplemento del catálogo?')) return
+        setLoading(true)
+        try {
+            const { error } = await supabase.from('supplements').delete().eq('id', id)
+            if (error) throw error
+            setCatalog(catalog.filter(s => s.id !== id))
+        } catch (err: any) {
+            console.error('Error deleting catalog item:', err)
+            alert(`Error al eliminar: ${err.message}`)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('¿Estás seguro de eliminar esta pauta?')) return
+
+        try {
+            const { error } = await supabase.from('nutrition_supplements').delete().eq('id', id)
+            if (error) throw error
+            setSupplements(supplements.filter(s => s.id !== id))
+        } catch (err) {
+            console.error('Error deleting supplement:', err)
+            alert('Error al eliminar')
+        }
+    }
+
+    return (
+        <div className="space-y-6">
+            {/* Header / Actions */}
+            <div className="flex flex-col md:flex-row justify-between gap-4">
+                <div className="relative flex-1 max-w-md">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <input
+                        type="text"
+                        placeholder="Buscar jugador o suplemento..."
+                        className="w-full pl-10 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <div className="flex bg-muted p-1 rounded-xl border border-border">
+                    <button
+                        onClick={() => setView('grid')}
+                        className={`p-2 rounded-lg transition-all ${view === 'grid' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        <LayoutGrid className="w-4 h-4" />
+                    </button>
+                    <button
+                        onClick={() => setView('calendar')}
+                        className={`p-2 rounded-lg transition-all ${view === 'calendar' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        <Calendar className="w-4 h-4" />
+                    </button>
+                    <button
+                        onClick={() => setView('catalog')}
+                        className={`p-2 rounded-lg transition-all ${view === 'catalog' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        <List className="w-4 h-4" />
+                    </button>
+                </div>
+
+                <div className="flex gap-2">
+                    {view === 'catalog' && (
+                        <button
+                            onClick={() => {
+                                setEditingCatalogId(null)
+                                setCatalogFormData({ name: '', type: 'energy', photo_url: '' })
+                                setIsCatalogModalOpen(true)
+                            }}
+                            className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-emerald-700 transition-colors shadow-sm"
+                        >
+                            <Plus className="w-4 h-4" />
+                            Nuevo al Catálogo
+                        </button>
+                    )}
+                    <button
+                        onClick={() => {
+                            setEditingId(null)
+                            resetForm()
+                            setIsModalOpen(true)
+                        }}
+                        className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-xl font-bold hover:bg-primary/90 transition-colors shadow-sm"
+                    >
+                        <Plus className="w-4 h-4" />
+                        {t('nutrition.new_supplement')}
+                    </button>
+                </div>
+            </div>
+
+            {/* Content Area */}
+            {view === 'calendar' ? (
+                <SupplementsCalendar supplements={filteredSupplements} />
+            ) : view === 'catalog' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {catalog.map(s => (
+                        <div key={s.id} className="bg-card p-4 rounded-3xl border border-border shadow-sm group">
+                            <div className="aspect-square bg-muted rounded-2xl mb-4 overflow-hidden relative">
+                                {s.photo_url ? (
+                                    <img src={s.photo_url} className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                                        <Pill className="w-12 h-12 opacity-10" />
+                                    </div>
+                                )}
+                                <div className="absolute top-2 right-2 flex gap-1">
+                                    <button
+                                        onClick={() => handleEditCatalog(s)}
+                                        className="p-2 bg-white/90 dark:bg-black/80 rounded-lg hover:text-primary shadow-sm border border-border/50 text-muted-foreground transition-colors"
+                                        title="Editar"
+                                    >
+                                        <Edit2 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDeleteCatalog(s.id)}
+                                        className="p-2 bg-white/90 dark:bg-black/80 rounded-lg hover:text-destructive shadow-sm border border-border/50 text-muted-foreground transition-colors"
+                                        title="Eliminar"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                            <h4 className="font-bold text-foreground text-sm">{s.name}</h4>
+                            <p className="text-[10px] font-bold text-primary uppercase tracking-widest">{s.type}</p>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredSupplements.length === 0 ? (
+                        <div className="col-span-full text-center py-20 bg-muted/20 rounded-3xl border border-dashed border-border text-muted-foreground">
+                            <Pill className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                            No hay pautas registradas
+                        </div>
+                    ) : (
+                        filteredSupplements.map((s) => (
+                            <div key={s.id} className="bg-card p-6 rounded-3xl border border-border shadow-sm hover:shadow-md transition-all group relative">
+                                <div className="absolute top-4 right-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button
+                                        onClick={() => handleEdit(s)}
+                                        className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-all"
+                                    >
+                                        <Edit2 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDelete(s.id)}
+                                        className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-all"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                                        <User className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-foreground">{s.player?.name}</h4>
+                                        <div className="flex gap-1 mt-1">
+                                            {s.days_of_week?.map(day => (
+                                                <span key={day} className="text-[8px] font-black bg-primary/10 text-primary px-1.5 py-0.5 rounded">
+                                                    {daysOfWeekLabels[day]}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                    <div className="min-h-[40px]">
+                                        <div className="flex flex-wrap gap-1.5 mb-1.5">
+                                            {s.supplement_names?.map((name, i) => (
+                                                <span key={i} className="text-[10px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-lg border border-primary/20 flex items-center gap-1.5">
+                                                    <Pill className="w-3 h-3" />
+                                                    {name}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 pt-2">
+                                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground bg-muted px-2 py-1 rounded-lg">
+                                            <Calendar className="w-3 h-3" />
+                                            {mounted ? format(new Date(s.start_date), 'dd MMM', { locale: es }) : ''}
+                                        </div>
+                                    </div>
+
+                                    {s.notes && (
+                                        <p className="text-[10px] text-muted-foreground italic bg-muted/30 p-2 rounded-lg border border-border/50">
+                                            "{s.notes}"
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+
+            {/* Modal */}
+            {isModalOpen && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-card w-full max-w-4xl rounded-[32px] shadow-2xl overflow-hidden border border-border animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="p-8 border-b border-border flex justify-between items-center bg-primary/5 shrink-0">
+                            <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
+                                <Pill className="w-6 h-6 text-primary" />
+                                {editingId ? 'Editar Pauta' : t('nutrition.new_supplement')}
+                            </h2>
+                            <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground">
+                                <XCircle className="w-6 h-6" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
+                            <div className="p-8 space-y-6 overflow-y-auto custom-scrollbar flex-1">
+                                {/* Player Selection */}
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                                        Jugadores (selecciona uno o varios)
+                                    </label>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2 bg-muted/20 rounded-xl border border-border">
+                                        {players.map(p => (
+                                            <button
+                                                key={p.id}
+                                                type="button"
+                                                onClick={() => togglePlayer(p.id)}
+                                                className={`text-left px-3 py-2 rounded-lg text-xs font-bold transition-all border ${formData.player_ids.includes(p.id)
+                                                    ? 'bg-primary text-white border-primary'
+                                                    : 'bg-card border-border hover:border-primary/50'
+                                                    }`}
+                                            >
+                                                {p.name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Days of Week */}
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                                        Días de la semana
+                                    </label>
+                                    <div className="flex gap-2">
+                                        {daysOfWeekLabels.map((label, index) => (
+                                            <button
+                                                key={index}
+                                                type="button"
+                                                onClick={() => toggleDay(index)}
+                                                className={`flex-1 py-2 rounded-lg text-xs font-black transition-all border ${formData.days_of_week.includes(index)
+                                                    ? 'bg-primary text-white border-primary'
+                                                    : 'bg-card border-border hover:border-primary/50'
+                                                    }`}
+                                            >
+                                                {label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Supplement Items */}
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                                            Suplementos
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={addSupplementItem}
+                                            className="flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                                        >
+                                            <Plus className="w-3 h-3" />
+                                            Añadir Suplemento
+                                        </button>
+                                    </div>
+                                    <div className="space-y-3">
+                                        {formData.supplement_items.map((item, index) => (
+                                            <div key={item.id} className="bg-muted/30 p-4 rounded-xl border border-border space-y-3">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-xs font-bold text-muted-foreground">Suplemento #{index + 1}</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeSupplementItem(item.id)}
+                                                        className="text-destructive hover:bg-destructive/10 p-1 rounded"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div className="col-span-2">
+                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Nombre</label>
+                                                        <select
+                                                            required
+                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                            value={item.supplement_name}
+                                                            onChange={(e) => updateSupplementItem(item.id, 'supplement_name', e.target.value)}
+                                                        >
+                                                            <option value="">Seleccionar...</option>
+                                                            {catalog.map(c => (
+                                                                <option key={c.id} value={c.name}>{c.name}</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Tipo</label>
+                                                        <select
+                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                            value={item.type}
+                                                            onChange={(e) => updateSupplementItem(item.id, 'type', e.target.value)}
+                                                        >
+                                                            <option value="energy">Energía</option>
+                                                            <option value="recovery">Recuperación</option>
+                                                            <option value="health">Salud</option>
+                                                            <option value="performance">Rendimiento</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Timing</label>
+                                                        <select
+                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                            value={item.timing}
+                                                            onChange={(e) => updateSupplementItem(item.id, 'timing', e.target.value)}
+                                                        >
+                                                            <option value="pre">Pre</option>
+                                                            <option value="during">During</option>
+                                                            <option value="post">Post</option>
+                                                        </select>
+                                                    </div>
+                                                    <div className="col-span-2">
+                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Dosis</label>
+                                                        <input
+                                                            required
+                                                            placeholder="Ej. 5g diarios con agua"
+                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                            value={item.dosage}
+                                                            onChange={(e) => updateSupplementItem(item.id, 'dosage', e.target.value)}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {formData.supplement_items.length === 0 && (
+                                            <div className="text-center py-8 text-muted-foreground text-sm">
+                                                Haz clic en "Añadir Suplemento" para empezar
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Dates */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha Inicio</label>
+                                        <input
+                                            type="date"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.start_date}
+                                            onChange={e => setFormData({ ...formData, start_date: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha Fin (Opcional)</label>
+                                        <input
+                                            type="date"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.end_date}
+                                            onChange={e => setFormData({ ...formData, end_date: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Notes */}
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Notas Adicionales</label>
+                                    <textarea
+                                        rows={2}
+                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium resize-none"
+                                        value={formData.notes}
+                                        onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="p-8 border-t border-border bg-card shrink-0">
+                                <div className="flex gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsModalOpen(false)}
+                                        className="flex-1 bg-muted text-muted-foreground px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-muted/80 transition-all text-xs"
+                                    >
+                                        {t('common.cancel')}
+                                    </button>
+                                    <button
+                                        disabled={loading}
+                                        type="submit"
+                                        className="flex-[2] bg-primary text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg shadow-primary/25 disabled:opacity-50 text-xs"
+                                    >
+                                        {loading ? t('common.saving') : t('common.save')}
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Catalog Modal */}
+            {isCatalogModalOpen && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-card w-full max-w-md rounded-[32px] shadow-2xl border border-border animate-in zoom-in-95 duration-200 p-8 space-y-6">
+                        <div className="flex justify-between items-center bg-primary/5 -m-8 p-8 border-b border-border rounded-t-[32px] mb-6">
+                            <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                                <List className="w-5 h-5 text-primary" />
+                                {editingCatalogId ? 'Editar Suplemento' : 'Añadir al Catálogo'}
+                            </h2>
+                            <button onClick={() => setIsCatalogModalOpen(false)} aria-label="Close"><XCircle className="w-5 h-5" /></button>
+                        </div>
+                        <form onSubmit={handleCatalogSubmit} className="space-y-4">
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Nombre</label>
+                                <input required className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.name} onChange={e => setCatalogFormData({ ...catalogFormData, name: e.target.value })} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Tipo</label>
+                                <select className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.type} onChange={e => setCatalogFormData({ ...catalogFormData, type: e.target.value })}>
+                                    <option value="energy">Energía</option>
+                                    <option value="recovery">Recuperación</option>
+                                    <option value="health">Salud</option>
+                                    <option value="performance">Rendimiento</option>
+                                </select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Foto (URL)</label>
+                                <input className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.photo_url} onChange={e => setCatalogFormData({ ...catalogFormData, photo_url: e.target.value })} />
+                            </div>
+                            <button type="submit" disabled={loading} className="w-full bg-primary text-white py-3 rounded-2xl font-black uppercase tracking-widest mt-4">
+                                {loading ? 'Guardando...' : 'Guardar en Catálogo'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}
+
+function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
+    const { t } = useI18n()
+    const [currentDate, setCurrentDate] = useState(new Date())
+
+    // Group supplements by player and date range
+    const playersMap = new Map<string, { name: string, data: Supplement[] }>()
+    supplements.forEach(s => {
+        if (!playersMap.has(s.player_id)) {
+            playersMap.set(s.player_id, { name: s.player?.name || 'Desconocido', data: [] })
+        }
+        playersMap.get(s.player_id)!.data.push(s)
+    })
+
+    const daysInWeek = 14 // Show 2 weeks
+    const startDate = startOfWeek(currentDate, { weekStartsOn: 1 })
+    const days = Array.from({ length: daysInWeek }, (_, i) => addDays(startDate, i))
+
+    return (
+        <div className="bg-card rounded-[32px] border border-border shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-border flex justify-between items-center bg-muted/20">
+                <div className="flex items-center gap-4">
+                    <h3 className="font-black text-lg uppercase tracking-tight">Timeline de Pautas</h3>
+                    <div className="flex items-center gap-2 bg-background p-1 rounded-xl border border-border">
+                        <button onClick={() => setCurrentDate(subWeeks(currentDate, 1))} className="p-1.5 hover:bg-muted rounded-lg transition-colors">
+                            <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <span className="text-xs font-bold px-2">{format(days[0], 'd MMM')} - {format(days[daysInWeek - 1], 'd MMM', { locale: es })}</span>
+                        <button onClick={() => setCurrentDate(addWeeks(currentDate, 1))} className="p-1.5 hover:bg-muted rounded-lg transition-colors">
+                            <ChevronRight className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                    <thead>
+                        <tr>
+                            <th className="sticky left-0 z-10 bg-muted/50 p-4 border-b border-r border-border text-left min-w-[200px]">
+                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Jugador</span>
+                            </th>
+                            {days.map((day, i) => (
+                                <th key={i} className={`p-4 border-b border-border min-w-[100px] ${format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') ? 'bg-primary/5' : ''}`}>
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-[10px] font-black uppercase tracking-tight text-muted-foreground opacity-60">{format(day, 'EEE', { locale: es })}</span>
+                                        <span className={`text-sm font-black ${format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') ? 'text-primary' : ''}`}>{format(day, 'd')}</span>
+                                    </div>
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {Array.from(playersMap.entries()).map(([playerId, { name, data }]) => (
+                            <tr key={playerId} className="group hover:bg-muted/5 transition-colors">
+                                <td className="sticky left-0 z-10 bg-card group-hover:bg-muted/50 p-4 border-r border-b border-border shadow-[4px_0_10px_-4px_rgba(0,0,0,0.05)]">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+                                            {name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                                        </div>
+                                        <span className="text-sm font-bold truncate">{name}</span>
+                                    </div>
+                                </td>
+                                {days.map((day, i) => {
+                                    const dayOfWeek = day.getDay()
+                                    const activeSupps = data.filter(s => {
+                                        const start = new Date(s.start_date)
+                                        const end = s.end_date ? new Date(s.end_date) : null
+                                        const current = day
+                                        const inDateRange = current >= start && (!end || current <= end)
+                                        const inDayOfWeek = !s.days_of_week || s.days_of_week.length === 0 || s.days_of_week.includes(dayOfWeek)
+                                        return inDateRange && inDayOfWeek
+                                    })
+
+                                    return (
+                                        <td key={i} className={`p-2 border-b border-r border-border min-h-[80px] align-top ${format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') ? 'bg-primary/5' : ''}`}>
+                                            <div className="flex flex-col gap-1">
+                                                {activeSupps.map(as => (
+                                                    <div key={as.id} className={`text-[9px] p-1.5 rounded-lg border font-bold leading-tight ${as.type === 'energy' ? 'bg-amber-50 border-amber-200 text-amber-700' :
+                                                        as.type === 'recovery' ? 'bg-green-50 border-green-200 text-green-700' :
+                                                            as.type === 'health' ? 'bg-blue-50 border-blue-200 text-blue-700' :
+                                                                'bg-purple-50 border-purple-200 text-purple-700'
+                                                        }`} title={`${as.supplement_names.join(', ')}: ${as.dosage}`}>
+                                                        {as.supplement_names.join(' + ')}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </td>
+                                    )
+                                })}</tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    )
+}
+
+import { startOfWeek, addDays, subWeeks, addWeeks } from 'date-fns'

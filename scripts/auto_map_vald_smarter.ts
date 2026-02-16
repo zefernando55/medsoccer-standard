@@ -35,10 +35,16 @@ async function autoMapValdSmarter() {
         for (const profile of profiles) {
             const fullName = `${profile.givenName} ${profile.familyName}`.toLowerCase().trim()
             const match = players?.find(p => {
-                const pName = p.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                const vName = fullName.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                return pName.includes(vName) || vName.includes(pName) ||
-                    (p.name.split(' ').some(part => vName.includes(part.toLowerCase()) && part.length > 3))
+                const pName = p.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
+                const vName = fullName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
+
+                // Exigir coincidencia más exacta: 
+                // 1. El nombre completo es igual
+                // 2. O todas las palabras del nombre de Medsoccer están en el de VALD
+                const pParts = pName.split(/\s+/)
+                const vParts = vName.split(/\s+/)
+
+                return pName === vName || (pParts.length >= 2 && pParts.every(part => vName.includes(part)))
             })
 
             if (match) {
@@ -47,7 +53,8 @@ async function autoMapValdSmarter() {
                     player_id: match.id,
                     platform_name: 'vald',
                     external_id: profile.profileId,
-                    external_name: fullName
+                    external_name: fullName,
+                    organization_id: config.organization_id
                 })
             }
         }

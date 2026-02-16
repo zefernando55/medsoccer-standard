@@ -32,7 +32,8 @@ export default function NewPlayerPage() {
         photo_url: '',
         // Campos para cuenta de acceso
         email: '',
-        password: ''
+        password: '',
+        monthly_salary: ''
     })
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -102,7 +103,8 @@ export default function NewPlayerPage() {
                         .update({
                             status: formData.status,
                             height: formData.height ? parseFloat(formData.height) : null,
-                            weight: formData.weight ? parseFloat(formData.weight) : null
+                            weight: formData.weight ? parseFloat(formData.weight) : null,
+                            monthly_salary: formData.monthly_salary ? parseFloat(formData.monthly_salary) : 0
                         })
                         .eq('id', playerData.id)
                 }
@@ -124,7 +126,8 @@ export default function NewPlayerPage() {
                             height: playerData.height ? parseFloat(playerData.height) : null,
                             weight: playerData.weight ? parseFloat(playerData.weight) : null,
                             photo_url: playerData.photo_url || null,
-                            organization_id: organizationId // Add organization_id
+                            organization_id: organizationId, // Add organization_id
+                            monthly_salary: playerData.monthly_salary ? parseFloat(playerData.monthly_salary) : 0
                         },
                     ])
 
@@ -288,6 +291,19 @@ export default function NewPlayerPage() {
                             name="date_of_birth"
                             className="input"
                             value={formData.date_of_birth}
+                            onChange={handleChange}
+                        />
+                    </div>
+
+                    {/* Economic Info */}
+                    <div>
+                        <label className="label">Salario Mensual (€)</label>
+                        <input
+                            type="number"
+                            name="monthly_salary"
+                            className="input"
+                            placeholder="0.00"
+                            value={formData.monthly_salary}
                             onChange={handleChange}
                         />
                     </div>

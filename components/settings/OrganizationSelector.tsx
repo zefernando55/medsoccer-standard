@@ -4,10 +4,12 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Building2, Check, RefreshCw, Plus, ArrowRight, Shield } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { usePermissions } from '@/hooks/usePermissions'
 
 export default function OrganizationSelector() {
     const { t } = useI18n()
     const supabase = createClient()
+    const { isSuperAdmin, loading: permLoading } = usePermissions()
     const [organizations, setOrganizations] = useState<any[]>([])
     const [currentOrgId, setCurrentOrgId] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
@@ -33,21 +35,38 @@ export default function OrganizationSelector() {
 
             setCurrentOrgId(profile?.current_organization_id)
 
-            // Get all orgs user is member of
-            const { data, error } = await supabase
-                .from('organization_members')
-                .select(`
-                    role,
-                    organizations (
-                        id,
-                        name,
-                        slug
-                    )
-                `)
-                .eq('user_id', user.id)
+            if (isSuperAdmin) {
+                // SuperAdmin: Fetch all organizations
+                const { data, error } = await supabase.rpc('get_admin_organizations')
+                if (error) throw error
 
-            if (error) throw error
-            setOrganizations(data || [])
+                // Map to the same format
+                const formattedOrgs = data.map((o: any) => ({
+                    role: 'superadmin',
+                    organizations: {
+                        id: o.id,
+                        name: o.name,
+                        slug: o.slug
+                    }
+                }))
+                setOrganizations(formattedOrgs)
+            } else {
+                // Normal user: Get all orgs user is member of
+                const { data, error } = await supabase
+                    .from('organization_members')
+                    .select(`
+                        role,
+                        organizations (
+                            id,
+                            name,
+                            slug
+                        )
+                    `)
+                    .eq('user_id', user.id)
+
+                if (error) throw error
+                setOrganizations(data || [])
+            }
         } catch (error) {
             console.error('Error fetching organizations:', error)
         } finally {

@@ -139,11 +139,15 @@ export async function POST() {
                     const activityName = activity.name || ""
                     const normalizedTags = Array.isArray(tags) ? tags.map((t: any) => String(t).toLowerCase()) : []
 
+                    const normalizedDayCode = String(dayCode).toUpperCase().trim()
+
                     // Determinar si es partido para el tipo interno
-                    const isMatch = normalizedTags.some(t => t.includes('partido') || t.includes('match') || t.includes('juego')) ||
+                    const isMatch = normalizedTags.some(t => t.includes('partido') || t.includes('match') || t.includes('juego') || t === 'md') ||
                         activityName.toLowerCase().includes('partido') ||
                         activityName.toLowerCase().includes('match') ||
-                        String(dayCode).toUpperCase().includes('MD') && (String(dayCode).toUpperCase() === 'MD' || String(dayCode).toUpperCase().includes('PARTIDO'))
+                        normalizedDayCode === 'MD' ||
+                        normalizedDayCode.includes('PARTIDO') ||
+                        normalizedDayCode.includes('MATCH')
 
                     let finalLabel = String(dayCode).trim()
 

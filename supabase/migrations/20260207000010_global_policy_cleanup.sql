@@ -20,6 +20,15 @@ BEGIN
     END LOOP;
 END $$;
 
+-- 0. SELF-HEALING: Ensure organization_id exists on all tables we are about to protect
+ALTER TABLE public.players ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+ALTER TABLE public.staff ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+ALTER TABLE public.injuries ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+ALTER TABLE public.treatments ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+ALTER TABLE public.sessions ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+ALTER TABLE public.wellness_logs ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+ALTER TABLE public.club_settings ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+
 -- After dropping EVERYTHING, we MUST re-apply the multi-tenant policies
 -- to ensure the system is not left wide open.
 

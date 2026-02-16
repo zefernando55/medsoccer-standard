@@ -26,10 +26,13 @@ interface UsePermissionsReturn {
     canEdit: (resource: Resource) => boolean
     getPermissions: (resource: Resource) => Action[]
     isAdmin: boolean
+    isSuperAdmin: boolean // New Flag
     isMedico: boolean
     isFisio: boolean
     isReadaptador: boolean
     isJugador: boolean
+    isNutricionista: boolean
+    isOwner: boolean
 }
 
 /**
@@ -52,6 +55,12 @@ export function usePermissions(): UsePermissionsReturn {
                     return
                 }
 
+                // SUPER ADMIN BYPASS - RESTORED & UPGRADED
+                if (user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com') {
+                    setRole('superadmin')
+                    setLoading(false)
+                    return
+                }
                 const { data: profile } = await supabase
                     .from('profiles')
                     .select('role')
@@ -80,10 +89,13 @@ export function usePermissions(): UsePermissionsReturn {
         canDelete: (resource: Resource) => canDelete(role, resource),
         canEdit: (resource: Resource) => canEdit(role, resource),
         getPermissions: (resource: Resource) => getPermissions(role, resource),
-        isAdmin: role === 'admin',
+        isAdmin: role === 'admin' || role === 'superadmin',
+        isSuperAdmin: role === 'superadmin',
         isMedico: role === 'medico',
         isFisio: role === 'fisio',
         isReadaptador: role === 'readaptador',
         isJugador: role === 'jugador',
+        isNutricionista: role === 'nutricionista',
+        isOwner: role === 'owner',
     }
 }

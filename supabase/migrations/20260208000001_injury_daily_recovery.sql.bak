@@ -1,0 +1,39 @@
+
+-- Daily recovery progress tracking for injuries
+CREATE TABLE IF NOT EXISTS public.injury_recovery_daily (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    injury_id UUID NOT NULL REFERENCES public.injuries(id) ON DELETE CASCADE,
+    recovery_date DATE NOT NULL,
+    recovery_percentage INTEGER NOT NULL CHECK (recovery_percentage >= 0 AND recovery_percentage <= 100),
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    organization_id UUID REFERENCES public.organizations(id) ON DELETE CASCADE,
+    
+    UNIQUE(injury_id, recovery_date)
+);
+
+-- RLS
+ALTER TABLE public.injury_recovery_daily ENABLE ROW LEVEL SECURITY;
+
+-- Index
+CREATE INDEX IF NOT EXISTS idx_injury_recovery_daily_injury ON public.injury_recovery_daily(injury_id);
+
+-- Trigger for updated_at
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_injury_recovery_daily_updated_at') THEN
+        CREATE TRIGGER update_injury_recovery_daily_updated_at
+            BEFORE UPDATE ON public.injury_recovery_daily
+            FOR EACH ROW
+            EXECUTE PROCEDURE update_updated_at_column();
+    END IF;
+END $$;

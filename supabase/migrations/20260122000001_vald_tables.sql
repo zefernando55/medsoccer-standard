@@ -2,7 +2,7 @@
 -- Stores high-precision data from VALD platforms (ForceFrame, DynaMo, ForceDecks)
 
 CREATE TABLE IF NOT EXISTS public.vald_tests (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     player_id UUID REFERENCES public.players(id) ON DELETE CASCADE NOT NULL,
     test_date DATE NOT NULL,
     test_time TIME,

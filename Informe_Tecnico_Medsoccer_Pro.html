@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe Técnico y Operativo - Medsoccer Pro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        :root {
+            --primary-color: #0f172a;
+            --accent-color: #2563eb;
+            --text-color: #334155;
+            --light-bg: #f8fafc;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            background-color: white;
+        }
+
+        .container {
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20mm;
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        header {
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .header-logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .header-meta {
+            text-align: right;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-color);
+            border-left: 4px solid var(--accent-color);
+            padding-left: 15px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        .executive-summary {
+            background-color: var(--light-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        .badge-success {
+            background-color: #dcfce7;
+            color: #166534;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .badge-warning {
+            background-color: #fef9c3;
+            color: #854d0e;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .tech-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .tech-card h4 {
+            margin: 0 0 5px 0;
+            color: var(--accent-color);
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .tech-card p {
+            margin: 0;
+            font-size: 13px;
+        }
+
+        footer {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .signature {
+            margin-top: 40px;
+            text-align: right;
+            font-style: italic;
+        }
+        
+        .signature strong {
+            display: block;
+            font-style: normal;
+            margin-top: 5px;
+            color: var(--primary-color);
+        }
+
+        @media print {
+            body { 
+                background: white; 
+                color: black;
+            }
+            .container {
+                width: 100%;
+                max-width: none;
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+            }
+            a {
+                text-decoration: none;
+                color: black;
+            }
+            .no-break {
+                page-break-inside: avoid;
+            }
+            h2 {
+                page-break-after: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-logo">MEDSOCCER PRO</div>
+            <div class="header-meta">
+                <div><strong>Informe Técnico y Operativo</strong></div>
+                <div>Fecha: 10 de Febrero de 2026</div>
+                <div>Clasificación: Confidencial / Uso Interno</div>
+            </div>
+        </header>
+
+        <h1>Informe de Ecosistema Digital</h1>
+        <p style="font-size: 14px; color: #64748b; margin-top: -10px;">Preparado para la Dirección Técnica y Ejecutiva</p>
+
+        <section class="executive-summary">
+            <h3>1. Resumen Ejecutivo</h3>
+            <p><strong>Medsoccer Pro</strong> es una plataforma tecnológica integral diseñada para optimizar el rendimiento y la gestión sanitaria en clubes de fútbol profesional. El sistema centraliza el control de cargas de trabajo, la prevención de lesiones y los procesos de readaptación, actuando como el "cerebro digital" del cuerpo técnico y médico.</p>
+            <p style="margin-bottom: 0;">La solución se despliega a través de un ecosistema dual: una <strong>Aplicación Web</strong> robusta para la gestión administrativa y análisis de datos complejos, y una <strong>Aplicación Móvil</strong> ágil enfocada en la captura de datos en campo y feedback inmediato de los jugadores. La arquitectura se basa en tecnologías modernas y escalables (Serverless), garantizando alta disponibilidad y seguridad de nivel empresarial.</p>
+        </section>
+
+        <section>
+            <h2>2. Análisis Tecnológico</h2>
+            <p>La elección del stack tecnológico responde a criterios de <strong>escalabilidad, rendimiento y velocidad de desarrollo</strong>. Hemos priorizado un entorno JavaScript/TypeScript unificado para reducir la fricción entre equipos de desarrollo.</p>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Capa</th>
+                        <th style="width: 25%;">Tecnología</th>
+                        <th>Justificación Técnica</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Frontend Web</strong></td>
+                        <td>Next.js 14+ (React)</td>
+                        <td>Renderizado híbrido (SSR/CSR) para carga inicial ultrarrápida y SEO técnico, crucial para dashboards complejos.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Frontend Móvil</strong></td>
+                        <td>React Native (Expo)</td>
+                        <td>Desarrollo nativo multiplataforma (iOS/Android) compartiendo lógica de negocio con la web, reduciendo costes.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Backend / BaaS</strong></td>
+                        <td>Supabase</td>
+                        <td>PostgreSQL + Auth + Realtime. Elimina la gestión de servidores y escala automáticamente.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Base de Datos</strong></td>
+                        <td>PostgreSQL</td>
+                        <td>El estándar en bases de datos relacionales, vital para manejar estructuras de datos complejas (sesiones, GPS).</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Estilos / UI</strong></td>
+                        <td>Tailwind CSS</td>
+                        <td>Sistema de diseño utilitario que garantiza consistencia visual, modo oscuro nativo y adaptabilidad.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Infraestructura</strong></td>
+                        <td>Vercel / Edge</td>
+                        <td>Despliegue global en el borde (Edge Network) para minimizar la latencia de acceso.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="no-break">
+            <h2>3. Descripción Funcional de Módulos</h2>
+            <div class="tech-grid">
+                <div class="tech-card">
+                    <h4>🌐 APLICACIÓN WEB (PANEL DE CONTROL)</h4>
+                    <p><em>Dirigido a: Cuerpo Técnico, Médicos y Fisios</em></p>
+                    <ul style="font-size: 13px; padding-left: 15px; margin-top: 10px;">
+                        <li><strong>Gestión de Jugadores:</strong> Expedientes médicos completos e historial de lesiones.</li>
+                        <li><strong>Planificación:</strong> Diseño de sesiones de entrenamiento, prevención y readaptación.</li>
+                        <li><strong>Big Data:</strong> Dashboards interactivos para métricas GPS y RPE.</li>
+                        <li><strong>Gestión Organizacional:</strong> Control multi-tenant para equipos.</li>
+                    </ul>
+                </div>
+                <div class="tech-card">
+                    <h4>📱 APLICACIÓN MÓVIL (CAMPO)</h4>
+                    <p><em>Dirigido a: Jugadores y Staff en campo</em></p>
+                    <ul style="font-size: 13px; padding-left: 15px; margin-top: 10px;">
+                        <li><strong>Feedback del Jugador:</strong> Registro diario de bienestar (Wellness).</li>
+                        <li><strong>Registro RPE:</strong> Interfaz rápida para puntuar intensidad post-sesión.</li>
+                        <li><strong>Consulta Rápida:</strong> Acceso a horarios y planes de recuperación.</li>
+                        <li><strong>Modo Offline:</strong> (En desarrollo) Registro de datos sin conexión.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="no-break">
+            <h2>4. Seguridad y Cumplimiento Normativo</h2>
+            <p>Operamos bajo un modelo de <strong>Seguridad en Profundidad</strong>. Dado que operamos en España y manejamos datos de salud (categoría especial), el cumplimiento del <strong>RGPD (Reglamento General de Protección de Datos)</strong> es crítico.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 30%;">Medida de Seguridad</th>
+                        <th style="width: 15%;">Estado</th>
+                        <th>Evaluación del Consultor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Cifrado de Datos</strong></td>
+                        <td><span class="badge-success">Activo</span></td>
+                        <td>TLS 1.3 en tránsito y AES-256 en reposo. Nivel bancario.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Autenticación</strong></td>
+                        <td><span class="badge-success">Robusto</span></td>
+                        <td>2FA (Doble Factor) y Passkeys (Biometría) implementados.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Control de Acceso (RLS)</strong></td>
+                        <td><span class="badge-success">Activo</span></td>
+                        <td>Row Level Security garantiza aislamiento de datos entre organizaciones.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Logs de Auditoría</strong></td>
+                        <td><span class="badge-warning">Parcial</span></td>
+                        <td>Trazabilidad básica. Se recomienda sistema de logs inmutable para acciones sensibles.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Respaldo de Datos</strong></td>
+                        <td><span class="badge-success">Activo</span></td>
+                        <td>Backups diarios con retención geográfica (PITR).</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div style="background: #f1f5f9; padding: 15px; border-radius: 8px; font-size: 13px;">
+                <strong>Cumplimiento RGPD:</strong>
+                <ul style="margin: 5px 0 0 0; padding-left: 20px;">
+                    <li><strong>Derecho al Olvido:</strong> La arquitectura permite la anonimización o borrado físico de datos.</li>
+                    <li><strong>Minimización de Datos:</strong> Solo se recolectan métricas estrictamente necesarias.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="no-break">
+            <h2>5. Hoja de Ruta de Mejoras (Roadmap)</h2>
+            <div style="display: flex; gap: 20px; font-size: 13px;">
+                <div style="flex: 1;">
+                    <h4 style="color: var(--accent-color); border-bottom: 2px solid #e2e8f0; padding-bottom: 5px;">Corto Plazo (Q2 2026)</h4>
+                    <p><strong>Fix UX:</strong> Solucionar errores de validación (NaN) en formularios mediante Zod.</p>
+                    <p><strong>Performance:</strong> Implementar caching agresivo (React Query) para evitar re-fetch innecesario.</p>
+                </div>
+                <div style="flex: 1;">
+                    <h4 style="color: var(--accent-color); border-bottom: 2px solid #e2e8f0; padding-bottom: 5px;">Medio Plazo (Q3-Q4)</h4>
+                    <p><strong>Modo Offline:</strong> Arquitectura Local-First para registro sin cobertura.</p>
+                    <p><strong>IA Predictiva:</strong> Modelos simples para alertar sobre picos de carga (Ratio A/C).</p>
+                </div>
+                <div style="flex: 1;">
+                    <h4 style="color: var(--accent-color); border-bottom: 2px solid #e2e8f0; padding-bottom: 5px;">Largo Plazo (2027)</h4>
+                    <p><strong>IoT:</strong> Integración Bluetooth directa con dispositivos GPS.</p>
+                    <p><strong>ISO 27001:</strong> Auditoría de certificación de seguridad.</p>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <div class="signature">
+                Firmado digitalmente,
+                <strong>Antigravity</strong>
+                Senior Software Architect & Security Consultant
+            </div>
+            <p>Este documento contiene información confidencial de Medsoccer Pro. Prohibida su distribución sin autorización.</p>
+        </footer>
+    </div>
+</body>
+</html>

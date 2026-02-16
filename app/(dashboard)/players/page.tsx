@@ -13,17 +13,30 @@ export default async function PlayersPage() {
         redirect('/login')
     }
 
-    // Get user role
+    // Get user profile and organization
     const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, current_organization_id')
         .eq('id', user.id)
         .single()
 
-    // Get players based on role
+    let organizationId = profile?.current_organization_id
+
+    // Fallback for Super Admin
+    if (!organizationId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com')) {
+        const { data: firstOrg } = await supabase.from('organizations').select('id').limit(1).single()
+        organizationId = firstOrg?.id
+    }
+
+    if (!organizationId) {
+        return <div className="p-8 text-center text-muted-foreground">No hay organización vinculada a este perfil.</div>
+    }
+
+    // Get players based on role and organization
     let playersQuery = supabase
         .from('players')
         .select('*')
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
 
     // If user is a player, only show their own profile
@@ -33,22 +46,30 @@ export default async function PlayersPage() {
 
     const { data: players } = await playersQuery.order('name')
 
-    // Fetch active incidents & Today's wellness for alerts
-    const { data: incidents } = await supabase.from('incidents').select('*').eq('active', true)
+    // Fetch alerts filtered by organization
+    const { data: incidents } = await supabase
+        .from('incidents')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .eq('active', true)
 
-    // Fetch active injuries to determine real status
+    // Fetch active injuries filtered by organization
     const { data: activeInjuries } = await supabase
         .from('injuries')
         .select('id, player_id, competitive_discharge_date')
+        .eq('organization_id', organizationId)
         .is('actual_recovery_date', null)
         .is('deleted_at', null)
 
-    const { data: wellness } = await supabase.from('wellness_logs').select('*').eq('log_date', new Date().toISOString().split('T')[0])
+    const { data: wellness } = await supabase
+        .from('wellness_logs')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .eq('log_date', new Date().toISOString().split('T')[0])
 
     return (
         <PlayersPageClient
             initialPlayers={players || []}
-            userRole={profile?.role}
             incidents={incidents || []}
             activeInjuries={activeInjuries || []}
             wellness={wellness || []}

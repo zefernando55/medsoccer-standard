@@ -20,19 +20,32 @@ export default function LoginPage() {
         setLoading(true)
 
         try {
-            const { error } = await supabase.auth.signInWithPassword({
+            const { data: { user }, error } = await supabase.auth.signInWithPassword({
                 email,
                 password,
             })
 
             if (error) throw error
 
+            if (user) {
+                // Check if user has 2FA enabled
+                const { data: twoFactorData } = await supabase
+                    .from('user_2fa')
+                    .select('enabled')
+                    .eq('user_id', user.id)
+                    .single()
+
+                if (twoFactorData?.enabled) {
+                    router.push('/verify-2fa')
+                    return
+                }
+            }
+
             router.push('/')
             router.refresh()
         } catch (err: any) {
             setError(err.message || 'Error al iniciar sesión')
-        } finally {
-            setLoading(false)
+            setLoading(false) // Only stop loading on error, otherwise keep loading while redirecting
         }
     }
 
@@ -103,10 +116,19 @@ export default function LoginPage() {
                             </div>
                         </div>
 
+                        <div className="flex justify-end px-1">
+                            <Link
+                                href="/forgot-password"
+                                className="text-xs font-bold text-blue-200/40 hover:text-blue-300 transition-colors"
+                            >
+                                ¿Olvidaste tu contraseña?
+                            </Link>
+                        </div>
+
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-4"
+                            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
                         >
                             {loading ? (
                                 <>
@@ -117,28 +139,19 @@ export default function LoginPage() {
                                 'Iniciar Sesión'
                             )}
                         </button>
-                    </form>
 
-                    {/* Test Accounts Hint */}
-                    <div className="mt-8 pt-6 border-t border-white/5">
-                        <p className="text-center text-xs font-medium text-blue-200/40 mb-4 px-4">
-                            CUENTAS DE PRUEBA
-                        </p>
-                        <div className="grid grid-cols-1 gap-2 text-xs text-blue-200/60 bg-black/20 p-4 rounded-xl">
-                            <div className="flex justify-between items-center p-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group" onClick={() => { setEmail('admin@club.com'); setPassword('Admin123!') }}>
-                                <span className="flex items-center gap-2"><User className="w-3 h-3 text-blue-400" /> Admin</span>
-                                <span className="font-mono text-blue-200/40 group-hover:text-blue-200 transition-colors">admin@club.com</span>
-                            </div>
-                            <div className="flex justify-between items-center p-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group" onClick={() => { setEmail('medico@club.com'); setPassword('Medico123!') }}>
-                                <span className="flex items-center gap-2"><Activity className="w-3 h-3 text-emerald-400" /> Médico</span>
-                                <span className="font-mono text-blue-200/40 group-hover:text-blue-200 transition-colors">medico@club.com</span>
-                            </div>
-                            <div className="flex justify-between items-center p-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group" onClick={() => { setEmail('jugador@club.com'); setPassword('Jugador123!') }}>
-                                <span className="flex items-center gap-2"><User className="w-3 h-3 text-purple-400" /> Jugador</span>
-                                <span className="font-mono text-blue-200/40 group-hover:text-blue-200 transition-colors">jugador@club.com</span>
-                            </div>
+                        <div className="text-center mt-6">
+                            <p className="text-blue-200/60 text-sm">
+                                ¿No tienes cuenta?{' '}
+                                <Link
+                                    href="/register"
+                                    className="text-white font-bold hover:text-blue-300 transition-colors"
+                                >
+                                    Regístrate gratis
+                                </Link>
+                            </p>
                         </div>
-                    </div>
+                    </form>
                 </div>
             </div>
         </div>

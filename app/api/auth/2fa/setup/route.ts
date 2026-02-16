@@ -16,8 +16,10 @@ export async function POST(request: Request) {
 
         // Generate TOTP secret
         const secret = speakeasy.generateSecret({
-            name: `MedsoccerPro (${user.email})`,
-            length: 32
+            issuer: 'MedsoccerPro',
+            name: `MedsoccerPro:${user.email}`,
+            length: 20,
+            otpauth_url: true
         })
 
         // Generate backup codes
@@ -33,16 +35,20 @@ export async function POST(request: Request) {
                 secret: secret.base32, // In production, encrypt this
                 backup_codes: backupCodes, // In production, hash these
                 enabled: false // Not enabled until verified
-            })
+            }, { onConflict: 'user_id' })
 
         if (insertError) {
             console.error('Error storing 2FA data:', insertError)
-            return NextResponse.json({ error: 'Failed to setup 2FA' }, { status: 500 })
+            return NextResponse.json({ error: `Failed to setup 2FA: ${insertError.message}` }, { status: 500 })
         }
+
+        // Manually construct the otpauth URL to ensure reliability
+        const label = `MedsoccerPro:${user.email}`
+        const otpauthUrl = secret.otpauth_url || `otpauth://totp/${encodeURIComponent(label)}?secret=${secret.base32}&issuer=MedsoccerPro`
 
         return NextResponse.json({
             secret: secret.base32,
-            qrCode: secret.otpauth_url,
+            qrCode: otpauthUrl,
             backupCodes
         })
 

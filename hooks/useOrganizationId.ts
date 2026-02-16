@@ -27,7 +27,21 @@ export function useOrganizationId() {
                     .eq('id', user.id)
                     .single()
 
-                setOrganizationId(profile?.current_organization_id || null)
+                let orgId = profile?.current_organization_id || null
+
+                if (!orgId) {
+                    const { data: memberships } = await supabase
+                        .from('organization_members')
+                        .select('organization_id')
+                        .eq('user_id', user.id)
+                        .limit(1)
+
+                    if (memberships && memberships.length > 0) {
+                        orgId = memberships[0].organization_id
+                    }
+                }
+
+                setOrganizationId(orgId)
             } catch (error) {
                 console.error('Error fetching organization ID:', error)
                 setOrganizationId(null)

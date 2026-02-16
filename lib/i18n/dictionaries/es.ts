@@ -105,6 +105,7 @@ export const es = {
         exercises: 'Ejercicios',
         calendar: 'Calendario',
         notifications: 'Avisos',
+        nutrition: 'Nutrición',
         alerts: {
             today_title: 'Alertas de Hoy',
             history_title: 'Historial de Alertas',
@@ -130,6 +131,90 @@ export const es = {
         training_load: 'Carga de Entrenamiento',
         recent_activity: 'Actividad Reciente',
         wellness_status: 'Estado de Bienestar',
+        days_lost_cost: 'DÍAS PERDIDOS (COSTE)',
+    },
+    nutrition: {
+        title: 'Gestión Nutricional',
+        subtitle: 'Control de suplementación, hidratación y menús.',
+        supplements: 'Suplementación',
+        hydration: 'Hidratación',
+        menus: 'Menús',
+        energy_supplements: 'Suplementos Energéticos',
+        timing: {
+            pre: 'Pre entreno',
+            during: 'Durante entreno',
+            post: 'Post entreno'
+        },
+        duration: 'Duración de pauta',
+        pre_weight: 'Peso Pre (kg)',
+        post_weight: 'Peso Post (kg)',
+        fluid_intake: 'Ingesta (ml)',
+        urine_color: 'Color Orina',
+        dehydration: 'Deshidratación',
+        sweat_loss: 'Pérdida Sudor',
+        weekly_plan: 'Plan Semanal',
+        send_survey: 'Enviar Encuesta',
+        active_pautas: 'Pautas Activas',
+        new_supplement: 'Nueva Suplementación',
+        new_hydration: 'Nuevo Registro Hidratación',
+        new_menu: 'Nuevo Menú',
+        recipients: 'Destinatarios',
+        recipients_all: 'Toda la plantilla',
+        recipients_selection: 'Seleccionar jugadores',
+        recipients_individual: 'Individual',
+        recipients_group: 'Grupo específico',
+        select_recipients: 'Seleccionar destinatarios',
+        send_menu_btn: 'Enviar Menú Now',
+        sent_success: 'Menú enviado correctamente',
+        summary: 'Resumen',
+        charts: {
+            history_title: 'Historial de Hidratación',
+            daily_status_title: 'Estado Diario de Hidratación',
+            status_summary_title: 'Resumen de Estado',
+            score_label: 'Puntuación (mOsm)',
+            hydrated: 'Hidratado',
+            mildly_dehydrated: 'Desh. Leve',
+            moderately_dehydrated: 'Desh. Moderada',
+            severely_dehydrated: 'Desh. Severa',
+            filter_day: 'Hoy',
+            filter_week: 'Semana',
+            filter_month: 'Mes',
+            filter_all: 'Todos'
+        },
+        mx3: {
+            sync_btn: 'Sincronizar MX3',
+            mapping_btn: 'Mapeo MX3',
+            import_csv: 'Importar CSV',
+            reset_btn: 'Reset Mapeo',
+            reset_confirm: '¿Estás seguro de que quieres borrar todos los vínculos actuales de MX3?',
+            reset_success: 'Vínculos borrados. Por favor, vuelve a entrar en "Mapeo MX3" para re-vincular a tus jugadores.',
+            search_placeholder: 'Buscar jugador o fecha...',
+            mapping_modal: {
+                title: 'Mapeo de Jugadores MX3',
+                subtitle: 'Vincula los perfiles de Medsoccer con los de MX3 Portal',
+                search: 'Buscar jugador...',
+                loading: 'Cargando datos de MX3...',
+                no_players: 'No se encontraron jugadores con ese nombre',
+                linked: 'Vinculado',
+                not_linked: '-- No vinculado --',
+                no_api_profiles: 'No se recibieron perfiles de la API de MX3',
+                close: 'Cerrar y Actualizar'
+            },
+            csv_modal: {
+                title: 'Importar CSV Hidratación',
+                subtitle: 'Sube un archivo .csv con columnas: Jugador, Fecha, SOSM, Status',
+                select_file: 'Seleccionar Archivo CSV',
+                drag_drop: 'Arrastra o haz clic para subir',
+                change: 'Cambiar',
+                original: 'Original',
+                recognized: 'Reconocido como',
+                not_recognized: 'No reconocido',
+                more_rows: 'Y {count} filas más...',
+                no_players_error: 'No se han reconocido jugadores en el archivo. Verifica los nombres.',
+                importing: 'Importando...',
+                import_btn: 'Importar Datos'
+            }
+        }
     },
     players: {
         filter_by_player: 'Filtrar por Jugador',
@@ -210,7 +295,8 @@ export const es = {
             consultations: 'Consultas Médicas',
             internal_load: 'Carga Interna',
             external_load: 'Carga Externa',
-            rpe_post_training: 'RPE Post-Entreno'
+            rpe_post_training: 'RPE Post-Entreno',
+            nutrition: 'Nutrición'
         },
         detail: {
             no_injuries: 'No hay historial de lesiones',
@@ -1618,7 +1704,8 @@ export const es = {
                 discomfort: 'Molestia',
                 injury: 'Lesión',
                 illness: 'Enfermedad',
-                treatment: 'Tratamiento',
+                treatment: 'Solicitud de tratamiento',
+                training: 'Solicitud de entrenamiento',
                 other: 'Otro'
             }
         },

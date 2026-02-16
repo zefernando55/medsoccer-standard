@@ -5,6 +5,12 @@
 -- to automatically assign the default organization
 -- =====================================================
 
+-- =====================================================
+
+-- Ensure column exists (self-healing)
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS current_organization_id UUID REFERENCES public.organizations(id);
+CREATE INDEX IF NOT EXISTS idx_profiles_current_org ON public.profiles(current_organization_id);
+
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 DECLARE

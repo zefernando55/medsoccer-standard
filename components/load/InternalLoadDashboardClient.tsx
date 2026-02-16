@@ -29,9 +29,15 @@ interface InternalLoadDashboardClientProps {
     player: any
     rpeLogs: any[]
     wellnessLogs: any[]
+    sessionLogs?: any[]
 }
 
-export default function InternalLoadDashboardClient({ player, rpeLogs, wellnessLogs }: InternalLoadDashboardClientProps) {
+export default function InternalLoadDashboardClient({
+    player,
+    rpeLogs,
+    wellnessLogs,
+    sessionLogs = []
+}: InternalLoadDashboardClientProps) {
     const { t, language } = useI18n()
     const router = useRouter()
     const currentLocale = locales[language] || es
@@ -40,10 +46,27 @@ export default function InternalLoadDashboardClient({ player, rpeLogs, wellnessL
     // Process Data
     const { processedData, currentMetrics, alerts } = useMemo(() => {
         // 1. Map RPE logs to Daily Load
-        const dailyLoads: DailyLoad[] = rpeLogs.map(log => ({
-            date: log.date || (log.created_at ? log.created_at.split('T')[0] : ''),
-            load: calculateDailyLoad(log.rpe_value, log.session_duration)
+        // 1. Map RPE logs (Team Sessions) to Daily Load
+        const teamLoads: DailyLoad[] = rpeLogs.map(log => {
+            // Fix: Prioritize duration from linked event, fallback to default if missing
+            const duration = log.calendar_events?.duration
+                || log.session_duration
+                || (log.session_type === 'match' ? 90 : 60);
+
+            return {
+                date: log.date || (log.created_at ? log.created_at.split('T')[0] : ''),
+                load: calculateDailyLoad(log.rpe_value, duration)
+            }
+        }).filter(l => l.date)
+
+        // 1.5 Map Readaptation Sessions (sessionLogs) to Daily Load
+        const sessionLoads: DailyLoad[] = (sessionLogs || []).map(sess => ({
+            date: sess.session_date ? sess.session_date.split('T')[0] : '',
+            load: calculateDailyLoad(sess.rpe, sess.duration_minutes)
         })).filter(l => l.date)
+
+        // Combine both sources
+        const dailyLoads: DailyLoad[] = [...teamLoads, ...sessionLoads]
 
         // 2. Map Wellness Logs
         const wellnessMap = new Map()
@@ -71,7 +94,11 @@ export default function InternalLoadDashboardClient({ player, rpeLogs, wellnessL
             const acwr = calculateACWR(relevantLoads, dateStr)
             const ewma = calculateEWMA(relevantLoads, dateStr)
             const wellness = wellnessMap.get(dateStr)
-            const dayLoad = dailyLoads.find(l => l.date === dateStr)?.load || 0
+
+            // Fix: SUM loads if there are multiple sessions in a day
+            const dayLoad = dailyLoads
+                .filter(l => l.date === dateStr)
+                .reduce((acc, curr) => acc + curr.load, 0)
 
             // Add to dataset if within visible range
             if (i <= dateRange) {

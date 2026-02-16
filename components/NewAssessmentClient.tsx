@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight, Plus } from 'lucide-react'
+import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight, Plus, UploadCloud } from 'lucide-react'
+import ImportBodyCompositionModal from '@/components/ImportBodyCompositionModal'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
@@ -43,6 +44,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const [selectedPlayer, setSelectedPlayer] = useState('')
     const [selectedType, setSelectedType] = useState('')
     const [loading, setLoading] = useState(false)
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false)
 
     // Form data states
     const [fieldData, setFieldData] = useState({ sprint_10m: '', sprint_20m: '', sprint_30m: '', yo_yo_ir1_distance: '', yo_yo_ir2_distance: '', ift_30_15_speed: '', ift_30_15_vo2max: '', rsa_best_time: '', rsa_worst_time: '', rsa_mean_time: '', rsa_fatigue_index: '', cod_505_left: '', cod_505_right: '', cod_illinois: '', notes: '' })
@@ -267,6 +269,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_left: t.is_unilateral ? parseFloat(t.value_left) || null : null,
                     value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
                     value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
+                    notes: strengthData.notes,
                     organization_id: organizationId
                 })),
                 ...isometricTests.map(t => ({
@@ -278,12 +281,13 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_left: t.is_unilateral ? parseFloat(t.value_left) || null : null,
                     value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
                     value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
+                    notes: strengthData.notes,
                     organization_id: organizationId
                 }))
             ].filter(r => r.value_left !== null || r.value_right !== null || r.value_bilateral !== null)
 
             if (results.length > 0) {
-                const { error } = await supabase.from('performance_test_results').insert(results)
+                const { error } = await supabase.from('performance_test_results').upsert(results, { onConflict: 'player_id, assessment_date, test_type_name' })
                 if (error) throw error
             }
 
@@ -304,19 +308,19 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 'cinematic_lateral_swift_sdt_left', 'cinematic_lateral_swift_sdt_right', 'cinematic_drop_pelvico_sdt_left', 'cinematic_drop_pelvico_sdt_right', 'cinematic_valgo_rodilla_sdt_left', 'cinematic_valgo_rodilla_sdt_right',
                 'cinematic_asimetria_side_bend', 'side_bend_left', 'side_bend_right', 'cinematic_single_leg_stand_left', 'cinematic_single_leg_stand_right'
             ]
-            const payload = {
+            const payload: any = {
                 player_id: selectedPlayer,
-                assessment_date: selectedDate,
-                test_date: selectedDate, // For vald_tests which uses test_date
                 ...Object.fromEntries(Object.entries(data).map(([k, v]) => [
                     k, v === '' ? null : (stringFields.includes(k) ? v : parseFloat(v as string))
                 ])),
                 organization_id: organizationId
             }
 
-            // Remove assessment_date if it's vald_tests as it uses test_date
+            // Correct date field depending on the table
             if (table === 'vald_tests') {
-                delete (payload as any).assessment_date
+                payload.test_date = selectedDate
+            } else {
+                payload.assessment_date = selectedDate
             }
 
             const { error } = await supabase.from(table).insert(payload)
@@ -399,7 +403,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 notes: bodyData.notes,
                 organization_id: organizationId
             }
-            const { error } = await supabase.from('body_composition').insert(payload)
+            const { error } = await supabase.from('body_composition').upsert(payload, { onConflict: 'player_id, assessment_date' })
             if (error) throw error
             alert('Valoración guardada correctamente')
             router.push(`/assessments/player/${selectedPlayer}`)
@@ -461,6 +465,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     <div><h1 className="text-3xl font-black">{t('assessments.body_stats_title')}</h1><p className="text-primary font-bold text-xs uppercase tracking-widest">{currentPlayerName}</p></div>
                     <div className="flex gap-4">
                         <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl border border-border hover:bg-muted font-bold">{t('assessments.cancel')}</button>
+                        <button onClick={() => setIsImportModalOpen(true)} className="px-5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold flex items-center gap-2"><UploadCloud size={18} /> Importar</button>
                         <button onClick={calculateBodyStats} className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center gap-2"><Calculator size={18} />{t('assessments.calculate')}</button>
                         <button onClick={handleSaveBody} disabled={loading} className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary text-primary-foreground font-black shadow-lg flex items-center gap-2"><Save size={18} />{t('assessments.save')}</button>
                     </div>
@@ -602,6 +607,13 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 </div>
 
                 <div className="bg-card rounded-[2rem] border border-border p-8 mt-6 shadow-lg"><label className="text-[10px] font-black uppercase text-muted-foreground block mb-3">{t('assessments.form.notes_label')}</label><textarea value={bodyData.notes} onChange={e => setBodyData({ ...bodyData, notes: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 text-sm font-medium min-h-[120px] focus:ring-2 focus:ring-primary outline-none" placeholder={t('assessments.body.notes_placeholder')} /></div>
+
+                <ImportBodyCompositionModal
+                    isOpen={isImportModalOpen}
+                    onClose={() => setIsImportModalOpen(false)}
+                    players={players}
+                    onSuccess={() => {/* Optional: maybe refresh or notify */ }}
+                />
             </div>
         )
     }
@@ -677,7 +689,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                         <div className="flex-1 md:w-24">
                                             <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.left')}</label>
                                             <input
-                                                type="number"
+                                                type="text"
+                                                inputMode="decimal"
                                                 className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
                                                 value={row.value_left}
                                                 onChange={(e) => handleUpdateTestRow(category as any, idx, 'value_left', e.target.value)}
@@ -687,7 +700,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                         <div className="flex-1 md:w-24">
                                             <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.right')}</label>
                                             <input
-                                                type="number"
+                                                type="text"
+                                                inputMode="decimal"
                                                 className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
                                                 value={row.value_right}
                                                 onChange={(e) => handleUpdateTestRow(category as any, idx, 'value_right', e.target.value)}
@@ -699,7 +713,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     <div className="w-full md:w-32">
                                         <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.bilateral_total')}</label>
                                         <input
-                                            type="number"
+                                            type="text"
+                                            inputMode="decimal"
                                             className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-purple-500/50"
                                             value={row.value_bilateral}
                                             onChange={(e) => handleUpdateTestRow(category as any, idx, 'value_bilateral', e.target.value)}

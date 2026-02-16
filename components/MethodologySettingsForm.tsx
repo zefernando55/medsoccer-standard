@@ -57,10 +57,13 @@ export default function MethodologySettingsForm() {
     const [treatments, setTreatments] = useState<MethodologyTreatmentTechnique[]>([])
 
     useEffect(() => {
-        fetchConfig()
-    }, [])
+        if (organizationId) {
+            fetchConfig()
+        }
+    }, [organizationId])
 
     const fetchConfig = async () => {
+        if (!organizationId) return
         setLoading(true)
         try {
             const [pRes, eRes, tRes] = await Promise.all([
@@ -69,9 +72,39 @@ export default function MethodologySettingsForm() {
                 supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', organizationId).order('sort_order')
             ])
 
-            if (pRes.data) setPhases(pRes.data)
-            if (eRes.data) setExerciseTypes(eRes.data)
-            if (tRes.data) setTreatments(tRes.data)
+            let pData = pRes.data || []
+            let eData = eRes.data || []
+            let tData = tRes.data || []
+
+            // fallback to global defaults or default org if empty
+            if (pData.length === 0 && eData.length === 0 && tData.length === 0) {
+                const [pDef, eDef, tDef] = await Promise.all([
+                    supabase.from('methodology_phases').select('*').is('organization_id', null).order('sort_order'),
+                    supabase.from('methodology_exercise_types').select('*').is('organization_id', null).order('sort_order'),
+                    supabase.from('methodology_treatment_techniques').select('*').is('organization_id', null).order('sort_order')
+                ])
+
+                // If not even nulls, try the default org '000000 ... 1'
+                if ((pDef.data?.length || 0) === 0) {
+                    const [pDeportivo, eDeportivo, tDeportivo] = await Promise.all([
+                        supabase.from('methodology_phases').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
+                        supabase.from('methodology_exercise_types').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
+                        supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order')
+                    ]);
+                    // Map IDs to temp IDs so they are inserted for the current org upon save
+                    pData = (pDeportivo.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
+                    eData = (eDeportivo.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
+                    tData = (tDeportivo.data || []).map(t => ({ ...t, id: `temp-t-${t.id}` }))
+                } else {
+                    pData = (pDef.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
+                    eData = (eDef.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
+                    tData = (tDef.data || []).map(t => ({ ...t, id: `temp-t-${t.id}` }))
+                }
+            }
+
+            setPhases(pData)
+            setExerciseTypes(eData)
+            setTreatments(tData)
         } catch (error) {
             console.error('Error fetching methodology config:', error)
         } finally {

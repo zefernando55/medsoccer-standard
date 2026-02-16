@@ -5,10 +5,12 @@ import { createClient } from '@/lib/supabase/client'
 import { Upload, Save, Building2, Loader2, Image as ImageIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 export default function ClubSettingsForm() {
     const { t } = useI18n()
     const supabase = createClient()
+    const { organization, loading: orgLoading } = useCurrentOrganization()
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [clubName, setClubName] = useState('')
@@ -17,29 +19,12 @@ export default function ClubSettingsForm() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
     useEffect(() => {
-        fetchSettings()
-    }, [])
-
-    const fetchSettings = async () => {
-        try {
-            const { data, error } = await supabase
-                .from('club_settings')
-                .select('*')
-                .limit(1)
-                .maybeSingle()
-
-            if (error) throw error
-
-            if (data) {
-                setClubName(data.club_name)
-                setLogoUrl(data.club_logo_url)
-            }
-        } catch (error) {
-            console.error('Error fetching club settings:', error)
-        } finally {
+        if (!orgLoading && organization) {
+            setClubName(organization.name)
+            setLogoUrl(organization.logo_url)
             setLoading(false)
         }
-    }
+    }, [organization, orgLoading])
 
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files || e.target.files.length === 0) return
@@ -51,6 +36,7 @@ export default function ClubSettingsForm() {
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault()
+        if (!organization) return
         setSaving(true)
 
         try {
@@ -59,9 +45,9 @@ export default function ClubSettingsForm() {
             // 1. Upload Logo if changed
             if (logoFile) {
                 const fileExt = logoFile.name.split('.').pop()
-                const fileName = `club-logo-${Math.random()}.${fileExt}`
+                const fileName = `org-${organization.id}-${Math.random()}.${fileExt}`
                 const { error: uploadError, data } = await supabase.storage
-                    .from('images') // Ensure 'images' bucket exists, or use 'avatars'
+                    .from('images') // Ensure 'images' bucket exists
                     .upload(`${fileName}`, logoFile)
 
                 if (uploadError) throw uploadError
@@ -74,20 +60,20 @@ export default function ClubSettingsForm() {
                 newLogoUrl = publicUrl
             }
 
-            // 2. Update Database
+            // 2. Update Database (Organizations table)
             const { error: updateError } = await supabase
-                .from('club_settings')
+                .from('organizations')
                 .update({
-                    club_name: clubName,
-                    club_logo_url: newLogoUrl,
+                    name: clubName,
+                    logo_url: newLogoUrl,
                     updated_at: new Date().toISOString()
                 })
-                .gt('id', '00000000-0000-0000-0000-000000000000') // Placeholder condition to update all (should only be one)
+                .eq('id', organization.id)
 
             if (updateError) throw updateError
 
-            // Ideally, trigger a global refresh or context update here
-            window.location.reload() // Simple way to refresh Sidebar for now
+            // Trigger refetch of organization context if possible, or reload
+            window.location.reload()
 
         } catch (error) {
             console.error('Error saving settings:', error)
@@ -97,7 +83,7 @@ export default function ClubSettingsForm() {
         }
     }
 
-    if (loading) {
+    if (loading || orgLoading) {
         return (
             <div className="flex items-center justify-center p-12">
                 <Loader2 className="w-8 h-8 animate-spin text-primary/50" />

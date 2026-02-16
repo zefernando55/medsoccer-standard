@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ChevronLeft, ChevronRight, Plus, Heart, Shield, Activity, Users, Calendar as CalendarIcon } from 'lucide-react'
 import CalendarEventModal from '@/components/CalendarEventModal'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 interface CalendarEvent {
     id: string
@@ -73,6 +74,7 @@ const EVENT_TYPES = {
 
 export default function CalendarPage() {
     const { t, language } = useI18n()
+    const { organizationId, loading: orgLoading } = useCurrentOrganization()
     const [currentDate, setCurrentDate] = useState(new Date())
     const [events, setEvents] = useState<CalendarEvent[]>([])
     const [loading, setLoading] = useState(true)
@@ -85,9 +87,13 @@ export default function CalendarPage() {
     const supabase = createClient()
 
     useEffect(() => {
-        loadUserRole()
-        loadEvents()
-    }, [currentDate, activeFilters, view])
+        if (!orgLoading && organizationId) {
+            loadUserRole()
+            loadEvents()
+        } else if (!orgLoading && !organizationId) {
+            setLoading(false)
+        }
+    }, [currentDate, activeFilters, view, organizationId, orgLoading])
 
     const loadUserRole = async () => {
         const { data: { user } } = await supabase.auth.getUser()
@@ -131,9 +137,12 @@ export default function CalendarPage() {
             lastDay = firstDay
         }
 
+        if (!organizationId) return
+
         let query = supabase
             .from('calendar_events')
             .select('*, player:players(name, number), staff:staff(first_name, last_name)')
+            .eq('organization_id', organizationId)
             .gte('event_date', firstDay)
             .lte('event_date', lastDay)
             .is('deleted_at', null)

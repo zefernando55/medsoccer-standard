@@ -7,7 +7,7 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
     Calendar, Clock, Target as TargetIcon, Target, Box, Activity, Eye, X, Users,
     Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
-    Link as LinkIcon, Image as ImageIcon
+    Link as LinkIcon, Image as ImageIcon, Copy
 } from 'lucide-react'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
@@ -20,6 +20,7 @@ import ImageUploader from '@/components/shared/ImageUploader'
 import { useMethodology } from '@/hooks/useMethodology'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
+import { startOfWeek, addDays, getDay, addWeeks, format } from 'date-fns'
 
 const SESSION_PARTS = [
     'Calentamiento',
@@ -77,6 +78,11 @@ export default function SessionForm({
     const [playersRpeLogs, setPlayersRpeLogs] = useState<any[]>([])
     const [gpsMaxValues, setGpsMaxValues] = useState<any>({ match: {} })
 
+    // Recurrence / Scheduling State
+    const [isScheduling, setIsScheduling] = useState(false)
+    const [selectedWeekDays, setSelectedWeekDays] = useState<number[]>([]) // 0 = sun, 1 = mon...
+    const [weeksDuration, setWeeksDuration] = useState(1)
+
     // Exercises
     const [gymExercises, setGymExercises] = useState<Exercise[]>([])
     const [fieldExercises, setFieldExercises] = useState<Exercise[]>([])
@@ -111,6 +117,11 @@ export default function SessionForm({
     const supabase = createClient()
     const router = useRouter()
     const { organizationId } = useOrganizationId()
+
+    const handleDuplicate = () => {
+        if (!initialData?.id) return
+        router.push(`/sessions/new?copy_from=${initialData.id}`)
+    }
 
     const handleDownloadPDF = async () => {
         const input = document.getElementById('session-report-print')
@@ -365,7 +376,7 @@ export default function SessionForm({
         if (type === 'prevention' && playersRpeLogs.length > 0) {
             const sum = playersRpeLogs.reduce((acc, log) => acc + log.rpe_value, 0)
             const avg = Math.round(sum / playersRpeLogs.length)
-            setFormData(prev => ({ ...prev, rpe: avg }))
+            setFormData(prev => ({ ...prev, rpe: isNaN(avg) ? 0 : avg }))
         }
     }, [playersRpeLogs])
 
@@ -499,6 +510,54 @@ export default function SessionForm({
                 staff_id: formData.staff_id || null
             }
 
+            // --- RECURRENCE / SCHEDULING ---
+            if (!initialData?.id && isScheduling && selectedWeekDays.length > 0) {
+                const startDate = new Date(formData.session_date)
+                const targetDates: string[] = []
+                const totalDays = weeksDuration * 7
+
+                for (let i = 0; i < totalDays; i++) {
+                    const d = addDays(startDate, i)
+                    const dayOfWeek = getDay(d) // 0 (Sun) to 6 (Sat)
+                    if (selectedWeekDays.includes(dayOfWeek)) {
+                        targetDates.push(d.toISOString().split('T')[0])
+                    }
+                }
+
+                if (targetDates.length === 0) throw new Error('No dates generated. Check your selection.')
+
+                const playersToProcess = type === 'readaptation' ? [selectedPlayerId] : selectedPlayerIds
+                const recordsToInsert: any[] = []
+
+                for (const date of targetDates) {
+                    for (const pid of playersToProcess) {
+                        recordsToInsert.push({
+                            ...commonData,
+                            session_date: date,
+                            player_id: pid,
+                            injury_id: type === 'readaptation' ? (selectedInjuryId || null) : null,
+                            organization_id: organizationId
+                        })
+                    }
+                }
+
+                if (recordsToInsert.length === 0) throw new Error('No sessions to create.')
+
+                if (recordsToInsert.length > 20 && !confirm(`Vas a crear ${recordsToInsert.length} sesiones. ¿Estás seguro?`)) {
+                    setLoading(false)
+                    return
+                }
+
+                const { error } = await supabase.from('sessions').insert(recordsToInsert)
+                if (error) throw error
+
+                alert(`Se han programado ${recordsToInsert.length} sesiones correctamente.`)
+                router.refresh()
+                onSuccess()
+                return
+            }
+            // -------------------------------
+
             if (initialData?.id) {
                 // UPDATE
                 const { error } = await supabase
@@ -587,10 +646,20 @@ export default function SessionForm({
                 <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
                     <Activity className="w-6 h-6 text-primary" />
                 </div>
-                <div>
+                <div className="flex-1">
                     <h2 className="text-3xl font-black tracking-tight">{initialData?.id ? t('session_form.edit_title') : t('session_form.new_title')}</h2>
                     <p className="text-sm text-muted-foreground">{t('session_form.config_desc')}</p>
                 </div>
+                {initialData?.id && (
+                    <button
+                        type="button"
+                        onClick={handleDuplicate}
+                        className="bg-white dark:bg-zinc-800 text-foreground border border-slate-200 dark:border-zinc-700 px-4 py-2 rounded-xl flex items-center gap-2 transition-all font-bold text-xs shadow-sm hover:shadow-md hover:scale-[1.02]"
+                    >
+                        <Copy className="w-3.5 h-3.5" />
+                        Duplicar
+                    </button>
+                )}
             </div>
 
             <fieldset disabled={readOnly} className="space-y-6">
@@ -711,14 +780,14 @@ export default function SessionForm({
                                 </div>
                                 <div className="relative">
                                     <Activity className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                                    <input type="number" value={formData.duration_minutes} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 pl-8 pr-2 rounded-xl font-bold" />
+                                    <input type="number" value={formData.duration_minutes || 0} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 pl-8 pr-2 rounded-xl font-bold" />
                                 </div>
                             </div>
 
                             {type === 'readaptation' && (
                                 <div className="grid grid-cols-2 gap-2">
                                     <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl" placeholder={t('session_form.microcycle')} />
-                                    <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl text-center font-bold" placeholder={t('session_form.session_no')} />
+                                    <input type="number" value={formData.session_number || 0} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-white dark:bg-zinc-800 border-slate-200 h-9 px-3 rounded-xl text-center font-bold" placeholder={t('session_form.session_no')} />
                                 </div>
                             )}
 
@@ -732,6 +801,73 @@ export default function SessionForm({
                                     <option value="">{t('session_form.select_physio')}</option>
                                     {staff.map(s => <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>)}
                                 </select>
+                            </div>
+
+                            {/* Scheduling UI */}
+                            <div className="pt-2 border-t border-black/5 dark:border-white/5 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground flex items-center gap-1.5 cursor-pointer" onClick={() => !initialData?.id && setIsScheduling(!isScheduling)}>
+                                        <Calendar className="w-3 h-3" />
+                                        Programar / Recurrencia
+                                    </label>
+                                    <button
+                                        type="button"
+                                        disabled={!!initialData?.id}
+                                        onClick={() => setIsScheduling(!isScheduling)}
+                                        className={`w-9 h-5 rounded-full relative transition-colors ${isScheduling ? 'bg-primary' : 'bg-slate-200 dark:bg-zinc-700'} ${initialData?.id ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                    >
+                                        <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all duration-300 ${isScheduling ? 'translate-x-4 ml-auto right-0.5' : 'left-0.5'}`} style={{ left: isScheduling ? 'auto' : '2px', right: isScheduling ? '2px' : 'auto' }} />
+                                    </button>
+                                </div>
+
+                                {isScheduling && (
+                                    <div className="bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-3 space-y-4 border border-slate-200 dark:border-zinc-700/50 animate-in fade-in slide-in-from-top-2">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[9px] font-bold uppercase text-muted-foreground">Frecuencia Semanal</label>
+                                            <div className="flex justify-between gap-1">
+                                                {['D', 'L', 'M', 'X', 'J', 'V', 'S'].map((day, idx) => {
+                                                    const dayValue = idx; // 0=Domingo
+                                                    const isSelected = selectedWeekDays.includes(dayValue);
+                                                    return (
+                                                        <button
+                                                            key={dayValue}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setSelectedWeekDays(prev =>
+                                                                    prev.includes(dayValue) ? prev.filter(d => d !== dayValue) : [...prev, dayValue]
+                                                                )
+                                                            }}
+                                                            className={`w-7 h-7 rounded-full text-[10px] font-bold transition-all ${isSelected ? 'bg-primary text-white shadow-md scale-110' : 'bg-white dark:bg-zinc-700 text-muted-foreground border border-slate-200 dark:border-zinc-600 hover:bg-slate-100'}`}
+                                                        >
+                                                            {day}
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <div className="flex justify-between items-center">
+                                                <label className="text-[9px] font-bold uppercase text-muted-foreground">Duración</label>
+                                                <span className="text-xs font-black bg-primary/10 text-primary px-2 py-0.5 rounded-md">{weeksDuration} {weeksDuration === 1 ? 'Semana' : 'Semanas'}</span>
+                                            </div>
+                                            <input
+                                                type="range"
+                                                min="1"
+                                                max="12"
+                                                step="1"
+                                                value={weeksDuration || 1}
+                                                onChange={(e) => setWeeksDuration(parseInt(e.target.value) || 1)}
+                                                className="w-full accent-primary h-2 bg-slate-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer"
+                                            />
+                                        </div>
+
+                                        <div className="text-[9px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded-lg border border-amber-100 dark:border-amber-800/30 flex gap-2 items-start leading-tight">
+                                            <Info className="w-3 h-3 mt-0.5 shrink-0" />
+                                            <p>Se crearán múltiples sesiones automáticamente según el patrón seleccionado.</p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

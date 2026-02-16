@@ -7,9 +7,11 @@ import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge, Heart } fr
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Line, LineChart, Legend, ReferenceArea, ReferenceLine, ComposedChart } from 'recharts'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 
 export default function InternalLoadPage() {
     const { t, language } = useI18n()
+    const { organizationId, loading: orgLoading } = useCurrentOrganization()
     const supabase = createClient()
     const [period, setPeriod] = useState<'day' | 'week' | 'month'>('week')
     const [view, setView] = useState<'internal' | 'external'>('internal')
@@ -19,10 +21,15 @@ export default function InternalLoadPage() {
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        fetchLoadData()
-    }, [period])
+        if (!orgLoading && organizationId) {
+            fetchLoadData()
+        } else if (!orgLoading && !organizationId) {
+            setLoading(false)
+        }
+    }, [period, organizationId, orgLoading])
 
     const fetchLoadData = async () => {
+        if (!organizationId) return
         setLoading(true)
         const localeMap: Record<string, string> = { 'es': 'es-ES', 'en': 'en-GB', 'fr': 'fr-FR', 'ru': 'ru-RU' }
         const currentLocale = localeMap[language] || 'es-ES'
@@ -38,27 +45,31 @@ export default function InternalLoadPage() {
         const dateStr = startDate.toISOString().split('T')[0]
 
         // 1. Fetch Players
-        const { data: players } = await supabase.from('players').select('id, name, photo_url, position').is('deleted_at', null).order('name')
+        const { data: players } = await supabase.from('players').select('id, name, photo_url, position').eq('organization_id', organizationId).is('deleted_at', null).order('name')
 
         // 2. Fetch Wellness Logs
         const { data: wellness } = await supabase.from('wellness_logs')
             .select('*')
+            .eq('organization_id', organizationId)
             .gte('log_date', dateStr)
 
         // 3. Fetch RPE Logs
         const { data: rpeLogsData } = await supabase.from('rpe_logs')
             .select('*')
+            .eq('organization_id', organizationId)
             .gte('created_at', dateStr)
 
-        // 4. Fetch Sessions (for RPE from group/prevention sessions)
+        // 4. Fetch Sessions
         const { data: sessionRpe } = await supabase.from('sessions')
             .select('player_id, rpe, duration_minutes, session_date')
+            .eq('organization_id', organizationId)
             .gte('session_date', dateStr)
             .not('rpe', 'is', null)
 
-        // 5. Fetch GPS (External Load)
+        // 5. Fetch GPS
         const { data: gps } = await supabase.from('external_load')
             .select('*')
+            .eq('organization_id', organizationId)
             .gte('date', dateStr)
 
         // 6. Calculate Team Stats (GPS)

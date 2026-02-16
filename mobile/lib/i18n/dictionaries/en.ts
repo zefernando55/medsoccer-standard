@@ -293,6 +293,8 @@ export const en: Dictionary = {
             carga_externa: 'External Load',
             valoraciones: 'Assessments',
             composicion: 'Body Comp.',
+            nutricion: 'Nutrition / Menus',
+            suplementacion: 'Supplements',
             no_injuries: 'No active injuries',
             no_treatments: 'No treatments',
             no_data: 'No data',
@@ -376,7 +378,9 @@ export const en: Dictionary = {
                 mob_short: 'Mob.',
                 vald_short: 'VALD',
                 biomech_short: 'Biom.',
-                strength_short: 'Strength'
+                strength_short: 'Strength',
+                nut_short: 'Nut.',
+                sup_short: 'Supp.'
             },
             stats: {
                 total: 'TOTAL',
@@ -393,7 +397,8 @@ export const en: Dictionary = {
                 status: 'STATUS',
                 fat: 'FAT %',
                 skinfolds: 'SKINFOLDS',
-                evolution: 'EVOLUTION'
+                evolution: 'EVOLUTION',
+                last_menu: 'LAST MENU'
             }
         },
         event: {
@@ -510,6 +515,7 @@ export const en: Dictionary = {
                 injury: 'New Injury',
                 illness: 'Illness / Malaise',
                 treatment: 'Treatment Request',
+                training: 'Training Request',
                 other: 'Others'
             }
         },

@@ -2,6 +2,7 @@
 
 import Sidebar from '@/components/Sidebar'
 import TopHeader from '@/components/TopHeader'
+import SecurityEnforcer from '@/components/SecurityEnforcer'
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
 
@@ -14,6 +15,7 @@ export default function DashboardLayout({
 
     return (
         <div className="flex min-h-screen bg-white dark:bg-black">
+            <SecurityEnforcer />
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (
                 <div

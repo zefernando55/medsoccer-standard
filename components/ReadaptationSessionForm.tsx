@@ -310,7 +310,7 @@ export default function ReadaptationSessionForm({
             type,
             kg: type === 'gym' ? '' : undefined,
             duration: type === 'field' ? '' : undefined,
-            session_part: 'main_part',
+            session_part: 'Parte Principal',
             photo_url: '',
             media_url: ''
         }
@@ -339,7 +339,44 @@ export default function ReadaptationSessionForm({
         }
     }
 
+
+    // --- Fetch RPE Logs for Readaptation (Fix for missing internal load) ---
+    useEffect(() => {
+        const fetchRpeLogs = async () => {
+            if (!selectedPlayerId) return
+
+            // 1. Check rpe_logs table (Player App logs)
+            const startOfDay = new Date(formData.session_date)
+            startOfDay.setHours(0, 0, 0, 0)
+            const endOfDay = new Date(formData.session_date)
+            endOfDay.setHours(23, 59, 59, 999)
+
+            const { data: logs } = await supabase
+                .from('rpe_logs')
+                .select('rpe_value')
+                .eq('player_id', selectedPlayerId)
+                .gte('created_at', startOfDay.toISOString())
+                .lte('created_at', endOfDay.toISOString())
+                .gt('rpe_value', 0)
+                .order('created_at', { ascending: false })
+                .limit(1)
+
+            if (logs && logs.length > 0) {
+                const logRpe = logs[0].rpe_value
+                // Only update if current RPE is empty/0 to avoid overwriting manual changes
+                // unless we just loaded the form or changed date
+                setFormData(prev => {
+                    if (!prev.rpe || prev.rpe === 0) return { ...prev, rpe: logRpe }
+                    return prev
+                })
+            }
+        }
+
+        fetchRpeLogs()
+    }, [selectedPlayerId, formData.session_date])
+
     const handleDelete = async () => {
+
         if (!initialData?.id) return
         if (!confirm(t('session_form.confirm_delete'))) return
 
@@ -699,13 +736,13 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="relative">
                                                 <Activity className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
-                                                <input type="number" value={formData.duration_minutes} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent hover:border-border focus:border-primary h-9 pl-8 pr-2 rounded-xl font-bold" placeholder="Min" />
+                                                <input type="number" value={formData.duration_minutes || 0} onChange={e => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent hover:border-border focus:border-primary h-9 pl-8 pr-2 rounded-xl font-bold" placeholder="Min" />
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-2">
                                             <input type="text" value={formData.microcycle} onChange={e => setFormData({ ...formData, microcycle: e.target.value })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl" placeholder={t('session_form.microcycle')} />
-                                            <input type="number" value={formData.session_number} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl text-center font-bold" placeholder={t('session_form.session_no')} />
+                                            <input type="number" value={formData.session_number || 0} onChange={e => setFormData({ ...formData, session_number: parseInt(e.target.value) || 0 })} className="input text-xs w-full bg-input/50 border-transparent h-9 px-3 rounded-xl text-center font-bold" placeholder={t('session_form.session_no')} />
                                         </div>
                                     </div>
 
@@ -945,12 +982,12 @@ export default function ReadaptationSessionForm({
                                     <div className="flex gap-2">
                                         {showGym && (
                                             <button type="button" onClick={() => addExercise('gym')} className="btn btn-sm bg-primary hover:bg-primary text-white rounded-xl px-4 font-bold border-none shadow-lg">
-                                                Añadir Gimnasio
+                                                {t('session_form.add_gym')}
                                             </button>
                                         )}
                                         {showField && (
                                             <button type="button" onClick={() => addExercise('field')} className="btn btn-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 font-bold border-none shadow-lg">
-                                                Añadir Campo
+                                                {t('session_form.add_field')}
                                             </button>
                                         )}
                                     </div>
@@ -961,7 +998,7 @@ export default function ReadaptationSessionForm({
                                     {showGym && gymExercises.length > 0 && (
                                         <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm">
                                             <div className="p-3 bg-primary/5 dark:bg-blue-900/10 border-b border-blue-100 dark:border-blue-900/20 text-primary font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
-                                                <div className="w-2 h-2 rounded-full bg-primary" /> Trabajo de Gimnasio
+                                                <div className="w-2 h-2 rounded-full bg-primary" /> {t('session_form.gym_label')}
                                             </div>
                                             <div className="p-3 space-y-2">
                                                 {gymExercises.map((ex, idx) => (
@@ -985,7 +1022,7 @@ export default function ReadaptationSessionForm({
                                     {showField && fieldExercises.length > 0 && (
                                         <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-sm">
                                             <div className="p-3 bg-emerald-50 dark:bg-emerald-900/10 border-b border-emerald-100 dark:border-emerald-900/20 text-emerald-600 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 rounded-t-3xl">
-                                                <div className="w-2 h-2 rounded-full bg-emerald-600" /> Trabajo de Campo
+                                                <div className="w-2 h-2 rounded-full bg-emerald-600" /> {t('session_form.field_label')}
                                             </div>
                                             <div className="p-3 space-y-2">
                                                 {fieldExercises.map((ex, idx) => (
@@ -1417,10 +1454,99 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 }
 
 // --- Components ---
-const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoUrl, mediaUrl, onSelect, exerciseTypes = [], getTranslatedName = () => '', currentCategory = '' }: any) => {
+
+function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exerciseTypes = [], getTranslatedName = () => '' }: {
+    ex: Exercise,
+    onUpdate: (field: keyof Exercise, val: any) => void,
+    onRemove: () => void,
+    library: any[],
+    onAddNew: () => void,
+    type: 'gym' | 'field',
+    exerciseTypes?: any[],
+    getTranslatedName?: (item: any, field?: string) => string
+}) {
+    const { t } = useI18n()
+    return (
+        <div className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-slate-200 dark:border-zinc-700 group relative">
+            {/* Parte Sesion */}
+            <div className="col-span-12 lg:col-span-2">
+                <select
+                    value={ex.session_part || ''}
+                    onChange={e => onUpdate('session_part', e.target.value)}
+                    className="h-8 text-[9px] font-bold bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg px-2 w-full"
+                >
+                    <option value="">{t('session_form.part_placeholder')}</option>
+                    {SESSION_PARTS.map(p => <option key={p} value={p}>{t(`session_form.parts.${p}` as any) || p}</option>)}
+                </select>
+            </div>
+
+            {/* Tipo (Filtro) - NUEVO */}
+            <div className="col-span-12 lg:col-span-2">
+                <select
+                    value={ex.category || ''}
+                    onChange={e => onUpdate('category', e.target.value)}
+                    className="h-8 text-[9px] font-bold bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg px-2 w-full text-primary"
+                >
+                    <option value="">{t('session_form.any_type')}</option>
+                    {exerciseTypes.map((et) => (
+                        <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
+                    ))}
+                </select>
+            </div>
+
+            {/* Buscador de Ejercicio */}
+            <div className="col-span-12 lg:col-span-3">
+                <ExerciseInput
+                    value={ex.name}
+                    onChange={(val: string) => onUpdate('name', val)}
+                    library={library}
+                    category={ex.category}
+                    onAddNew={onAddNew}
+                    photoUrl={ex.photo_url}
+                    mediaUrl={ex.media_url}
+                    onSelect={(selected: any) => {
+                        onUpdate('name', selected.name)
+                        if (selected.photo_url) onUpdate('photo_url', selected.photo_url)
+                        if (selected.media_url) onUpdate('media_url', selected.media_url)
+                    }}
+                />
+            </div>
+
+            {/* Parámetros */}
+            <div className="col-span-3 lg:col-span-1">
+                <input type="number" value={ex.sets} onChange={e => onUpdate('sets', parseInt(e.target.value) || 0)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="S" />
+            </div>
+            <div className="col-span-3 lg:col-span-1">
+                <input type="text" value={ex.reps} onChange={e => onUpdate('reps', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="R" />
+            </div>
+            <div className="col-span-3 lg:col-span-1">
+                <input type="text" value={type === 'gym' ? ex.kg : ex.duration} onChange={e => onUpdate(type === 'gym' ? ('kg' as any) : ('duration' as any), e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder={type === 'gym' ? 'Kg' : 'Dur'} />
+            </div>
+            <div className="col-span-2 lg:col-span-1">
+                <input type="text" value={ex.rest} onChange={e => onUpdate('rest', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="Rec" />
+            </div>
+
+            {/* Eliminar */}
+            <div className="col-span-1 flex justify-end">
+                <button type="button" onClick={onRemove} className="text-slate-400 hover:text-red-500 transition-colors">
+                    <Trash2 className="w-3.5 h-3.5" />
+                </button>
+            </div>
+        </div>
+    )
+}
+
+function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl, mediaUrl, onSelect }: any) {
     const { t } = useI18n()
     const [isOpen, setIsOpen] = useState(false)
     const wrapperRef = useRef<HTMLDivElement>(null)
+
+    // Abrir automáticamente el menú al seleccionar una categoría para mostrar opciones filtradas
+    useEffect(() => {
+        if (category) {
+            setIsOpen(true)
+        }
+    }, [category])
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -1432,191 +1558,83 @@ const ExerciseInput = ({ value, onChange, placeholder, library, onAddNew, photoU
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [wrapperRef])
 
-    // Logic to find current exercise details for Hover
     const matchedEx = library.find((e: any) => e.name === value)
 
-    const filteredLib = library
-        .filter((e: any) => {
-            const matchesName = e.name.toLowerCase().includes(value.toLowerCase())
-            const [filterType, filterSubtype] = (currentCategory || '').split(':')
-            const matchesType = !filterType || (e.type === filterType && (!filterSubtype || e.subtype === filterSubtype))
-            return matchesName && matchesType
-        })
-        .slice(0, 50)
+    // Filtrar por categoría si existe, además del texto
+    const filteredLib = library.filter((e: any) => {
+        const matchesText = e.name.toLowerCase().includes(value.toLowerCase())
+        const [filterType, filterSubtype] = (category || '').split(':')
+        const matchesCategory = !filterType || (e.type === filterType && (!filterSubtype || e.subtype === filterSubtype))
+        return matchesText && matchesCategory
+    }).slice(0, 15)
 
     return (
         <div className="relative flex-1" ref={wrapperRef}>
             <div className="relative">
                 <input
-                    type="text" value={value}
-                    onChange={(e) => { onChange(e.target.value); setIsOpen(true) }}
-                    onFocus={(e) => {
-                        e.target.select();
-                        setIsOpen(true);
-                    }}
-                    className="input h-8 text-xs w-full pr-16" placeholder={placeholder}
+                    type="text"
+                    value={value}
+                    onChange={e => { onChange(e.target.value); setIsOpen(true) }}
+                    onFocus={() => setIsOpen(true)}
+                    className="w-full h-8 bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 text-xs font-medium focus:ring-2 focus:ring-primary/20 transition-all pr-12"
+                    placeholder={t('session_form.choose_placeholder')}
                 />
-
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                    {/* Clear Button */}
-                    {value && (
-                        <button
-                            type="button"
-                            onClick={() => { onChange(''); setIsOpen(true); }}
-                            className="p-0.5 rounded-full hover:bg-slate-200 text-slate-400 z-30"
-                        >
-                            <X className="w-3 h-3" />
-                        </button>
-                    )}
-
-                    {/* Hover Preview Icon */}
-                    {(photoUrl || mediaUrl || matchedEx) && (
-                        <div className="group/preview cursor-help z-20">
-                            <Eye className={`w-3 h-3 ${(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) ? 'text-primary/50' : 'text-slate-400'}`} />
-
-                            {(photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)) ? (
-                                <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 w-48 aspect-video bg-black rounded-lg shadow-xl overflow-hidden border border-white/20 z-[99] animate-in fade-in zoom-in-95 duration-200 pointer-events-none flex items-center justify-center">
-                                    <ExerciseImage src={photoUrl || (matchedEx?.photo_url) || mediaUrl || (matchedEx?.media_url)} name={value} />
-                                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-2 text-[10px] text-white font-medium truncate">
-                                        {value}
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-2 px-2 py-1 bg-black text-white text-[10px] rounded whitespace-nowrap z-[99] pointer-events-none">
-                                    Sin vista previa
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {isOpen && (
-                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-zinc-800 border border-slate-100 dark:border-zinc-700 rounded-lg shadow-xl max-h-60 overflow-y-auto">
-                    {filteredLib.length > 0 ? filteredLib.map((ex: any) => (
-                        <button
-                            key={ex.id}
-                            type="button"
-                            onClick={() => {
-                                if (onSelect) onSelect(ex)
-                                else onChange(ex.name)
-                                setIsOpen(false)
-                            }}
-                            className="w-full text-left px-3 py-2 text-xs hover:bg-primary/5 dark:hover:bg-blue-900/20 text-foreground flex justify-between group"
-                        >
-                            <span>{ex.name}</span>
-                            <span className="text-[10px] text-muted-foreground capitalize bg-muted px-1.5 py-0.5 rounded group-hover:bg-white">{ex.type}</span>
-                        </button>
-                    )) : (
-                        <div className="px-3 py-4 text-center text-muted-foreground italic text-[10px]">
-                            {t('library.no_results') || 'Sin resultados'}
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                    {(photoUrl || mediaUrl || (matchedEx && (matchedEx.photo_url || matchedEx.media_url))) && (
+                        <div className="group/preview relative cursor-help p-1 hover:bg-slate-100 dark:hover:bg-zinc-700 rounded">
+                            <Eye className="w-3.5 h-3.5 text-primary/50" />
+                            <div className="hidden group-hover/preview:block absolute bottom-full right-0 mb-3 w-40 aspect-video rounded-xl overflow-hidden border-2 border-white shadow-2xl z-50">
+                                <ExerciseImage src={photoUrl || matchedEx?.photo_url || mediaUrl || matchedEx?.media_url} name={value} />
+                            </div>
                         </div>
                     )}
                     <button
                         type="button"
-                        onMouseDown={(e) => {
-                            e.preventDefault(); // Prevent blur
-                            e.stopPropagation();
-                            setIsOpen(false);
-                            onAddNew();
-                        }}
-                        className="w-full text-left px-3 py-3 text-xs text-primary dark:text-blue-400 bg-primary/5/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 sticky bottom-0 backdrop-blur-sm"
+                        onClick={() => setIsOpen(!isOpen)}
+                        className={`p-1 hover:bg-slate-100 dark:hover:bg-zinc-700 rounded transition-transform ${isOpen ? 'rotate-180' : ''}`}
                     >
-                        <Plus className="w-3 h-3" /> Crear Nuevo...
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                     </button>
                 </div>
+            </div>
+
+            {isOpen && (
+                <div className="absolute z-[100] w-full min-w-[200px] mt-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto left-0 top-full">
+                    <div className="p-1">
+                        {filteredLib.length > 0 ? (
+                            filteredLib.map((ex: any) => (
+                                <button
+                                    key={ex.id}
+                                    type="button"
+                                    onClick={() => {
+                                        if (onSelect) onSelect(ex)
+                                        else onChange(ex.name)
+                                        setIsOpen(false)
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-[11px] hover:bg-slate-50 dark:hover:bg-zinc-800 flex justify-between items-center transition-colors rounded-lg mb-0.5"
+                                >
+                                    <span className="font-bold">{ex.name}</span>
+                                    <span className="text-[9px] opacity-40 uppercase">{ex.type}</span>
+                                </button>
+                            ))
+                        ) : (
+                            <div className="px-3 py-2 text-[10px] text-muted-foreground italic">{t('library.no_results')}</div>
+                        )}
+                        <button
+                            type="button"
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onAddNew();
+                                setIsOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-3 text-xs text-primary dark:text-blue-400 bg-primary/5/50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/30 font-bold border-t border-border flex items-center gap-2 rounded-b-xl sticky bottom-0 backdrop-blur-sm transition-all"
+                        >
+                            <Plus className="w-3 h-3" /> {t('session_form.create_new_exercise')}
+                        </button>
+                    </div>
+                </div>
             )}
-        </div>
-    )
-}
-
-function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exerciseTypes = [], getTranslatedName = () => '' }: {
-    ex: Exercise,
-    onUpdate: (field: keyof Exercise, val: any) => void,
-    onRemove: () => void,
-    library: any[],
-    onAddNew: () => void,
-    type: 'gym' | 'field',
-    exerciseTypes: any[],
-    getTranslatedName: (et: any, type?: string) => string
-}) {
-    const { t } = useI18n()
-
-    return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start bg-slate-50 dark:bg-zinc-800/50 p-4 rounded-2xl border border-border group relative">
-            {/* Exercise Selector */}
-            <div className="lg:col-span-3">
-                <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Categoría</label>
-                <select
-                    value={ex.category || ''}
-                    onChange={e => onUpdate('category', e.target.value)}
-                    className="h-8 text-[10px] bg-white dark:bg-zinc-800 border border-input rounded-lg focus:ring-1 focus:ring-primary w-full"
-                >
-                    <option value="">Todas</option>
-                    {exerciseTypes.map((et) => (
-                        <option key={et.id} value={`${et.type_es}${et.subtype_es ? `:${et.subtype_es}` : ''}`}>{getTranslatedName(et, 'type')}{et.subtype_es ? ` - ${getTranslatedName(et, 'subtype')}` : ''}</option>
-                    ))}
-                </select>
-            </div>
-
-            <div className="lg:col-span-3">
-                <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">
-                    {type === 'gym' ? 'Ejercicio' : 'Tarea'}
-                </label>
-                <ExerciseInput
-                    value={ex.name}
-                    onChange={(val: string) => onUpdate('name', val)}
-                    placeholder="Buscar..."
-                    library={library}
-                    onAddNew={onAddNew}
-                    currentCategory={ex.category}
-                    onSelect={(selected: any) => {
-                        onUpdate('name', selected.name)
-                        onUpdate('photo_url', selected.photo_url)
-                        onUpdate('media_url', selected.media_url)
-                    }}
-                    exerciseTypes={exerciseTypes}
-                    getTranslatedName={getTranslatedName}
-                />
-            </div>
-
-            {/* Metrics */}
-            <div className="lg:col-span-7 grid grid-cols-4 gap-2">
-                <div>
-                    <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Series</label>
-                    <input type="number" value={ex.sets} onChange={e => onUpdate('sets', parseInt(e.target.value) || 0)} className="input h-8 text-xs w-full font-bold" />
-                </div>
-                <div>
-                    <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Reps/Tiem</label>
-                    <input type="text" value={ex.reps} onChange={e => onUpdate('reps', e.target.value)} className="input h-8 text-xs w-full font-bold" />
-                </div>
-                {type === 'gym' ? (
-                    <div>
-                        <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Carga (kg)</label>
-                        <input type="text" value={ex.kg || ''} onChange={e => onUpdate('kg', e.target.value)} className="input h-8 text-xs w-full font-bold" placeholder="kg" />
-                    </div>
-                ) : (
-                    <div>
-                        <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Descripción</label>
-                        <input type="text" value={ex.duration || ''} onChange={e => onUpdate('duration', e.target.value)} className="input h-8 text-xs w-full font-bold" placeholder="Detalle" />
-                    </div>
-                )}
-                <div>
-                    <label className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-1 block">Descanso</label>
-                    <input type="text" value={ex.rest} onChange={e => onUpdate('rest', e.target.value)} className="input h-8 text-xs w-full font-bold" />
-                </div>
-            </div>
-
-            {/* Remove Button */}
-            <div className="lg:col-span-1 pt-4">
-                <button
-                    type="button"
-                    onClick={onRemove}
-                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all"
-                >
-                    <Trash2 className="w-4 h-4" />
-                </button>
-            </div>
         </div>
     )
 }

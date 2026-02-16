@@ -77,8 +77,15 @@ export default async function PlayerPage(props: any) {
         .limit(90) // Enough for chronic load
 
     const { data: rpeLogs } = await supabase
+
         .from('rpe_logs')
-        .select('*')
+        .select(`
+            *,
+            calendar_events (
+                duration,
+                event_time
+            )
+        `)
         .eq('player_id', id)
         .order('created_at', { ascending: false })
         .limit(90)
@@ -100,15 +107,70 @@ export default async function PlayerPage(props: any) {
         .limit(50)
 
     // 8. Fetch Medical Consultations (Strict Access)
-    // Even though RLS protects this, we only fetch if role is medico or it's the player's own profile
+    // Even though RLS protects this, we only fetch if role is medico, owner, admin or it's the player's own profile
     let consultations: any[] = []
-    if (profile?.role === 'medico' || profile?.role === 'admin' || (profile?.role === 'jugador' && player.user_id === user.id)) {
+    const isDoctor = profile?.role === 'medico'
+    const isStaffAdmin = profile?.role === 'admin' || profile?.role === 'owner' || profile?.role === 'superadmin'
+    const isOwnProfile = profile?.role === 'jugador' && player.user_id === user.id
+
+    if (isDoctor || isStaffAdmin || isOwnProfile) {
         const { data } = await supabase
             .from('medical_consultations')
             .select('*')
             .eq('player_id', id)
             .order('consultation_date', { ascending: false })
         consultations = data || []
+    }
+
+    // 9. Fetch Blood Analytics
+    const { data: analytics } = await supabase
+        .from('blood_analytics')
+        .select('*')
+        .eq('player_id', id)
+        .order('test_date', { ascending: false })
+
+    // 10. Fetch CPK Controls
+    const { data: cpkData } = await supabase
+        .from('cpk_controls')
+        .select('*')
+        .eq('player_id', id)
+        .order('test_date', { ascending: false })
+
+    // 11. Fetch Nutrition Data
+    const { data: supplements } = await supabase
+        .from('nutrition_supplements')
+        .select('*')
+        .eq('player_id', id)
+        .order('time_of_day')
+
+    // Fetch latest active menu
+    const { data: latestMenu } = await supabase
+        .from('weekly_menus')
+        .select('*')
+        .eq('status', 'sent')
+        .eq('organization_id', player.organization_id)
+        .order('week_start_date', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+    let menuData = null
+    if (latestMenu) {
+        const { data: selections } = await supabase
+            .from('player_menu_selections')
+            .select('*')
+            .eq('weekly_menu_id', latestMenu.id)
+            .eq('player_id', id)
+
+        const { data: options } = await supabase
+            .from('daily_menu_options')
+            .select('*')
+            .eq('weekly_menu_id', latestMenu.id)
+
+        menuData = {
+            menu: latestMenu,
+            selections: selections || [],
+            options: options || []
+        }
     }
 
     // --- Metrics Calculation ---
@@ -223,6 +285,10 @@ export default async function PlayerPage(props: any) {
                 externalLoad={externalLoad || []}
                 valdTests={valdTests || []}
                 consultations={consultations}
+                analytics={analytics || []}
+                cpkData={cpkData || []}
+                supplements={supplements || []}
+                menuData={menuData}
                 userRole={profile?.role || 'jugador'}
                 currentUserId={user.id}
                 playerUserId={player.user_id}

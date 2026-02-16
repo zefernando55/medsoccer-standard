@@ -55,3 +55,19 @@ export function getSeverityColor(severity: string): string {
             return 'bg-surface text-text-secondary'
     }
 }
+
+
+export function base64URLToBuffer(base64URL: string): Uint8Array {
+    const base64 = base64URL.replace(/-/g, '+').replace(/_/g, '/')
+    const padLen = (4 - (base64.length % 4)) % 4
+    return Uint8Array.from(atob(base64 + '='.repeat(padLen)), c => c.charCodeAt(0))
+}
+
+export function bufferToBase64URL(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer)
+    let string = ''
+    for (const b of bytes) {
+        string += String.fromCharCode(b)
+    }
+    return btoa(string).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+}

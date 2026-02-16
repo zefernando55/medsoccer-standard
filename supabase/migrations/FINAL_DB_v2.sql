@@ -3,7 +3,7 @@
 
 -- 1. Create Incidents Table (if missing)
 CREATE TABLE IF NOT EXISTS public.incidents (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     player_id UUID REFERENCES public.players(id) ON DELETE CASCADE,
     type VARCHAR(50) NOT NULL CHECK (type IN ('illness', 'injury', 'discomfort', 'treatment_request', 'training_request', 'other')),
     title VARCHAR(100) NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.incidents (
 
 -- 2. Create RPE Logs Table (if missing)
 CREATE TABLE IF NOT EXISTS public.rpe_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     player_id UUID REFERENCES public.players(id) ON DELETE CASCADE,
     rpe_value INTEGER NOT NULL CHECK (rpe_value BETWEEN 1 AND 10),
     session_type VARCHAR(50) DEFAULT 'training',

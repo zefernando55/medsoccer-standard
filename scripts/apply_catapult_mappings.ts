@@ -55,7 +55,7 @@ async function applyMappings() {
 
         if (upsertData.length > 0) {
             const { error } = await supabase.from('player_external_mapping').upsert(upsertData, {
-                onConflict: 'player_id, platform_name'
+                onConflict: 'player_id,platform_name'
             })
             if (error) console.error('Error:', error)
             else console.log(`Se han actualizado ${upsertData.length} mapeos de Catapult.`)

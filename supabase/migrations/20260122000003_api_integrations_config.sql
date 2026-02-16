@@ -2,7 +2,7 @@
 -- Stores credentials for third-party platforms (VALD, Catapult)
 
 CREATE TABLE IF NOT EXISTS public.integrations_config (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     platform TEXT NOT NULL UNIQUE, -- 'vald', 'catapult'
     credentials JSONB NOT NULL,    -- { client_id, client_secret, organization_id, api_token, etc }
     sync_enabled BOOLEAN DEFAULT true,
@@ -28,7 +28,7 @@ CREATE POLICY "Enable all for admins" ON public.integrations_config
 
 -- Log table for sync results
 CREATE TABLE IF NOT EXISTS public.integrations_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     platform TEXT NOT NULL,
     status TEXT NOT NULL, -- 'success', 'error'
     message TEXT,

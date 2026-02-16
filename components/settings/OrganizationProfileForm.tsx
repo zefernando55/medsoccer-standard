@@ -21,13 +21,15 @@ export default function OrganizationProfileForm() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
     useEffect(() => {
-        if (organization) {
-            setName(organization.name)
-            setLogoUrl(organization.logo_url)
-            setPrimaryColor(organization.primary_color || '#0055FF')
+        if (!orgLoading) {
+            if (organization) {
+                setName(organization.name)
+                setLogoUrl(organization.logo_url)
+                setPrimaryColor(organization.primary_color || '#0055FF')
+            }
             setLoading(false)
         }
-    }, [organization])
+    }, [organization, orgLoading])
 
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files || e.target.files.length === 0) return
@@ -137,7 +139,7 @@ export default function OrganizationProfileForm() {
                         </div>
                         <label className="absolute inset-0 cursor-pointer flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl text-white font-medium text-sm">
                             <Upload className="w-4 h-4 mr-2" />
-                            {t('settings.club.change_logo')}
+                            {t('settings.club.change_logo') || 'Cambiar Logo'}
                             <input
                                 type="file"
                                 accept="image/*"
@@ -150,14 +152,14 @@ export default function OrganizationProfileForm() {
                     <div className="flex-1 space-y-6 w-full">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                {t('settings.organizations.name_label')}
+                                {t('settings.organizations.name_label') || 'Nombre del Club'}
                             </label>
                             <input
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all font-medium"
-                                placeholder={t('settings.club.name_placeholder')}
+                                placeholder={t('settings.club.name_placeholder') || 'Ej. Real Madrid CF'}
                                 required
                             />
                         </div>
@@ -199,23 +201,84 @@ export default function OrganizationProfileForm() {
                     </div>
                 </div>
 
+                {/* Live Preview Section */}
+                <div className="mt-8 pt-8 border-t border-gray-100 dark:border-zinc-800">
+                    <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-6 flex items-center gap-2">
+                        <Palette className="w-4 h-4 text-primary" style={{ color: primaryColor }} />
+                        Vista Previa de Marca
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* UI Preview */}
+                        <div className="bg-slate-50 dark:bg-zinc-800/50 rounded-2xl p-6 border border-slate-100 dark:border-zinc-800">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase mb-4">Interfaz de Usuario</p>
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-3 p-3 bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-slate-100 dark:border-zinc-800">
+                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: primaryColor }}>
+                                        {name.charAt(0) || 'M'}
+                                    </div>
+                                    <div className="flex-1">
+                                        <div className="h-2 w-20 bg-slate-200 dark:bg-zinc-800 rounded mb-1" />
+                                        <div className="h-1.5 w-12 bg-slate-100 dark:bg-zinc-800 rounded" />
+                                    </div>
+                                </div>
+                                <div className="flex gap-2">
+                                    <div className="h-8 flex-1 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shadow-sm" style={{ backgroundColor: primaryColor }}>
+                                        Botón Principal
+                                    </div>
+                                    <div className="h-8 flex-1 rounded-lg border-2 flex items-center justify-center text-[10px] font-bold" style={{ borderColor: primaryColor, color: primaryColor }}>
+                                        Secundario
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Report Preview */}
+                        <div className="bg-slate-50 dark:bg-zinc-800/50 rounded-2xl p-6 border border-slate-100 dark:border-zinc-800">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase mb-4">Reporte Médico (PDF)</p>
+                            <div className="aspect-[4/3] bg-white rounded-lg shadow-sm p-4 border border-slate-200 flex flex-col gap-3">
+                                <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                                    {previewUrl || logoUrl ? (
+                                        <img src={previewUrl || logoUrl || ''} className="h-6 object-contain" alt="Preview" />
+                                    ) : (
+                                        <div className="h-6 w-12 bg-slate-100 rounded" />
+                                    )}
+                                    <div className="h-3 w-16 rounded" style={{ backgroundColor: primaryColor }} />
+                                </div>
+                                <div className="flex gap-2 items-center">
+                                    <div className="w-8 h-8 rounded-full border-2" style={{ borderColor: primaryColor }} />
+                                    <div className="flex-1 space-y-1">
+                                        <div className="h-2 w-full bg-slate-100 rounded" />
+                                        <div className="h-1.5 w-3/4 bg-slate-50 rounded" style={{ backgroundColor: primaryColor + '20' }} />
+                                    </div>
+                                </div>
+                                <div className="h-full w-full bg-slate-50/50 rounded flex items-center justify-center border border-dashed border-slate-200">
+                                    <div className="w-12 h-12 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: primaryColor }}>
+                                        <ImageIcon className="w-6 h-6" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {/* Actions */}
                 <div className="flex justify-end pt-6 border-t border-gray-100 dark:border-zinc-800">
                     <button
                         type="submit"
                         disabled={saving}
-                        className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-2xl font-bold transition-all shadow-lg shadow-primary/20 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
-                        style={{ backgroundColor: primaryColor }} // Preview of the color on the button itself
+                        className="flex items-center gap-2 text-white px-8 py-3 rounded-2xl font-bold transition-all shadow-lg hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+                        style={{ backgroundColor: primaryColor }}
                     >
                         {saving ? (
                             <>
                                 <Loader2 className="w-5 h-5 animate-spin" />
-                                {t('settings.club.saving')}
+                                {t('settings.club.saving') || 'Guardando...'}
                             </>
                         ) : (
                             <>
                                 <Save className="w-5 h-5" />
-                                {t('settings.club.save')}
+                                {t('settings.club.save') || 'Guardar Configuración'}
                             </>
                         )}
                     </button>

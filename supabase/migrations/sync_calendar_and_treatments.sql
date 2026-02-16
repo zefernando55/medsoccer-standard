@@ -21,7 +21,8 @@ BEGIN
             duration,
             player_id,
             treatment_id,
-            staff_id
+            staff_id,
+            organization_id
         ) VALUES (
             'physiotherapy', -- Both lesion and preventivo are physiotherapy (RED)
             NEW.technique || ' - ' || NEW.body_zone,
@@ -31,11 +32,11 @@ BEGIN
             NEW.duration,
             NEW.player_id,
             NEW.id,
-            NEW.fisio_id
+            NEW.fisio_id,
+            NEW.organization_id
         ) RETURNING id INTO NEW.event_id;
         
-        -- Update the treatment with the event_id (since we are in AFTER trigger, we'd need another update, but we can do it in BEFORE trigger or just use the link)
-        -- Actually, it's better to update treatments table if we want the link there too.
+        -- Update the treatment with the event_id
         UPDATE treatments SET event_id = NEW.event_id WHERE id = NEW.id;
 
     ELSIF (TG_OP = 'UPDATE') THEN
@@ -49,6 +50,7 @@ BEGIN
             duration = NEW.duration,
             player_id = NEW.player_id,
             staff_id = NEW.fisio_id,
+            organization_id = NEW.organization_id,
             updated_at = NOW()
         WHERE treatment_id = NEW.id;
         
@@ -62,7 +64,8 @@ BEGIN
                 duration,
                 player_id,
                 treatment_id,
-                staff_id
+                staff_id,
+                organization_id
             ) VALUES (
                 'physiotherapy',
                 NEW.technique || ' - ' || NEW.body_zone,
@@ -72,7 +75,8 @@ BEGIN
                 NEW.duration,
                 NEW.player_id,
                 NEW.id,
-                NEW.fisio_id
+                NEW.fisio_id,
+                NEW.organization_id
             );
         END IF;
 
@@ -112,7 +116,8 @@ BEGIN
             technique,
             body_zone,
             notes,
-            event_id
+            event_id,
+            organization_id
         ) VALUES (
             NEW.player_id,
             NEW.created_by,
@@ -123,7 +128,8 @@ BEGIN
             COALESCE(NEW.title, 'Tratamiento'),
             'General',
             NEW.description,
-            NEW.id
+            NEW.id,
+            NEW.organization_id
         ) RETURNING id INTO NEW.treatment_id;
         
         -- Link back
@@ -137,7 +143,8 @@ BEGIN
             duration = NEW.duration,
             treatment_type = CASE WHEN NEW.event_type = 'physiotherapy' THEN 'lesion' ELSE 'preventivo' END,
             notes = NEW.description,
-            technique = COALESCE(NEW.title, technique)
+            technique = COALESCE(NEW.title, technique),
+            organization_id = NEW.organization_id
         WHERE event_id = NEW.id;
         
         IF NOT FOUND THEN
@@ -151,7 +158,8 @@ BEGIN
                 technique,
                 body_zone,
                 notes,
-                event_id
+                event_id,
+                organization_id
             ) VALUES (
                 NEW.player_id,
                 NEW.created_by,
@@ -162,7 +170,8 @@ BEGIN
                 COALESCE(NEW.title, 'Tratamiento'),
                 'General',
                 NEW.description,
-                NEW.id
+                NEW.id,
+                NEW.organization_id
             ) RETURNING id INTO NEW.treatment_id;
             
             -- Keep link

@@ -25,6 +25,7 @@ export default function EditPlayerPage() {
         height: '',
         weight: '',
         photo_url: '',
+        monthly_salary: '',
     })
 
     useEffect(() => {
@@ -55,6 +56,7 @@ export default function EditPlayerPage() {
                     height: data.height ? String(data.height) : '',
                     weight: data.weight ? String(data.weight) : '',
                     photo_url: data.photo_url || '',
+                    monthly_salary: data.monthly_salary ? String(data.monthly_salary) : '',
                 })
             }
             setLoading(false)
@@ -84,6 +86,7 @@ export default function EditPlayerPage() {
                     height: formData.height ? parseFloat(formData.height) : null,
                     weight: formData.weight ? parseFloat(formData.weight) : null,
                     photo_url: formData.photo_url || null,
+                    monthly_salary: formData.monthly_salary ? parseFloat(formData.monthly_salary) : 0,
                 })
                 .eq('id', params.id)
 
@@ -231,6 +234,28 @@ export default function EditPlayerPage() {
                             value={formData.date_of_birth}
                             onChange={handleChange}
                         />
+                    </div>
+                </div>
+
+                {/* Economic Info */}
+                <div className="border-t border-gray-100 pt-6">
+                    <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <span className="p-1.5 bg-green-100 text-green-700 rounded-lg">€</span>
+                        Información Económica (Privado)
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label className="label">Salario Mensual (€)</label>
+                            <input
+                                type="number"
+                                name="monthly_salary"
+                                className="input"
+                                placeholder="0.00"
+                                value={formData.monthly_salary}
+                                onChange={handleChange}
+                            />
+                            <p className="text-xs text-muted-foreground mt-1">Usado para calcular el coste estimado de las lesiones.</p>
+                        </div>
                     </div>
                 </div>
 

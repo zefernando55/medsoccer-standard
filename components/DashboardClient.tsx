@@ -8,7 +8,8 @@ import DashboardAlerts from '@/components/DashboardAlerts'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
-import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, ReferenceArea, CartesianGrid } from 'recharts'
+import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, ReferenceArea, CartesianGrid, BarChart, Bar, Cell, PieChart, Pie, Legend } from 'recharts'
+import { getISOWeek } from 'date-fns'
 
 // ACWR Team Chart Component
 function ACWRTeamChart({ data }: { data: any[] }) {
@@ -62,6 +63,37 @@ function ACWRTeamChart({ data }: { data: any[] }) {
     )
 }
 
+function InjuryTypeChart({ data }: { data: any[] }) {
+    const { t } = useI18n()
+    if (!data || data.length === 0) return <div className="h-full flex items-center justify-center text-muted-foreground text-xs">{t('common.no_data')}</div>
+
+    return (
+        <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" />
+                <XAxis type="number" hide />
+                <YAxis
+                    dataKey="name"
+                    type="category"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    width={100}
+                />
+                <Tooltip
+                    cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
+                    contentStyle={{ borderRadius: '8px', border: 'none', backgroundColor: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20}>
+                    {data.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color || '#3b82f6'} />
+                    ))}
+                </Bar>
+            </BarChart>
+        </ResponsiveContainer>
+    )
+}
+
 interface DashboardAlert {
     id: string
     [key: string]: any
@@ -82,6 +114,7 @@ interface DashboardClientProps {
     historyAlerts: any[]
     teamAcwrData: any[]
     playersWithLoadAlerts: any[]
+    injuryTypeCounts?: Record<string, number>
 }
 
 export default function DashboardClient({
@@ -98,10 +131,23 @@ export default function DashboardClient({
     todayAlerts,
     historyAlerts,
     teamAcwrData,
-    playersWithLoadAlerts
+    playersWithLoadAlerts,
+    injuryTypeCounts = {}
 }: DashboardClientProps) {
-    const { t } = useI18n()
+    const { language, t } = useI18n()
     const { phases, getTranslatedName, getPhaseColor } = useMethodology()
+    const [mounted, setMounted] = React.useState(false)
+
+    React.useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    // Prepare Injury Type Data
+    const injuryTypeData = Object.entries(injuryTypeCounts).map(([name, value]) => ({
+        name: name.charAt(0).toUpperCase() + name.slice(1),
+        value,
+        color: name.includes('muscul') ? '#ef4444' : name.includes('articul') ? '#3b82f6' : '#f59e0b'
+    })).sort((a, b) => b.value - a.value)
 
     return (
         <div className="space-y-6 animate-fade-in pb-10">
@@ -118,20 +164,27 @@ export default function DashboardClient({
                         {t('dashboard.welcome')}
                     </p>
                 </div>
-                <div className="text-sm bg-muted px-3 py-1 rounded-full text-muted-foreground">
-                    {t('players.week_label')} 52, 2025
+
+                <div className="text-sm bg-muted px-3 py-1 rounded-full text-muted-foreground font-medium">
+                    {mounted ? `${t('players.week_label')} ${getISOWeek(new Date())}, ${new Date().getFullYear()}` : ''}
                 </div>
             </div>
 
             {/* 1. KPIs Row */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatsCard title={t('dashboard.active_injuries')} value={stats.lesionados} secondaryValue={`${injuryRatio}/1000h`} icon={Activity} color="danger" />
-                <StatsCard title={t('dashboard.available_players')} value={stats.disponibles} secondaryValue={`${stats.totalPlayers} total`} icon={Users} color="success" />
-                <StatsCard title={t('dashboard.wellness_status')} value={currentWellness} secondaryValue="Semanal" icon={TrendingUp} color={wellnessColor} />
-                <StatsCard title={t('dashboard.training_load')} value={avgLoad} secondaryValue="UA" icon={Dumbbell} color={avgLoad > 2200 ? 'warning' : 'success'} />
+                <StatsCard title={t('dashboard.active_injuries')} value={stats.lesionados} secondaryValue={`${injuryRatio}/1000h exp`} icon={Activity} color="danger" />
+                <StatsCard title={t('dashboard.available_players')} value={stats.disponibles} secondaryValue={`${((stats.disponibles / (stats.totalPlayers || 1)) * 100).toFixed(0)}% Disp`} icon={Users} color="success" />
+                <StatsCard
+                    title={t('dashboard.days_lost_cost') || "DÍAS PERDIDOS (TEMP)"}
+                    value={stats.totalDaysLost || 0}
+                    secondaryValue={stats.totalCost > 0 ? `Est: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(stats.totalCost)}` : "Total acumulado"}
+                    icon={TrendingUp}
+                    color="warning"
+                />
+                <StatsCard title={t('dashboard.training_load')} value={avgLoad} secondaryValue="UA Promedio" icon={Dumbbell} color={avgLoad > 2200 ? 'warning' : 'success'} />
             </div>
 
-            {/* 2. Charts Row - 3 Equal Cards */}
+            {/* 2. Charts Row */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Card 1: Status Pie */}
                 <div className="card flex flex-col p-5 bg-card text-card-foreground h-[380px]">
@@ -384,7 +437,7 @@ export default function DashboardClient({
                                                                 <span className="text-xs font-bold text-gray-900 dark:text-gray-100">{days}d</span>
                                                             </div>
                                                             <span className="text-[8px] font-bold text-gray-400 uppercase">
-                                                                {new Date(injury.injury_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                                                                {mounted ? new Date(injury.injury_date).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' }) : ''}
                                                             </span>
                                                         </div>
                                                     </div>

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, TouchableWithoutFeedback, ScrollView, TextInput, ActivityIndicator, Alert, Dimensions, Platform } from 'react-native';
-import { X, Thermometer, Activity as ActivityIcon, AlertCircle, Clock } from 'lucide-react-native';
+import { View, Text, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert, Dimensions, Platform } from 'react-native';
+import { X, Moon, Brain, Battery, Smile, Activity as ActivityIcon, AlertCircle, Clock } from 'lucide-react-native';
 import { supabase } from '../lib/supabase';
 import { useColorScheme } from 'nativewind';
 import { useI18n } from '../context/i18n';
-
+import { useAuth } from '../context/auth';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface ModalProps {
@@ -16,8 +16,15 @@ interface ModalProps {
 export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { colorScheme } = useColorScheme();
     const { t } = useI18n();
+    const { player } = useAuth();
     const [submitting, setSubmitting] = useState(false);
     const [data, setData] = useState({ sleep: 3, stress: 3, fatigue: 3, mood: 3, pain: 3 });
+
+    useEffect(() => {
+        if (visible && !playerId) {
+            console.warn('WellnessModal visible but playerId is missing');
+        }
+    }, [visible, playerId]);
 
     const handleSubmit = async () => {
         if (!playerId) {
@@ -29,6 +36,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
             const today = new Date().toISOString().split('T')[0];
             const { error } = await supabase.from('wellness_logs').upsert({
                 player_id: playerId,
+                organization_id: player?.organization_id,
                 sleep_quality: data.sleep,
                 stress_level: data.stress,
                 fatigue_level: data.fatigue,
@@ -41,6 +49,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
             Alert.alert(t('mobile.common.success'), t('mobile.wellness.success'));
             onClose();
         } catch (e: any) {
+            console.error('Wellness Submit Error:', e);
             Alert.alert(t('mobile.common.error'), e.message);
         } finally {
             setSubmitting(false);
@@ -60,11 +69,11 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
             </View>
             <View className="flex-row justify-between">
                 {[1, 2, 3, 4, 5].map((val) => (
-                    <TouchableWithoutFeedback
+                    <TouchableOpacity
                         key={val}
+                        activeOpacity={0.7}
                         onPress={() => setData({ ...data, [key]: val })}
-                    >
-                        <View style={{
+                        style={{
                             width: '18%',
                             height: 56,
                             borderRadius: 16,
@@ -78,14 +87,14 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
                             shadowOpacity: data[key] === val ? 0.2 : 0,
                             shadowRadius: 8,
                             elevation: data[key] === val ? 4 : 0,
-                        }}>
-                            <Text style={{
-                                fontSize: 20,
-                                fontWeight: '900',
-                                color: data[key] === val ? '#FFFFFF' : colorScheme === 'dark' ? '#64748B' : '#94A3B8'
-                            }}>{val}</Text>
-                        </View>
-                    </TouchableWithoutFeedback>
+                        }}
+                    >
+                        <Text style={{
+                            fontSize: 20,
+                            fontWeight: '900',
+                            color: data[key] === val ? '#FFFFFF' : colorScheme === 'dark' ? '#64748B' : '#94A3B8'
+                        }}>{val}</Text>
+                    </TouchableOpacity>
                 ))}
             </View>
         </View>
@@ -107,10 +116,10 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
                     </View>
 
                     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-                        {renderScale('sleep', t('mobile.wellness.labels.sleep'), <ActivityIcon size={16} color="#3B82F6" />)}
-                        {renderScale('stress', t('mobile.wellness.labels.stress'), <ActivityIcon size={16} color="#8B5CF6" />)}
-                        {renderScale('fatigue', t('mobile.wellness.labels.fatigue'), <ActivityIcon size={16} color="#F59E0B" />)}
-                        {renderScale('mood', t('mobile.wellness.labels.mood'), <ActivityIcon size={16} color="#10B981" />)}
+                        {renderScale('sleep', t('mobile.wellness.labels.sleep'), <Moon size={16} color="#3B82F6" />)}
+                        {renderScale('stress', t('mobile.wellness.labels.stress'), <Brain size={16} color="#8B5CF6" />)}
+                        {renderScale('fatigue', t('mobile.wellness.labels.fatigue'), <Battery size={16} color="#F59E0B" />)}
+                        {renderScale('mood', t('mobile.wellness.labels.mood'), <Smile size={16} color="#10B981" />)}
                         {renderScale('pain', t('mobile.wellness.labels.pain'), <ActivityIcon size={16} color="#EF4444" />)}
 
                         <TouchableOpacity
@@ -130,6 +139,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
 export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { colorScheme } = useColorScheme();
     const { t } = useI18n();
+    const { player } = useAuth();
     const [submitting, setSubmitting] = useState(false);
     const [rpe, setRpe] = useState(5);
     const [notes, setNotes] = useState('');
@@ -177,6 +187,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
         try {
             const { error: logError } = await supabase.from('rpe_logs').insert({
                 player_id: playerId,
+                organization_id: player?.organization_id,
                 rpe_value: rpe,
                 notes,
                 session_type: selectedSession?.event_type || 'training',
@@ -229,11 +240,11 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                         ) : sessions.length > 0 ? (
                             <View className="flex-row flex-wrap mb-6">
                                 {sessions.map((s) => (
-                                    <TouchableWithoutFeedback
+                                    <TouchableOpacity
                                         key={s.id}
+                                        activeOpacity={0.7}
                                         onPress={() => setSelectedSession(s)}
-                                    >
-                                        <View style={{
+                                        style={{
                                             paddingHorizontal: 20,
                                             paddingVertical: 12,
                                             borderRadius: 16,
@@ -242,14 +253,14 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                                             borderWidth: 2,
                                             backgroundColor: selectedSession?.id === s.id ? '#FEF2F2' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
                                             borderColor: selectedSession?.id === s.id ? '#EF4444' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
-                                        }}>
-                                            <Text style={{
-                                                fontSize: 12,
-                                                fontWeight: '900',
-                                                color: selectedSession?.id === s.id ? '#DC2626' : '#64748B'
-                                            }}>{s.title}</Text>
-                                        </View>
-                                    </TouchableWithoutFeedback>
+                                        }}
+                                    >
+                                        <Text style={{
+                                            fontSize: 12,
+                                            fontWeight: '900',
+                                            color: selectedSession?.id === s.id ? '#DC2626' : '#64748B'
+                                        }}>{s.title}</Text>
+                                    </TouchableOpacity>
                                 ))}
                             </View>
                         ) : (
@@ -269,11 +280,11 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
                         <View className="flex-row flex-wrap justify-center mb-8 gap-1.5">
                             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (
-                                <TouchableWithoutFeedback
+                                <TouchableOpacity
                                     key={val}
+                                    activeOpacity={0.7}
                                     onPress={() => setRpe(val)}
-                                >
-                                    <View style={{
+                                    style={{
                                         width: 48,
                                         height: 56,
                                         borderRadius: 12,
@@ -287,14 +298,14 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                                         shadowOpacity: rpe === val ? 0.2 : 0,
                                         shadowRadius: 8,
                                         elevation: rpe === val ? 4 : 0,
-                                    }}>
-                                        <Text style={{
-                                            fontSize: 20,
-                                            fontWeight: '900',
-                                            color: rpe === val ? '#FFFFFF' : '#94A3B8'
-                                        }}>{val}</Text>
-                                    </View>
-                                </TouchableWithoutFeedback>
+                                    }}
+                                >
+                                    <Text style={{
+                                        fontSize: 20,
+                                        fontWeight: '900',
+                                        color: rpe === val ? '#FFFFFF' : '#94A3B8'
+                                    }}>{val}</Text>
+                                </TouchableOpacity>
                             ))}
                         </View>
 
@@ -326,6 +337,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { colorScheme } = useColorScheme();
     const { t } = useI18n();
+    const { player } = useAuth();
     const [submitting, setSubmitting] = useState(false);
     const [type, setType] = useState('discomfort');
     const [description, setDescription] = useState('');
@@ -343,11 +355,13 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                 'injury': t('mobile.incidents.types.injury'),
                 'discomfort': t('mobile.incidents.types.discomfort'),
                 'treatment_request': t('mobile.incidents.types.treatment'),
+                'training_request': t('mobile.incidents.types.training'),
                 'other': t('mobile.incidents.types.other')
             };
 
             const { error } = await supabase.from('incidents').insert({
                 player_id: playerId,
+                organization_id: player?.organization_id,
                 type,
                 title: titles[type] || 'Incidencia',
                 description,
@@ -384,10 +398,11 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                         <Text className="text-[11px] font-black text-slate-400 tracking-[2px] mb-4 mt-2 dark:text-slate-500 uppercase">{t('mobile.incidents.type_label')}</Text>
                         <View className="flex-row flex-wrap mb-6">
                             {[
-                                { id: 'discomfort', label: t('mobile.incidents.types.discomfort'), color: '#F59E0B' },
+                                { id: 'discomfort', label: t('mobile.incidents.types.discomfort'), color: '#EF4444' },
                                 { id: 'injury', label: t('mobile.incidents.types.injury'), color: '#EF4444' },
                                 { id: 'illness', label: t('mobile.incidents.types.illness'), color: '#8B5CF6' },
-                                { id: 'treatment_request', label: t('mobile.incidents.types.treatment'), color: '#3B82F6' }
+                                { id: 'treatment_request', label: t('mobile.incidents.types.treatment'), color: '#F59E0B' },
+                                { id: 'training_request', label: t('mobile.incidents.types.training'), color: '#3B82F6' }
                             ].map((t) => (
                                 <TouchableOpacity
                                     key={t.id}

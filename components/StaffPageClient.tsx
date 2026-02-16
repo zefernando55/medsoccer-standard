@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Search, Mail, Phone, MoreVertical, Trash2, Edit2, Shield, X, User } from 'lucide-react'
+import { Plus, Search, Mail, Phone, MoreVertical, Trash2, Edit2, Shield, X, User, ArrowLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import StaffForm from '@/components/StaffForm'

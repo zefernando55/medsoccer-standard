@@ -3,7 +3,7 @@
 
 -- 1. Platform Integrations Configuration
 CREATE TABLE IF NOT EXISTS public.platform_integrations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     platform_name TEXT NOT NULL UNIQUE, -- 'catapult', 'vald'
     is_enabled BOOLEAN DEFAULT FALSE,
     api_key TEXT,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.platform_integrations (
 -- 2. Player External Mapping
 -- Maps internal player_id to IDs in other platforms
 CREATE TABLE IF NOT EXISTS public.player_external_mapping (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     player_id UUID REFERENCES public.players(id) ON DELETE CASCADE NOT NULL,
     platform_name TEXT NOT NULL, -- 'catapult', 'vald'
     external_id TEXT NOT NULL,

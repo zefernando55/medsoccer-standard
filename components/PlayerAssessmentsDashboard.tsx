@@ -20,6 +20,7 @@ interface PlayerAssessmentsDashboardProps {
     bodyComposition: any[]
     valdTests: any[]
     performanceResults: any[]
+    genericAssessments?: any[]
 }
 
 export default function PlayerAssessmentsDashboard({
@@ -31,7 +32,8 @@ export default function PlayerAssessmentsDashboard({
     mobilityTests,
     bodyComposition,
     valdTests,
-    performanceResults
+    performanceResults,
+    genericAssessments = []
 }: PlayerAssessmentsDashboardProps) {
     const { t } = useI18n()
     const [selectedHistory, setSelectedHistory] = useState<{ type: string, data: any[] } | null>(null)
@@ -63,7 +65,7 @@ export default function PlayerAssessmentsDashboard({
         const isImprovement = (val: number) => unit === 's' ? val < 0 : val > 0
         const getTrendColor = (val: number) => val === 0 ? 'text-slate-400' : isImprovement(val) ? 'text-green-500' : 'text-red-500'
 
-        const chartColor = color === 'blue' ? '#3b82f6' : color === 'purple' ? '#a855f7' : color === 'emerald' ? '#10b981' : color === 'orange' ? '#f97316' : '#6366f1'
+        const chartColor = color === 'blue' ? '#3b82f6' : color === 'purple' ? '#a855f7' : color === 'emerald' ? '#10b981' : color === 'orange' ? '#f97316' : color === 'cyan' ? '#06b6d4' : '#6366f1'
 
         return (
             <div className="bg-card p-4 rounded-3xl border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-all group">
@@ -123,7 +125,7 @@ export default function PlayerAssessmentsDashboard({
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={history}>
                             <defs>
-                                <linearGradient id={`grad-${label.replace(/\s/g, '')}`} x1="0" y1="0" x2="0" y2="1">
+                                <linearGradient id={`grad-${label.replace(/[^a-zA-Z0-9]/g, '')}`} x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="5%" stopColor={chartColor} stopOpacity={0.3} />
                                     <stop offset="95%" stopColor={chartColor} stopOpacity={0} />
                                 </linearGradient>
@@ -140,9 +142,60 @@ export default function PlayerAssessmentsDashboard({
                                     <Area type="monotone" dataKey="R" stroke="#94a3b8" strokeWidth={2} strokeDasharray="4 4" fill="transparent" isAnimationActive={false} />
                                 </>
                             ) : (
-                                <Area type="monotone" dataKey="val" stroke={chartColor} strokeWidth={2} fillOpacity={1} fill={`url(#grad-${label.replace(/\s/g, '')})`} isAnimationActive={false} />
+                                <Area type="monotone" dataKey="val" stroke={chartColor} strokeWidth={2} fillOpacity={1} fill={`url(#grad-${label.replace(/[^a-zA-Z0-9]/g, '')})`} isAnimationActive={false} />
                             )}
                         </AreaChart>
+                    </ResponsiveContainer>
+                </div>
+            </div>
+        )
+    }
+
+
+
+    const SpeedProfileCard = ({ metrics }: { metrics: any[] }) => {
+        if (!metrics || metrics.length === 0) return null
+
+        // Find 10m, 20m, 30m metrics
+        const m10 = metrics.find(m => m.label.includes('10m'))
+        const m20 = metrics.find(m => m.label.includes('20m'))
+        const m30 = metrics.find(m => m.label.includes('30m'))
+
+        if (!m10 && !m20 && !m30) return null
+
+        return (
+            <div className="bg-card p-4 rounded-3xl border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-all group col-span-1 md:col-span-2">
+                <div className="flex items-center gap-2 mb-4">
+                    <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-xl text-blue-600">
+                        <Activity size={18} />
+                    </div>
+                    <span className="text-sm font-black uppercase text-foreground tracking-widest">{t('assessments.chart_speed')}</span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                    {[m10, m20, m30].map((m, idx) => (
+                        <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl">
+                            <p className="text-[10px] font-black uppercase text-slate-400 mb-1">{(idx + 1) * 10}m</p>
+                            {m ? (
+                                <div>
+                                    <span className="text-xl font-black text-foreground">{Number(m.current).toFixed(2)}<span className="text-[10px] ml-0.5 text-slate-400">s</span></span>
+                                    {m.previous !== undefined && (
+                                        <div className={`text-[10px] font-bold ${(m.unit === 's' ? m.current < m.previous : m.current > m.previous) ? 'text-green-500' : 'text-red-500'}`}>
+                                            {m.current < m.previous ? '' : '+'}{(m.current - m.previous).toFixed(2)}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : <span className="text-xs text-slate-300">-</span>}
+                        </div>
+                    ))}
+                </div>
+
+                {/* Simplified History - Show fastest (usually 10m scaled or average?? No just show 30m trend if available or 10m) */}
+                <div className="h-16 w-full opacity-60 group-hover:opacity-100 transition-opacity mt-4">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={m30?.history || m10?.history}>
+                            <Line type="monotone" dataKey="val" stroke="#3b82f6" strokeWidth={3} dot={{ r: 2 }} />
+                        </LineChart>
                     </ResponsiveContainer>
                 </div>
             </div>
@@ -157,7 +210,7 @@ export default function PlayerAssessmentsDashboard({
                 const history = data
                     .filter(d => d[key] !== null && d[key] !== undefined)
                     .map(d => ({ date: d.assessment_date || d.test_date, val: Number(d[key]) }))
-                    .reverse()
+                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
                 if (history.length > 0) {
                     metrics.push({
@@ -178,7 +231,7 @@ export default function PlayerAssessmentsDashboard({
                         L: Number(d[key.L] || 0),
                         R: Number(d[key.R] || 0)
                     }))
-                    .reverse()
+                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
                 if (history.length > 0) {
                     metrics.push({
@@ -194,19 +247,47 @@ export default function PlayerAssessmentsDashboard({
             }
         }
 
-        // 1. Field Tests
-        addMetric('Sprint 10m', fieldTests, 'sprint_10m', 's', 'blue')
-        addMetric('Sprint 20m', fieldTests, 'sprint_20m', 's', 'blue')
-        addMetric('Sprint 30m', fieldTests, 'sprint_30m', 's', 'blue')
-        addMetric('Yo-Yo IR1', fieldTests, 'yo_yo_ir1_distance', 'm', 'blue')
-        addMetric('30-15 IFT', fieldTests, 'ift_30_15_speed', 'v', 'blue')
+        // Helper to combine datasets
+        const combineData = (primary: any[], secondary: any[], primaryKey: string | { L: string, R: string }, secondaryKey: string | { L: string, R: string }) => {
+            const combined: any[] = []
 
-        // 2. Jump Tests
-        addMetric(`${t('assessments.charts.jump')} CMJ`, jumpTests, 'cmj_height', 'cm', 'emerald')
+            primary.forEach(d => {
+                if (typeof primaryKey === 'string') {
+                    if (d[primaryKey] !== null) combined.push({ assessment_date: d.assessment_date || d.test_date, val: d[primaryKey] })
+                } else {
+                    if (d[primaryKey.L] !== null || d[primaryKey.R] !== null) {
+                        combined.push({ assessment_date: d.assessment_date || d.test_date, L: d[primaryKey.L], R: d[primaryKey.R] })
+                    }
+                }
+            })
+
+            secondary.forEach(d => {
+                if (typeof secondaryKey === 'string') {
+                    if (d[secondaryKey] !== null) combined.push({ assessment_date: d.assessment_date || d.test_date, val: d[secondaryKey] })
+                } else {
+                    if (d[secondaryKey.L] !== null || d[secondaryKey.R] !== null) {
+                        combined.push({ assessment_date: d.assessment_date || d.test_date, L: d[secondaryKey.L], R: d[secondaryKey.R] })
+                    }
+                }
+            })
+
+            // Sort by date unique
+            return combined.sort((a, b) => new Date(a.assessment_date).getTime() - new Date(b.assessment_date).getTime())
+        }
+
+        // 1. Field Tests (Merged)
+        addMetric('Sprint 10m', combineData(fieldTests, genericAssessments, 'sprint_10m', 'field_10m'), 'val', 's', 'blue')
+        addMetric('Sprint 20m', fieldTests, 'sprint_20m', 's', 'blue')
+        addMetric('Sprint 30m', combineData(fieldTests, genericAssessments, 'sprint_30m', 'field_30m'), 'val', 's', 'blue')
+        addMetric('Yo-Yo IR1', fieldTests, 'yo_yo_ir1_distance', 'm', 'blue')
+        addMetric('30-15 IFT', combineData(fieldTests, genericAssessments, 'ift_30_15_speed', 'field_30_15_ift_speed'), 'val', 'km/h', 'blue')
+
+        // 2. Jump Tests (Merged)
+        addMetric(`${t('assessments.charts.jump')} CMJ`, combineData(jumpTests, genericAssessments, 'cmj_height', 'cmj_height'), 'val', 'cm', 'emerald')
         addMetric(`${t('assessments.charts.jump')} SJ`, jumpTests, 'sj_height', 'cm', 'emerald')
         addMetric(`${t('assessments.charts.jump')} DJ`, jumpTests, 'dj_height', 'cm', 'emerald')
 
-        // 3. Dynamic Performance Results (New)
+        // 3. Dynamic Performance Results
         const perfTypes = Array.from(new Set(performanceResults.map(p => p.test_type_name)))
         perfTypes.forEach(name => {
             const subset = performanceResults.filter(p => p.test_type_name === name)
@@ -224,21 +305,37 @@ export default function PlayerAssessmentsDashboard({
             }
         })
 
-        // 4. Body Composition
+        // 4. Body Composition (Manual assessments often have these too)
+        addMetric(t('assessments.weight'), bodyComposition, 'weight', 'kg', 'cyan')
         addMetric(t('assessments.charts.fat_carter'), bodyComposition, 'carter_fat_percent', '%', 'cyan')
         addMetric(t('assessments.charts.fat_faulkner'), bodyComposition, 'faulkner_fat_percent', '%', 'emerald')
-        addMetric(t('assessments.charts.sum_6'), bodyComposition, 'skinfold_sum', 'mm', 'blue')
+        addMetric(t('assessments.charts.sum_6'), combineData(bodyComposition, genericAssessments, 'skinfold_sum', 'skinfold_sum'), 'val', 'mm', 'blue')
 
-        // 5. Mobility
-        addMetric(t('assessments.hip_flexion'), mobilityTests, { L: 'hip_flexion_left', R: 'hip_flexion_right' }, '°', 'pink')
-        addMetric(t('assessments.dorsiflexion'), mobilityTests, { L: 'ankle_dorsiflexion_left', R: 'ankle_dorsiflexion_right' }, '°', 'pink')
+        // 5. Mobility (Merged)
+        addMetric(t('assessments.hip_flexion'), combineData(mobilityTests, genericAssessments, { L: 'hip_flexion_left', R: 'hip_flexion_right' }, { L: 'hip_flexion_l', R: 'hip_flexion_r' }), { L: 'L', R: 'R' }, '°', 'pink')
+        addMetric(t('assessments.dorsiflexion'), combineData(mobilityTests, genericAssessments, { L: 'lunge_test_left', R: 'lunge_test_right' }, { L: 'mov_lunge_test_l', R: 'mov_lunge_test_r' }), { L: 'L', R: 'R' }, '°', 'pink')
+        addMetric('Ankle SDT', mobilityTests, { L: 'ankle_sdt_left', R: 'ankle_sdt_right' }, '°', 'pink')
 
         // 6. VALD
+        const getValdUnit = (move: string, type: string) => {
+            const m = (move || '').toUpperCase()
+            const t = (type || '').toUpperCase()
+            if (t === 'JUMP' || ['CMJ', 'SJ', 'DJ', 'JUMP'].some(x => m.includes(x))) return 'cm'
+            if (t === 'ROM' || ['FLEXI', 'EXTEN', 'ROM'].some(x => m.includes(x))) return '°'
+            return 'N'
+        }
+
         const valdTypes = Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type)))
         valdTypes.forEach(name => {
             const subset = valdTests.filter((t: any) => (t.movement || t.test_type) === name)
-            addMetric(name, subset, { L: 'left_value', R: 'right_value' }, 'N/°', 'indigo')
+            const unit = getValdUnit(name, subset[0].test_type)
+            addMetric(name, subset, { L: 'left_value', R: 'right_value' }, unit, 'indigo')
         })
+
+        // 7. Manual Strength from Assessments table
+        addMetric('RM Squat', genericAssessments, 'fgen_rm_sq', 'kg/kg', 'green')
+        addMetric('RM Bench Press', genericAssessments, 'fgen_rm_bp', 'kg/kg', 'green')
+        addMetric('RM Peso Muerto', genericAssessments, 'fgen_rm_pd', 'kg/kg', 'green')
 
         return metrics
     }
@@ -263,7 +360,7 @@ export default function PlayerAssessmentsDashboard({
                 <div className="relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                         <Link
-                            href="/assessments"
+                            href="/assessments/vald"
                             className="w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-2xl transition-all"
                         >
                             <ArrowLeft className="w-6 h-6" />
@@ -307,9 +404,14 @@ export default function PlayerAssessmentsDashboard({
                         <TrendingUp size={16} /> Últimas Tendencias y Mejora
                     </h2>
                     <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                        {allMetrics.map((m, i) => (
-                            <MetricImprovementCard key={i} {...m} />
-                        ))}
+                        {/* Speed Profile Card (Replaces individual 10m, 20m, 30m) */}
+                        <SpeedProfileCard metrics={allMetrics} />
+
+                        {allMetrics
+                            .filter(m => !m.label.includes('Sprint 10m') && !m.label.includes('Sprint 20m') && !m.label.includes('Sprint 30m'))
+                            .map((m, i) => (
+                                <MetricImprovementCard key={i} {...m} />
+                            ))}
                     </div>
                 </div>
             )}
@@ -589,29 +691,37 @@ export default function PlayerAssessmentsDashboard({
                         <p className="text-xs text-indigo-700 dark:text-indigo-300 mb-4">
                             {t('assessments.charts.latest')} {new Date(latestVald.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </p>
-                        <div className="space-y-3">
-                            <div>
-                                <p className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 mb-1">{latestVald.movement || latestVald.test_type}</p>
-                                <div className="flex items-center gap-4 bg-white/40 dark:bg-black/20 p-2 rounded-xl border border-indigo-200/50">
-                                    <div className="flex-1 text-center">
-                                        <p className="text-[9px] font-bold text-indigo-400 uppercase">{t('assessments.left')}</p>
-                                        <p className="text-sm font-black">{(Number(latestVald.left_value) || 0).toFixed(2)}</p>
-                                    </div>
-                                    <div className="w-px h-6 bg-indigo-200" />
-                                    <div className="flex-1 text-center">
-                                        <p className="text-[9px] font-bold text-indigo-400 uppercase">{t('assessments.right')}</p>
-                                        <p className="text-sm font-black">{(Number(latestVald.right_value) || 0).toFixed(2)}</p>
-                                    </div>
-                                    <div className="w-px h-6 bg-indigo-200" />
-                                    <div className="flex-1 text-center">
-                                        <p className="text-[9px] font-bold text-indigo-400 uppercase">Asim</p>
-                                        <p className={`text-sm font-black ${Math.abs(Number(latestVald.imbalance_pct) || 0) > 15 ? 'text-red-500' : 'text-indigo-900 dark:text-white'}`}>
-                                            {(Number(latestVald.imbalance_pct) || 0).toFixed(2)}%
-                                        </p>
+                        {(() => {
+                            const m = (latestVald.movement || '').toUpperCase()
+                            const t_type = (latestVald.test_type || '').toUpperCase()
+                            const unit = (t_type === 'JUMP' || ['CMJ', 'SJ', 'DJ', 'JUMP'].some(x => m.includes(x))) ? 'cm' :
+                                (t_type === 'ROM' || ['FLEXI', 'EXTEN', 'ROM'].some(x => m.includes(x))) ? '°' : 'N'
+                            return (
+                                <div className="space-y-3">
+                                    <div>
+                                        <p className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 mb-1">{latestVald.movement || latestVald.test_type}</p>
+                                        <div className="flex items-center gap-4 bg-white/40 dark:bg-black/20 p-2 rounded-xl border border-indigo-200/50">
+                                            <div className="flex-1 text-center">
+                                                <p className="text-[9px] font-bold text-indigo-400 uppercase">{t('assessments.left')}</p>
+                                                <p className="text-sm font-black">{(Number(latestVald.left_value) || 0).toFixed(2)}<span className="text-[8px] ml-0.5 opacity-60 font-bold">{unit}</span></p>
+                                            </div>
+                                            <div className="w-px h-6 bg-indigo-200" />
+                                            <div className="flex-1 text-center">
+                                                <p className="text-[9px] font-bold text-indigo-400 uppercase">{t('assessments.right')}</p>
+                                                <p className="text-sm font-black">{(Number(latestVald.right_value) || 0).toFixed(2)}<span className="text-[8px] ml-0.5 opacity-60 font-bold">{unit}</span></p>
+                                            </div>
+                                            <div className="w-px h-6 bg-indigo-200" />
+                                            <div className="flex-1 text-center">
+                                                <p className="text-[9px] font-bold text-indigo-400 uppercase">Asim</p>
+                                                <p className={`text-sm font-black ${Math.abs(Number(latestVald.imbalance_pct) || 0) > 15 ? 'text-red-500' : 'text-indigo-900 dark:text-white'}`}>
+                                                    {(Number(latestVald.imbalance_pct) || 0).toFixed(2)}%
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
+                            )
+                        })()}
                     </div>
                 )}
             </div>
@@ -657,7 +767,13 @@ export default function PlayerAssessmentsDashboard({
                                                     contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', padding: '12px', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                                                     itemStyle={{ color: '#0f172a' }}
                                                     labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
-                                                    formatter={(val: any) => [`${Number(val).toFixed(2)} ${isJump ? 'cm' : 'N'}`, '']}
+                                                    formatter={(val: any) => {
+                                                        const m = (testId || '').toUpperCase()
+                                                        const t_type = (history[0].test_type || '').toUpperCase()
+                                                        const unit = (t_type === 'JUMP' || ['CMJ', 'SJ', 'DJ', 'JUMP'].some(x => m.includes(x))) ? 'cm' :
+                                                            (t_type === 'ROM' || ['FLEXI', 'EXTEN', 'ROM'].some(x => m.includes(x))) ? '°' : 'N'
+                                                        return [`${Number(val).toFixed(2)} ${unit}`, '']
+                                                    }}
                                                 />
                                                 <Legend iconType="circle" />
                                                 {isJump ? (

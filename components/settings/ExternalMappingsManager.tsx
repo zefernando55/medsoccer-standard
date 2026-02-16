@@ -64,26 +64,35 @@ export default function ExternalMappingsManager({ players, initialMappings }: Ex
         try {
             const { data, error } = await supabase
                 .from('player_external_mapping')
-                .insert({
+                .upsert({
                     player_id: newMapping.player_id,
                     platform_name: newMapping.platform_name,
                     external_id: newMapping.external_id,
                     external_name: newMapping.external_name || null,
                     organization_id: organizationId
-                })
+                }, { onConflict: 'player_id,platform_name' })
                 .select()
                 .single()
 
             if (error) throw error
 
-            setMappings([...mappings, data])
+            // Si ya existía, actualizamos el estado local en lugar de solo añadir
+            const existingIndex = mappings.findIndex(m => m.player_id === newMapping.player_id && m.platform_name === newMapping.platform_name)
+            if (existingIndex >= 0) {
+                const updatedMappings = [...mappings]
+                updatedMappings[existingIndex] = data
+                setMappings(updatedMappings)
+            } else {
+                setMappings([...mappings, data])
+            }
+
             setNewMapping({
                 player_id: '',
                 platform_name: 'vald',
                 external_id: '',
                 external_name: ''
             })
-            alert(t('settings.integrations.mapping.success' as any) || 'Vinculación creada correctamente')
+            alert(t('settings.integrations.mapping.success' as any) || 'Vinculación actualizada correctamente')
         } catch (error: any) {
             alert(t('common.error') + ': ' + error.message)
         } finally {

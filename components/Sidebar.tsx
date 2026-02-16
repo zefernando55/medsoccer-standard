@@ -15,16 +15,20 @@ import {
     UploadCloud,
     ClipboardCheck,
     TrendingUp,
-    Bell
+    Bell,
+    Utensils,
+    ShieldCheck
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import OrganizationSwitcher from '@/components/OrganizationSwitcher'
 import { useTheme } from 'next-themes'
 import { useState, useEffect } from 'react'
 import { Sun, Moon } from 'lucide-react'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 import type { Resource } from '@/lib/permissions'
+import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface NavItem {
@@ -43,15 +47,29 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     const pathname = usePathname()
     const router = useRouter()
     const supabase = createClient()
-    const { canRead, loading: permissionsLoading } = usePermissions()
+    const { canRead, isAdmin, isSuperAdmin, loading: permissionsLoading } = usePermissions()
     const { organization, loading: orgLoading } = useCurrentOrganization()
     const { t } = useI18n()
     const { theme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
     const [unreadCount, setUnreadCount] = useState(0)
+    const [userEmail, setUserEmail] = useState<string | null>(null)
+    const [userRole, setUserRole] = useState<string | null>(null)
 
     useEffect(() => {
         setMounted(true)
+        supabase.auth.getUser().then(async ({ data: { user } }) => {
+            if (user?.email) {
+                setUserEmail(user.email)
+                // Get user role
+                const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('role')
+                    .eq('id', user.id)
+                    .single()
+                if (profile?.role) setUserRole(profile.role)
+            }
+        })
     }, [])
 
     // Fetch unread notifications count
@@ -121,6 +139,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         { name: t('nav.injuries'), href: '/injuries', icon: Activity, resource: 'injuries' },
         { name: t('nav.treatments'), href: '/treatments', icon: Stethoscope, resource: 'treatments' },
         { name: t('nav.sessions'), href: '/sessions', icon: Dumbbell, resource: 'sessions_readaptation' },
+        { name: t('nav.nutrition'), href: '/nutrition', icon: Utensils, resource: 'nutrition' },
         { name: t('nav.load_control'), href: '/load', icon: TrendingUp, resource: 'load' },
         { name: t('nav.assessments'), href: '/assessments', icon: ClipboardCheck, resource: 'assessments' },
         { name: t('nav.exercises'), href: '/library', icon: BookOpen, resource: 'exercises' },
@@ -129,20 +148,49 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         { name: t('nav.settings'), href: '/settings', icon: Settings, resource: 'settings' },
     ]
 
+    // Medical Dashboard for doctors, owners, and superadmins
+    if (userRole === 'medico' || userRole === 'owner' || userRole === 'superadmin' || isSuperAdmin) {
+        // Insert after injuries (index 3)
+        navigation.splice(3, 0, {
+            name: 'Dashboard Médico',
+            href: '/medical',
+            icon: Stethoscope,
+            resource: 'injuries'
+        })
+    }
+
+    // Super Admin Link Injection
+    if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') {
+        navigation.push({
+            name: 'Super Admin',
+            href: '/admin/organizations',
+            icon: ShieldCheck,
+            resource: 'dashboard'
+        })
+    }
+
     return (
         <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-sidebar border-r border-sidebar-border shadow-soft">
             <div className="flex h-full flex-col">
-                {/* Logo Section - Brand Identity (As per photo) */}
-                <div className="p-8 pb-6">
-                    <div className="flex flex-col items-center justify-center">
-                        <div className="w-full max-w-[170px] h-20 relative">
-                            <img
+                {/* Logo Section - Brand Identity */}
+                <div className="p-6">
+                    <Link href="/" className="flex items-center gap-3 group">
+                        <div className="w-10 h-10 relative flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                            <Image
                                 src="/logo.png"
                                 alt="MedSoccer Pro"
-                                className="h-full w-full object-contain"
+                                fill
+                                className="object-contain"
+                                priority
                             />
                         </div>
-                    </div>
+                        <div className="flex flex-col">
+                            <h1 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tighter leading-none">
+                                MedSoccer
+                            </h1>
+                            <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">Pro Platform</span>
+                        </div>
+                    </Link>
                 </div>
 
                 <div className="border-b border-sidebar-border mx-4 mb-4" />
@@ -150,11 +198,9 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                 {/* Navigation */}
                 <nav className="flex-1 space-y-1 p-4 overflow-y-auto no-scrollbar">
                     {navigation
-                        .filter(item => canRead(item.resource))
+                        .filter(item => isAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com' || canRead(item.resource))
                         .map((item) => {
-                            const isActive = item.href === '/'
-                                ? pathname === '/'
-                                : pathname?.startsWith(item.href) && (item.href !== '/' || pathname === '/')
+                            const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href))
 
                             const isSettingsActive = item.href === '/settings' && pathname?.startsWith('/settings')
 
@@ -208,4 +254,3 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         </aside>
     )
 }
-

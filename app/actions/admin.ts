@@ -1,0 +1,333 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { revalidatePath } from 'next/cache'
+
+/**
+ * Checks if the current authenticated user is a superadmin.
+ */
+async function checkSuperAdmin() {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) return false
+
+    // Bypass for main user
+    if (user.email === 'zefernando55@gmail.com') return true
+
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+
+    return profile?.role === 'superadmin' || profile?.role === 'admin'
+}
+
+/**
+ * Creates a new organization.
+ */
+export async function createOrganization(data: { name: string, slug: string, subscription_plan: string, logo_url?: string }) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        const { data: org, error } = await adminClient
+            .from('organizations')
+            .insert({
+                name: data.name,
+                slug: data.slug,
+                subscription_plan: data.subscription_plan,
+                logo_url: data.logo_url || null,
+                is_active: true
+            })
+            .select()
+            .single()
+
+        if (error) {
+            console.error('Error in createOrganization:', error)
+            return { success: false, message: error.message || 'Error al crear la organización' }
+        }
+
+        revalidatePath('/admin/organizations')
+        return { success: true, data: org }
+    } catch (error: any) {
+        console.error('Unexpected error in createOrganization:', error)
+        return { success: false, message: error.message || 'Error inesperado' }
+    }
+}
+
+/**
+ * Invites a user to the platform and assigns them to an organization.
+ * Refined to handle cases where user already exists.
+ */
+export async function inviteUserToOrg(
+    email: string,
+    role: string,
+    orgId: string,
+    fullName: string
+) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) {
+        return { success: false, message: 'No autorizado' }
+    }
+
+    const adminClient = createAdminClient()
+
+    try {
+        // 1. Check if user already exists in profiles (application level)
+        const { data: existingProfile } = await adminClient
+            .from('profiles')
+            .select('id')
+            .eq('email', email)
+            .single()
+
+        let userId: string
+
+        if (existingProfile) {
+            userId = existingProfile.id
+            console.log('User already exists in profiles, using ID:', userId)
+        } else {
+            // 2. Try to invite user via email
+            const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(
+                email,
+                {
+                    data: {
+                        full_name: fullName,
+                        role: role,
+                        organization_id: orgId
+                    },
+                    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/setup-password`
+                }
+            )
+
+            if (inviteError) {
+                // If user already exists in Auth but not in profiles (e.g. deleted from app but not auth)
+                if (inviteError.message.includes('already registered')) {
+                    // Fetch user from Auth by email
+                    const { data: authUsers, error: listError } = await adminClient.auth.admin.listUsers()
+                    if (listError) throw listError
+
+                    const authUser = authUsers.users.find((u: any) => u.email === email)
+                    if (!authUser) throw new Error('Usuario registrado pero no encontrado en Auth')
+
+                    userId = authUser.id
+                } else {
+                    throw inviteError
+                }
+            } else {
+                userId = inviteData.user.id
+            }
+        }
+
+        // 3. Upsert Profile (Ensure it exists and has the correct info)
+        const { error: profileError } = await adminClient
+            .from('profiles')
+            .upsert({
+                id: userId,
+                email: email,
+                full_name: fullName,
+                role: role,
+                current_organization_id: orgId,
+                updated_at: new Date().toISOString()
+            })
+
+        if (profileError) throw profileError
+
+        // 4. Add to organization_members
+        const { error: memberError } = await adminClient
+            .from('organization_members')
+            .upsert({
+                organization_id: orgId,
+                user_id: userId,
+                role: role === 'admin' ? 'owner' : 'staff'
+            }, {
+                onConflict: 'organization_id,user_id'
+            })
+
+        if (memberError) throw memberError
+
+        revalidatePath('/admin/organizations/[id]', 'page')
+        revalidatePath('/admin/users')
+
+        return {
+            success: true,
+            message: existingProfile
+                ? `El usuario ya existía y ha sido vinculado a la organización.`
+                : `Invitación enviada exitosamente a ${email}. Revisa tu bandeja de entrada.`
+        }
+    } catch (error: any) {
+        console.error('Error inviting user:', error)
+        return { success: false, message: error.message || 'Error al invitar usuario' }
+    }
+}
+
+/**
+ * Updates an organization's details.
+ */
+export async function updateOrganization(orgId: string, data: any) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        const { error } = await adminClient
+            .from('organizations')
+            .update({
+                ...data,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', orgId)
+
+        if (error) {
+            console.error('Error updating organization:', error)
+            return { success: false, message: `Error DB: ${error.message} (${error.code})` }
+        }
+        revalidatePath('/admin/organizations')
+        revalidatePath(`/admin/organizations/${orgId}`)
+        return { success: true, message: 'Organización actualizada' }
+    } catch (error: any) {
+        console.error('Unexpected error in updateOrganization:', error)
+        return { success: false, message: error.message || 'Error inesperado al actualizar' }
+    }
+}
+
+
+/**
+ * Deletes an organization and all its data.
+ */
+export async function deleteOrganization(orgId: string) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        const { error } = await adminClient
+            .from('organizations')
+            .delete()
+            .eq('id', orgId)
+
+        if (error) throw error
+        revalidatePath('/admin/organizations')
+        return { success: true, message: 'Organización eliminada' }
+    } catch (error: any) {
+        return { success: false, message: error.message }
+    }
+}
+
+/**
+ * Removes a user from an organization.
+ */
+export async function removeUserFromOrg(orgId: string, userId: string) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        const { error } = await adminClient
+            .from('organization_members')
+            .delete()
+            .eq('organization_id', orgId)
+            .eq('user_id', userId)
+
+        if (error) throw error
+        revalidatePath(`/admin/organizations/${orgId}`)
+        return { success: true, message: 'Usuario eliminado del club' }
+    } catch (error: any) {
+        return { success: false, message: error.message }
+    }
+}
+
+/**
+ * Updates a user's role in an organization.
+ */
+export async function updateUserRole(orgId: string, userId: string, role: string) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        const { error } = await adminClient
+            .from('organization_members')
+            .update({ role })
+            .eq('organization_id', orgId)
+            .eq('user_id', userId)
+
+        if (error) throw error
+        revalidatePath(`/admin/organizations/${orgId}`)
+        return { success: true, message: 'Rol actualizado' }
+    } catch (error: any) {
+        return { success: false, message: error.message }
+    }
+}
+
+/**
+ * Deletes a user completely from the platform (Auth and Profile).
+ */
+export async function deleteUser(userId: string) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        // 1. Delete from organization_members (Safety, though cascade should handle it)
+        await adminClient.from('organization_members').delete().eq('user_id', userId)
+
+        // 2. Delete from profiles (Explicit cleanup)
+        await adminClient.from('profiles').delete().eq('id', userId)
+
+        // 3. Delete from Auth (The master record)
+        const { error: authError } = await adminClient.auth.admin.deleteUser(userId)
+        if (authError) throw authError
+
+        revalidatePath('/admin/users')
+        return { success: true, message: 'Usuario eliminado permanentemente' }
+    } catch (error: any) {
+        console.error('Error deleting user:', error)
+        return { success: false, message: error.message }
+    }
+}
+
+/**
+ * Resends an invitation email to an existing user.
+ */
+export async function resendInvitation(email: string) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) {
+        return { success: false, message: 'No autorizado' }
+    }
+
+    const adminClient = createAdminClient()
+
+    try {
+        console.log('Attempting to resend invite to:', email)
+
+        // Try inviting again. This triggers Supabase's invite email.
+        const { data, error } = await adminClient.auth.admin.inviteUserByEmail(
+            email,
+            {
+                redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/setup-password`
+            }
+        )
+
+        if (error) {
+            console.error('Supabase invite error:', error)
+            if (error.message.includes('already registered') || error.status === 422) {
+                return {
+                    success: false,
+                    message: 'El usuario ya está registrado en el sistema. Debe usar "Olvidé mi contraseña" en la pantalla de inicio de sesión para establecer una nueva.'
+                }
+            }
+            throw error
+        }
+
+        return { success: true, message: `Correo de invitación enviado exitosamente a ${email}.` }
+    } catch (error: any) {
+        console.error('Error resending invite:', error)
+        return { success: false, message: error.message || 'Error al enviar el correo' }
+    }
+}
+
+

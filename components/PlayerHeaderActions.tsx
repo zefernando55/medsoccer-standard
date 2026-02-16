@@ -44,7 +44,8 @@ export default function PlayerHeaderActions({ playerId, userId, userRole }: Play
         }
     }
 
-    if (userRole !== 'admin' && userRole !== 'fisio') return null
+    const isAuthorized = userRole === 'admin' || userRole === 'superadmin' || userRole === 'owner' || userRole === 'medico' || userRole === 'fisio'
+    if (!isAuthorized) return null
 
     return (
         <div className="flex gap-2">

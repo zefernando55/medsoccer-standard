@@ -109,7 +109,11 @@ export default function ImportVALDClient() {
     }
 
     const handleUpload = async () => {
-        console.log('Iniciando carga de datos VALD...', { playersMap, rows: rawData.length })
+        if (!organizationId) {
+            alert('Error: No se ha detectado tu organización. Por favor, recarga la página.')
+            return
+        }
+        console.log('Iniciando carga de datos VALD...', { playersMap, rows: rawData.length, organizationId })
         setLoading(true)
         try {
             const payload = rawData.map(row => {
@@ -163,7 +167,9 @@ export default function ImportVALDClient() {
 
             if (payload.length === 0) throw new Error('No hay datos válidos para subir (asegúrate de vincular los jugadores).')
 
-            const { error } = await supabase.from('vald_tests').insert(payload)
+            const { error } = await supabase.from('vald_tests').upsert(payload, {
+                onConflict: 'player_id,test_date,test_type,device'
+            })
             if (error) {
                 console.error('Error de Supabase al insertar:', error)
                 throw error

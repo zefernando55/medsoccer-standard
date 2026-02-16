@@ -13,6 +13,10 @@ RETURNS UUID AS $$
   WHERE id = auth.uid()
 $$ LANGUAGE SQL STABLE SECURITY DEFINER;
 
+-- 1.5 Ensure organization_id exists on tables created late (e.g. wellness_logs)
+ALTER TABLE public.wellness_logs ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
+CREATE INDEX IF NOT EXISTS idx_wellness_logs_org_id ON public.wellness_logs(organization_id);
+
 -- 2. PLAYERS TABLE
 -- Drop old policies
 DROP POLICY IF EXISTS "Enable read access for all authenticated users" ON public.players;

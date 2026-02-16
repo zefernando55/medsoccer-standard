@@ -113,6 +113,7 @@ async function syncVald() {
                                 right_value: right,
                                 imbalance_pct: imbalance,
                                 raw_metrics: test,
+                                organization_id: config.organization_id,
                                 updated_at: new Date().toISOString()
                             }
                         }).filter(Boolean)
@@ -121,7 +122,7 @@ async function syncVald() {
                             console.log(`   ✅ ${system.name}: Guardando ${testsToSave.length} tests`)
                             for (const record of testsToSave) {
                                 const { error } = await supabase.from('vald_tests').upsert(record, {
-                                    onConflict: 'player_id, test_date, test_time, movement'
+                                    onConflict: 'player_id, test_date, test_type, device'
                                 })
                                 if (!error) totalSaved++
                             }

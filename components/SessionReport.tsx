@@ -422,7 +422,7 @@ export default function SessionReport({
 
 
                 {/* Card 4: Carga e Impacto o Gym Volume */}
-                {gymVolume > 0 && type === 'readaptation' ? (
+                {gymVolume > 0 ? (
                     <div className="card bg-primary rounded-[1.5rem] p-3 flex flex-col justify-between text-white shadow-lg relative overflow-hidden h-full">
                         <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-2xl -mr-12 -mt-12 pointer-events-none"></div>
 

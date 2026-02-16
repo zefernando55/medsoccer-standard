@@ -28,7 +28,14 @@ export default async function InternalLoadDashboardPage(props: { params: Promise
 
     const { data: rpeLogs } = await supabase
         .from('rpe_logs')
-        .select('*')
+        .select(`
+            *,
+            calendar_events (
+                duration,
+                event_time,
+                title
+            )
+        `)
         .eq('player_id', playerId)
         .gte('created_at', ninetyDaysAgo.toISOString())
         .order('created_at', { ascending: true })
@@ -40,12 +47,21 @@ export default async function InternalLoadDashboardPage(props: { params: Promise
         .eq('player_id', playerId)
         .gte('log_date', ninetyDaysAgo.toISOString())
         .order('log_date', { ascending: true })
+    // 4. Get Readaptation Sessions (that have RPE)
+    const { data: sessionLogs } = await supabase
+        .from('sessions')
+        .select('session_date, rpe, duration_minutes, session_type')
+        .eq('player_id', playerId)
+        .gte('session_date', ninetyDaysAgo.toISOString())
+        .gt('rpe', 0)
+        .order('session_date', { ascending: true })
 
     return (
         <InternalLoadDashboardClient
             player={player}
             rpeLogs={rpeLogs || []}
             wellnessLogs={wellnessLogs || []}
+            sessionLogs={sessionLogs || []}
         />
     )
 }
