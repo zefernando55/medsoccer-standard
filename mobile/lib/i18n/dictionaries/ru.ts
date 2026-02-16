@@ -299,6 +299,8 @@ export const ru: Dictionary = {
             no_injuries: 'Нет активных травм',
             no_treatments: 'Нет зарегистрированных процедур',
             no_data: 'Нет данных',
+            last_menu: 'Последнее меню',
+            last_prescription: 'Последнее предписание',
             optimal: 'Оптимально',
             alert_status: 'Оповещение',
             units: {
@@ -324,7 +326,14 @@ export const ru: Dictionary = {
                 pool: 'Бассейн',
                 recovery: 'Восстановление',
                 prevention: 'Профилактика',
-                readaptation: 'Реабилитация'
+                readaptation: 'Реабилитация',
+                team_training: 'Командная тренировка',
+                muscle: 'Мышечная',
+                joint: 'Суставная',
+                bone: 'Костная',
+                ligament: 'Связочная',
+                tendon: 'Сухожильная',
+                contusion: 'Ушиб'
             },
             details: {
                 responsible: 'Ответственный',
@@ -371,16 +380,31 @@ export const ru: Dictionary = {
                 dist: 'Дист.',
                 hsr: 'HSR',
                 acc: 'Уск.',
+                dec: 'Зам.',
                 vmax: 'В.Макс',
+                player_load: 'Нагрузка игрока',
+                dist_min: 'Дист/мин',
+                hmld: 'HMLD',
+                efforts: 'Усилия',
+                imbalance: 'Дисбаланс',
                 jump_short: 'Прыжок',
                 field_short: 'Поле',
                 perf_short: 'Режим',
                 mob_short: 'Моб.',
                 vald_short: 'VALD',
-                biomech_short: 'Биом.',
+                biomech_short: 'Biом.',
                 strength_short: 'Сила',
                 nut_short: 'Пит.',
-                sup_short: 'Доп.'
+                sup_short: 'Доп.',
+                filled: 'Заполнено',
+                pending: 'В ожидании',
+                pre: 'До',
+                during: 'Во время',
+                post: 'После',
+                dosage: 'Дозировка',
+                duration: 'Длительность',
+                days: 'Дни',
+                prescription: 'Рекомендации'
             },
             stats: {
                 total: 'ВСЕГО',
@@ -398,7 +422,8 @@ export const ru: Dictionary = {
                 fat: '% ЖИРА',
                 skinfolds: 'СКЛАДКИ',
                 evolution: 'ЭВОЛЮЦИЯ',
-                last_menu: 'ПОСЛЕДНЕЕ МЕНЮ'
+                last_menu: 'ПОСЛЕДНЕЕ МЕНЮ',
+                last_prescription: 'ПОСЛЕДНЕЕ ПРЕДПИСАНИЕ'
             }
         },
         event: {

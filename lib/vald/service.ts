@@ -60,27 +60,33 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
             const ffRes = await fetch(ffUrl, { headers })
             if (ffRes.ok) {
                 const ffData = await ffRes.json()
-                const tests = ffData.tests || (Array.isArray(ffData) ? ffData : [])
-                const records = tests.map((t: any) => {
-                    const left = t.outerLeftMaxForce || t.innerLeftMaxForce || 0
-                    const right = t.outerRightMaxForce || t.innerRightMaxForce || 0
-                    const tDate = t.testDateUtc || t.recordedDateUtc
-                    return {
-                        player_id: mapping.player_id,
-                        test_date: tDate.split('T')[0],
-                        test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
-                        device: 'ForceFrame',
-                        test_type: 'Strength',
-                        movement: t.testTypeName || t.movement || 'General',
-                        left_value: Number(left.toFixed(2)),
-                        right_value: Number(right.toFixed(2)),
-                        imbalance_pct: Number((Math.abs(((left - right) / Math.max(left, right || 1)) * 100)).toFixed(2)),
-                        organization_id: organizationId,
-                        raw_metrics: t,
-                        external_id: t.testId || (mapping.player_id + tDate),
-                        updated_at: new Date().toISOString()
-                    }
-                })
+                const tests = ffData.items || ffData.tests || (Array.isArray(ffData) ? ffData : [])
+                const records = tests
+                    .map((t: any) => {
+                        const left = t.outerLeftMaxForce || t.innerLeftMaxForce || 0
+                        const right = t.outerRightMaxForce || t.innerRightMaxForce || 0
+                        const tDate = t.testDateUtc || t.recordedDateUtc
+
+                        // Skip if both are 0
+                        if (left === 0 && right === 0) return null
+
+                        return {
+                            player_id: mapping.player_id,
+                            test_date: tDate.split('T')[0],
+                            test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
+                            device: 'ForceFrame',
+                            test_type: 'Strength',
+                            movement: t.testTypeName || t.movement || 'General',
+                            left_value: Number(left.toFixed(2)),
+                            right_value: Number(right.toFixed(2)),
+                            imbalance_pct: Number((Math.abs(((left - right) / Math.max(left, right || 1)) * 100)).toFixed(2)),
+                            organization_id: organizationId,
+                            raw_metrics: t,
+                            external_id: t.testId || (mapping.player_id + tDate),
+                            updated_at: new Date().toISOString()
+                        }
+                    })
+                    .filter((r: any) => r !== null)
                 if (records.length > 0) {
                     await supabase.from('vald_tests').upsert(records, { onConflict: 'external_id' })
                     summary.ForceFrame += records.length
@@ -171,23 +177,26 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
                     }
 
                     const tDate = t.recordedUTC || t.recordedDateUtc || t.analysedDateUtc
-                    await supabase.from('vald_tests').upsert({
-                        player_id: mapping.player_id,
-                        test_date: tDate.split('T')[0],
-                        test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
-                        device: 'ForceDecks',
-                        test_type: type,
-                        movement: t.testType || 'General',
-                        left_value: Number(left.toFixed(2)),
-                        right_value: Number(right.toFixed(2)),
-                        imbalance_pct: Number(imbalance.toFixed(2)),
-                        organization_id: organizationId,
-                        raw_metrics: { ...t, trials },
-                        external_id: t.id || (mapping.player_id + tDate),
-                        updated_at: new Date().toISOString()
-                    }, { onConflict: 'external_id' })
-                    summary.ForceDecks++
-                    totalSaved++
+
+                    if (left > 0 || right > 0) {
+                        await supabase.from('vald_tests').upsert({
+                            player_id: mapping.player_id,
+                            test_date: tDate.split('T')[0],
+                            test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
+                            device: 'ForceDecks',
+                            test_type: type,
+                            movement: t.testType || 'General',
+                            left_value: Number(left.toFixed(2)),
+                            right_value: Number(right.toFixed(2)),
+                            imbalance_pct: Number(imbalance.toFixed(2)),
+                            organization_id: organizationId,
+                            raw_metrics: { ...t, trials },
+                            external_id: t.id || (mapping.player_id + tDate),
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'external_id' })
+                        summary.ForceDecks++
+                        totalSaved++
+                    }
                 }
             }
         } catch (e) { }
@@ -209,61 +218,64 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
                         let left = 0, right = 0, imbalance = 0, type = 'Strength'
                         const categoryLower = (t.testCategory || '').toLowerCase();
                         const moveLower = (t.movement || '').toLowerCase();
-                        // Forzar Flexion/Extension de Dynamo a Strength según petición del usuario
-                        const isROM = (categoryLower.includes('range') || categoryLower.includes('mobility')) &&
-                            !moveLower.includes('flexion') && !moveLower.includes('extension');
+
+                        // REGLA CRÍTICA: Si es Flexión o Extensión, SIEMPRE es Strength (Fuerza) en Newtons.
+                        const isForceMove = moveLower.includes('flexi') || moveLower.includes('exten') || moveLower.includes('strength') || moveLower.includes('force');
+                        const isROM = (categoryLower.includes('range') || categoryLower.includes('mobility')) && !isForceMove;
+
                         type = isROM ? 'ROM' : 'Strength';
 
-                        // Laterality Summaries
-                        const leftSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'LeftSide');
-                        const rightSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'RightSide');
-                        const neutralSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'Neutral');
+                        // Intentamos extraer de varias posibles estructuras de VALD Dynamo (v2022q2+)
+                        const reps = detail.repetitionTypeSummaries || detail.repetitionSummaries || detail.reps || detail.repetitions || [];
+                        const leftSum = reps.find((s: any) => s.laterality === 'LeftSide' || s.Laterality === 'LeftSide' || s.side === 'Left');
+                        const rightSum = reps.find((s: any) => s.laterality === 'RightSide' || s.Laterality === 'RightSide' || s.side === 'Right');
+                        const neutralSum = reps.find((s: any) => s.laterality === 'Neutral' || s.Laterality === 'Neutral' || s.side === 'Neutral');
 
                         if (isROM) {
-                            if (neutralSum) {
-                                left = neutralSum.maxRangeOfMotionDegrees || 0;
+                            left = Math.max(leftSum?.maxRangeOfMotionDegrees || leftSum?.MaxRangeOfMotionDegrees || leftSum?.rom || 0);
+                            right = Math.max(rightSum?.maxRangeOfMotionDegrees || rightSum?.MaxRangeOfMotionDegrees || rightSum?.rom || 0);
+                            if (neutralSum && left === 0 && right === 0) {
+                                left = Math.max(neutralSum.maxRangeOfMotionDegrees || neutralSum.rom || 0);
                                 right = left;
-                            } else {
-                                left = leftSum?.maxRangeOfMotionDegrees || 0;
-                                right = rightSum?.maxRangeOfMotionDegrees || 0;
                             }
                         } else {
-                            if (neutralSum) {
-                                left = neutralSum.maxForceNewtons || 0;
+                            left = Math.max(leftSum?.maxForceNewtons || leftSum?.MaxForceNewtons || leftSum?.force || 0);
+                            right = Math.max(rightSum?.maxForceNewtons || rightSum?.MaxForceNewtons || rightSum?.force || 0);
+                            if (neutralSum && left === 0 && right === 0) {
+                                left = Math.max(neutralSum.maxForceNewtons || neutralSum.force || 0);
                                 right = left;
-                            } else {
-                                left = leftSum?.maxForceNewtons || 0;
-                                right = rightSum?.maxForceNewtons || 0;
                             }
                         }
 
-                        // Fallback a metrics generales si no hay resúmenes de repeticiones
+                        // Fallback final a metrics generales si seguimos en 0
                         if (left === 0 && right === 0 && detail.metrics) {
                             const p = isROM ? 'ROM' : 'Max Force';
                             left = extractFromMetricsArray(detail.metrics, `${p} (L)`) || extractFromMetricsArray(detail.metrics, p) || 0;
-                            right = extractFromMetricsArray(detail.metrics, `${p} (R)`) || (neutralSum ? left : 0);
+                            right = extractFromMetricsArray(detail.metrics, `${p} (R)`) || 0;
                         }
 
                         imbalance = detail.asymmetries?.[0]?.valuePercentage || 0
                         const tDate = t.startTimeUTC || t.analysedDateUTC
 
-                        await supabase.from('vald_tests').upsert({
-                            player_id: mapping.player_id,
-                            test_date: tDate.split('T')[0],
-                            test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
-                            device: 'Dynamo',
-                            test_type: type,
-                            movement: t.movement || 'General',
-                            left_value: Number(left.toFixed(2)),
-                            right_value: Number(right.toFixed(2)),
-                            imbalance_pct: Number(imbalance.toFixed(2)),
-                            organization_id: organizationId,
-                            raw_metrics: detail,
-                            external_id: t.id || (mapping.player_id + tDate),
-                            updated_at: new Date().toISOString()
-                        }, { onConflict: 'external_id' })
-                        summary.Dynamo++
-                        totalSaved++
+                        if (left > 0 || right > 0) {
+                            await supabase.from('vald_tests').upsert({
+                                player_id: mapping.player_id,
+                                test_date: tDate.split('T')[0],
+                                test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
+                                device: 'Dynamo',
+                                test_type: type,
+                                movement: t.movement || 'General',
+                                left_value: Number(left.toFixed(2)),
+                                right_value: Number(right.toFixed(2)),
+                                imbalance_pct: Number(imbalance.toFixed(2)),
+                                organization_id: organizationId,
+                                raw_metrics: detail,
+                                external_id: t.id || (mapping.player_id + tDate),
+                                updated_at: new Date().toISOString()
+                            }, { onConflict: 'external_id' })
+                            summary.Dynamo++
+                            totalSaved++
+                        }
                     } catch (err) { }
                 }
             }

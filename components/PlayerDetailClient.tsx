@@ -94,14 +94,16 @@ export default function PlayerDetailClient({
         const type = (test.test_type || '').toUpperCase()
         const movement = (test.movement || '').toUpperCase()
         const device = (test.device || '').toUpperCase()
+        const isForceMove = movement.includes('FLEXI') || movement.includes('EXTEN') || movement.includes('FORCE') || movement.includes('STRENGTH') ||
+            movement.includes('PLANTAR') || movement.includes('ADDUCT') || movement.includes('ABDUCT') || movement.includes('ROTAT') || movement.includes('SQUEEZE')
 
         // Jump tests (CMJ, SJ, etc) are always cm for the 'max' metric (height)
         if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => movement.includes(m)))) {
             return 'cm'
         }
 
-        // ROM or Mobility tests are always degrees for the 'max' metric
-        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && movement.includes('ROM')))) {
+        // ROM or Mobility tests are always degrees for the 'max' metric, UNLESS it's a flexion/extension test (forced to Strength)
+        if (selectedMetric === 'max' && !isForceMove && (type === 'ROM' || (device === 'DYNAMO' && movement.includes('ROM')))) {
             return '°'
         }
 
@@ -959,64 +961,84 @@ export default function PlayerDetailClient({
                                         const latest = valdTests.find((t: any) => t.device.toUpperCase() === device.toUpperCase())
                                         if (!latest) return null
 
-                                        const unit = getUnit(latest)
+                                        const lastTest = valdTests.find((t: any) => t.device.toUpperCase() === device.toUpperCase())
+                                        if (!lastTest) return null
+
+                                        const unit = getUnit(lastTest)
                                         const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
                                         const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
 
+                                        // Determine card color based on device type
+                                        let cardColorClass = '';
+                                        const deviceUpper = (lastTest.device || '').toUpperCase();
+                                        if (deviceUpper === 'FORCEFRAME') cardColorClass = 'bg-gradient-to-br from-blue-600 to-indigo-800 shadow-blue-500/20';
+                                        else if (deviceUpper === 'FORCEDECKS') cardColorClass = 'bg-gradient-to-br from-orange-500 to-red-600 shadow-orange-500/20';
+                                        else if (deviceUpper === 'DYNAMO') cardColorClass = 'bg-slate-50 border-2 border-slate-200 shadow-xl';
+
+                                        const isDark = device.toUpperCase() !== 'DYNAMO';
+
                                         return (
-                                            <div key={`summary-${device}`} className="relative group overflow-hidden bg-card rounded-[32px] p-6 border border-border shadow-sm hover:shadow-xl transition-all duration-300">
-                                                <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
+                                            <div key={`summary-${device}`} className={`relative group overflow-hidden rounded-[32px] p-6 border shadow-sm hover:shadow-xl transition-all duration-300 ${cardColorClass} ${isDark ? 'border-transparent' : 'border-slate-200'}`}>
+                                                <div className={`absolute top-0 right-0 p-8 transform translate-x-4 -translate-y-4 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity ${isDark ? 'text-white' : 'text-slate-400'}`}>
                                                     <Activity className="w-24 h-24 rotate-12" />
                                                 </div>
 
                                                 <div className="flex items-center gap-3 mb-6">
-                                                    <div className="p-2 bg-indigo-50 rounded-xl">
-                                                        <Activity className="w-4 h-4 text-indigo-600" />
+                                                    <div className={`p-2 rounded-xl ${device.toUpperCase() === 'DYNAMO' ? 'bg-indigo-50' : 'bg-white/10'}`}>
+                                                        <Activity className={`w-4 h-4 ${device.toUpperCase() === 'DYNAMO' ? 'text-indigo-600' : 'text-white'}`} />
                                                     </div>
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{device}</span>
+                                                    <span className={`text-[10px] font-black uppercase tracking-widest ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/80'}`}>{device}</span>
                                                 </div>
 
                                                 <div className="space-y-1 mb-6">
-                                                    <h4 className="text-xs font-black text-slate-800 uppercase line-clamp-1">
+                                                    <h4 className={`text-xs font-black uppercase line-clamp-1 ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-800' : 'text-white'}`}>
                                                         {latest.movement || latest.test_type}
-                                                        <span className="block text-[9px] text-indigo-500 mt-0.5">{getMetricLabel(latest)}</span>
+                                                        <span className={`block text-[9px] mt-0.5 ${device.toUpperCase() === 'DYNAMO' ? 'text-indigo-500' : 'text-white/70'}`}>{getMetricLabel(latest)}</span>
                                                     </h4>
-                                                    <p className="text-[10px] text-slate-400 font-bold uppercase">{mounted ? new Date(latest.test_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : latest.test_date}</p>
+                                                    <p className={`text-[10px] font-bold uppercase ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/60'}`}>{mounted ? new Date(latest.test_date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : latest.test_date}</p>
                                                 </div>
 
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div className="space-y-1">
-                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">L</span>
-                                                        <div className="flex items-baseline gap-1">
-                                                            <span className="text-xl font-black text-slate-800 tracking-tighter">{(latest[metricKeyL] || 0).toFixed(selectedMetric === 'max' ? 0 : 1)}</span>
-                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{unit}</span>
+                                                        <span className={`text-[10px] font-black uppercase tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/50'}`}>Picos (L/R)</span>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className={`text-lg font-black tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-800' : 'text-white'}`}>{(latest.left_value || 0).toFixed(0)}</span>
+                                                            <span className="text-slate-300">/</span>
+                                                            <span className={`text-lg font-black tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-800' : 'text-white'}`}>{(latest.right_value || 0).toFixed(0)}</span>
+                                                            <span className={`text-[9px] font-bold uppercase ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/60'}`}>{unit}</span>
                                                         </div>
                                                     </div>
                                                     <div className="space-y-1">
-                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">R</span>
-                                                        <div className="flex items-baseline gap-1">
-                                                            <span className="text-xl font-black text-slate-800 tracking-tighter">{(latest[metricKeyR] || 0).toFixed(selectedMetric === 'max' ? 0 : 1)}</span>
-                                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{unit}</span>
+                                                        <span className={`text-[10px] font-black uppercase tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/50'}`}>Medias (L/R)</span>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className={`text-lg font-black tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-500' : 'text-white/70'}`}>{(latest.left_avg || 0).toFixed(0)}</span>
+                                                            <span className="text-slate-300">/</span>
+                                                            <span className={`text-lg font-black tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-500' : 'text-white/70'}`}>{(latest.right_avg || 0).toFixed(0)}</span>
+                                                            <span className={`text-[9px] font-bold uppercase ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/60'}`}>{unit}</span>
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 {latest.imbalance_pct !== undefined && (
-                                                    <div className="mt-6 pt-6 border-t border-border/50">
+                                                    <div className={`mt-6 pt-6 border-t ${device.toUpperCase() === 'DYNAMO' ? 'border-border/50' : 'border-white/10'}`}>
                                                         <div className="flex items-center justify-between">
-                                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Asimetría</span>
-                                                            <div className={`px-2 py-0.5 rounded-full text-[10px] font-black ${Math.abs(latest.imbalance_pct) > 15 ? 'bg-rose-50 text-rose-600' :
-                                                                Math.abs(latest.imbalance_pct) > 10 ? 'bg-amber-50 text-amber-600' :
-                                                                    'bg-emerald-50 text-emerald-600'
+                                                            <span className={`text-[10px] font-black uppercase tracking-tighter ${device.toUpperCase() === 'DYNAMO' ? 'text-slate-400' : 'text-white/50'}`}>Asimetría</span>
+                                                            <div className={`px-2 py-0.5 rounded-full text-[10px] font-black ${Math.abs(latest.imbalance_pct) > 15
+                                                                ? (device.toUpperCase() === 'DYNAMO' ? 'bg-rose-50 text-rose-600' : 'bg-rose-200 text-rose-800')
+                                                                : Math.abs(latest.imbalance_pct) > 10
+                                                                    ? (device.toUpperCase() === 'DYNAMO' ? 'bg-amber-50 text-amber-600' : 'bg-amber-200 text-amber-800')
+                                                                    : (device.toUpperCase() === 'DYNAMO' ? 'bg-emerald-50 text-emerald-600' : 'bg-white text-emerald-600')
                                                                 }`}>
-                                                                {Math.abs(latest.imbalance_pct).toFixed(1)}%
+                                                                {Math.abs(latest.imbalance_pct).toFixed(2)}%
                                                             </div>
                                                         </div>
-                                                        <div className="mt-2 h-1 bg-slate-100 rounded-full overflow-hidden">
+                                                        <div className={`mt-2 h-1 rounded-full overflow-hidden ${device.toUpperCase() === 'DYNAMO' ? 'bg-slate-100' : 'bg-white/20'}`}>
                                                             <div
-                                                                className={`h-full rounded-full transition-all duration-1000 ${Math.abs(latest.imbalance_pct) > 15 ? 'bg-rose-500' :
-                                                                    Math.abs(latest.imbalance_pct) > 10 ? 'bg-amber-500' :
-                                                                        'bg-emerald-500'
+                                                                className={`h-full rounded-full transition-all duration-1000 ${Math.abs(latest.imbalance_pct) > 15
+                                                                    ? (device.toUpperCase() === 'DYNAMO' ? 'bg-rose-500' : 'bg-rose-200')
+                                                                    : Math.abs(latest.imbalance_pct) > 10
+                                                                        ? (device.toUpperCase() === 'DYNAMO' ? 'bg-amber-500' : 'bg-amber-200')
+                                                                        : (device.toUpperCase() === 'DYNAMO' ? 'bg-emerald-500' : 'bg-white')
                                                                     }`}
                                                                 style={{ width: `${Math.min(Math.abs(latest.imbalance_pct) * 2, 100)}%` }}
                                                             />

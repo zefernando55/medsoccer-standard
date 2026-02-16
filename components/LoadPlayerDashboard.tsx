@@ -38,9 +38,50 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
         setMounted(true)
     }, [])
 
+    // 1. Aggregate sessions by Date to prevent duplicates (Sum values)
+    const uniqueSessions = useMemo(() => {
+        const grouped: Record<string, any> = {}
+
+        sessions.forEach(s => {
+            const dateStr = s.date // Assuming YYYY-MM-DD
+            if (!grouped[dateStr]) {
+                grouped[dateStr] = { ...s } // Initialize with first session data
+            } else {
+                // Sum numeric metrics
+                const target = grouped[dateStr]
+                const numericKeys = [
+                    'total_distance', 'total_distance_min', 'hsr_total', 'hsr_distance',
+                    'hsr_21_24', 'hsr_24_28', 'hsr_plus_28', 'hsr_efforts',
+                    'player_load', 'hmld', 'explosive_efforts', 'accelerations', 'decelerations',
+                    'red_zone'
+                ]
+
+                numericKeys.forEach(k => {
+                    target[k] = (Number(target[k]) || 0) + (Number(s[k]) || 0)
+                })
+
+                // Averaged metrics (Weighted avg would be better, but simple avg for now)
+                const avgKeys = ['max_speed', 'hr_max', 'hr_max_percent', 'running_imbalance']
+                avgKeys.forEach(k => {
+                    // Keep the MAX for max_speed/hr_max, Avg for others?
+                    // Usually Max Speed of the day is the Max of sessions.
+                    if (k === 'max_speed' || k === 'hr_max') {
+                        target[k] = Math.max(Number(target[k]) || 0, Number(s[k]) || 0)
+                    } else {
+                        // Running average approximation
+                        target[k] = ((Number(target[k]) || 0) + (Number(s[k]) || 0)) / 2
+                    }
+                })
+            }
+        })
+
+        // Sort by date descending
+        return Object.values(grouped).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    }, [sessions])
+
     const selectedSession = useMemo(() => {
-        return sessions.find(s => s.id === selectedSessionId) || sessions[0]
-    }, [selectedSessionId, sessions])
+        return uniqueSessions.find(s => s.id === selectedSessionId) || uniqueSessions[0]
+    }, [selectedSessionId, uniqueSessions])
 
     // Calcular datos semanales (últimos 7 días)
     const weeklyData = useMemo(() => {
@@ -48,17 +89,24 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
         const sevenDaysAgo = new Date(today)
         sevenDaysAgo.setDate(today.getDate() - 7)
 
-        const recentSessions = sessions.filter(s => new Date(s.date) >= sevenDaysAgo)
+        const recentSessions = uniqueSessions.filter(s => new Date(s.date) >= sevenDaysAgo)
 
         if (recentSessions.length === 0) return null
 
-        const sum = (key: string) => recentSessions.reduce((acc, s) => acc + (Number(s[key]) || 0), 0)
+        // HSR Fallback Logic: Use hsr_total sum, if 0 try hsr_distance
+        const getHsr = (s: any) => Number(s.hsr_total) || Number(s.hsr_distance) || 0
+
+        const sum = (key: string) => recentSessions.reduce((acc, s) => {
+            if (key === 'hsr_total') return acc + getHsr(s)
+            return acc + (Number(s[key]) || 0)
+        }, 0)
+
         const avg = (key: string) => sum(key) / recentSessions.length
 
         return {
             total_distance: { sum: sum('total_distance'), avg: avg('total_distance') },
             total_distance_min: { sum: sum('total_distance_min'), avg: avg('total_distance_min') },
-            hsr_total: { sum: sum('hsr_total'), avg: avg('hsr_total') },
+            hsr_total: { sum: sum('hsr_total'), avg: avg('hsr_total') }, // Uses fallback
             hsr_21_24: { sum: sum('hsr_21_24'), avg: avg('hsr_21_24') },
             hsr_24_28: { sum: sum('hsr_24_28'), avg: avg('hsr_24_28') },
             hsr_plus_28: { sum: sum('hsr_plus_28'), avg: avg('hsr_plus_28') },
@@ -74,17 +122,23 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
             running_imbalance: { avg: avg('running_imbalance') },
             sessionCount: recentSessions.length
         }
-    }, [sessions])
+    }, [uniqueSessions])
 
     // Calcular valores máximos históricos para TODOS los parámetros
     const maxValues = useMemo(() => {
-        const matchSessions = sessions.filter(s => s.session_type === 'match')
-        const trainingSessions = sessions.filter(s => s.session_type === 'training')
+        const matchSessions = uniqueSessions.filter(s => s.session_type === 'match')
+        const trainingSessions = uniqueSessions.filter(s => s.session_type === 'training')
 
         const getMax = (sessions: any[], key: string) => {
             if (sessions.length === 0) return { value: 0, date: null }
-            const maxSession = sessions.reduce((max, s) => (Number(s[key]) || 0) > (Number(max[key]) || 0) ? s : max)
-            return { value: Number(maxSession[key]) || 0, date: maxSession.date }
+            // HSR Fallback inside Max Calc
+            const getValue = (sess: any, k: string) => {
+                if (k === 'hsr_total') return Number(sess.hsr_total) || Number(sess.hsr_distance) || 0
+                return Number(sess[k]) || 0
+            }
+
+            const maxSession = sessions.reduce((max, s) => getValue(s, key) > getValue(max, key) ? s : max)
+            return { value: getValue(maxSession, key), date: maxSession.date }
         }
 
         const metrics = [
@@ -114,7 +168,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
         result.training['running_imbalance'] = getAvg(trainingSessions, 'running_imbalance')
 
         return result
-    }, [sessions])
+    }, [uniqueSessions])
 
     // Helper para el semáforo de intensidad (Porcentaje respecto al Máximo en Partido)
     const getIntensityColor = (pct: number) => {
@@ -125,6 +179,11 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
 
     const renderMetricWithPct = (label: string, value: any, unit: string, Icon: any, key: string) => {
         let valNum = Number(value || 0)
+
+        // HSR Fallback for HSR Total Display
+        if (key === 'hsr_total' && valNum === 0 && selectedSession.hsr_distance > 0) {
+            valNum = Number(selectedSession.hsr_distance)
+        }
 
         // Corrección para imbalance si viene multiplicado (error común en Catapult Gen2)
         if (key === 'running_imbalance' && valNum > 100) {
@@ -164,15 +223,15 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
 
     // Datos para gráficas (últimas 10 sesiones)
     const chartData = useMemo(() => {
-        const last10 = sessions.slice(0, 10).reverse()
+        const last10 = uniqueSessions.slice(0, 10).reverse()
         return last10.map(s => ({
             date: mounted ? new Date(s.date).toLocaleDateString(currentLocaleStr, { day: '2-digit', month: '2-digit' }) : s.date,
-            hsr: Number(s.hsr_total) || 0,
+            hsr: Number(s.hsr_total) || Number(s.hsr_distance) || 0, // Fallback
             distance: Number(s.total_distance) || 0,
             accelerations: Number(s.accelerations) || 0,
             decelerations: Number(s.decelerations) || 0
         }))
-    }, [sessions, mounted, currentLocaleStr])
+    }, [uniqueSessions, mounted, currentLocaleStr])
 
     if (!selectedSession) {
         return (
@@ -231,7 +290,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                             onChange={(e) => setSelectedSessionId(e.target.value)}
                             className="w-full md:w-64 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white font-bold focus:ring-2 focus:ring-white/30 outline-none backdrop-blur-sm"
                         >
-                            {sessions.map(s => (
+                            {uniqueSessions.map(s => (
                                 <option key={s.id} value={s.id} className="text-gray-900">
                                     {mounted ? new Date(s.date).toLocaleDateString(currentLocaleStr) : s.date} - {s.session_label || (s.session_type === 'match' ? t('load.match') : t('load.training'))}
                                 </option>

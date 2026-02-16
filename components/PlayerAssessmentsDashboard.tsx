@@ -45,6 +45,13 @@ export default function PlayerAssessmentsDashboard({
     }, [])
 
     // --- LÓGICA DE MÉTRICAS Y MEJORA ---
+    // Filtrar tests con valores 0 para evitar registros fantasma en todo el dashboard
+    const cleanValdTests = valdTests.filter(t =>
+        (Number(t.left_value) || 0) > 0 ||
+        (Number(t.right_value) || 0) > 0 ||
+        (Number(t.max_value) || 0) > 0
+    )
+
     const MetricImprovementCard = ({ label, current, previous, unit, history, color = 'blue', isUnilateral = false }: any) => {
         // Calcular mejora para el valor principal (o izquierdo si es unilateral)
         const calculateDiff = (curr: number, prev: number | undefined) => {
@@ -65,41 +72,56 @@ export default function PlayerAssessmentsDashboard({
         const isImprovement = (val: number) => unit === 's' ? val < 0 : val > 0
         const getTrendColor = (val: number) => val === 0 ? 'text-slate-400' : isImprovement(val) ? 'text-green-500' : 'text-red-500'
 
-        const chartColor = color === 'blue' ? '#3b82f6' : color === 'purple' ? '#a855f7' : color === 'emerald' ? '#10b981' : color === 'orange' ? '#f97316' : color === 'cyan' ? '#06b6d4' : '#6366f1'
+        const chartColor = color === 'blue' ? '#3b82f6' : color === 'purple' ? '#a855f7' : color === 'emerald' ? '#10b981' : color === 'orange' ? '#f97316' : color === 'cyan' ? '#06b6d4' : color === 'slate' ? '#64748b' : '#6366f1'
+
+        // Determine background styles based on color
+        const cardBgClass = {
+            blue: 'bg-gradient-to-br from-blue-600 to-indigo-800 text-white shadow-blue-500/10 border-transparent',
+            orange: 'bg-gradient-to-br from-orange-500 to-red-600 text-white shadow-orange-500/10 border-transparent',
+            slate: 'bg-slate-50 text-slate-900 border-slate-200 shadow-sm',
+            indigo: 'bg-indigo-50 text-indigo-900 border-indigo-100 shadow-sm',
+            emerald: 'bg-card text-foreground border-border shadow-sm',
+            cyan: 'bg-card text-foreground border-border shadow-sm',
+            purple: 'bg-card text-foreground border-border shadow-sm',
+            pink: 'bg-card text-foreground border-border shadow-sm',
+            green: 'bg-card text-foreground border-border shadow-sm'
+        }[color as string] || 'bg-card text-foreground border-border shadow-sm'
+
+        const isDark = ['blue', 'orange'].includes(color);
 
         return (
-            <div className="bg-card p-4 rounded-3xl border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-all group">
+            <div className={`p-4 rounded-3xl border shadow-sm flex flex-col justify-between hover:shadow-md transition-all group ${cardBgClass}`}>
                 <div className="flex justify-between items-start mb-2">
                     <div className="flex-1 overflow-hidden">
-                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest truncate">{label}</p>
+                        <p className={`text-[10px] font-black uppercase tracking-widest truncate ${isDark ? 'text-white/70' : 'text-muted-foreground'}`}>{label}</p>
 
                         {isUnilateral ? (
                             <div className="space-y-1 mt-1">
-                                <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-lg px-2">
-                                    <span className="text-[9px] font-bold text-slate-400">L</span>
+                                <div className={`flex justify-between items-center ${isDark ? 'bg-white/10' : 'bg-slate-100 dark:bg-slate-800/50'} p-1.5 rounded-lg px-2`}>
+                                    <span className={`text-[9px] font-bold ${isDark ? 'text-white/60' : 'text-slate-400'}`}>L</span>
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-black">{current.L.toFixed(2)}<span className="text-[8px] ml-0.5">{unit}</span></span>
                                         {previous?.L !== undefined && (
-                                            <span className={`text-[8px] font-bold ${getTrendColor((stats as any).L.diff)}`}>
+                                            <span className={`text-[8px] font-bold ${isDark ? (isImprovement((stats as any).L.diff) ? 'text-emerald-300' : 'text-rose-200') : getTrendColor((stats as any).L.diff)}`}>
                                                 ({(stats as any).L.pct > 0 ? '+' : ''}{(stats as any).L.pct.toFixed(2)}%)
                                             </span>
                                         )}
                                     </div>
                                 </div>
-                                <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-lg px-2">
-                                    <span className="text-[9px] font-bold text-slate-400">R</span>
+                                <div className={`flex justify-between items-center ${isDark ? 'bg-white/10' : 'bg-slate-100 dark:bg-slate-800/50'} p-1.5 rounded-lg px-2`}>
+                                    <span className={`text-[9px] font-bold ${isDark ? 'text-white/60' : 'text-slate-400'}`}>R</span>
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-black">{Number(current.R || 0).toFixed(2)}<span className="text-[8px] ml-0.5">{unit}</span></span>
                                         {previous?.R !== undefined && (
-                                            <span className={`text-[8px] font-bold ${getTrendColor((stats as any).R.diff)}`}>
+                                            <span className={`text-[8px] font-bold ${isDark ? (isImprovement((stats as any).R.diff) ? 'text-emerald-300' : 'text-rose-200') : getTrendColor((stats as any).R.diff)}`}>
                                                 ({(stats as any).R.pct > 0 ? '+' : ''}{(stats as any).R.pct.toFixed(2)}%)
                                             </span>
                                         )}
                                     </div>
                                 </div>
                                 <div className="flex justify-between items-center pt-1 px-1">
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase">{t('assessments.charts.asymmetry')}</span>
-                                    <span className={`text-[10px] font-black ${(stats as any).asim > 15 ? 'text-red-500' : 'text-primary'}`}>
+                                    <span className={`text-[9px] font-bold uppercase ${isDark ? 'text-white/50' : 'text-slate-400'}`}>{t('assessments.charts.asymmetry')}</span>
+                                    <span className={`text-[10px] font-black ${isDark ? ((stats as any).asim > 15 ? 'text-rose-200' : 'text-white') : ((stats as any).asim > 15 ? 'text-red-500' : 'text-primary')}`}>
                                         {Number((stats as any).asim || 0).toFixed(2)}%
                                     </span>
                                 </div>
@@ -291,7 +313,10 @@ export default function PlayerAssessmentsDashboard({
         const perfTypes = Array.from(new Set(performanceResults.map(p => p.test_type_name)))
         perfTypes.forEach(name => {
             const subset = performanceResults.filter(p => p.test_type_name === name)
-            const isUnilateral = subset[0].is_unilateral
+            // Check if ANY record has L/R values > 0, override is_unilateral flag if so
+            const hasLR = subset.some(p => (Number(p.value_left) || 0) > 0 || (Number(p.value_right) || 0) > 0)
+            const isUnilateral = subset[0].is_unilateral || hasLR
+
             const category = subset[0].category
             const unit = category === 'max_strength' ? 'kg' : 'N'
             const color = category === 'max_strength' ? 'purple' : 'indigo'
@@ -320,16 +345,37 @@ export default function PlayerAssessmentsDashboard({
         const getValdUnit = (move: string, type: string) => {
             const m = (move || '').toUpperCase()
             const t = (type || '').toUpperCase()
-            if (t === 'JUMP' || ['CMJ', 'SJ', 'DJ', 'JUMP'].some(x => m.includes(x))) return 'cm'
-            if (t === 'ROM' || ['FLEXI', 'EXTEN', 'ROM'].some(x => m.includes(x))) return '°'
+            const isForceMove = m.includes('FLEXI') || m.includes('EXTEN') || m.includes('FORCE') || m.includes('STRENGTH') ||
+                m.includes('PLANTAR') || m.includes('ADDUCT') || m.includes('ABDUCT') || m.includes('ROTAT') || m.includes('SQUEEZE');
+
+            if (t === 'JUMP' || ['CMJ', 'SJ', 'DJ', 'JUMP', 'DROP'].some(x => m.includes(x))) return 'cm'
+            if (t === 'ROM' || (!isForceMove && (m.includes('ROM') || t.includes('MOBILITY')))) return '°'
             return 'N'
         }
 
-        const valdTypes = Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type)))
-        valdTypes.forEach(name => {
-            const subset = valdTests.filter((t: any) => (t.movement || t.test_type) === name)
-            const unit = getValdUnit(name, subset[0].test_type)
-            addMetric(name, subset, { L: 'left_value', R: 'right_value' }, unit, 'indigo')
+        const valdTypes = Array.from(new Set(cleanValdTests.map((t: any) => `${t.device}|${t.movement || t.test_type}`)))
+        valdTypes.forEach(typeKey => {
+            const [device, name] = typeKey.split('|')
+            const subset = cleanValdTests.filter((t: any) => t.device === device && (t.movement || t.test_type) === name)
+
+            // Filter out 0 values
+            const cleanSubset = subset.filter(t =>
+                (Number(t.left_value) || 0) > 0 ||
+                (Number(t.right_value) || 0) > 0
+            )
+
+            if (cleanSubset.length > 0) {
+                const unit = getValdUnit(name, cleanSubset[0].test_type)
+
+                // Color based on device
+                let color = 'indigo'
+                const devUpper = (device || '').toUpperCase()
+                if (devUpper.includes('FORCEDECKS')) color = 'orange'
+                else if (devUpper.includes('FORCEFRAME')) color = 'blue'
+                else if (devUpper.includes('DYNAMO')) color = 'slate'
+
+                addMetric(name, cleanSubset, { L: 'left_value', R: 'right_value' }, unit, color)
+            }
         })
 
         // 7. Manual Strength from Assessments table
@@ -349,7 +395,7 @@ export default function PlayerAssessmentsDashboard({
     const latestJump = jumpTests[0]
     const latestMobility = mobilityTests[0]
     const latestBody = bodyComposition[0]
-    const latestVald = valdTests[0]
+    const latestVald = cleanValdTests[0]
 
     return (
         <div className="space-y-6 pb-12 animate-fade-in">
@@ -682,7 +728,7 @@ export default function PlayerAssessmentsDashboard({
                                 <h3 className="text-lg font-black text-indigo-900 dark:text-indigo-100">{t('assessments.vald_hub')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'vald', data: valdTests })}
+                                onClick={() => setSelectedHistory({ type: 'vald', data: cleanValdTests })}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -727,15 +773,15 @@ export default function PlayerAssessmentsDashboard({
             </div>
 
             {/* Gráficas de Evolución VALD */}
-            {valdTests.length > 0 && (
+            {cleanValdTests.length > 0 && (
                 <div className="space-y-6">
                     <h2 className="text-2xl font-black text-foreground tracking-tight mt-12 flex items-center gap-2">
                         <TrendingUp className="text-primary" />
                         {t('assessments.evolution_vald')}
                     </h2>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {Array.from(new Set(valdTests.map((t: any) => t.movement || t.test_type))).map((testId) => {
-                            const history = valdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
+                        {Array.from(new Set(cleanValdTests.map((t: any) => t.movement || t.test_type))).map((testId) => {
+                            const history = cleanValdTests.filter((t: any) => (t.movement || t.test_type) === testId).reverse()
                             if (history.length < 2) return null
 
                             const isJump = ['CMJ', 'SJ', 'DJ', 'Jump'].includes(testId || '') ||
@@ -1045,25 +1091,66 @@ export default function PlayerAssessmentsDashboard({
                             {/* Detalle genérico para otros tests */}
                             {selectedAssessment.type !== 'body' && (
                                 <div className="p-8 space-y-8">
-                                    <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[2rem] border border-border">
-                                        <h3 className="text-xs font-black uppercase text-primary mb-6 flex items-center gap-2">
-                                            <Activity size={18} /> Resultados de la Prueba
-                                        </h3>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                                            {Object.entries(selectedAssessment.data).map(([key, value]) => {
-                                                if (['id', 'player_id', 'assessment_date', 'test_date', 'created_at', 'updated_at', 'notes', 'category', 'is_unilateral', 'test_type_name'].includes(key)) return null;
-                                                if (value === null || value === undefined) return null;
-                                                return (
-                                                    <div key={key} className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
-                                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-1 truncate" title={key}>{key.replace(/_/g, ' ')}</p>
-                                                        <p className="text-xl font-black">
-                                                            {typeof value === 'number' ? Number(value).toFixed(2) : String(value)}
-                                                        </p>
-                                                    </div>
-                                                );
-                                            })}
+                                    {selectedAssessment.data.device === 'Dynamo' ? (
+                                        <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[2rem] border border-border">
+                                            <h3 className="text-xs font-black uppercase text-indigo-600 mb-6 flex items-center gap-2">
+                                                <Activity size={18} /> FICHA DYNAMO - {selectedAssessment.data.raw_metrics?.Tipo || selectedAssessment.data.test_type}
+                                            </h3>
+                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                                                {selectedAssessment.data.raw_metrics ? (
+                                                    Object.entries(selectedAssessment.data.raw_metrics).map(([key, value]) => (
+                                                        <div key={key} className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1 truncate">{key}</p>
+                                                            <p className="text-xl font-black">
+                                                                {typeof value === 'number' ? Number(value).toFixed(2) : String(value)}
+                                                                {key.includes('(N)') ? ' N' : key.includes('(º)') ? ' º' : key.includes('(%)') ? '%' : ''}
+                                                            </p>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    // Fallback si no hay raw_metrics estructurado
+                                                    <>
+                                                        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Region</p>
+                                                            <p className="text-xl font-black">{selectedAssessment.data.body_region || '-'}</p>
+                                                        </div>
+                                                        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1">L Max</p>
+                                                            <p className="text-xl font-black">{Number(selectedAssessment.data.left_value).toFixed(2)}</p>
+                                                        </div>
+                                                        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1">R Max</p>
+                                                            <p className="text-xl font-black">{Number(selectedAssessment.data.right_value).toFixed(2)}</p>
+                                                        </div>
+                                                        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Asimetría</p>
+                                                            <p className="text-xl font-black">{Number(selectedAssessment.data.imbalance_pct).toFixed(2)}%</p>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
+                                    ) : (
+                                        <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[2rem] border border-border">
+                                            <h3 className="text-xs font-black uppercase text-primary mb-6 flex items-center gap-2">
+                                                <Activity size={18} /> Resultados de la Prueba - {selectedAssessment.data.device}
+                                            </h3>
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                                {Object.entries(selectedAssessment.data).map(([key, value]) => {
+                                                    if (['id', 'player_id', 'assessment_date', 'test_date', 'created_at', 'updated_at', 'notes', 'category', 'is_unilateral', 'test_type_name', 'raw_metrics'].includes(key)) return null;
+                                                    if (value === null || value === undefined) return null;
+                                                    return (
+                                                        <div key={key} className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-border/50 shadow-sm">
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1 truncate" title={key}>{key.replace(/_/g, ' ')}</p>
+                                                            <p className="text-xl font-black">
+                                                                {typeof value === 'number' ? Number(value).toFixed(2) : String(value)}
+                                                            </p>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {selectedAssessment.data.notes && (
                                         <div className="bg-amber-50 dark:bg-amber-950/20 p-6 rounded-2xl border border-amber-200/50">

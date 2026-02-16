@@ -299,6 +299,8 @@ export const fr: Dictionary = {
             no_injuries: 'Pas de blessures actives',
             no_treatments: 'Pas de traitements',
             no_data: 'Pas de données',
+            last_menu: 'Dernier menu',
+            last_prescription: 'Dernière prescription',
             optimal: 'Optimal',
             alert_status: 'Alerte',
             units: {
@@ -324,7 +326,14 @@ export const fr: Dictionary = {
                 pool: 'Piscine',
                 recovery: 'Récupération',
                 prevention: 'Prévention',
-                readaptation: 'Réadaptation'
+                readaptation: 'Réadaptation',
+                team_training: 'Entraînement Équipe',
+                muscle: 'Musculaire',
+                joint: 'Articulaire',
+                bone: 'Osseuse',
+                ligament: 'Ligamentaire',
+                tendon: 'Tendineuse',
+                contusion: 'Contusion'
             },
             details: {
                 responsible: 'Responsable',
@@ -371,7 +380,13 @@ export const fr: Dictionary = {
                 dist: 'Dist.',
                 hsr: 'HSR',
                 acc: 'Acc.',
+                dec: 'Déc.',
                 vmax: 'V.Max',
+                player_load: 'Charge Joueur',
+                dist_min: 'Dist/min',
+                hmld: 'HMLD',
+                efforts: 'Efforts',
+                imbalance: 'Déséq.',
                 jump_short: 'Saut',
                 field_short: 'Terrain',
                 perf_short: 'Perf.',
@@ -380,7 +395,16 @@ export const fr: Dictionary = {
                 biomech_short: 'Biom.',
                 strength_short: 'Force',
                 nut_short: 'Nut.',
-                sup_short: 'Supl.'
+                sup_short: 'Supl.',
+                filled: 'Rempli',
+                pending: 'En attente',
+                pre: 'Pre',
+                during: 'Pendant',
+                post: 'Post',
+                dosage: 'Dosage',
+                duration: 'Durée',
+                days: 'Jours',
+                prescription: 'Prescription'
             },
             stats: {
                 total: 'TOTAL',
@@ -398,7 +422,8 @@ export const fr: Dictionary = {
                 fat: 'GRASSE %',
                 skinfolds: 'PLIS',
                 evolution: 'ÉVOLUTION',
-                last_menu: 'DERNIER MENU'
+                last_menu: 'DERNIER MENU',
+                last_prescription: 'DERNIÈRE PRESCRIPTION'
             }
         },
         event: {

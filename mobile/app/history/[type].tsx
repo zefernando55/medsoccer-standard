@@ -51,7 +51,9 @@ export default function HistoryDetailScreen() {
             setLoading(true);
             let response: any;
 
-            switch (type) {
+            const typeStr = Array.isArray(type) ? type[0] : type;
+            const typeKey = typeStr?.toLowerCase();
+            switch (typeKey) {
                 case 'lesiones':
                     response = await supabase
                         .from('injuries')
@@ -81,7 +83,7 @@ export default function HistoryDetailScreen() {
                     if (sessionIds.length > 0) {
                         response = await supabase
                             .from('sessions')
-                            .select('*, profile:staff_id(full_name)')
+                            .select('*, profile:staff_id(first_name, last_name)')
                             .in('id', sessionIds)
                             .order('created_at', { ascending: false });
                     } else {
@@ -98,12 +100,60 @@ export default function HistoryDetailScreen() {
                         .limit(30);
                     break;
                 case 'carga_externa':
+                    if (!player?.id) {
+                        response = { data: [], error: null };
+                        break;
+                    }
                     response = await supabase
                         .from('external_load')
                         .select('*, session:sessions(objective, observations)')
                         .eq('player_id', player.id)
-                        .order('created_at', { ascending: false })
-                        .limit(30);
+                        .order('date', { ascending: false })
+                        .limit(50);
+
+                    if (response.data) {
+                        const aggregated: any[] = [];
+                        const groups: Record<string, any[]> = {};
+
+                        response.data.forEach((item: any) => {
+                            // Force date to YYYY-MM-DD ignoring timezone/time
+                            let d = item.date;
+                            if (d) {
+                                d = typeof d === 'string' ? d.split('T')[0] : new Date(d).toISOString().split('T')[0];
+                            } else {
+                                try {
+                                    d = new Date(item.created_at).toISOString().split('T')[0];
+                                } catch (e) {
+                                    d = "unknown";
+                                }
+                            }
+                            if (!groups[d]) groups[d] = [];
+                            groups[d].push(item);
+                        });
+
+                        Object.keys(groups).sort((a, b) => new Date(b).getTime() - new Date(a).getTime()).forEach(date => {
+                            const items = groups[date];
+                            const base = { ...items[0] };
+
+                            base.total_distance = items.reduce((sum, i) => sum + (Number(i.total_distance) || 0), 0);
+                            base.hsr_distance = items.reduce((sum, i) => sum + (Number(i.hsr_distance) || 0), 0);
+                            base.accelerations = items.reduce((sum, i) => sum + (Number(i.accelerations) || 0), 0);
+                            base.decelerations = items.reduce((sum, i) => sum + (Number(i.decelerations) || 0), 0);
+                            base.max_speed = Math.max(...items.map((i: any) => Number(i.max_speed) || 0));
+                            base.player_load = items.reduce((sum, i) => sum + (Number(i.player_load) || 0), 0);
+                            base.total_distance_min = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.total_distance_min) || 0), 0) / items.length : 0;
+                            base.hsr_21_24 = items.reduce((sum, i) => sum + (Number(i.hsr_21_24) || 0), 0);
+                            base.hsr_24_28 = items.reduce((sum, i) => sum + (Number(i.hsr_24_28) || 0), 0);
+                            base.hsr_plus_28 = items.reduce((sum, i) => sum + (Number(i.hsr_plus_28) || 0), 0);
+                            base.hsr_total = items.reduce((sum, i) => sum + (Number(i.hsr_total) || 0), 0);
+                            base.hsr_efforts = items.reduce((sum, i) => sum + (Number(i.hsr_efforts) || 0), 0);
+                            base.hmld = items.reduce((sum, i) => sum + (Number(i.hmld) || 0), 0);
+                            base.running_imbalance = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.running_imbalance) || 0), 0) / items.length : 0;
+
+                            aggregated.push(base);
+                        });
+                        response.data = aggregated;
+                    }
                     break;
                 case 'valoraciones':
                     const [resPerf, resJump, resField, resMobility, resVald, resSprint, resStrengthClassic] = await Promise.all([
@@ -136,8 +186,8 @@ export default function HistoryDetailScreen() {
                         .order('assessment_date', { ascending: false });
                     break;
                 case 'nutricion':
+                case 'nutrición':
                     // Fetch all sent menus for the organization first
-                    console.log('Fetching menus for org:', player.organization_id);
                     const { data: menuData, error: menuError } = await supabase
                         .from('weekly_menus')
                         .select('*')
@@ -145,31 +195,47 @@ export default function HistoryDetailScreen() {
                         .eq('status', 'sent')
                         .order('week_start_date', { ascending: false });
 
-                    console.log('Menu Data:', menuData?.length, 'Error:', menuError);
-
                     if (menuError) throw menuError;
 
-                    // Filter client-side to be safe against missing columns or query syntax issues
                     const filteredMenus = (menuData || []).filter((m: any) => {
-                        // If recipients column doesn't exist or is null, show to everyone (backward compatibility)
                         if (!m.recipients) return true;
-
-                        // If it's a list, check if player is in it
                         if (Array.isArray(m.recipients)) {
-                            return m.recipients.includes(player.id);
+                            return m.recipients.includes(player.id) || (user && m.recipients.includes(user.id));
                         }
-
                         return true;
                     });
 
-                    response = { data: filteredMenus, error: null };
+                    // Check which menus the player has already filled
+                    if (filteredMenus.length > 0) {
+                        const { data: selections } = await supabase
+                            .from('player_menu_selections')
+                            .select('weekly_menu_id')
+                            .eq('player_id', player.id)
+                            .in('weekly_menu_id', filteredMenus.map(m => m.id));
+
+                        const menuWithStatus = filteredMenus.map(m => ({
+                            ...m,
+                            is_filled: (selections || []).some(s => s.weekly_menu_id === m.id)
+                        }));
+                        response = { data: menuWithStatus, error: null };
+                    } else {
+                        response = { data: [], error: null };
+                    }
                     break;
                 case 'suplementacion':
+                case 'suplementación':
                     response = await supabase
                         .from('nutrition_supplements')
-                        .select('*')
+                        .select('*, nutrition_supplement_items(*)')
                         .eq('player_id', player.id)
                         .order('start_date', { ascending: false });
+
+                    if (response.data) {
+                        response.data = response.data.map((item: any) => ({
+                            ...item,
+                            items: item.nutrition_supplement_items || item.supplement_items || item.items || []
+                        }));
+                    }
                     break;
                 default:
                     response = { data: [], error: null };
@@ -202,7 +268,8 @@ export default function HistoryDetailScreen() {
             case 'carga_interna': return <Zap size={iconSize} color={color} />;
             case 'carga_externa': return <TrendingUp size={iconSize} color={color} />;
             case 'valoraciones': return <ClipboardCheck size={iconSize} color={color} />;
-            case 'camposicion': return <Scale size={iconSize} color={color} />;
+            case 'composicion':
+            case 'composición': return <Scale size={iconSize} color={color} />;
             case 'nutricion': return <Apple size={iconSize} color={color} />;
             case 'suplementacion': return <Pill size={iconSize} color={color} />;
             default: return <ActivityIcon size={iconSize} color={color} />;
@@ -317,9 +384,12 @@ export default function HistoryDetailScreen() {
 
     const renderItem = (item: any, index: number) => {
         const iconColor = isDark ? '#3B82F6' : '#2563EB';
+        const typeStr = Array.isArray(type) ? type[0] : type;
+        const typeKey = typeStr?.toLowerCase() || '';
 
-        switch (type) {
+        switch (typeKey) {
             case 'lesiones':
+            case 'lesión':
                 return (
                     <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
@@ -338,6 +408,7 @@ export default function HistoryDetailScreen() {
                     </View>
                 );
             case 'tratamientos':
+            case 'tratamiento':
                 return (
                     <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
@@ -359,28 +430,108 @@ export default function HistoryDetailScreen() {
                     </View>
                 );
             case 'sesiones':
+            case 'sesión':
+                const isSessionExpanded = expandedItem === index;
+                let exerciseList = [];
+                try {
+                    if (item.exercises) {
+                        exerciseList = typeof item.exercises === 'string' ? JSON.parse(item.exercises) : item.exercises;
+                    }
+                } catch (e) {
+                    exerciseList = [];
+                }
+
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <TouchableOpacity
+                        key={index}
+                        onPress={() => setExpandedItem(isSessionExpanded ? null : index)}
+                        activeOpacity={0.9}
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                    >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <Dumbbell size={16} color={iconColor} />
-                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.details.training')}</Text>
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">
+                                    {item.session_type ? t(`mobile.history.types.${item.session_type.toLowerCase()}` as any) : t('mobile.history.details.training')}
+                                </Text>
                             </View>
                             <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                         </View>
                         <Text className="text-base font-black text-slate-900 dark:text-white mb-1">{item.objective || t('mobile.history.details.training_session')}</Text>
-                        <Text className="text-xs font-semibold text-slate-500 mb-3 dark:text-slate-400 capitalize">
-                            {item.session_type ? t(`mobile.history.types.${item.session_type.toLowerCase()}` as any) : ''} • {item.duration_minutes} min
-                        </Text>
-                        <View className="flex-row items-center gap-2.5 bg-slate-50 p-2.5 rounded-2xl dark:bg-slate-800/50">
+                        <View className="flex-row items-center justify-between mb-3">
+                            <Text className="text-xs font-semibold text-slate-500 dark:text-slate-400 capitalize">
+                                {item.session_type ? t(`mobile.history.types.${item.session_type.toLowerCase()}` as any) : ''} • {item.duration_minutes} min
+                            </Text>
+                            {item.intensity && (
+                                <View className={`px-2 py-0.5 rounded-full ${item.intensity === 'high' ? 'bg-red-100' : item.intensity === 'medium' ? 'bg-orange-100' : 'bg-emerald-100'}`}>
+                                    <Text className={`text-[8px] font-black uppercase ${item.intensity === 'high' ? 'text-red-600' : item.intensity === 'medium' ? 'text-orange-600' : 'text-emerald-600'}`}>
+                                        {item.intensity}
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
+
+                        {/* Summary metrics if available */}
+                        {(item.gym_volume > 0 || item.rpe > 0) && (
+                            <View className="flex-row gap-2 mb-3">
+                                {item.gym_volume > 0 && (
+                                    <View className="bg-slate-50 px-3 py-1.5 rounded-xl dark:bg-slate-800/50 flex-1">
+                                        <Text className="text-[7px] font-black text-slate-400 uppercase mb-0.5">Gym Volume</Text>
+                                        <Text className="text-xs font-black text-slate-900 dark:text-white">{item.gym_volume} kg</Text>
+                                    </View>
+                                )}
+                                {item.rpe > 0 && (
+                                    <View className="bg-slate-50 px-3 py-1.5 rounded-xl dark:bg-slate-800/50 flex-1">
+                                        <Text className="text-[7px] font-black text-slate-400 uppercase mb-0.5">RPE</Text>
+                                        <Text className="text-xs font-black text-slate-900 dark:text-white">{item.rpe}/10</Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+
+                        {isSessionExpanded && (
+                            <View className="mt-4 pt-4 border-t border-slate-50 dark:border-slate-800 animate-fade-in">
+                                {exerciseList.length > 0 ? (
+                                    <View>
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-2 tracking-widest">Plan de Trabajo</Text>
+                                        {exerciseList.map((ex: any, i: number) => (
+                                            <View key={i} className="mb-2 bg-slate-50/50 p-2 rounded-xl dark:bg-slate-800/20">
+                                                <Text className="text-[11px] font-black text-slate-800 dark:text-slate-200">{ex.name || ex.exercise_name}</Text>
+                                                {(ex.sets || ex.reps) && (
+                                                    <Text className="text-[9px] font-bold text-slate-500 uppercase">
+                                                        {ex.sets} sets x {ex.reps} reps {ex.weight ? `• ${ex.weight}kg` : ''}
+                                                    </Text>
+                                                )}
+                                            </View>
+                                        ))}
+                                    </View>
+                                ) : item.exercises ? (
+                                    <View>
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-2 tracking-widest">Plan de Trabajo</Text>
+                                        <Text className="text-xs text-slate-600 dark:text-slate-400">{item.exercises}</Text>
+                                    </View>
+                                ) : null}
+                                {item.observations && (
+                                    <View className="mt-3">
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-1 tracking-widest">Observaciones</Text>
+                                        <Text className="text-xs text-slate-600 dark:text-slate-400 italic">"{item.observations}"</Text>
+                                    </View>
+                                )}
+                            </View>
+                        )}
+
+                        <View className="flex-row items-center gap-2.5 bg-slate-50 p-2.5 rounded-2xl dark:bg-slate-800/50 mt-1">
                             <View className="w-7 h-7 rounded-full bg-blue-100 items-center justify-center dark:bg-blue-900/50">
                                 <User size={12} color={iconColor} />
                             </View>
                             <Text className="text-[10px] font-black text-slate-600 dark:text-slate-300">
-                                {t('mobile.history.details.responsible' as any)}: {item.profile?.full_name || t('mobile.history.details.physio_staff')}
+                                {t('mobile.history.details.responsible' as any)}: {item.profile ? (item.profile.full_name || `${item.profile.first_name} ${item.profile.last_name}`) : t('mobile.history.details.physio_staff')}
                             </Text>
                         </View>
-                    </View>
+                        {!isSessionExpanded && (
+                            <Text className="text-[9px] text-center text-slate-300 font-bold mt-2 uppercase tracking-tighter">{t('mobile.history.details.hint')}</Text>
+                        )}
+                    </TouchableOpacity>
                 );
             case 'rpe':
             case 'carga_interna':
@@ -399,11 +550,16 @@ export default function HistoryDetailScreen() {
                                     {item.notes && <Text className="text-xs text-slate-500 dark:text-slate-400 mt-1" numberOfLines={2}>{item.notes}</Text>}
                                 </View>
                             </View>
-                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">{t('mobile.history.details.perceived_effort')}</Text>
+                            <View className="flex-1 items-end ml-2">
+                                <Text className="text-[9px] font-black text-slate-400 uppercase tracking-tighter text-right" numberOfLines={2}>
+                                    {t('mobile.history.details.perceived_effort')}
+                                </Text>
+                            </View>
                         </View>
                     </View>
                 );
             case 'valoraciones':
+            case 'valoración':
                 const isJump = item._source === 'jump';
                 const isField = item._source === 'field';
                 const isPerf = item._source === 'perf';
@@ -485,7 +641,28 @@ export default function HistoryDetailScreen() {
                                 </View>
                                 <View className="items-end">
                                     <Text className="text-[10px] font-black text-slate-400 uppercase mb-1">{t('mobile.history.details.max_force')}</Text>
-                                    <Text className="text-xl font-black text-pink-600">{formatValue(item.left_value || item.neutral_value)} {item.test_type === 'ROM' ? '°' : 'N'}</Text>
+                                    {(item.left_value || item.l_max_rom) && (item.right_value || item.r_max_rom) &&
+                                        !(item.test_type?.includes('Jump') || item.test_type?.includes('Salto') || item.test_type?.includes('CMJ')) ? (
+                                        <View>
+                                            <Text className="text-lg font-black text-pink-600">
+                                                L: {formatValue(item.left_value || item.l_max_rom)}
+                                            </Text>
+                                            <Text className="text-lg font-black text-pink-600">
+                                                R: {formatValue(item.right_value || item.r_max_rom)}
+                                            </Text>
+                                            <Text className="text-[10px] font-bold text-slate-400 text-right mt-1">
+                                                {item.test_type?.includes('ROM') ? '°' : 'N'}
+                                            </Text>
+                                        </View>
+                                    ) : (
+                                        <Text className="text-xl font-black text-pink-600">
+                                            {formatValue(item.value_bilateral || item.max_value || item.neutral_value || item.left_value || item.right_value)}
+                                            <Text className="text-sm text-slate-400 font-bold ml-1">
+                                                {item.test_type?.includes('ROM') ? '°' :
+                                                    (item.test_type?.includes('Jump') || item.test_type?.includes('Salto') || item.test_type?.includes('CMJ') ? ' cm' : ' N')}
+                                            </Text>
+                                        </Text>
+                                    )}
                                 </View>
                             </View>
                         )}
@@ -517,7 +694,8 @@ export default function HistoryDetailScreen() {
                         )}
                     </View>
                 );
-            case 'camposicion':
+            case 'composicion':
+            case 'composición':
                 const isExpanded = expandedItem === index;
                 return (
                     <TouchableOpacity
@@ -569,31 +747,89 @@ export default function HistoryDetailScreen() {
                     </TouchableOpacity>
                 );
             case 'carga_externa':
+                const isCargaExpanded = expandedItem === index;
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <TouchableOpacity
+                        key={index}
+                        onPress={() => setExpandedItem(isCargaExpanded ? null : index)}
+                        activeOpacity={0.9}
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                    >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <TrendingUp size={16} color={iconColor} />
-                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Dataset Catapult</Text>
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Catapult Core</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
+                            <Text className="text-xs font-bold text-slate-400">
+                                {new Date(item.date || item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' })}
+                            </Text>
                         </View>
-                        <View className="flex-row flex-wrap gap-2">
+
+                        {/* Summary Metrics */}
+                        <View className="flex-row flex-wrap gap-2 mb-2">
                             {[
-                                { l: t('mobile.history.details.dist'), v: item.total_distance ? `${formatValue(item.total_distance)}m` : '-' },
-                                { l: t('mobile.history.details.hsr'), v: item.hsr_distance ? `${formatValue(item.hsr_distance)}m` : '-' },
-                                { l: t('mobile.history.details.acc'), v: item.accelerations || '-' },
-                                { l: t('mobile.history.details.vmax'), v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-' }
+                                { l: t('mobile.history.details.dist'), v: item.total_distance ? `${formatValue(item.total_distance)} m` : '-', c: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' },
+                                { l: t('mobile.history.details.vmax'), v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-', c: 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400' },
+                                { l: t('mobile.history.details.player_load'), v: item.player_load ? formatValue(item.player_load) : '-', c: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-400' },
+                                { l: t('mobile.history.details.dist_min'), v: item.total_distance_min ? `${formatValue(item.total_distance_min)} m/min` : '-', c: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' }
                             ].map((m, i) => (
-                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl dark:bg-slate-800/50 min-w-[70px]">
-                                    <Text className="text-[8px] font-black text-slate-400 mb-0.5">{m.l}</Text>
-                                    <Text className="text-xs font-black text-slate-900 dark:text-white">{m.v}</Text>
+                                <View key={i} className={`px-3 py-2 rounded-xl flex-1 min-w-[45%] ${m.c.split(' ').filter(x => x.includes('bg')).join(' ')}`}>
+                                    <Text className={`text-[8px] font-black uppercase mb-0.5 ${m.c.split(' ').filter(x => x.includes('text')).join(' ')}`}>{m.l}</Text>
+                                    <Text className="text-sm font-black text-slate-900 dark:text-white">{m.v}</Text>
                                 </View>
                             ))}
                         </View>
-                    </View>
+
+                        {isCargaExpanded && (
+                            <View className="mt-4 pt-4 border-t border-slate-50 dark:border-slate-800 animate-fade-in">
+                                {/* HSR Section */}
+                                <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">High Speed Running (HSR)</Text>
+                                <View className="flex-row flex-wrap gap-2 mb-4">
+                                    {[
+                                        { l: 'TOTAL', v: item.hsr_total || item.hsr_distance ? `${formatValue(item.hsr_total || item.hsr_distance)} m` : '-' },
+                                        { l: '21-24 km/h', v: item.hsr_21_24 ? `${formatValue(item.hsr_21_24)} m` : '-' },
+                                        { l: '24-28 km/h', v: item.hsr_24_28 ? `${formatValue(item.hsr_24_28)} m` : '-' },
+                                        { l: '+28 km/h', v: item.hsr_plus_28 ? `${formatValue(item.hsr_plus_28)} m` : '-' },
+                                        { l: t('mobile.history.details.efforts'), v: item.hsr_efforts || '-' }
+                                    ].map((m, i) => (
+                                        <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
+                                            <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                            <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+
+                                {/* Neuromuscular Section */}
+                                <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">Neuromuscular</Text>
+                                <View className="flex-row flex-wrap gap-2 mb-4">
+                                    {[
+                                        { l: 'HMLD', v: item.hmld ? `${formatValue(item.hmld)} m` : '-' },
+                                        { l: t('mobile.history.details.acc'), v: item.accelerations || '-' },
+                                        { l: t('mobile.history.details.dec'), v: item.decelerations || '-' }
+                                    ].map((m, i) => (
+                                        <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
+                                            <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                            <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                        </View>
+                                    ))}
+                                </View>
+
+                                {/* Health Section */}
+                                <View className="flex-row justify-between items-center bg-red-50 p-3 rounded-2xl dark:bg-red-900/20">
+                                    <Text className="text-[9px] font-black text-red-600 uppercase">{t('mobile.history.details.imbalance')}</Text>
+                                    <Text className="text-sm font-black text-red-700 dark:text-red-400">{item.running_imbalance ? `${formatValue(item.running_imbalance)}%` : '0%'}</Text>
+                                </View>
+                            </View>
+                        )}
+
+                        {!isCargaExpanded && (
+                            <Text className="text-[9px] text-center text-slate-300 font-bold mt-2 uppercase tracking-tighter">{t('mobile.history.details.hint')}</Text>
+                        )}
+                    </TouchableOpacity>
                 );
             case 'nutricion':
+            case 'nutrición':
+                const isFilled = item.is_filled;
                 return (
                     <TouchableOpacity
                         key={index}
@@ -611,17 +847,45 @@ export default function HistoryDetailScreen() {
                         <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">
                             {item.title || `${t('mobile.history.nutricion')} - ${new Date(item.week_start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}`}
                         </Text>
-                        <View className="flex-row items-center gap-2 mt-2">
-                            <View className="bg-emerald-50 px-3 py-1 rounded-lg dark:bg-emerald-900/30">
-                                <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase">Disponible</Text>
+                        <View className="flex-row items-center justify-between mt-2">
+                            <View className="flex-row items-center gap-2">
+                                <View className={`${isFilled ? 'bg-emerald-50 dark:bg-emerald-900/30' : 'bg-red-50 dark:bg-red-900/30'} px-3 py-1 rounded-lg`}>
+                                    <Text className={`text-[10px] font-black ${isFilled ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'} uppercase`}>
+                                        {isFilled ? t('mobile.history.details.filled') : t('mobile.history.details.pending')}
+                                    </Text>
+                                </View>
+                                {!isFilled && (
+                                    <Text className="text-[10px] text-slate-500 font-bold italic">{t('mobile.history.details.hint')}</Text>
+                                )}
                             </View>
-                            <Text className="text-xs text-slate-500 dark:text-slate-400 ml-1">Toca para seleccionar tus opciones</Text>
                         </View>
                     </TouchableOpacity>
                 );
             case 'suplementacion':
+            case 'suplementación':
+                const isSupExpanded = expandedItem === index;
+                const groupedByTiming = {
+                    pre: item.items?.filter((i: any) => i.timing === 'pre' || i.timing?.toLowerCase() === 'pre') || [],
+                    during: item.items?.filter((i: any) => i.timing === 'during' || i.timing?.toLowerCase() === 'during') || [],
+                    post: item.items?.filter((i: any) => i.timing === 'post' || i.timing?.toLowerCase() === 'post') || [],
+                    morning: item.items?.filter((i: any) => i.timing === 'morning' || i.timing?.toLowerCase() === 'morning') || [],
+                    afternoon: item.items?.filter((i: any) => i.timing === 'afternoon' || i.timing?.toLowerCase() === 'afternoon' || i.timing?.toLowerCase() === 'evening') || [],
+                    night: item.items?.filter((i: any) => i.timing === 'night' || i.timing?.toLowerCase() === 'night') || [],
+                    other: item.items?.filter((i: any) => !['pre', 'during', 'post', 'morning', 'afternoon', 'evening', 'night'].includes(i.timing?.toLowerCase())) || []
+                };
+
+                const daysMap = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+                const scheduledDays = item.days_of_week && Array.isArray(item.days_of_week)
+                    ? item.days_of_week.sort((a: any, b: any) => a - b).map((d: any) => daysMap[d]).join(' ')
+                    : '-';
+
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <TouchableOpacity
+                        key={index}
+                        onPress={() => setExpandedItem(isSupExpanded ? null : index)}
+                        activeOpacity={0.9}
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                    >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <Pill size={16} color={iconColor} />
@@ -629,25 +893,108 @@ export default function HistoryDetailScreen() {
                             </View>
                             <Text className="text-xs font-bold text-slate-400">
                                 {new Date(item.start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}
-                                {item.end_date ? ` - ${new Date(item.end_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}` : ''}
                             </Text>
                         </View>
-                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">{item.name}</Text>
-                        <View className="flex-row items-center gap-2 mb-3">
-                            <View className="bg-slate-100 px-2 py-0.5 rounded dark:bg-slate-800">
-                                <Text className="text-[10px] font-black text-slate-500 uppercase">{item.dosage}</Text>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">
+                            {item.name || (item.supplement_names && Array.isArray(item.supplement_names) && item.supplement_names.join(', ')) || t('mobile.history.details.prescription')}
+                        </Text>
+
+                        <View className="flex-row gap-2 mt-2">
+                            <View className="bg-slate-50 px-3 py-1.5 rounded-xl dark:bg-slate-800/50 flex-1">
+                                <Text className="text-[7px] font-black text-slate-400 uppercase mb-0.5">{t('mobile.history.details.days')}</Text>
+                                <Text className="text-[10px] font-black text-slate-900 dark:text-white">{scheduledDays}</Text>
                             </View>
-                            <View className="bg-slate-100 px-2 py-0.5 rounded dark:bg-slate-800">
-                                <Text className="text-[10px] font-black text-slate-500 uppercase">{item.frequency}</Text>
-                            </View>
+                            {item.end_date && (
+                                <View className="bg-slate-50 px-3 py-1.5 rounded-xl dark:bg-slate-800/50 flex-1">
+                                    <Text className="text-[7px] font-black text-slate-400 uppercase mb-0.5">{t('mobile.history.details.duration')}</Text>
+                                    <Text className="text-[10px] font-black text-slate-900 dark:text-white">
+                                        {new Date(item.end_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                                    </Text>
+                                </View>
+                            )}
                         </View>
-                        {item.instructions && (
-                            <Text className="text-sm text-slate-500 dark:text-slate-400 mb-1">{item.instructions}</Text>
+
+                        {isSupExpanded && (
+                            <View className="mt-4 pt-4 border-t border-slate-50 dark:border-slate-800 animate-fade-in">
+                                {item.items && item.items.length > 0 ? (
+                                    (['pre', 'during', 'post', 'morning', 'afternoon', 'night', 'other'] as const).map(timing => {
+                                        const timingItems = (groupedByTiming as any)[timing];
+                                        if (!timingItems || timingItems.length === 0) return null;
+
+                                        let label = t(`mobile.history.details.${timing}` as any);
+                                        if (timing === 'morning') label = 'Mañana';
+                                        if (timing === 'afternoon') label = 'Tarde';
+                                        if (timing === 'night') label = 'Noche';
+                                        if (timing === 'other') label = 'Otros';
+
+                                        const timingStyles = {
+                                            pre: { bg: 'bg-emerald-500', text: 'text-white', sub: 'text-emerald-100', dosageBg: 'bg-white/20', dosageText: 'text-white' },
+                                            during: { bg: 'bg-white border border-slate-100', text: 'text-slate-800', sub: 'text-slate-500', dosageBg: 'bg-slate-100', dosageText: 'text-slate-700' },
+                                            post: { bg: 'bg-red-500', text: 'text-white', sub: 'text-red-100', dosageBg: 'bg-white/20', dosageText: 'text-white' }
+                                        }[timing as 'pre' | 'during' | 'post'] || { bg: 'bg-slate-50', text: 'text-slate-800', sub: 'text-slate-500', dosageBg: 'bg-white', dosageText: 'text-blue-600' };
+
+                                        return (
+                                            <View key={timing} className="mb-3">
+                                                <Text className="text-[9px] font-black text-slate-400 uppercase mb-2 tracking-widest">{label}</Text>
+                                                <View className="gap-2">
+                                                    {timingItems.map((sup: any, i: number) => (
+                                                        <View key={i} className={`${timingStyles.bg} p-3 rounded-2xl flex-row justify-between items-center ${timing === 'during' ? 'shadow-sm' : ''} dark:bg-slate-800/50`}>
+                                                            <View className="flex-1 mr-2">
+                                                                <Text className={`text-xs font-black ${timingStyles.text} dark:text-slate-200`}>{sup.supplement_name}</Text>
+                                                                <Text className={`text-[8px] font-bold ${timingStyles.sub} uppercase`}>{sup.type}</Text>
+                                                            </View>
+                                                            <View className={`${timingStyles.dosageBg} px-2 py-1 rounded-lg dark:bg-slate-900`}>
+                                                                <Text className={`text-[10px] font-black ${timingStyles.dosageText} dark:text-blue-400`}>{sup.dosage}</Text>
+                                                            </View>
+                                                        </View>
+                                                    ))}
+                                                </View>
+                                            </View>
+                                        );
+                                    })
+                                ) : (
+                                    /* Backward compatibility for old columns or instructions-only guidelines */
+                                    <View className="mb-3">
+                                        {(item.timing || item.dosage || item.type) && (
+                                            <View className="flex-row flex-wrap gap-2 mb-3">
+                                                {item.timing && (
+                                                    <View className="bg-slate-50 px-2 py-1 rounded-lg dark:bg-slate-800/50">
+                                                        <Text className="text-[8px] font-black text-slate-400 uppercase">{t('mobile.history.details.timing' as any) || 'Timing'}</Text>
+                                                        <Text className="text-[10px] font-black text-slate-700 dark:text-slate-300 capitalize">{item.timing}</Text>
+                                                    </View>
+                                                )}
+                                                {item.dosage && (
+                                                    <View className="bg-slate-50 px-2 py-1 rounded-lg dark:bg-slate-800/50">
+                                                        <Text className="text-[8px] font-black text-slate-400 uppercase">{t('mobile.history.details.dosage')}</Text>
+                                                        <Text className="text-[10px] font-black text-slate-700 dark:text-slate-300">{item.dosage}</Text>
+                                                    </View>
+                                                )}
+                                                {item.type && (
+                                                    <View className="bg-slate-50 px-2 py-1 rounded-lg dark:bg-slate-800/50">
+                                                        <Text className="text-[8px] font-black text-slate-400 uppercase">TIPO</Text>
+                                                        <Text className="text-[10px] font-black text-slate-700 dark:text-slate-300 capitalize">{item.type}</Text>
+                                                    </View>
+                                                )}
+                                            </View>
+                                        )}
+                                        {item.instructions && (
+                                            <Text className="text-xs text-slate-600 dark:text-slate-400">{item.instructions}</Text>
+                                        )}
+                                    </View>
+                                )}
+
+                                {item.notes && (
+                                    <View className="mt-2 p-3 bg-blue-50/30 rounded-2xl border border-blue-50 dark:bg-blue-900/10 dark:border-blue-900/20">
+                                        <Text className="text-[10px] text-slate-600 dark:text-slate-400 italic">"{item.notes}"</Text>
+                                    </View>
+                                )}
+                            </View>
                         )}
-                        {item.notes && (
-                            <Text className="text-xs italic text-slate-400 dark:text-slate-500 mt-1">{item.notes}</Text>
+
+                        {!isSupExpanded && (
+                            <Text className="text-[9px] text-center text-slate-300 font-bold mt-3 uppercase tracking-tighter">{t('mobile.history.details.hint')}</Text>
                         )}
-                    </View>
+                    </TouchableOpacity>
                 );
             default:
                 return (

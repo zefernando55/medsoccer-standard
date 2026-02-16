@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import { format, subDays, isAfter, parseISO } from 'date-fns'
+import { format, subDays, isAfter, parseISO, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { ArrowLeft, Calendar, Activity, TrendingUp, AlertCircle, Heart } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/I18nContext'
@@ -43,70 +43,82 @@ export default function InternalLoadDashboardClient({
     const currentLocale = locales[language] || es
     const [dateRange, setDateRange] = useState(28) // Default lookback window
 
-    // Process Data
+    // Process Data based on Range
     const { processedData, currentMetrics, alerts } = useMemo(() => {
-        // 1. Map RPE logs to Daily Load
-        // 1. Map RPE logs (Team Sessions) to Daily Load
-        const teamLoads: DailyLoad[] = rpeLogs.map(log => {
-            // Fix: Prioritize duration from linked event, fallback to default if missing
-            const duration = log.calendar_events?.duration
-                || log.session_duration
-                || (log.session_type === 'match' ? 90 : 60);
+        // 1. Prepare Daily Loads (Normalize)
+        const allRpe = rpeLogs.map(log => ({
+            date: log.date || (log.created_at ? log.created_at.split('T')[0] : ''),
+            load: calculateDailyLoad(log.rpe_value, log.duration || (log.session_type === 'match' ? 90 : 60))
+        })).filter(l => l.date)
 
-            return {
-                date: log.date || (log.created_at ? log.created_at.split('T')[0] : ''),
-                load: calculateDailyLoad(log.rpe_value, duration)
-            }
-        }).filter(l => l.date)
-
-        // 1.5 Map Readaptation Sessions (sessionLogs) to Daily Load
-        const sessionLoads: DailyLoad[] = (sessionLogs || []).map(sess => ({
+        const allSessions = (sessionLogs || []).map(sess => ({
             date: sess.session_date ? sess.session_date.split('T')[0] : '',
             load: calculateDailyLoad(sess.rpe, sess.duration_minutes)
         })).filter(l => l.date)
 
-        // Combine both sources
-        const dailyLoads: DailyLoad[] = [...teamLoads, ...sessionLoads]
+        const combinedLogs = [...allRpe, ...allSessions]
 
-        // 2. Map Wellness Logs
+        // Helper: Get Daily Stats (Strict Single Player Sum)
+        const getDailyStats = (targetDate: string) => {
+            const daysLogs = combinedLogs.filter(l => l.date === targetDate)
+            const totalLoad = daysLogs.reduce((sum, log) => sum + log.load, 0)
+
+            return {
+                load: Math.round(totalLoad),
+                count: daysLogs.length
+            }
+        }
+
+        // 2. Map Wellness Logs (Average if multiple per day for same player)
         const wellnessMap = new Map()
+        const wellnessAgg: Record<string, { sum: number, count: number, original: any }> = {}
+
         wellnessLogs.forEach(log => {
             const date = log.log_date || (log.created_at ? log.created_at.split('T')[0] : '')
             if (date) {
-                wellnessMap.set(date, calculateWellnessScore(log))
+                if (!wellnessAgg[date]) {
+                    wellnessAgg[date] = { sum: 0, count: 0, original: log }
+                }
+                const metrics = calculateWellnessScore(log)
+                wellnessAgg[date].sum += metrics.score
+                wellnessAgg[date].count += 1
             }
         })
 
-        // 3. Generate Time Series for Charts
-        // We go back dateRange + 28 days for accurate Chronic calculation even at start of chart
+        Object.keys(wellnessAgg).forEach(date => {
+            const avgScore = Math.round(wellnessAgg[date].sum / wellnessAgg[date].count)
+            const baseMetrics = calculateWellnessScore(wellnessAgg[date].original)
+            wellnessMap.set(date, { ...baseMetrics, score: avgScore })
+        })
+
+        // 3. Generate Time Series
         const totalLookback = dateRange + 28
-        const today = new Date()
+        const today = startOfDay(new Date())
         const chartData = []
+
+        const historicalDailyLoads: DailyLoad[] = []
+        for (let i = totalLookback; i >= 0; i--) {
+            const d = subDays(today, i)
+            const dateStr = format(d, 'yyyy-MM-dd')
+            const stats = getDailyStats(dateStr)
+            historicalDailyLoads.push({ date: dateStr, load: stats.load })
+        }
 
         for (let i = totalLookback; i >= 0; i--) {
             const d = subDays(today, i)
             const dateStr = format(d, 'yyyy-MM-dd')
+            const relevantHistory = historicalDailyLoads.filter(l => !isAfter(parseISO(l.date), d))
 
-            // Calc Metrics for this day
-            // Only consider loads UP TO this day for calc
-            const relevantLoads = dailyLoads.filter(l => !isAfter(parseISO(l.date), d))
-
-            const acwr = calculateACWR(relevantLoads, dateStr)
-            const ewma = calculateEWMA(relevantLoads, dateStr)
+            const ewma = calculateEWMA(relevantHistory, dateStr)
             const wellness = wellnessMap.get(dateStr)
+            const dayStats = getDailyStats(dateStr)
 
-            // Fix: SUM loads if there are multiple sessions in a day
-            const dayLoad = dailyLoads
-                .filter(l => l.date === dateStr)
-                .reduce((acc, curr) => acc + curr.load, 0)
-
-            // Add to dataset if within visible range
             if (i <= dateRange) {
                 chartData.push({
                     date: dateStr,
-                    dateFormatted: format(d, 'dd MMM', { locale: currentLocale }),
-                    dailyLoad: dayLoad,
-                    acuteLoad: ewma.acute, // Using EWMA for visualized lines as preferred
+                    dateFormatted: format(d, 'dd/MM', { locale: currentLocale }),
+                    dailyLoad: dayStats.load,
+                    acuteLoad: ewma.acute,
                     chronicLoad: ewma.chronic,
                     acwr: ewma.ratio,
                     wellnessScore: wellness?.score || null,
@@ -115,11 +127,10 @@ export default function InternalLoadDashboardClient({
             }
         }
 
-        // 4. Current Status (Latest Day)
+        // 4. Current Status
         const latestData = chartData[chartData.length - 1] || {}
-        const monotonyStrain = calculateMonotonyAndStrain(dailyLoads, format(today, 'yyyy-MM-dd'))
+        const monotonyStrain = calculateMonotonyAndStrain(historicalDailyLoads, format(today, 'yyyy-MM-dd'))
 
-        // Alerts Logic
         const currentAlerts = []
         const acwrStatus = getLoadStatus(latestData.acwr || 0, latestData.wellnessScore || 50)
 
@@ -132,7 +143,6 @@ export default function InternalLoadDashboardClient({
         if (latestData.wellnessScore && latestData.wellnessScore < 40) {
             currentAlerts.push({ status: 'destructive', text: t('load.low_wellness_fatigue') })
         }
-        // Check for Load Spikes (>150% chronic)
         if (latestData.dailyLoad > (latestData.chronicLoad * 1.5)) {
             currentAlerts.push({ status: 'warning', text: t('load.load_spike_detected') })
         }
@@ -146,7 +156,7 @@ export default function InternalLoadDashboardClient({
             },
             alerts: currentAlerts
         }
-    }, [rpeLogs, wellnessLogs, dateRange, t, currentLocale])
+    }, [rpeLogs, wellnessLogs, sessionLogs, dateRange, t, currentLocale])
 
     return (
         <div className="min-h-screen bg-slate-50/50 dark:bg-black/20 pb-20">
@@ -207,11 +217,11 @@ export default function InternalLoadDashboardClient({
                     <div className="bg-white dark:bg-zinc-900 p-5 rounded-[2rem] shadow-sm border border-slate-200 dark:border-zinc-800">
                         <div className="flex items-center gap-2 mb-2 text-slate-400">
                             <TrendingUp className="w-4 h-4" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">{t('load.strain_weekly')}</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest">{t('load.load_chronic')}</span>
                         </div>
                         <div className="flex items-end gap-2">
-                            <span className="text-3xl font-black text-slate-900 dark:text-white">{currentMetrics.strain || '-'}</span>
-                            <span className="text-xs font-bold text-slate-400 mb-1">{t('load.unit_ua')}</span>
+                            <span className="text-3xl font-black text-slate-900 dark:text-white">{Math.round(currentMetrics.chronicLoad || 0)}</span>
+                            <span className="text-xs font-bold text-slate-400 mb-1">{t('load.unit_au')}</span>
                         </div>
                     </div>
                     <div className="bg-white dark:bg-zinc-900 p-5 rounded-[2rem] shadow-sm border border-slate-200 dark:border-zinc-800">
@@ -257,23 +267,6 @@ export default function InternalLoadDashboardClient({
                                     <p className="text-xs text-emerald-600/80">{t('load.player_in_optimal_zone')}</p>
                                 </div>
                             )}
-                        </div>
-
-                        {/* Recent Status Summary */}
-                        <div className="bg-slate-50 dark:bg-zinc-800/50 p-6 rounded-[2.5rem] border border-slate-200 dark:border-zinc-800">
-                            <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">{t('load.summary_7d')}</h3>
-                            <div className="space-y-4">
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="text-slate-600 font-medium">{t('load.avg_acute_load')}</span>
-                                    <span className="font-bold">{Math.round(currentMetrics.acuteLoad || 0)} {t('load.unit_ua').toUpperCase()}</span>
-                                </div>
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="text-slate-600 font-medium">{t('load.avg_wellness')}</span>
-                                    <span className="font-bold">
-                                        {Math.round(processedData.slice(-7).reduce((acc, curr) => acc + (curr.wellnessScore || 0), 0) / 7)} / 100
-                                    </span>
-                                </div>
-                            </div>
                         </div>
                     </div>
 

@@ -13,6 +13,8 @@ import {
     BarChart, Bar, Cell
 } from 'recharts'
 import SyncButton from './SyncButton'
+import VALDImport from './VALDImport'
+import { useRouter } from 'next/navigation'
 
 interface Player {
     id: string
@@ -31,7 +33,18 @@ interface VALDTest {
     movement: string
     left_value: number
     right_value: number
+    left_avg?: number
+    right_avg?: number
+    max_value?: number
+    mean_value?: number
     imbalance_pct: number
+    l_max_rom?: number
+    r_max_rom?: number
+    l_avg_rom?: number
+    r_avg_rom?: number
+    rom_asymmetry?: number
+    body_region?: string
+    is_aggregated?: boolean
     raw_metrics: any
 }
 
@@ -42,7 +55,9 @@ interface VALDHubProps {
 }
 
 export default function VALDHub({ valdTests, players, organizationId }: VALDHubProps) {
+    const router = useRouter()
     const [selectedMetric, setSelectedMetric] = useState<'max' | 'avg' | 'rfd' | 'impulse'>('max')
+    const [aggMode, setAggMode] = useState<'max' | 'mean'>('max')
 
     const VALD_METRICS = [
         { id: 'max', label: 'Pico / Max', key_l: 'left_value', key_r: 'right_value', team_key_l: 'left', team_key_r: 'right' },
@@ -53,6 +68,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
     const [selectedMovement, setSelectedMovement] = useState<string | null>(null)
+    const [selectedTest, setSelectedTest] = useState<VALDTest | null>(null)
 
     // Agrupar tests por movimiento (La "Separación en Tablas" lógica)
     const groupedTests = useMemo(() => {
@@ -83,8 +99,10 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         const tests = groupedTests[selectedMovement] || []
         if (tests.length === 0) return { tests: [], evolution: [] }
 
-        const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
-        const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
+        // Forzar uso de claves 'avg' si aggMode es 'mean' para que el gráfico cambie realmente
+        const effectiveMetricId = (selectedMetric === 'max' && aggMode === 'mean') ? 'avg' : selectedMetric
+        const metricKeyL = VALD_METRICS.find(m => m.id === effectiveMetricId)?.key_l || 'left_value'
+        const metricKeyR = VALD_METRICS.find(m => m.id === effectiveMetricId)?.key_r || 'right_value'
 
         // Evolución media del equipo
         const evolution = Array.from(new Set(tests.map(t => t.test_date)))
@@ -93,15 +111,24 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                 const dayTests = tests.filter(t => t.test_date === date)
 
                 // Usamos el máximo para cada pierna en ese día. 
-                // Esto soluciona que tests separados (Izquierda y Derecha) se promedien y salgan a la mitad.
                 const maxLeft = dayTests.reduce((max, t) => Math.max(max, Number((t as any)[metricKeyL]) || 0), 0)
                 const maxRight = dayTests.reduce((max, t) => Math.max(max, Number((t as any)[metricKeyR]) || 0), 0)
                 const maxImbalance = dayTests.reduce((max, t) => Math.max(max, Math.abs(Number(t.imbalance_pct) || 0)), 0)
 
+                // Priorizamos datos agregados si existen
+                const manualMax = dayTests.reduce((max, t) => Math.max(max, Number((t as any).max_value) || 0), 0)
+                const manualMean = dayTests.reduce((max, t) => Math.max(max, Number((t as any).mean_value) || 0), 0)
+
+                let finalVal = Math.max(maxLeft, maxRight)
+                if (selectedMetric === 'max' && aggMode === 'max' && manualMax > 0) finalVal = manualMax
+                if (selectedMetric === 'max' && aggMode === 'mean' && manualMean > 0) finalVal = manualMean
+                if (selectedMetric === 'avg' && manualMean > 0) finalVal = manualMean
+
                 return {
-                    date,
+                    date: new Date(date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }),
                     left: Number(maxLeft.toFixed(1)),
                     right: Number(maxRight.toFixed(1)),
+                    val: Number(finalVal.toFixed(1)),
                     imbalance: Number(maxImbalance.toFixed(1))
                 }
             })
@@ -114,15 +141,11 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         const movement = (test.movement || '').toUpperCase()
         const device = (test.device || '').toUpperCase()
 
-        // Jump tests are always cm for the 'max' metric (height)
-        if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => movement.includes(m)))) {
-            return 'cm'
-        }
+        const isJump = type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => movement.includes(m))
+        const isROM = type === 'ROM' || (device === 'DYNAMO' && (movement.includes('ROM') || type.includes('MOBILITY')))
 
-        // ROM or Mobility tests are always degrees for the 'max' metric
-        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && movement.includes('ROM')))) {
-            return '°'
-        }
+        if (isJump && (selectedMetric === 'max' || selectedMetric === 'avg')) return 'cm'
+        if (isROM && (selectedMetric === 'max' || selectedMetric === 'avg')) return '°'
 
         if (selectedMetric === 'rfd') return 'N/s'
         if (selectedMetric === 'impulse') return 'N·s'
@@ -144,6 +167,8 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         const isJump = ['JUMP', 'CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => selectedMovement.toUpperCase().includes(m))
         const lastEvolution = movementDetails.evolution[movementDetails.evolution.length - 1] || { left: 0, right: 0, imbalance: 0 }
         const unit = getUnit(movementDetails.tests[0])
+        // The metricKeyL and metricKeyR here should reflect the selectedMetric, not necessarily the effectiveMetricId from useMemo
+        // as the display of individual tests might not be aggregated in the same way as the evolution chart.
         const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
         const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
 
@@ -198,10 +223,26 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Gráfica de Evolución */}
                     <div className="lg:col-span-2 card bg-card p-8 rounded-[2.5rem] border border-border shadow-xl min-h-[400px]">
-                        <h3 className="text-lg font-black mb-8 flex items-center gap-2">
-                            <TrendingUp className="text-indigo-600" />
-                            Evolución Media del Equipo ({unit})
-                        </h3>
+                        <div className="flex items-center justify-between mb-8">
+                            <h3 className="text-lg font-black flex items-center gap-2">
+                                <TrendingUp className="text-indigo-600" />
+                                Evolución del Equipo ({unit})
+                            </h3>
+                            <div className="flex gap-1 p-1 bg-muted rounded-xl">
+                                <button
+                                    onClick={() => setAggMode('max')}
+                                    className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-lg transition-all ${aggMode === 'max' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}
+                                >
+                                    Máximos
+                                </button>
+                                <button
+                                    onClick={() => setAggMode('mean')}
+                                    className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-lg transition-all ${aggMode === 'mean' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}
+                                >
+                                    Medios
+                                </button>
+                            </div>
+                        </div>
                         <div className="h-80">
                             {movementDetails.evolution.length > 0 ? (
                                 <ResponsiveContainer width="100%" height="100%">
@@ -222,7 +263,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                             <Tooltip
                                                 contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
                                             />
-                                            <Bar dataKey="right" fill="#f97316" radius={[10, 10, 0, 0]} name="Media Equipo" />
+                                            <Bar dataKey="val" fill="#f97316" radius={[10, 10, 0, 0]} name={aggMode === 'max' ? "Máximo Equipo" : "Media Equipo"} />
                                         </BarChart>
                                     ) : (
                                         <LineChart data={movementDetails.evolution}>
@@ -244,6 +285,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                             <Legend />
                                             <Line type="monotone" dataKey="left" stroke="#3b82f6" strokeWidth={4} dot={{ r: 6 }} name="Promedio Izq" />
                                             <Line type="monotone" dataKey="right" stroke="#f97316" strokeWidth={4} dot={{ r: 6 }} name="Promedio Der" />
+                                            <Line type="monotone" dataKey="val" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 4 }} name={aggMode === 'max' ? "Máximo Día" : "Media Día"} />
                                         </LineChart>
                                     )}
                                 </ResponsiveContainer>
@@ -298,53 +340,83 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
-                            <thead className="bg-muted text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                            <thead className="bg-slate-50 dark:bg-slate-900/50 text-[10px] font-black uppercase tracking-widest text-slate-400 border-b border-border">
                                 <tr>
-                                    <th className="p-6">Jugador</th>
-                                    <th className="p-6">Fecha</th>
+                                    <th className="p-6 text-left">Jugador</th>
+                                    <th className="p-6 text-center">Fecha</th>
+                                    <th className="p-6 text-center">Movimiento</th>
                                     {isJump ? (
-                                        <th className="p-6 text-center">Altura</th>
+                                        <>
+                                            <th className="p-6 text-center">Pico (cm)</th>
+                                            <th className="p-6 text-center">Media (cm)</th>
+                                        </>
                                     ) : (
                                         <>
-                                            <th className="p-6 text-center">Izquierda</th>
-                                            <th className="p-6 text-center">Derecha</th>
+                                            <th className="p-6 text-center">Región / Tipo</th>
+                                            <th className="p-6 text-center">L / R (Pico)</th>
+                                            <th className="p-6 text-center">L / R (Media)</th>
                                             <th className="p-6 text-center">Asimetría</th>
                                         </>
                                     )}
-                                    <th className="p-6">Dispositivo</th>
+                                    <th className="p-6 text-center">Dispositivo</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/50">
                                 {movementDetails.tests.map(test => {
                                     const player = players.find(p => p.id === test.player_id)
                                     const testUnit = getUnit(test)
+                                    const isDynamo = test.device?.toUpperCase() === 'DYNAMO'
+
                                     return (
-                                        <tr key={test.id} className="hover:bg-muted/20 transition-colors">
+                                        <tr
+                                            key={test.id}
+                                            onClick={() => setSelectedTest(test)}
+                                            className="hover:bg-muted/40 transition-all cursor-pointer group"
+                                        >
                                             <td className="p-6">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center font-black text-indigo-600">
                                                         {player?.number || '?'}
                                                     </div>
                                                     <div>
-                                                        <p className="font-black text-sm">{player?.name || 'Desconocido'}</p>
-                                                        <p className="text-[10px] text-muted-foreground uppercase">{test.device}</p>
+                                                        <p className="font-black text-sm group-hover:text-indigo-600 transition-colors uppercase">{player?.name || 'Desconocido'}</p>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="p-6 text-sm font-medium">
-                                                {new Date(test.test_date).toLocaleDateString()}
+                                            <td className="p-6 text-sm font-medium text-center text-slate-500">
+                                                {test.test_date}
+                                            </td>
+                                            <td className="p-6 text-sm font-bold text-center">
+                                                <p className="font-black text-indigo-600 uppercase tracking-tight">{test.movement}</p>
                                             </td>
                                             {isJump ? (
-                                                <td className="p-6 text-center font-mono font-bold text-orange-600 bg-orange-500/5">
-                                                    {Number(test.right_value).toFixed(1)} {testUnit}
-                                                </td>
+                                                <>
+                                                    <td className="p-6 text-center font-mono font-bold text-orange-600 bg-orange-500/5 transition-colors">
+                                                        {Number(test.max_value || 0).toFixed(1)} {testUnit}
+                                                    </td>
+                                                    <td className="p-6 text-center font-mono font-bold text-blue-600 bg-blue-500/5 transition-colors">
+                                                        {Number(test.mean_value || 0).toFixed(1)} {testUnit}
+                                                    </td>
+                                                </>
                                             ) : (
                                                 <>
-                                                    <td className="p-6 text-center font-mono font-bold text-blue-600 bg-blue-500/5">
-                                                        {Number((test as any)[metricKeyL]) === 0 && selectedMetric !== 'max' ? '-' : Number((test as any)[metricKeyL]).toFixed(1)} {testUnit}
+                                                    <td className="p-6 text-center">
+                                                        <div className="inline-flex flex-col gap-1">
+                                                            <span className="text-[10px] font-black uppercase text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">{test.body_region || '-'}</span>
+                                                            <span className="text-[9px] font-bold text-slate-400 border border-slate-200 px-2 py-0.5 rounded-full">{test.test_type || '-'}</span>
+                                                        </div>
                                                     </td>
-                                                    <td className="p-6 text-center font-mono font-bold text-orange-600 bg-orange-500/5">
-                                                        {Number((test as any)[metricKeyR]) === 0 && selectedMetric !== 'max' ? '-' : Number((test as any)[metricKeyR]).toFixed(1)} {testUnit}
+                                                    <td className="p-6 text-center font-mono font-bold text-blue-600 bg-blue-500/5">
+                                                        <span className="text-blue-600">{Number(test.left_value || 0).toFixed(1)}</span>
+                                                        <span className="mx-1 text-slate-300">/</span>
+                                                        <span className="text-orange-600">{Number(test.right_value || 0).toFixed(1)}</span>
+                                                        <span className="ml-1 text-[10px] text-muted-foreground">{testUnit}</span>
+                                                    </td>
+                                                    <td className="p-6 text-center font-mono font-bold bg-slate-500/5">
+                                                        <span className="text-blue-400">{Number(test.left_avg || 0).toFixed(1)}</span>
+                                                        <span className="mx-1 text-slate-300">/</span>
+                                                        <span className="text-orange-400">{Number(test.right_avg || 0).toFixed(1)}</span>
+                                                        <span className="ml-1 text-[10px] text-muted-foreground">{testUnit}</span>
                                                     </td>
                                                     <td className="p-6 text-center">
                                                         <div className={`inline-block px-3 py-1 rounded-full font-mono text-xs font-black ${Math.abs(test.imbalance_pct) > 15 ? 'bg-red-500/10 text-red-600' : 'bg-emerald-500/10 text-emerald-600'
@@ -354,10 +426,13 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                                     </td>
                                                 </>
                                             )}
-                                            <td className="p-6">
-                                                <span className="px-3 py-1 bg-muted rounded-full text-[10px] font-black uppercase tracking-tight">
-                                                    {test.device}
-                                                </span>
+                                            <td className="p-6 text-center">
+                                                <div className="flex items-center justify-center gap-2">
+                                                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tight ${isDynamo ? 'bg-indigo-600 text-white' : 'bg-muted text-foreground'}`}>
+                                                        {test.device}
+                                                    </span>
+                                                    <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                </div>
                                             </td>
                                         </tr>
                                     )
@@ -366,6 +441,74 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                         </table>
                     </div>
                 </div>
+
+                {/* MODAL FICHA DETALLE */}
+                {selectedTest && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 md:p-10" onClick={() => setSelectedTest(null)}>
+                        <div
+                            className="bg-white dark:bg-slate-950 rounded-[3rem] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden border border-white/10 flex flex-col animate-in fade-in zoom-in duration-300"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="p-8 border-b border-border bg-slate-50 dark:bg-slate-900 flex justify-between items-center">
+                                <div>
+                                    <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
+                                        <Activity className="text-indigo-600" />
+                                        FICHA VALD - {selectedTest.device}
+                                    </h2>
+                                    <p className="text-sm font-bold text-slate-500 uppercase tracking-widest mt-1">
+                                        {new Date(selectedTest.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => setSelectedTest(null)}
+                                    className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 transition-all"
+                                >
+                                    <ArrowLeft className="rotate-180" />
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-10 space-y-8">
+                                <div className="bg-slate-50 dark:bg-slate-900/50 p-8 rounded-[2rem] border border-border">
+                                    <h3 className="text-xs font-black uppercase text-indigo-600 mb-6 flex items-center gap-2 tracking-widest">
+                                        Resultados Detallados - {selectedTest.movement}
+                                    </h3>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                                        {selectedTest.raw_metrics ? (
+                                            Object.entries(selectedTest.raw_metrics).map(([key, value]) => (
+                                                <div key={key} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-border/50 shadow-sm flex flex-col justify-center">
+                                                    <p className="text-[10px] font-black text-slate-400 uppercase mb-2 truncate">{key}</p>
+                                                    <p className="text-2xl font-black text-indigo-900 dark:text-indigo-100 leading-none">
+                                                        {typeof value === 'number' ? Number(value).toFixed(2) : String(value)}
+                                                        {key.includes('(N)') ? ' N' : key.includes('(º)') ? ' º' : key.includes('(%)') ? '%' : ''}
+                                                    </p>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            Object.entries(selectedTest).map(([key, value]) => {
+                                                if (['id', 'player_id', 'test_date', 'test_time', 'raw_metrics', 'is_aggregated'].includes(key)) return null;
+                                                if (value === null || value === undefined) return null;
+                                                return (
+                                                    <div key={key} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-border/50 shadow-sm">
+                                                        <p className="text-[10px] font-black text-slate-400 uppercase mb-2 truncate">{key.replace(/_/g, ' ')}</p>
+                                                        <p className="text-xl font-black">{typeof value === 'number' ? value.toFixed(2) : String(value)}</p>
+                                                    </div>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="p-8 border-t border-border bg-slate-50 dark:bg-slate-950 flex justify-end">
+                                <button
+                                    onClick={() => setSelectedTest(null)}
+                                    className="px-8 py-3 bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-sm hover:scale-105 transition-all"
+                                >
+                                    Cerrar Ficha
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         )
     }
@@ -383,16 +526,17 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
+                    <VALDImport organizationId={organizationId} onImportSuccess={() => router.refresh()} />
                     <SyncButton
                         organizationId={organizationId}
-                        onSuccess={() => window.location.reload()}
+                        onSuccess={() => router.refresh()}
                     />
                     <Link
-                        href={`/players/${valdTests[0]?.player_id || ''}`}
+                        href="/assessments"
                         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-bold group bg-card px-6 py-3 rounded-2xl border border-border shadow-sm hover:shadow-md"
                     >
                         <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-                        Perfil
+                        Valoraciones
                     </Link>
                 </div>
             </div>
@@ -403,41 +547,48 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     const lastTest = tests[0]
                     const avgImbalance = tests.reduce((acc, t) => acc + Math.abs(Number(t.imbalance_pct) || 0), 0) / tests.length
 
+                    // Determine card color based on device type
+                    let cardColorClass = '';
+                    const deviceUpper = (lastTest.device || '').toUpperCase();
+                    if (deviceUpper === 'FORCEFRAME') cardColorClass = 'bg-gradient-to-br from-blue-600 to-indigo-800 shadow-blue-500/20';
+                    else if (deviceUpper === 'FORCEDECKS') cardColorClass = 'bg-gradient-to-br from-orange-500 to-red-600 shadow-orange-500/20';
+                    else if (deviceUpper === 'DYNAMO') cardColorClass = 'bg-slate-50 border-2 border-slate-200 shadow-xl';
+
                     return (
                         <button
                             key={move}
                             onClick={() => setSelectedMovement(move)}
-                            className="group text-left card bg-card p-8 rounded-[3rem] border-2 border-transparent hover:border-indigo-500/50 shadow-xl hover:shadow-indigo-500/10 transition-all duration-300 relative overflow-hidden"
+                            className={`group text-left card p-8 rounded-[3rem] border-2 border-transparent hover:border-indigo-500/50 shadow-xl hover:shadow-indigo-500/10 transition-all duration-300 relative overflow-hidden ${cardColorClass}`}
                         >
-                            <div className="absolute top-0 right-0 p-8 transform translate-x-4 -translate-y-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                            <div className={`absolute top-0 right-0 p-8 transform translate-x-4 -translate-y-4 opacity-10 group-hover:opacity-20 transition-opacity ${lastTest.device === 'Dynamo' ? 'text-slate-200' : 'text-white'}`}>
                                 <Activity size={100} />
                             </div>
 
-                            <p className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] mb-3">
+                            <p className={`text-[10px] font-black uppercase tracking-[0.2em] mb-3 ${lastTest.device === 'Dynamo' ? 'text-indigo-500' : 'text-white/80'}`}>
                                 {lastTest.device}
                             </p>
-                            <h3 className="text-xl font-black text-foreground mb-4 line-clamp-2 leading-tight">
+                            <h3 className={`text-xl font-black mb-4 line-clamp-2 leading-tight ${lastTest.device === 'Dynamo' ? 'text-foreground' : 'text-white'}`}>
                                 {move}
                             </h3>
 
                             <div className="flex items-center gap-4 mt-6">
-                                <div className="p-3 bg-muted rounded-2xl group-hover:bg-indigo-50 transition-colors">
-                                    <List size={20} className="text-muted-foreground group-hover:text-indigo-600" />
+                                <div className={`p-3 rounded-2xl transition-colors ${lastTest.device === 'Dynamo' ? 'bg-muted group-hover:bg-indigo-50' : 'bg-white/10'}`}>
+                                    <List size={20} className={lastTest.device === 'Dynamo' ? 'text-muted-foreground group-hover:text-indigo-600' : 'text-white'} />
                                 </div>
-                                <div>
-                                    <p className="text-sm font-black text-foreground">{tests.length} </p>
-                                    <p className="text-[10px] text-muted-foreground font-bold uppercase">Registros</p>
+                                <div className={lastTest.device === 'Dynamo' ? '' : 'text-white'}>
+                                    <p className="text-sm font-black">{tests.length} </p>
+                                    <p className={`text-[10px] font-bold uppercase ${lastTest.device === 'Dynamo' ? 'text-muted-foreground' : 'text-white/60'}`}>Registros</p>
                                 </div>
-                                <div className="ml-auto flex items-center gap-1 text-xs font-black text-indigo-600 group-hover:translate-x-1 transition-transform">
+                                <div className={`ml-auto flex items-center gap-1 text-xs font-black group-hover:translate-x-1 transition-transform ${lastTest.device === 'Dynamo' ? 'text-indigo-600' : 'text-white'}`}>
                                     VER <ChevronRight size={14} />
                                 </div>
                             </div>
 
-                            <div className="mt-6 pt-6 border-t border-border/50">
+                            <div className={`mt-6 pt-6 border-t ${lastTest.device === 'Dynamo' ? 'border-border/50' : 'border-white/10'}`}>
                                 <div className="flex justify-between items-center">
-                                    <p className="text-[10px] font-black text-muted-foreground uppercase">Asimetría Media</p>
-                                    <span className={`text-sm font-black ${avgImbalance > 15 ? 'text-red-500' : 'text-emerald-500'}`}>
-                                        {avgImbalance.toFixed(1)}%
+                                    <p className={`text-[10px] font-black uppercase ${lastTest.device === 'Dynamo' ? 'text-muted-foreground' : 'text-white/60'}`}>Asimetría Media</p>
+                                    <span className={`text-sm font-black ${avgImbalance > 15 ? (lastTest.device === 'Dynamo' ? 'text-red-500' : 'text-rose-200') : (lastTest.device === 'Dynamo' ? 'text-emerald-500' : 'text-white')}`}>
+                                        {avgImbalance.toFixed(2)}%
                                     </span>
                                 </div>
                             </div>

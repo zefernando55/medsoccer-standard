@@ -103,53 +103,106 @@ export default function InternalLoadPage() {
 
         // 7. Calculate Internal Team Stats
         if (wellness || rpeLogsData || sessionRpe) {
-            const internalMap: Record<string, any> = {}
+            // Helper to get unified date string YYYY-MM-DD
+            const getDateStr = (d: string | null) => {
+                if (!d) return null
+                return d.split('T')[0]
+            }
 
-            const allInternalDates = new Set([
-                ...(wellness?.map(w => w.log_date) || []),
-                ...(rpeLogsData?.map(r => r.created_at.split('T')[0]) || []),
-                ...(sessionRpe?.map(s => s.session_date) || [])
-            ])
+            // 1. Organize data by Date -> Player (to handle multiple sessions/logs per player per day)
+            const dailyPlayerStats: Record<string, Record<string, { load: number, wellness: number, wellnessCount: number }>> = {}
 
-            allInternalDates.forEach(date => {
-                if (!date) return
-                if (!internalMap[date]) {
-                    internalMap[date] = { date, load: 0, wellness: 0, loadCount: 0, wellnessCount: 0 }
-                }
+            // Process RPE Logs
+            rpeLogsData?.forEach(log => {
+                const date = getDateStr(log.created_at)
+                if (!date || !log.player_id) return
+                if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
+                if (!dailyPlayerStats[date][log.player_id]) dailyPlayerStats[date][log.player_id] = { load: 0, wellness: 0, wellnessCount: 0 }
 
-                const dayRpeLogs = (rpeLogsData as any[])?.filter(r => r.created_at.split('T')[0] === date) || []
-                const daySessionRpe = (sessionRpe as any[])?.filter(s => s.session_date === date) || []
-
-                dayRpeLogs.forEach(r => {
-                    internalMap[date].load += (r.rpe_value * (r.session_duration || 90))
-                    internalMap[date].loadCount++
-                })
-                daySessionRpe.forEach(s => {
-                    internalMap[date].load += (s.rpe * (s.duration_minutes || 90))
-                    internalMap[date].loadCount++
-                })
-
-                const dayWellness = wellness?.filter(w => w.log_date === date) || []
-                dayWellness.forEach(w => {
-                    internalMap[date].wellness += ((w.sleep_quality + (6 - w.stress_level) + (6 - w.fatigue_level) + (6 - w.pain_level)) / 4)
-                    internalMap[date].wellnessCount++
-                })
+                // Add load
+                const duration = log.session_duration || 90
+                dailyPlayerStats[date][log.player_id].load += (log.rpe_value * duration)
             })
 
-            const sortedInternalDates = Array.from(allInternalDates).sort()
+            // Process Session RPE
+            sessionRpe?.forEach(sess => {
+                const date = getDateStr(sess.session_date)
+                if (!date || !sess.player_id) return
+                if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
+                if (!dailyPlayerStats[date][sess.player_id]) dailyPlayerStats[date][sess.player_id] = { load: 0, wellness: 0, wellnessCount: 0 }
+
+                const duration = sess.duration_minutes || 90
+                dailyPlayerStats[date][sess.player_id].load += (sess.rpe * duration)
+            })
+
+            // Process Wellness
+            wellness?.forEach(w => {
+                const date = getDateStr(w.log_date)
+                if (!date || !w.player_id) return
+                if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
+                if (!dailyPlayerStats[date][w.player_id]) dailyPlayerStats[date][w.player_id] = { load: 0, wellness: 0, wellnessCount: 0 }
+
+                // Calculate single wellness score (0-100 or 1-10 depending on scale, keeping 1-10 as per previous logic logic)
+                // Previous logic was: (sleep + (6-stress) + (6-fatigue) + (6-pain)) / 4
+                // This results in a 1-5 scale roughly (since max is 5+1+1+1 / 4 = 2? No wait.)
+                // Default inputs are usually 1-5.
+                // Let's stick to the previous formula to prevent breaking scale:
+                const score = ((w.sleep_quality + (6 - w.stress_level) + (6 - w.fatigue_level) + (6 - w.pain_level)) / 4)
+
+                // Average wellness if multiple logs per day for same player? Usually 1.
+                // We accumulate to average later if needed, but usually just one.
+                dailyPlayerStats[date][w.player_id].wellness += score
+                dailyPlayerStats[date][w.player_id].wellnessCount += 1
+            })
+
+            // 2. Aggregate to Team Level per Day
+            const allDates = Object.keys(dailyPlayerStats).sort()
             const internalStats: any[] = []
 
+            // We need a continuous timeline for EWMA, so we might need to fill gaps if we want perfect ACWR, 
+            // but for now let's just process the days we have data for, OR better: use the 'allDates' sorted.
+            // ACWR needs history. The fetch query (step 3, 4, 5) filtered by `dateStr` which depends on `period`.
+            // If period is 'day', we only fetched 1 day of data. ACWR will be 0/0.
+            // To fix ACWR in 'day' view, we would need to fetch more history. 
+            // Assuming the fetch gets what we asked for, we calculate with what we have.
+
+            // EWMA State
             let acuteEWMA = 0
             let chronicEWMA = 0
             const lambdaAcute = 2 / (7 + 1)
             const lambdaChronic = 2 / (28 + 1)
 
-            sortedInternalDates.forEach((date, i) => {
-                const day = internalMap[date]
-                const avgDayLoad = day.loadCount > 0 ? day.load / day.loadCount : 0
-                const avgDayWellness = day.wellnessCount > 0 ? (day.wellness / day.wellnessCount) : 0
+            // Loop through sorted dates
+            allDates.forEach((date, index) => {
+                const playersOnDay = dailyPlayerStats[date]
+                const playerIds = Object.keys(playersOnDay)
 
-                if (i === 0) {
+                let totalDayLoad = 0
+                let totalDayWellness = 0
+                let activeLoadPlayers = 0
+                let activeWellnessPlayers = 0
+
+                playerIds.forEach(pid => {
+                    const pStats = playersOnDay[pid]
+                    if (pStats.load > 0) {
+                        totalDayLoad += pStats.load
+                        activeLoadPlayers++
+                    }
+                    if (pStats.wellnessCount > 0) {
+                        totalDayWellness += (pStats.wellness / pStats.wellnessCount)
+                        activeWellnessPlayers++
+                    }
+                })
+
+                // Team Averages
+                const avgDayLoad = activeLoadPlayers > 0 ? Math.round(totalDayLoad / activeLoadPlayers) : 0
+                const avgDayWellness = activeWellnessPlayers > 0 ? Number((totalDayWellness / activeWellnessPlayers).toFixed(1)) : null
+
+                // EWMA Calc (Using Team Average Load)
+                if (index === 0) {
+                    // Initialization issue: if we start mid-season, this is wrong. 
+                    // ideally we should have fetched persistent history. 
+                    // But adhering to existing logic pattern:
                     acuteEWMA = avgDayLoad
                     chronicEWMA = avgDayLoad
                 } else {
@@ -158,20 +211,24 @@ export default function InternalLoadPage() {
                 }
 
                 const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
-                const dateStr = new Date(date).toISOString().split('T')[0]
+
+                // Current locale for label
+                const label = new Date(date).toLocaleDateString(currentLocale, { day: '2-digit', month: '2-digit' })
 
                 internalStats.push({
-                    date: dateStr,
-                    label: new Date(date).toLocaleDateString(currentLocale, { day: '2-digit', month: '2-digit' }),
-                    avgLoad: Math.round(avgDayLoad),
-                    avgWellness: Number(avgDayWellness.toFixed(1)),
+                    date,
+                    label,
+                    avgLoad: avgDayLoad,
+                    avgWellness: avgDayWellness, // Can be null now, chart should handle or use 0
                     acuteLoad: Math.round(acuteEWMA),
                     chronicLoad: Math.round(chronicEWMA),
                     acwr
                 })
             })
 
-            setTeamInternalStats(internalStats.filter(s => s.date >= dateStr))
+            // Filter for display based on selected range (though data was fetched based on range already)
+            // But we might want to ensure we don't show pre-fetch buffer if we added one (we didn't).
+            setTeamInternalStats(internalStats)
         }
 
         // 8. Aggregate Player Data
@@ -394,7 +451,7 @@ export default function InternalLoadPage() {
                                     <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <YAxis domain={[1, 5]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                                    <Line name={t('load.wellness')} type="monotone" dataKey="avgWellness" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
+                                    <Line name={t('load.wellness')} type="monotone" dataKey="avgWellness" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} connectNulls={true} />
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>

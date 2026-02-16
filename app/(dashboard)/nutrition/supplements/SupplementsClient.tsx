@@ -505,7 +505,21 @@ export default function SupplementsClient({ initialSupplements, players, catalog
                                 <div className="space-y-3">
                                     <div className="min-h-[40px]">
                                         <div className="flex flex-wrap gap-1.5 mb-1.5">
-                                            {s.supplement_names?.map((name, i) => (
+                                            {s.supplement_items?.map((item, i) => {
+                                                const timing = (item.timing || '').toLowerCase();
+                                                const colors = timing === 'pre' ? 'bg-emerald-500 text-white' :
+                                                    timing === 'during' ? 'bg-white border border-slate-200 text-slate-800 shadow-sm' :
+                                                        timing === 'post' ? 'bg-red-500 text-white' :
+                                                            'bg-primary/10 text-primary border-primary/20';
+
+                                                return (
+                                                    <span key={i} className={`text-[9px] font-black px-2 py-0.5 rounded-lg border flex items-center gap-1 ${colors}`}>
+                                                        <Pill className="w-2.5 h-2.5" />
+                                                        {item.supplement_name}
+                                                    </span>
+                                                );
+                                            })}
+                                            {(!s.supplement_items || s.supplement_items.length === 0) && s.supplement_names?.map((name, i) => (
                                                 <span key={i} className="text-[10px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-lg border border-primary/20 flex items-center gap-1.5">
                                                     <Pill className="w-3 h-3" />
                                                     {name}
@@ -855,12 +869,29 @@ function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
                                         <td key={i} className={`p-2 border-b border-r border-border min-h-[80px] align-top ${format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') ? 'bg-primary/5' : ''}`}>
                                             <div className="flex flex-col gap-1">
                                                 {activeSupps.map(as => (
-                                                    <div key={as.id} className={`text-[9px] p-1.5 rounded-lg border font-bold leading-tight ${as.type === 'energy' ? 'bg-amber-50 border-amber-200 text-amber-700' :
-                                                        as.type === 'recovery' ? 'bg-green-50 border-green-200 text-green-700' :
-                                                            as.type === 'health' ? 'bg-blue-50 border-blue-200 text-blue-700' :
-                                                                'bg-purple-50 border-purple-200 text-purple-700'
-                                                        }`} title={`${as.supplement_names.join(', ')}: ${as.dosage}`}>
-                                                        {as.supplement_names.join(' + ')}
+                                                    <div key={as.id} className="space-y-1">
+                                                        {(as.supplement_items || []).map((item: any, idx: number) => {
+                                                            const timing = (item.timing || '').toLowerCase();
+                                                            const colors = timing === 'pre' ? 'bg-emerald-500 text-white' :
+                                                                timing === 'during' ? 'bg-white border border-slate-200 text-slate-800 shadow-sm' :
+                                                                    timing === 'post' ? 'bg-red-500 text-white' :
+                                                                        'bg-slate-100 text-slate-600';
+
+                                                            return (
+                                                                <div
+                                                                    key={idx}
+                                                                    className={`text-[8px] p-1 rounded font-bold leading-tight ${colors}`}
+                                                                    title={`${item.supplement_name}: ${item.dosage}`}
+                                                                >
+                                                                    {item.supplement_name}
+                                                                </div>
+                                                            );
+                                                        })}
+                                                        {(!as.supplement_items || as.supplement_items.length === 0) && (
+                                                            <div className="text-[9px] p-1.5 rounded-lg border font-bold leading-tight bg-slate-50 border-slate-200 text-slate-700">
+                                                                {as.supplement_names.join(' + ')}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 ))}
                                             </div>

@@ -16,7 +16,8 @@ import {
     Scale,
     TrendingDown,
     ChevronRight,
-    Utensils
+    Utensils,
+    Pill
 } from 'lucide-react-native';
 
 const { width } = Dimensions.get('window');
@@ -36,6 +37,7 @@ export default function HistorialScreen() {
         carga_externa: { distancia: `0.0${t('mobile.history.units.kmh').replace('/h', '')}`, hsr: `0.0${t('mobile.history.units.m')}`, sprints: 0, velocidad_max: `0.0 ${t('mobile.history.units.kmh')}`, trend: 'stable' },
         valoraciones: { latest_name: '-', latest_value: '-', status: '-' },
         camposicion: { grasa_pct: '-', pliegues: '-', evolucion: '-', trend: 'stable' },
+        suplementacion: { last: '-', status: '-' }
     });
 
     useEffect(() => {
@@ -74,7 +76,8 @@ export default function HistorialScreen() {
                 { data: lastVald },
                 { data: lastSprint },
                 { data: lastAlert },
-                { data: lastMenu }
+                { data: lastMenu },
+                { data: lastSupplement }
             ] = await Promise.all([
                 supabase.from('injuries').select('*').eq('player_id', player.id).is('deleted_at', null).order('created_at', { ascending: false }),
                 supabase.from('treatments').select('*').eq('player_id', player.id).gte('treatment_date', firstDayOfMonth).is('deleted_at', null).order('treatment_date', { ascending: false }),
@@ -90,7 +93,8 @@ export default function HistorialScreen() {
                 supabase.from('vald_tests').select('*, test_date').eq('player_id', player.id).order('test_date', { ascending: false }).limit(1).maybeSingle(),
                 supabase.from('sprint_kinematics').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
                 supabase.from('assessment_alerts').select('severity').eq('player_id', player.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-                supabase.from('weekly_menus').select('title, week_start_date').eq('organization_id', player.organization_id).eq('status', 'sent').order('week_start_date', { ascending: false }).limit(1).maybeSingle()
+                supabase.from('weekly_menus').select('title, week_start_date').eq('organization_id', player.organization_id).eq('status', 'sent').order('week_start_date', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('nutrition_supplements').select('name, start_date, supplement_names').eq('player_id', player.id).order('start_date', { ascending: false }).limit(1).maybeSingle()
             ]);
 
             const activeInjury = injuries?.find(i => i.status === 'active' || i.status === 'recovering');
@@ -189,6 +193,10 @@ export default function HistorialScreen() {
                     evolucion: bodyComp?.weight ? `${Number(bodyComp.weight).toFixed(1)}kg` : '-',
                     trend: 'stable'
                 },
+                suplementacion: {
+                    last: lastSupplement?.name || (lastSupplement?.supplement_names && lastSupplement.supplement_names[0]) || t('mobile.history.no_data'),
+                    status: lastSupplement ? (t('mobile.history.statuses.active') || 'Activa') : '-'
+                }
             });
         } catch (e) {
             console.error('Error fetching summary data:', e);
@@ -263,6 +271,23 @@ export default function HistorialScreen() {
                                 </View>
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <StatItem label={t('mobile.history.stats.status')} value={summaryData.nutricion.status} valueColor={summaryData.nutricion.status !== '-' ? '#F97316' : undefined} />
+                            </View>
+                        </SectionCard>
+
+                        {/* SUPLEMENTACIÓN */}
+                        <SectionCard
+                            title={t('mobile.history.suplementacion') || 'Suplementación'}
+                            icon={<Pill size={20} color="#3B82F6" />}
+                            color={isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF'}
+                            onPress={() => navigateToDetail('suplementacion')}
+                        >
+                            <View className="flex-row items-center justify-between">
+                                <View className="flex-1">
+                                    <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500 uppercase">{t('mobile.history.last_prescription')}</Text>
+                                    <Text className="text-sm font-bold text-slate-700 dark:text-slate-300">{summaryData.suplementacion.last}</Text>
+                                </View>
+                                <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
+                                <StatItem label={t('mobile.history.stats.status')} value={summaryData.suplementacion.status} valueColor={summaryData.suplementacion.status !== '-' ? '#3B82F6' : undefined} />
                             </View>
                         </SectionCard>
 
@@ -364,7 +389,7 @@ export default function HistorialScreen() {
                             title={t('mobile.history.composicion')}
                             icon={<Scale size={20} color="#EC4899" />}
                             color={isDark ? 'rgba(236, 72, 153, 0.15)' : '#FDF2F8'}
-                            onPress={() => navigateToDetail('camposicion')}
+                            onPress={() => navigateToDetail('composicion')}
                         >
                             <View className="flex-row items-center justify-between">
                                 <StatItem label={t('mobile.history.stats.fat')} value={summaryData.camposicion.grasa_pct} />

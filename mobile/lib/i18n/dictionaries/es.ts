@@ -297,6 +297,8 @@ export const es = {
             no_injuries: 'Sin lesiones activas',
             no_treatments: 'Sin tratamientos',
             no_data: 'Sin datos',
+            last_menu: 'Último menú',
+            last_prescription: 'Última pauta',
             optimal: 'Óptimo',
             alert_status: 'Alerta',
             units: {
@@ -322,7 +324,14 @@ export const es = {
                 pool: 'Piscina',
                 recovery: 'Recuperación',
                 prevention: 'Prevención',
-                readaptation: 'Readaptación'
+                readaptation: 'Readaptación',
+                team_training: 'Entreno Equipo',
+                muscle: 'Muscular',
+                joint: 'Articular',
+                bone: 'Ósea',
+                ligament: 'Ligamento',
+                tendon: 'Tendón',
+                contusion: 'Contusión'
             },
             details: {
                 responsible: 'Responsable',
@@ -369,7 +378,13 @@ export const es = {
                 dist: 'Dist.',
                 hsr: 'HSR',
                 acc: 'Acc.',
+                dec: 'Dec.',
                 vmax: 'V.Máx',
+                player_load: 'Player Load',
+                dist_min: 'Dist/min',
+                hmld: 'HMLD',
+                efforts: 'Esfuerzos',
+                imbalance: 'R. Imbalance',
                 jump_short: 'Salto',
                 field_short: 'Campo',
                 perf_short: 'Rend.',
@@ -378,7 +393,16 @@ export const es = {
                 biomech_short: 'Biom.',
                 strength_short: 'Fuerza',
                 nut_short: 'Nut.',
-                sup_short: 'Supl.'
+                sup_short: 'Supl.',
+                filled: 'Rellenado',
+                pending: 'Pendiente',
+                pre: 'Pre',
+                during: 'Durante',
+                post: 'Post',
+                dosage: 'Dosis',
+                duration: 'Duración',
+                days: 'Días',
+                prescription: 'Pautas'
             },
             stats: {
                 total: 'TOTAL',
@@ -396,7 +420,8 @@ export const es = {
                 fat: 'GRASA %',
                 skinfolds: 'PLIEGUES',
                 evolution: 'EVOLUCIÓN',
-                last_menu: 'ÚLTIMO MENÚ'
+                last_menu: 'ÚLTIMO MENÚ',
+                last_prescription: 'ÚLTIMA PAUTA'
             }
         },
         event: {

@@ -93,11 +93,11 @@ export default function MobileProfile({ player, recentRpe, recentGps }: MobilePr
                             <div className="grid grid-cols-3 gap-4 text-center">
                                 <div>
                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">HSR</p>
-                                    <p className="font-black text-lg text-gray-900 dark:text-white">{lastGps.hsr_distance || 0}m</p>
+                                    <p className="font-black text-lg text-gray-900 dark:text-white">{Number(lastGps.hsr_total) || Number(lastGps.hsr_distance) || 0}m</p>
                                 </div>
                                 <div className="border-x border-gray-100 dark:border-zinc-800">
                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">V. Máx</p>
-                                    <p className="font-black text-lg text-gray-900 dark:text-white">{lastGps.max_speed || 0} km/h</p>
+                                    <p className="font-black text-lg text-gray-900 dark:text-white">{Number(lastGps.max_speed || 0).toFixed(1)} km/h</p>
                                 </div>
                                 <div>
                                     <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Exc.</p>

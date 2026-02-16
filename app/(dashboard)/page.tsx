@@ -202,44 +202,76 @@ export default async function DashboardPage() {
         .not('rpe', 'is', null)
 
     // Calculate Team ACWR
-    const internalMap: Record<string, any> = {}
-    const allInternalDates = new Set([
-        ...(rpeLogsData?.map(r => r.created_at.split('T')[0]) || []),
-        ...(sessionRpe?.map(s => s.session_date) || [])
-    ])
+    // Calculate Team ACWR (Corrected Logic: Group by Player -> Team Average -> Strict Date Loop)
+    // 1. Organize data by Date -> Player
+    const dailyPlayerStats: Record<string, Record<string, number>> = {}
 
-    allInternalDates.forEach(date => {
-        if (!date) return
-        if (!internalMap[date]) {
-            internalMap[date] = { date, load: 0, loadCount: 0 }
-        }
+    // Process RPE Logs
+    rpeLogsData?.forEach(log => {
+        const date = log.created_at.split('T')[0]
+        if (!date || !log.player_id) return
+        if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
 
-        const dayRpeLogs = (rpeLogsData as any[])?.filter(r => r.created_at.split('T')[0] === date) || []
-        const daySessionRpe = (sessionRpe as any[])?.filter(s => s.session_date === date) || []
-
-        dayRpeLogs.forEach(r => {
-            internalMap[date].load += (r.rpe_value * (r.session_duration || 90))
-            internalMap[date].loadCount++
-        })
-        daySessionRpe.forEach(s => {
-            internalMap[date].load += (s.rpe * (s.duration_minutes || 90))
-            internalMap[date].loadCount++
-        })
+        const duration = log.session_duration || 90
+        dailyPlayerStats[date][log.player_id] = (dailyPlayerStats[date][log.player_id] || 0) + (log.rpe_value * duration)
     })
 
-    const sortedInternalDates = Array.from(allInternalDates).sort()
+    // Process Session RPE
+    sessionRpe?.forEach(sess => {
+        const date = sess.session_date
+        if (!date || !sess.player_id) return
+        if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
+
+        const duration = sess.duration_minutes || 90
+        dailyPlayerStats[date][sess.player_id] = (dailyPlayerStats[date][sess.player_id] || 0) + (sess.rpe * duration)
+    })
+
+    // Helper: Get Team Average Load for a specific date
+    const getDailyTeamAvg = (targetDate: string) => {
+        const playersOnDay = dailyPlayerStats[targetDate]
+        if (!playersOnDay) return 0
+
+        const playerIds = Object.keys(playersOnDay)
+        let totalDayLoad = 0
+        playerIds.forEach(pid => {
+            totalDayLoad += playersOnDay[pid]
+        })
+
+        return playerIds.length > 0 ? Math.round(totalDayLoad / playerIds.length) : 0
+    }
+
+    // 2. Generate Continuous Time Series (Strict Loop Logic)
+    // We iterate backwards from today for 28 days to build history
     const teamInternalStats: any[] = []
+
+    // We need 28 days of history for chronic load calculation.
+    // The query fetched data from 28 days ago.
+    // Let's build a timeline from 28 days ago up to today.
+    // However, to calculate ACWR for *today*, we ideally need *history before 28 days ago* to have a starting chronic load that isn't 0.
+    // But given we fetched only 28 days, the first chronic load will be = acute load (initialization).
+    // To match the internal dashboard perfectly, we should ideally loop.
+
+    // Let's simulate the loop logic used in InternalLoadDashboardClient but adapted for the last 7 days display.
+    // We will calculate EWMA for the full 28 day range we fetched, but only push the last 7 days to the result array.
 
     let acuteEWMA = 0
     let chronicEWMA = 0
     const lambdaAcute = 2 / (7 + 1)
     const lambdaChronic = 2 / (28 + 1)
 
-    sortedInternalDates.forEach((date, i) => {
-        const day = internalMap[date]
-        const avgDayLoad = day.loadCount > 0 ? day.load / day.loadCount : 0
+    // Generate dates for the last 28 days
+    const datesToProcess = []
+    const currentDate = new Date()
+    for (let i = 28; i >= 0; i--) {
+        const d = new Date(currentDate)
+        d.setDate(currentDate.getDate() - i)
+        datesToProcess.push(d.toISOString().split('T')[0])
+    }
 
-        if (i === 0) {
+    datesToProcess.forEach((dateStr, index) => {
+        const avgDayLoad = getDailyTeamAvg(dateStr)
+
+        if (index === 0) {
             acuteEWMA = avgDayLoad
             chronicEWMA = avgDayLoad
         } else {
@@ -250,10 +282,10 @@ export default async function DashboardPage() {
         const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
 
         // Only show last 7 days in chart
-        if (date >= sevenDaysAgo.toISOString().split('T')[0]) {
+        if (dateStr >= sevenDaysAgo.toISOString().split('T')[0]) {
             teamInternalStats.push({
-                date,
-                label: new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+                date: dateStr,
+                label: new Date(dateStr).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
                 acwr
             })
         }
