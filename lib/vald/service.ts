@@ -99,46 +99,50 @@ export async function runVALDSync(organizationId: string, days: number = 365): P
                 const fdData = await fdRes.json()
                 const tests = fdData.items || []
                 for (const t of tests) {
-                    // Para cada test, bajamos los trials (donde están los resultados reales)
-                    const trialUrl = `https://prd-${prefix}-api-extforcedecks.valdperformance.com${t.links.Trials}`
-                    const trialRes = await fetch(trialUrl, { headers })
-                    if (!trialRes.ok) continue
-
-                    const trials = await trialRes.json()
-                    if (!trials.length) continue
-
-                    // Usamos la primera repetición/trial como referencia de métricas
-                    const mainTrial = trials[0]
                     let left = 0, right = 0, imbalance = 0, type = 'Strength'
-                    const moveLower = (t.testType || '').toLowerCase()
-                    if (moveLower.includes('jump') ||
-                        moveLower.includes('cmj') ||
-                        moveLower.includes('sj') ||
-                        moveLower.includes('abalakov') ||
-                        moveLower.includes('hop')) {
-                        type = 'Jump'
-                        // Buscamos salto en cm de forma agresiva
-                        let h = extractFromMetricsArray(mainTrial.results, 'Jump Height (Flight Time)')
-                            || extractFromMetricsArray(mainTrial.results, 'Jump Height (Imp-Mom)')
-                            || extractFromMetricsArray(mainTrial.results, 'Jump Height');
+                    let trials: any[] = []
 
-                        // Si sigue siendo nulo, buscamos cualquier cosa que contenga "Jump Height"
-                        if (h === null && Array.isArray(mainTrial.results)) {
-                            const fallback = mainTrial.results.find((r: any) =>
-                                (r.definition?.name || '').toLowerCase().includes('jump height')
-                            );
-                            if (fallback) h = Number(fallback.value);
+                    // Para cada test, bajamos los trials (donde están los resultados reales)
+                    try {
+                        const trialUrl = `https://prd-${prefix}-api-extforcedecks.valdperformance.com${t.links.Trials}`
+                        const trialRes = await fetch(trialUrl, { headers })
+                        if (trialRes.ok) {
+                            const trialData = await trialRes.json()
+                            trials = Array.isArray(trialData) ? trialData : (trialData.items || [])
                         }
-                        if (h !== null) {
-                            // VALD suele darlo en cm en v2019q3, pero validamos
-                            if (h < 5) h *= 100;
-                            h = Math.round(h * 10) / 10;
-                            left = h; right = h;
+                    } catch (err) {
+                        console.error(`[VALD] Error bajando trials para test ${t.id}:`, err)
+                    }
+
+                    if (trials.length > 0) {
+                        const mainTrial = trials[0]
+                        const moveLower = (t.testType || '').toLowerCase()
+                        if (moveLower.includes('jump') ||
+                            moveLower.includes('cmj') ||
+                            moveLower.includes('sj') ||
+                            moveLower.includes('abalakov') ||
+                            moveLower.includes('hop')) {
+                            type = 'Jump'
+                            let h = extractFromMetricsArray(mainTrial.results, 'Jump Height (Flight Time)')
+                                || extractFromMetricsArray(mainTrial.results, 'Jump Height (Imp-Mom)')
+                                || extractFromMetricsArray(mainTrial.results, 'Jump Height');
+
+                            if (h === null && Array.isArray(mainTrial.results)) {
+                                const fallback = mainTrial.results.find((r: any) =>
+                                    (r.definition?.name || '').toLowerCase().includes('jump height')
+                                );
+                                if (fallback) h = Number(fallback.value);
+                            }
+                            if (h !== null) {
+                                if (h < 5) h *= 100;
+                                h = Math.round(h * 10) / 10;
+                                left = h; right = h;
+                            }
+                        } else {
+                            left = extractFromMetricsArray(mainTrial.results, 'Max Force (L)') || 0
+                            right = extractFromMetricsArray(mainTrial.results, 'Max Force (R)') || 0
+                            imbalance = extractFromMetricsArray(mainTrial.results, 'Asymmetry') || 0
                         }
-                    } else {
-                        left = extractFromMetricsArray(mainTrial.results, 'Max Force (L)') || 0
-                        right = extractFromMetricsArray(mainTrial.results, 'Max Force (R)') || 0
-                        imbalance = extractFromMetricsArray(mainTrial.results, 'Asymmetry') || 0
                     }
 
                     const tDate = t.recordedUTC || t.recordedDateUtc
@@ -171,43 +175,62 @@ export async function runVALDSync(organizationId: string, days: number = 365): P
                 const dyData = await dyRes.json()
                 const tests = dyData.items || []
                 for (const t of tests) {
-                    // Descargamos el detalle para tener el array 'metrics'
-                    const detailUrl = `https://prd-${prefix}-api-extdynamo.valdperformance.com/v2022q2/teams/${tenant_id}/tests/${t.id}`
-                    const detailRes = await fetch(detailUrl, { headers })
-                    if (!detailRes.ok) continue
+                    try {
+                        const detailUrl = `https://prd-${prefix}-api-extdynamo.valdperformance.com/v2022q2/teams/${tenant_id}/tests/${t.id}`
+                        const detailRes = await fetch(detailUrl, { headers })
+                        if (!detailRes.ok) continue
 
-                    const detail = await detailRes.json()
-                    let left = 0, right = 0, imbalance = 0, type = 'Strength'
-                    const isROM = (t.testCategory || '').toLowerCase().includes('range');
+                        const detail = await detailRes.json()
+                        let left = 0, right = 0, imbalance = 0, type = 'Strength'
+                        const isROM = (t.testCategory || '').toLowerCase().includes('range');
 
-                    if (isROM) {
-                        type = 'ROM'
-                        left = extractFromMetricsArray(detail.metrics, 'MAX ROM (L)') || extractFromMetricsArray(detail.metrics, 'MAX ROM') || 0
-                        right = extractFromMetricsArray(detail.metrics, 'MAX ROM (R)') || left
-                    } else {
-                        left = extractFromMetricsArray(detail.metrics, 'Max Force (L)') || extractFromMetricsArray(detail.metrics, 'Max Force') || 0
-                        right = extractFromMetricsArray(detail.metrics, 'Max Force (R)') || left
+                        if (isROM) {
+                            type = 'ROM'
+                            const leftSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'LeftSide');
+                            const rightSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'RightSide');
+                            const neutralSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'Neutral');
+
+                            left = leftSum?.maxRangeOfMotionDegrees || neutralSum?.maxRangeOfMotionDegrees || 0;
+                            right = rightSum?.maxRangeOfMotionDegrees || left || 0;
+                        } else {
+                            const leftSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'LeftSide');
+                            const rightSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'RightSide');
+                            const neutralSum = detail.repetitionTypeSummaries?.find((s: any) => s.laterality === 'Neutral');
+
+                            left = leftSum?.maxForceNewtons || neutralSum?.maxForceNewtons || 0;
+                            right = rightSum?.maxForceNewtons || left || 0;
+                        }
+
+                        // Si después de buscar en summaries sigue siendo 0, intentamos el fallback tradicional (por si acaso)
+                        if (left === 0 && right === 0 && detail.metrics) {
+                            const pattern = isROM ? 'ROM' : 'Max Force';
+                            left = extractFromMetricsArray(detail.metrics, `${pattern} (L)`) || extractFromMetricsArray(detail.metrics, pattern) || 0;
+                            right = extractFromMetricsArray(detail.metrics, `${pattern} (R)`) || left;
+                        }
+
+                        imbalance = detail.asymmetries?.[0]?.valuePercentage || 0
+
+                        const tDate = t.startTimeUTC || t.analysedDateUTC
+                        await supabase.from('vald_tests').upsert({
+                            player_id: mapping.player_id,
+                            test_date: tDate.split('T')[0],
+                            test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
+                            device: 'Dynamo',
+                            test_type: type,
+                            movement: t.movement || 'General',
+                            left_value: Number(left.toFixed(2)),
+                            right_value: Number(right.toFixed(2)),
+                            imbalance_pct: Number(imbalance.toFixed(2)),
+                            organization_id: organizationId,
+                            raw_metrics: detail,
+                            external_id: t.id || (mapping.player_id + tDate),
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'external_id' })
+                        summary.Dynamo++
+                        totalSaved++
+                    } catch (err) {
+                        console.error(`[VALD] Error procesando detalle de Dynamo para test ${t.id}:`, err)
                     }
-                    imbalance = detail.asymmetries?.[0]?.valuePercentage || 0
-
-                    const tDate = t.startTimeUTC || t.analysedDateUTC
-                    await supabase.from('vald_tests').upsert({
-                        player_id: mapping.player_id,
-                        test_date: tDate.split('T')[0],
-                        test_time: tDate.split('T')[1]?.split('.')[0] || '00:00:00',
-                        device: 'Dynamo',
-                        test_type: type,
-                        movement: t.movement || 'General',
-                        left_value: Number(left.toFixed(2)),
-                        right_value: Number(right.toFixed(2)),
-                        imbalance_pct: Number(imbalance.toFixed(2)),
-                        organization_id: organizationId,
-                        raw_metrics: detail,
-                        external_id: t.id || (mapping.player_id + tDate),
-                        updated_at: new Date().toISOString()
-                    }, { onConflict: 'external_id' })
-                    summary.Dynamo++
-                    totalSaved++
                 }
             }
         } catch (e) { }
