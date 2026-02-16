@@ -113,18 +113,33 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
                         // console.error(`[VALD] Error bajando trials para test ${t.id}:`, err)
                     }
 
-                    if (trials.length > 0) {
-                        const mainTrial = trials[0]
-                        const moveLower = (t.testType || '').toLowerCase()
-                        if (moveLower.includes('jump') ||
-                            moveLower.includes('cmj') ||
-                            moveLower.includes('sj') ||
-                            moveLower.includes('abalakov') ||
-                            moveLower.includes('hop')) {
-                            type = 'Jump'
+                    const moveLower = (t.testType || '').toLowerCase()
+                    const isJump = moveLower.includes('jump') ||
+                        moveLower.includes('cmj') ||
+                        moveLower.includes('sj') ||
+                        moveLower.includes('abalakov') ||
+                        moveLower.includes('hop') ||
+                        moveLower.includes('sldj') ||
+                        moveLower.includes('dj') ||
+                        moveLower.includes('drop') ||
+                        moveLower.includes('single') ||
+                        moveLower.includes('land');
+
+                    if (isJump) {
+                        type = 'Jump'
+                        if (trials.length > 0) {
+                            const mainTrial = trials[0]
+                            // Buscamos salto en cm de forma agresiva
                             let h = extractFromMetricsArray(mainTrial.results, 'Jump Height (Flight Time)')
                                 || extractFromMetricsArray(mainTrial.results, 'Jump Height (Imp-Mom)')
-                                || extractFromMetricsArray(mainTrial.results, 'Jump Height');
+                                || extractFromMetricsArray(mainTrial.results, 'Jump Height')
+                                || extractFromMetricsArray(mainTrial.results, 'Max Jump Height');
+
+                            // Para SLDJ, a veces las métricas están lateralizadas en el nombre
+                            const hL = extractFromMetricsArray(mainTrial.results, 'Jump Height (L)')
+                                || extractFromMetricsArray(mainTrial.results, 'Jump Height (Flight Time) (L)');
+                            const hR = extractFromMetricsArray(mainTrial.results, 'Jump Height (R)')
+                                || extractFromMetricsArray(mainTrial.results, 'Jump Height (Flight Time) (R)');
 
                             if (h === null && Array.isArray(mainTrial.results)) {
                                 const fallback = mainTrial.results.find((r: any) =>
@@ -132,16 +147,28 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
                                 );
                                 if (fallback) h = Number(fallback.value);
                             }
-                            if (h !== null) {
+
+                            if (hL || hR) {
+                                let valL = hL || 0;
+                                let valR = hR || 0;
+                                if (valL > 0 && valL < 5) valL *= 100;
+                                if (valR > 0 && valR < 5) valR *= 100;
+
+                                left = Math.round(valL * 10) / 10;
+                                right = Math.round(valR * 10) / 10;
+                                if (valL > 0 && valR > 0) imbalance = Math.abs(((valL - valR) / Math.max(valL, valR)) * 100);
+                                else imbalance = 0;
+                            } else if (h !== null) {
                                 if (h < 5) h *= 100;
                                 h = Math.round(h * 10) / 10;
                                 left = h; right = h;
                             }
-                        } else {
-                            left = extractFromMetricsArray(mainTrial.results, 'Max Force (L)') || 0
-                            right = extractFromMetricsArray(mainTrial.results, 'Max Force (R)') || 0
-                            imbalance = extractFromMetricsArray(mainTrial.results, 'Asymmetry') || 0
                         }
+                    } else if (trials.length > 0) {
+                        const mainTrial = trials[0]
+                        left = extractFromMetricsArray(mainTrial.results, 'Max Force (L)') || 0
+                        right = extractFromMetricsArray(mainTrial.results, 'Max Force (R)') || 0
+                        imbalance = extractFromMetricsArray(mainTrial.results, 'Asymmetry') || 0
                     }
 
                     const tDate = t.recordedUTC || t.recordedDateUtc || t.analysedDateUtc
@@ -181,7 +208,8 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
 
                         const detail = await detailRes.json()
                         let left = 0, right = 0, imbalance = 0, type = 'Strength'
-                        const isROM = (t.testCategory || '').toLowerCase().includes('range');
+                        const categoryLower = (t.testCategory || '').toLowerCase();
+                        const isROM = categoryLower.includes('range') || categoryLower.includes('mobility');
                         type = isROM ? 'ROM' : 'Strength';
 
                         // Laterality Summaries
@@ -207,7 +235,7 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
                             }
                         }
 
-                        // Fallback a metrics generales si no hay resúmenes
+                        // Fallback a metrics generales si no hay resúmenes de repeticiones
                         if (left === 0 && right === 0 && detail.metrics) {
                             const p = isROM ? 'ROM' : 'Max Force';
                             left = extractFromMetricsArray(detail.metrics, `${p} (L)`) || extractFromMetricsArray(detail.metrics, p) || 0;

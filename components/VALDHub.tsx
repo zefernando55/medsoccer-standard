@@ -81,16 +81,18 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
             .sort()
             .map(date => {
                 const dayTests = tests.filter(t => t.test_date === date)
-                const count = dayTests.length
-                const avgLeft = dayTests.reduce((acc, t) => acc + (Number((t as any)[metricKeyL]) || 0), 0) / count
-                const avgRight = dayTests.reduce((acc, t) => acc + (Number((t as any)[metricKeyR]) || 0), 0) / count
-                const avgImbalance = dayTests.reduce((acc, t) => acc + Math.abs(Number(t.imbalance_pct) || 0), 0) / count
+
+                // Usamos el máximo para cada pierna en ese día. 
+                // Esto soluciona que tests separados (Izquierda y Derecha) se promedien y salgan a la mitad.
+                const maxLeft = dayTests.reduce((max, t) => Math.max(max, Number((t as any)[metricKeyL]) || 0), 0)
+                const maxRight = dayTests.reduce((max, t) => Math.max(max, Number((t as any)[metricKeyR]) || 0), 0)
+                const maxImbalance = dayTests.reduce((max, t) => Math.max(max, Math.abs(Number(t.imbalance_pct) || 0)), 0)
 
                 return {
                     date,
-                    left: Number(avgLeft.toFixed(1)),
-                    right: Number(avgRight.toFixed(1)),
-                    imbalance: Number(avgImbalance.toFixed(1))
+                    left: Number(maxLeft.toFixed(1)),
+                    right: Number(maxRight.toFixed(1)),
+                    imbalance: Number(maxImbalance.toFixed(1))
                 }
             })
 
@@ -103,7 +105,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         const device = (test.device || '').toUpperCase()
 
         // Jump tests are always cm for the 'max' metric (height)
-        if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => movement.includes(m)))) {
+        if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => movement.includes(m)))) {
             return 'cm'
         }
 
@@ -123,13 +125,13 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         if (!test) return 'Pico / Max'
         const type = (test.test_type || '').toUpperCase()
         const move = (test.movement || '').toUpperCase()
-        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => move.includes(m))) return 'Altura Salto'
+        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => move.includes(m))) return 'Altura Salto'
         if (type === 'ROM' || move.includes('FLEXI') || move.includes('EXTEN') || move.includes('ROM')) return 'Movilidad'
         return 'Pico / Máximo'
     }
 
     if (selectedMovement && movementDetails) {
-        const isJump = ['JUMP', 'CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => selectedMovement.toUpperCase().includes(m))
+        const isJump = ['JUMP', 'CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => selectedMovement.toUpperCase().includes(m))
         const lastEvolution = movementDetails.evolution[movementDetails.evolution.length - 1] || { left: 0, right: 0, imbalance: 0 }
         const unit = getUnit(movementDetails.tests[0])
         const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
@@ -138,7 +140,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         const currentMonth = new Date().getMonth()
         const currentYear = new Date().getFullYear()
         const monthlyTestsCount = valdTests.filter(t => {
-            const isTestJump = t.test_type === 'Jump' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => (t.movement || '').toUpperCase().includes(m))
+            const isTestJump = t.test_type === 'Jump' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => (t.movement || '').toUpperCase().includes(m))
             const d = new Date(t.test_date)
             return isTestJump && d.getMonth() === currentMonth && d.getFullYear() === currentYear
         }).length
