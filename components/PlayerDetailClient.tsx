@@ -96,12 +96,12 @@ export default function PlayerDetailClient({
         const device = (test.device || '').toUpperCase()
 
         // Jump tests (CMJ, SJ, etc) are always cm for the 'max' metric (height)
-        if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => movement.includes(m)))) {
+        if (selectedMetric === 'max' && (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => movement.includes(m)))) {
             return 'cm'
         }
 
         // ROM or Mobility tests are always degrees for the 'max' metric
-        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && (movement.includes('FLEXI') || movement.includes('EXTEN') || movement.includes('ROM'))))) {
+        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && movement.includes('ROM')))) {
             return '°'
         }
 
@@ -123,8 +123,8 @@ export default function PlayerDetailClient({
         if (!test) return 'Pico / Max'
         const type = (test.test_type || '').toUpperCase()
         const move = (test.movement || '').toUpperCase()
-        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ'].some(m => move.includes(m))) return 'Altura Salto'
-        if (type === 'ROM' || move.includes('FLEXI') || move.includes('EXTEN') || move.includes('ROM')) return 'Movilidad'
+        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => move.includes(m))) return 'Altura Salto'
+        if (type === 'ROM' || move.includes('ROM')) return 'Movilidad'
         return 'Pico / Máximo'
     }
 
@@ -955,8 +955,8 @@ export default function PlayerDetailClient({
 
                                 {/* Summary Cards by Device */}
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                    {['ForceFrame', 'ForceDecks', 'DynaMo'].map((device) => {
-                                        const latest = valdTests.find((t: any) => t.device === device)
+                                    {['ForceFrame', 'ForceDecks', 'Dynamo'].map((device) => {
+                                        const latest = valdTests.find((t: any) => t.device.toUpperCase() === device.toUpperCase())
                                         if (!latest) return null
 
                                         const unit = getUnit(latest)
@@ -1030,104 +1030,111 @@ export default function PlayerDetailClient({
 
                                 {/* Evolution Charts */}
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                    {Array.from(new Set(valdTests.map((t: any) => `${t.device}-${t.movement || t.test_type}`))).slice(0, 4).map((testKey) => {
-                                        const [device, ...moveParts] = testKey.split('-')
-                                        const movement = moveParts.join('-')
-                                        const history = valdTests.filter((t: any) => t.device === device && (t.movement || t.test_type) === movement).reverse()
-                                        const unit = getUnit(history[0])
-                                        const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
-                                        const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
+                                    {Array.from(new Set(valdTests.map((t: any) => `${t.device}-${t.movement || t.test_type}`)))
+                                        .sort((a, b) => {
+                                            const devA = a.split('-')[0].toUpperCase();
+                                            const devB = b.split('-')[0].toUpperCase();
+                                            const priority: Record<string, number> = { 'FORCEFRAME': 1, 'FORCEDECKS': 2, 'DYNAMO': 3 };
+                                            return (priority[devA] || 99) - (priority[devB] || 99);
+                                        })
+                                        .slice(0, 4).map((testKey) => {
+                                            const [device, ...moveParts] = testKey.split('-')
+                                            const movement = moveParts.join('-')
+                                            const history = valdTests.filter((t: any) => t.device === device && (t.movement || t.test_type) === movement).reverse()
+                                            const unit = getUnit(history[0])
+                                            const metricKeyL = VALD_METRICS.find(m => m.id === selectedMetric)?.key_l || 'left_value'
+                                            const metricKeyR = VALD_METRICS.find(m => m.id === selectedMetric)?.key_r || 'right_value'
 
-                                        return (
-                                            <div key={`chart-${testKey}`} className="bg-card p-8 rounded-[32px] border border-border shadow-sm">
-                                                <div className="flex items-center justify-between mb-8">
-                                                    <div className="space-y-1">
-                                                        <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">{movement}</h4>
-                                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{device}</p>
-                                                    </div>
-                                                    <div className="flex gap-4">
-                                                        <div className="flex items-center gap-1.5">
-                                                            <div className="w-2 h-2 rounded-full bg-blue-500" />
-                                                            <span className="text-[9px] font-black text-slate-400 uppercase">L</span>
+                                            return (
+                                                <div key={`chart-${testKey}`} className="bg-card p-8 rounded-[32px] border border-border shadow-sm">
+                                                    <div className="flex items-center justify-between mb-8">
+                                                        <div className="space-y-1">
+                                                            <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">{movement}</h4>
+                                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{device}</p>
                                                         </div>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <div className="w-2 h-2 rounded-full bg-orange-500" />
-                                                            <span className="text-[9px] font-black text-slate-400 uppercase">R</span>
+                                                        <div className="flex gap-4">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <div className="w-2 h-2 rounded-full bg-blue-500" />
+                                                                <span className="text-[9px] font-black text-slate-400 uppercase">L</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5">
+                                                                <div className="w-2 h-2 rounded-full bg-orange-500" />
+                                                                <span className="text-[9px] font-black text-slate-400 uppercase">R</span>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </div>
 
-                                                <div className="h-56">
-                                                    {history.length >= 2 ? (
-                                                        <ResponsiveContainer width="100%" height="100%">
-                                                            <LineChart data={history} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                                                                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
-                                                                <XAxis
-                                                                    dataKey="test_date"
-                                                                    tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
-                                                                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontWeight: 700 }}
-                                                                    axisLine={false}
-                                                                    tickLine={false}
-                                                                />
-                                                                <YAxis
-                                                                    tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontWeight: 700 }}
-                                                                    axisLine={false}
-                                                                    tickLine={false}
-                                                                    tickFormatter={(val) => `${val}${unit}`}
-                                                                />
-                                                                <RechartsTooltip
-                                                                    content={({ active, payload, label }) => {
-                                                                        if (active && payload && payload.length) {
-                                                                            return (
-                                                                                <div className="bg-white/95 backdrop-blur-md p-3 border border-border shadow-2xl rounded-2xl">
-                                                                                    <p className="text-[10px] font-black text-slate-800 uppercase mb-2 border-b border-slate-100 pb-2">{mounted ? new Date(label).toLocaleDateString() : label}</p>
-                                                                                    <div className="space-y-1.5">
-                                                                                        {payload.map((entry: any) => (
-                                                                                            <div key={entry.name} className="flex items-center justify-between gap-4">
-                                                                                                <div className="flex items-center gap-2">
-                                                                                                    <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                                                                                                    <span className="text-[10px] font-bold text-slate-500 uppercase">{entry.name}</span>
+                                                    <div className="h-56">
+                                                        {history.length >= 2 ? (
+                                                            <ResponsiveContainer width="100%" height="100%">
+                                                                <LineChart data={history} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                                                                    <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                                                                    <XAxis
+                                                                        dataKey="test_date"
+                                                                        tickFormatter={(val) => mounted ? new Date(val).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' }) : val}
+                                                                        tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontWeight: 700 }}
+                                                                        axisLine={false}
+                                                                        tickLine={false}
+                                                                    />
+                                                                    <YAxis
+                                                                        tick={{ fontSize: 9, fill: 'hsl(var(--muted-foreground))', fontWeight: 700 }}
+                                                                        axisLine={false}
+                                                                        tickLine={false}
+                                                                        tickFormatter={(val) => `${val}${unit}`}
+                                                                    />
+                                                                    <RechartsTooltip
+                                                                        content={({ active, payload, label }) => {
+                                                                            if (active && payload && payload.length) {
+                                                                                return (
+                                                                                    <div className="bg-white/95 backdrop-blur-md p-3 border border-border shadow-2xl rounded-2xl">
+                                                                                        <p className="text-[10px] font-black text-slate-800 uppercase mb-2 border-b border-slate-100 pb-2">{mounted ? new Date(label).toLocaleDateString() : label}</p>
+                                                                                        <div className="space-y-1.5">
+                                                                                            {payload.map((entry: any) => (
+                                                                                                <div key={entry.name} className="flex items-center justify-between gap-4">
+                                                                                                    <div className="flex items-center gap-2">
+                                                                                                        <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: entry.color }} />
+                                                                                                        <span className="text-[10px] font-bold text-slate-500 uppercase">{entry.name}</span>
+                                                                                                    </div>
+                                                                                                    <span className="text-[10px] font-black text-slate-800">{entry.value.toFixed(1)} {unit}</span>
                                                                                                 </div>
-                                                                                                <span className="text-[10px] font-black text-slate-800">{entry.value.toFixed(1)} {unit}</span>
-                                                                                            </div>
-                                                                                        ))}
+                                                                                            ))}
+                                                                                        </div>
                                                                                     </div>
-                                                                                </div>
-                                                                            )
-                                                                        }
-                                                                        return null
-                                                                    }}
-                                                                />
-                                                                <Line
-                                                                    type="monotone"
-                                                                    dataKey={metricKeyL}
-                                                                    name="Izquierda"
-                                                                    stroke="#3b82f6"
-                                                                    strokeWidth={4}
-                                                                    dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }}
-                                                                    activeDot={{ r: 6, strokeWidth: 0 }}
-                                                                />
-                                                                <Line
-                                                                    type="monotone"
-                                                                    dataKey={metricKeyR}
-                                                                    name="Derecha"
-                                                                    stroke="#f97316"
-                                                                    strokeWidth={4}
-                                                                    dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }}
-                                                                    activeDot={{ r: 6, strokeWidth: 0 }}
-                                                                />
-                                                            </LineChart>
-                                                        </ResponsiveContainer>
-                                                    ) : (
-                                                        <div className="h-full flex flex-col items-center justify-center bg-muted/20 rounded-2xl border-2 border-dashed border-border gap-2">
-                                                            <p className="text-[10px] font-black text-muted-foreground uppercase">Datos insuficientes para gráfica</p>
-                                                            <p className="text-[12px] font-bold text-foreground">{(history[0]?.[metricKeyL] || 0).toFixed(1)} {unit} (L) / {(history[0]?.[metricKeyR] || 0).toFixed(1)} {unit} (R)</p>
-                                                        </div>
-                                                    )}
+                                                                                )
+                                                                            }
+                                                                            return null
+                                                                        }}
+                                                                    />
+                                                                    <Line
+                                                                        type="monotone"
+                                                                        dataKey={metricKeyL}
+                                                                        name="Izquierda"
+                                                                        stroke="#3b82f6"
+                                                                        strokeWidth={4}
+                                                                        dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }}
+                                                                        activeDot={{ r: 6, strokeWidth: 0 }}
+                                                                    />
+                                                                    <Line
+                                                                        type="monotone"
+                                                                        dataKey={metricKeyR}
+                                                                        name="Derecha"
+                                                                        stroke="#f97316"
+                                                                        strokeWidth={4}
+                                                                        dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }}
+                                                                        activeDot={{ r: 6, strokeWidth: 0 }}
+                                                                    />
+                                                                </LineChart>
+                                                            </ResponsiveContainer>
+                                                        ) : (
+                                                            <div className="h-full flex flex-col items-center justify-center bg-muted/20 rounded-2xl border-2 border-dashed border-border gap-2">
+                                                                <p className="text-[10px] font-black text-muted-foreground uppercase">Datos insuficientes para gráfica</p>
+                                                                <p className="text-[12px] font-bold text-foreground">{(history[0]?.[metricKeyL] || 0).toFixed(1)} {unit} (L) / {(history[0]?.[metricKeyR] || 0).toFixed(1)} {unit} (R)</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        )
-                                    })}
+                                            )
+                                        })}
                                 </div>
 
                                 {/* Detailed Tests Table */}

@@ -65,7 +65,17 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         return groups
     }, [valdTests])
 
-    const movements = Object.keys(groupedTests).sort()
+    const movements = useMemo(() => {
+        const priority: Record<string, number> = { 'FORCEFRAME': 1, 'FORCEDECKS': 2, 'DYNAMO': 3 }
+        return Object.keys(groupedTests).sort((a, b) => {
+            const devA = (groupedTests[a][0]?.device || '').toUpperCase()
+            const devB = (groupedTests[b][0]?.device || '').toUpperCase()
+            const pA = priority[devA] || 99
+            const pB = priority[devB] || 99
+            if (pA !== pB) return pA - pB
+            return a.localeCompare(b)
+        })
+    }, [groupedTests])
 
     // Datos para la vista de detalle de un movimiento
     const movementDetails = useMemo(() => {
@@ -110,7 +120,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         }
 
         // ROM or Mobility tests are always degrees for the 'max' metric
-        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && (movement.includes('FLEXI') || movement.includes('EXTEN') || movement.includes('ROM'))))) {
+        if (selectedMetric === 'max' && (type === 'ROM' || (device === 'DYNAMO' && movement.includes('ROM')))) {
             return '°'
         }
 
@@ -126,7 +136,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
         const type = (test.test_type || '').toUpperCase()
         const move = (test.movement || '').toUpperCase()
         if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => move.includes(m))) return 'Altura Salto'
-        if (type === 'ROM' || move.includes('FLEXI') || move.includes('EXTEN') || move.includes('ROM')) return 'Movilidad'
+        if (type === 'ROM' || move.includes('ROM')) return 'Movilidad'
         return 'Pico / Máximo'
     }
 

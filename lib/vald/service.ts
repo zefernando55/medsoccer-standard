@@ -16,7 +16,7 @@ function extractFromMetricsArray(metrics: any[], namePattern: string): number | 
 }
 
 export async function runVALDSync(organizationId: string, days: number = 2000): Promise<any> {
-    console.log(`[VALD Service] 🚀 INICIANDO SINCRONIZACIÓN PROFUNDA (v2019q3/v2022q2) - Ventana: ${days} días`)
+    console.log(`[VALD Service] 🚀 INICIANDO SINCRONIZACIÓN (desde 2025-07-01)`)
 
     const supabase = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -47,9 +47,8 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
     let totalSaved = 0
     const summary: any = { ForceFrame: 0, ForceDecks: 0, Dynamo: 0 }
 
-    // Ventana de búsqueda: extendida para recuperar todo el histórico
-    const dateFrom = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-    const modifiedFrom = `${dateFrom}T00:00:00.000Z`
+    // Ventana de búsqueda: desde el 01/07/2025
+    const modifiedFrom = `2025-07-01T00:00:00.000Z`
 
     for (const mapping of mappings) {
         const athleteId = mapping.external_id
@@ -209,7 +208,10 @@ export async function runVALDSync(organizationId: string, days: number = 2000): 
                         const detail = await detailRes.json()
                         let left = 0, right = 0, imbalance = 0, type = 'Strength'
                         const categoryLower = (t.testCategory || '').toLowerCase();
-                        const isROM = categoryLower.includes('range') || categoryLower.includes('mobility');
+                        const moveLower = (t.movement || '').toLowerCase();
+                        // Forzar Flexion/Extension de Dynamo a Strength según petición del usuario
+                        const isROM = (categoryLower.includes('range') || categoryLower.includes('mobility')) &&
+                            !moveLower.includes('flexion') && !moveLower.includes('extension');
                         type = isROM ? 'ROM' : 'Strength';
 
                         // Laterality Summaries
