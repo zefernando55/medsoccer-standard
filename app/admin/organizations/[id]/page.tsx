@@ -3,12 +3,12 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Users, Shield, Plus, Mail, Loader2, Save, UserPlus, Upload, ImageIcon, Trash2 } from 'lucide-react'
+import { ArrowLeft, Users, Shield, Plus, Mail, Loader2, Save, UserPlus, Upload, ImageIcon, Trash2, Edit2, X } from 'lucide-react'
 import { usePermissions } from '@/hooks/usePermissions'
 import Link from 'next/link'
 import Image from 'next/image'
 import imageCompression from 'browser-image-compression'
-import { inviteUserToOrg, updateOrganization, removeUserFromOrg, updateUserRole, resendInvitation } from '@/app/actions/admin'
+import { inviteUserToOrg, updateOrganization, removeUserFromOrg, updateUserRole, resendInvitation, updateOrgMember } from '@/app/actions/admin'
 
 interface OrgMember {
     user_id: string
@@ -44,6 +44,46 @@ export default function OrganizationDetailPage() {
     const [saving, setSaving] = useState(false)
     const [logoFile, setLogoFile] = useState<File | null>(null)
     const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
+
+    // Member Edit state
+    const [editingMember, setEditingMember] = useState<OrgMember | null>(null)
+    const [editMemberName, setEditMemberName] = useState('')
+    const [editMemberEmail, setEditMemberEmail] = useState('')
+    const [editMemberRole, setEditMemberRole] = useState('')
+    const [updatingMember, setUpdatingMember] = useState(false)
+
+    const handleEditMember = (member: OrgMember) => {
+        setEditingMember(member)
+        setEditMemberName(member.full_name || '')
+        setEditMemberEmail(member.email)
+        setEditMemberRole(member.role)
+    }
+
+    const handleSaveMember = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!editingMember) return
+
+        setUpdatingMember(true)
+        try {
+            const result = await updateOrgMember(orgId, editingMember.user_id, {
+                email: editMemberEmail,
+                full_name: editMemberName,
+                role: editMemberRole
+            })
+
+            if (result.success) {
+                alert('Miembro actualizado correctamente')
+                setEditingMember(null)
+                fetchDetails()
+            } else {
+                alert('Error: ' + result.message)
+            }
+        } catch (err: any) {
+            alert('Error al actualizar: ' + err.message)
+        } finally {
+            setUpdatingMember(false)
+        }
+    }
 
     useEffect(() => {
         if (orgId && isSuperAdmin) {
@@ -468,6 +508,13 @@ export default function OrganizationDetailPage() {
                                             <td className="px-10 py-6 text-right">
                                                 <div className="flex items-center justify-end gap-2">
                                                     <button
+                                                        onClick={() => handleEditMember(member)}
+                                                        className="p-3 hover:bg-slate-100 rounded-2xl text-slate-400 hover:text-indigo-600 transition-all shadow-sm"
+                                                        title="Editar Datos de Usuario"
+                                                    >
+                                                        <Edit2 className="w-5 h-5" />
+                                                    </button>
+                                                    <button
                                                         onClick={() => handleResendInvite(member)}
                                                         disabled={resendingId === member.user_id}
                                                         className="p-3 hover:bg-indigo-50 rounded-2xl text-slate-400 hover:text-indigo-600 transition-all disabled:opacity-50 shadow-sm"
@@ -585,6 +632,74 @@ export default function OrganizationDetailPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Edit Member Modal */}
+            {editingMember && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-zinc-900 w-full max-w-md rounded-[2.5rem] shadow-2xl border border-border animate-in zoom-in-95 duration-200 overflow-hidden">
+                        <div className="flex justify-between items-center bg-slate-50 dark:bg-zinc-800 p-8 border-b border-border">
+                            <div>
+                                <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                                    <Edit2 className="w-5 h-5 text-indigo-600" />
+                                    Editar Perfil
+                                </h2>
+                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">ID: {editingMember.user_id}</p>
+                            </div>
+                            <button onClick={() => setEditingMember(null)} className="p-2 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-full transition-colors">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSaveMember} className="p-8 space-y-6">
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">Nombre Completo</label>
+                                <input
+                                    required
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                    value={editMemberName}
+                                    onChange={e => setEditMemberName(e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">Email Técnico</label>
+                                <input
+                                    required
+                                    type="email"
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                    value={editMemberEmail}
+                                    onChange={e => setEditMemberEmail(e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">Rol Asignado</label>
+                                <select
+                                    value={editMemberRole}
+                                    onChange={e => setEditMemberRole(e.target.value)}
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all appearance-none cursor-pointer"
+                                >
+                                    <option value="owner">Owner (Admin Club)</option>
+                                    <option value="admin">Admin (Club)</option>
+                                    <option value="staff">Staff Técnico</option>
+                                    <option value="medico">Médico</option>
+                                    <option value="fisio">Fisio</option>
+                                    <option value="readaptador">Readaptador</option>
+                                    <option value="preparador">Prep. Físico</option>
+                                    <option value="nutricionista">Nutricionista</option>
+                                    <option value="analista">Analista</option>
+                                    <option value="jugador">Jugador</option>
+                                </select>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={updatingMember}
+                                className="w-full bg-indigo-600 hover:bg-black text-white py-4 rounded-2xl font-black uppercase tracking-widest mt-4 shadow-xl shadow-indigo-100 dark:shadow-none flex items-center justify-center gap-2 transition-all active:scale-95"
+                            >
+                                {updatingMember ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                                {updatingMember ? 'Actualizando...' : 'Guardar Cambios'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

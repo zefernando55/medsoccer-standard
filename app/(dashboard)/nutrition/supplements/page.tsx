@@ -22,11 +22,18 @@ export default async function SupplementsPage() {
         .select('*')
         .order('name')
 
+    // Fetch methodology types - first try org specific, then global
+    let { data: types } = await supabase
+        .from('methodology_supplement_types')
+        .select('*')
+        .order('sort_order')
+
     return (
         <SupplementsClient
             initialSupplements={supplements || []}
             players={players || []}
             catalog={catalog || []}
+            methodologyTypes={types || []}
         />
     )
 }

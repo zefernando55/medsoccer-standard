@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { Provider } from '../context/auth';
+import { Provider, AuthGuard } from '../context/auth';
 import { I18nProvider } from '../context/i18n';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useColorScheme } from 'react-native';
@@ -12,7 +12,9 @@ export default function Root() {
         <SafeAreaProvider style={{ flex: 1 }}>
             <I18nProvider>
                 <Provider>
-                    <Stack screenOptions={{ headerShown: false }} />
+                    <AuthGuard>
+                        <Stack screenOptions={{ headerShown: false }} />
+                    </AuthGuard>
                 </Provider>
             </I18nProvider>
         </SafeAreaProvider>

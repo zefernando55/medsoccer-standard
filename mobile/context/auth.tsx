@@ -33,25 +33,29 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const segments = useSegments();
 
     useEffect(() => {
-        console.log('AuthGuard State:', { initialized, hasUser: !!user, segments });
+        console.log('AuthGuard State:', { initialized, hasUser: !!user, hasProfile: !!profile, role: profile?.role, segments });
         if (!initialized) return;
 
         const inTabs = segments[0] === '(tabs)';
         const isLogin = segments[0] === 'login';
 
         if (!user && inTabs) {
-            console.log('Redirecting to /login');
+            console.log('No user, redirecting to /login');
             router.replace('/login');
         } else if (user && isLogin) {
-            console.log('Checking profile for /login redirect:', profile?.role);
-            // Check role only if profile is loaded
-            if (profile && profile.role !== 'jugador') {
-                alert('Esta app es exclusiva para jugadores. Usa la versión web para acceder como staff.');
-                supabase.auth.signOut();
-                return;
-            }
-            console.log('Redirecting to home');
+            console.log('User logged in, redirecting to home');
+
+            // Redirect immediately to home
             router.replace('/(tabs)/home');
+
+            // Check role after redirect (non-blocking)
+            if (profile && profile.role !== 'jugador') {
+                console.log('Non-player role detected:', profile.role);
+                setTimeout(() => {
+                    alert('Esta app es exclusiva para jugadores. Usa la versión web para acceder como staff.');
+                    supabase.auth.signOut();
+                }, 500);
+            }
         }
     }, [user, profile, segments, initialized]);
 

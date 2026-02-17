@@ -50,7 +50,11 @@ export const es = {
         error_title: 'Error de Autenticación',
         network_error: 'Error de Red',
         network_error_desc: 'No se pudo conectar con el servidor. Verifica tu conexión a internet.',
-        biometric_invalid: 'Las credenciales guardadas ya no son válidas. Por favor inicia sesión manualmente.'
+        biometric_invalid: 'Las credenciales guardadas ya no son válidas. Por favor inicia sesión manualmente.',
+        biometric_setup_title: '🔐 Seguridad Mejorada',
+        biometric_setup_message: '¿Quieres habilitar Face ID/Touch ID para acceder más rápido y de forma segura?',
+        enable_biometric: 'Habilitar',
+        biometric_enabled: 'Biometría habilitada. La próxima vez podrás acceder con Face ID/Touch ID.',
     },
     dashboard: {
         welcome: 'Bienvenido',

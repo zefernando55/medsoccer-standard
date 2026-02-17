@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { generateRegistrationOptions } from '@simplewebauthn/server'
+import type { GenerateRegistrationOptionsOpts } from '@simplewebauthn/server'
+
+import { registrationChallenges as challenges } from '@/lib/webauthn-challenges'
+
+export async function POST(request: NextRequest) {
+    try {
+        const { userId, userEmail } = await request.json()
+
+        console.log('📡 WebAuthn Register Options - Received:', { userId, userEmail })
+
+        if (!userId || !userEmail) {
+            console.error('❌ Missing userId or userEmail')
+            return NextResponse.json(
+                { error: 'userId and userEmail are required' },
+                { status: 400 }
+            )
+        }
+
+        const rpName = 'MedSoccer Pro'
+        const rpID = process.env.NEXT_PUBLIC_RP_ID || 'localhost'
+        const origin = process.env.NEXT_PUBLIC_ORIGIN || `http://localhost:3000`
+
+        console.log('🔧 Configuration:', { rpName, rpID, origin })
+
+        // Convert string userId to Uint8Array for SimpleWebAuthn
+        const userID = new TextEncoder().encode(userId)
+
+        const opts: GenerateRegistrationOptionsOpts = {
+            rpName,
+            rpID,
+            userID,
+            userName: userEmail,
+            userDisplayName: userEmail,
+            timeout: 60000,
+            attestationType: 'none',
+            authenticatorSelection: {
+                authenticatorAttachment: 'platform', // Prefer built-in authenticators (Face ID, Touch ID, Windows Hello)
+                userVerification: 'required',
+                residentKey: 'preferred',
+            },
+            supportedAlgorithmIDs: [-7, -257], // ES256 and RS256
+        }
+
+        console.log('🛠️ Generating options with opts:', JSON.stringify(opts, null, 2))
+
+        const options = await generateRegistrationOptions(opts)
+
+        console.log('✅ Options generated successfully')
+
+        // Store challenge temporarily
+        challenges.set(userId, options.challenge)
+
+        // Clean up old challenges (older than 5 minutes)
+        setTimeout(() => challenges.delete(userId), 5 * 60 * 1000)
+
+        return NextResponse.json(options)
+    } catch (error: any) {
+        console.error('❌ Error generating registration options:', error)
+        console.error('❌ Error stack:', error.stack)
+        return NextResponse.json(
+            { error: 'Failed to generate registration options' },
+            { status: 500 }
+        )
+    }
+}

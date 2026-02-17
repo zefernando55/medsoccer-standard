@@ -42,13 +42,50 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
 
     const fetchTodaySessions = async () => {
         const today = new Date().toLocaleDateString('en-CA')
-        const { data } = await supabase
-            .from('sessions')
-            .select('id, session_time, objective, session_type, rpe')
-            .eq('player_id', playerId)
-            .eq('session_date', today)
 
-        if (data) setTodaySessions(data)
+        // Fetch calendar events (sessions) for today
+        const { data: calendarEvents } = await supabase
+            .from('calendar_events')
+            .select('*')
+            .eq('player_id', playerId)
+            .eq('event_date', today)
+            .in('event_type', ['prevention', 'readaptation', 'team_training'])
+            .is('deleted_at', null)
+            .order('event_time', { ascending: true })
+
+        if (!calendarEvents || calendarEvents.length === 0) {
+            setTodaySessions([])
+            return
+        }
+
+        // Fetch existing RPE logs for these sessions
+        const sessionIds = calendarEvents.map(s => s.id)
+        const { data: rpeData } = await supabase
+            .from('rpe_logs')
+            .select('*')
+            .eq('player_id', playerId)
+            .in('session_id', sessionIds)
+
+        // Create a map of session_id -> rpe_log
+        const rpeMap: Record<string, any> = {}
+        rpeData?.forEach(rpe => {
+            if (rpe.session_id) {
+                rpeMap[rpe.session_id] = rpe
+            }
+        })
+
+        // Combine calendar events with their RPE data
+        const sessionsWithRPE = calendarEvents.map(event => ({
+            id: event.id,
+            title: event.title,
+            event_time: event.event_time,
+            event_type: event.event_type,
+            rpe: rpeMap[event.id]?.rpe_value || null,
+            rpe_log_id: rpeMap[event.id]?.id || null,
+            notes: rpeMap[event.id]?.notes || ''
+        }))
+
+        setTodaySessions(sessionsWithRPE)
     }
 
     const checkTodayWellness = async () => {
@@ -100,27 +137,52 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
     }
 
     const handleRpeSubmit = async () => {
+        if (!rpeData.sessionId) {
+            alert('Por favor selecciona una sesión')
+            return
+        }
+
+        const selectedSession = todaySessions.find(s => s.id === rpeData.sessionId)
+
+        // If RPE already exists, ask for confirmation
+        if (selectedSession?.rpe_log_id) {
+            const confirmed = window.confirm(
+                `Esta sesión ya tiene un RPE de ${selectedSession.rpe}/10. ¿Quieres cambiar la evaluación?`
+            )
+            if (!confirmed) return
+        }
+
         setSubmitting(true)
         try {
-            if (rpeData.sessionId) {
-                // Update specific session
-                await supabase.from('sessions').update({
-                    rpe: rpeData.value
-                }).eq('id', rpeData.sessionId)
+            if (selectedSession?.rpe_log_id) {
+                // Update existing RPE
+                await supabase
+                    .from('rpe_logs')
+                    .update({
+                        rpe_value: rpeData.value,
+                        notes: rpeData.notes,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', selectedSession.rpe_log_id)
             } else {
-                // General RPE log (team/group)
+                // Create new RPE
                 if (!organizationId) throw new Error('No organization found')
                 await supabase.from('rpe_logs').insert({
                     player_id: playerId,
                     rpe_value: rpeData.value,
                     notes: rpeData.notes,
-                    session_duration: rpeData.duration,
-                    session_time: rpeData.time,
+                    session_id: rpeData.sessionId,
+                    session_type: selectedSession?.event_type || 'training',
                     organization_id: organizationId
                 })
             }
+
+            // Refresh sessions to show updated check marks
+            await fetchTodaySessions()
             router.refresh()
-            closeModal()
+
+            // Reset form but keep modal open
+            setRpeData({ value: 5, notes: '', duration: 90, time: '10:00', sessionId: '' })
         } catch (e) {
             alert(t('common.error'))
         } finally {
@@ -327,7 +389,7 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                             <div className="space-y-4">
                                 {todaySessions.length > 0 && (
                                     <div className="space-y-2">
-                                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.link_to_session' as any)}</label>
+                                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.link_to_session' as any) || 'Selecciona la sesión'}</label>
                                         <select
                                             className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 text-sm font-bold p-4 rounded-2xl outline-none focus:ring-4 focus:ring-purple-500/10 transition-all appearance-none cursor-pointer"
                                             value={rpeData.sessionId}
@@ -337,40 +399,24 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                                                 setRpeData({
                                                     ...rpeData,
                                                     sessionId: sId,
-                                                    value: session?.rpe || 5
+                                                    value: session?.rpe || 5,
+                                                    notes: session?.notes || ''
                                                 });
                                             }}
                                         >
-                                            <option value="">{t('session_form.rpe_modal.generic_session' as any)}</option>
+                                            <option value="">{t('session_form.rpe_modal.generic_session' as any) || 'Selecciona una sesión'}</option>
                                             {todaySessions.map(s => (
                                                 <option key={s.id} value={s.id}>
-                                                    {s.rpe ? '✓ ' : ''}{s.session_time || '??:??'} - {s.objective || (s.session_type === 'readaptation' ? 'Readaptación' : 'Prevención')}
+                                                    {s.rpe ? '✓ ' : ''}{s.event_time || '??:??'} - {s.title}
                                                 </option>
                                             ))}
                                         </select>
                                     </div>
                                 )}
 
-                                {!rpeData.sessionId && (
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="block text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.duration' as any)}</label>
-                                            <input
-                                                type="number"
-                                                className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 p-4 rounded-2xl text-center font-black"
-                                                value={rpeData.duration}
-                                                onChange={(e) => setRpeData({ ...rpeData, duration: parseInt(e.target.value) })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest ml-2">{t('session_form.rpe_modal.time' as any)}</label>
-                                            <input
-                                                type="time"
-                                                className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 p-4 rounded-2xl text-center font-black"
-                                                value={rpeData.time}
-                                                onChange={(e) => setRpeData({ ...rpeData, time: e.target.value })}
-                                            />
-                                        </div>
+                                {!rpeData.sessionId && todaySessions.length === 0 && (
+                                    <div className="p-4 bg-gray-50 dark:bg-zinc-800 border border-dashed border-gray-200 dark:border-zinc-700 rounded-2xl text-center">
+                                        <p className="text-xs text-gray-400 font-bold">No hay sesiones programadas para hoy</p>
                                     </div>
                                 )}
 
@@ -384,10 +430,10 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
 
                             <button
                                 onClick={handleRpeSubmit}
-                                disabled={submitting}
+                                disabled={submitting || !rpeData.sessionId}
                                 className="w-full bg-purple-600 text-white py-5 rounded-[2rem] text-lg font-black shadow-xl shadow-purple-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
                             >
-                                {submitting ? t('common.loading') : (t('common.save') + ' RPE')}
+                                {submitting ? t('common.loading') : (todaySessions.find(s => s.id === rpeData.sessionId)?.rpe_log_id ? 'Actualizar RPE' : (t('common.save') + ' RPE'))}
                             </button>
                         </div>
                     </div>

@@ -146,6 +146,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         { name: t('nav.calendar'), href: '/calendar', icon: Calendar, resource: 'calendar' },
         { name: t('nav.notifications'), href: '/notifications', icon: Bell, resource: 'dashboard' },
         { name: t('nav.settings'), href: '/settings', icon: Settings, resource: 'settings' },
+        { name: 'Seguridad', href: '/security', icon: ShieldCheck, resource: 'dashboard' },
     ]
 
     // Medical Dashboard for doctors, owners, and superadmins

@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Loader2, Mail, Shield, User, ArrowLeft, Trash2, Edit, Plus, UserPlus, X } from 'lucide-react'
+import { Loader2, Mail, Shield, User, ArrowLeft, Trash2, Edit, Plus, UserPlus, X, Edit2, Save } from 'lucide-react'
 import Link from 'next/link'
 import { usePermissions } from '@/hooks/usePermissions'
-import { inviteUserToOrg, deleteUser, resendInvitation } from '@/app/actions/admin'
+import { inviteUserToOrg, deleteUser, resendInvitation, updateOrgMember } from '@/app/actions/admin'
 
 interface Profile {
     id: string
@@ -13,6 +13,7 @@ interface Profile {
     full_name: string | null
     role: string
     created_at: string
+    current_organization_id: string | null
 }
 
 interface Organization {
@@ -37,6 +38,46 @@ export default function AdminUsersPage() {
     const [inviteOrg, setInviteOrg] = useState('')
     const [inviting, setInviting] = useState(false)
     const [resendingId, setResendingId] = useState<string | null>(null)
+
+    // Edit state
+    const [editingUser, setEditingUser] = useState<Profile | null>(null)
+    const [editName, setEditName] = useState('')
+    const [editEmail, setEditEmail] = useState('')
+    const [editRole, setEditRole] = useState('')
+    const [updating, setUpdating] = useState(false)
+
+    const handleEditUser = (user: Profile) => {
+        setEditingUser(user)
+        setEditName(user.full_name || '')
+        setEditEmail(user.email)
+        setEditRole(user.role)
+    }
+
+    const handleSaveMember = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!editingUser) return
+
+        setUpdating(true)
+        try {
+            const result = await updateOrgMember(editingUser.current_organization_id || '', editingUser.id, {
+                email: editEmail,
+                full_name: editName,
+                role: editRole
+            })
+
+            if (result.success) {
+                alert('Usuario actualizado correctamente')
+                setEditingUser(null)
+                fetchData()
+            } else {
+                alert('Error: ' + result.message)
+            }
+        } catch (err: any) {
+            alert('Error al actualizar: ' + err.message)
+        } finally {
+            setUpdating(false)
+        }
+    }
 
     useEffect(() => {
         if (!permLoading && isSuperAdmin) {
@@ -223,8 +264,12 @@ export default function AdminUsersPage() {
                                                 <Mail className="w-4 h-4" />
                                             )}
                                         </button>
-                                        <button className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors" title="Editar">
-                                            <Edit className="w-4 h-4" />
+                                        <button
+                                            onClick={() => handleEditUser(user)}
+                                            className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-indigo-600 transition-colors"
+                                            title="Editar"
+                                        >
+                                            <Edit2 className="w-4 h-4" />
                                         </button>
                                         <button
                                             onClick={() => handleDeleteUser(user)}
@@ -319,6 +364,85 @@ export default function AdminUsersPage() {
                                     className="flex-1 bg-indigo-600 text-white px-4 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 dark:shadow-none hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
                                 >
                                     {inviting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enviar Invitación'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit User Modal */}
+            {editingUser && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-zinc-900 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 animate-in zoom-in-95">
+                        <div className="p-6 border-b border-slate-100 dark:border-zinc-800 flex justify-between items-center bg-slate-50 dark:bg-zinc-950/30">
+                            <div>
+                                <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                    <Edit2 className="w-5 h-5 text-indigo-600" />
+                                    Editar Perfil Global
+                                </h2>
+                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">ID: {editingUser.id}</p>
+                            </div>
+                            <button onClick={() => setEditingUser(null)} className="p-2 hover:bg-slate-200 dark:hover:bg-zinc-800 rounded-full">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSaveMember} className="p-8 space-y-4">
+                            <div>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Nombre Completo</label>
+                                <input
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500"
+                                    value={editName}
+                                    onChange={e => setEditName(e.target.value)}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Email</label>
+                                <input
+                                    type="email"
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500"
+                                    value={editEmail}
+                                    onChange={e => setEditEmail(e.target.value)}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Rol Global</label>
+                                <select
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500 appearance-none"
+                                    value={editRole}
+                                    onChange={e => setEditRole(e.target.value)}
+                                >
+                                    <option value="owner">Owner (Admin Club)</option>
+                                    <option value="admin">Admin (Club)</option>
+                                    <option value="staff">Staff Técnico</option>
+                                    <option value="medico">Médico</option>
+                                    <option value="fisio">Fisio</option>
+                                    <option value="readaptador">Readaptador</option>
+                                    <option value="preparador">Prep. Físico</option>
+                                    <option value="nutricionista">Nutricionista</option>
+                                    <option value="analista">Analista</option>
+                                    <option value="jugador">Jugador</option>
+                                    <option value="superadmin">Super Admin (Plataforma)</option>
+                                </select>
+                            </div>
+
+                            <div className="pt-6 flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingUser(null)}
+                                    className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={updating}
+                                    className="flex-1 bg-indigo-600 text-white px-4 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 dark:shadow-none hover:bg-black transition-all flex items-center justify-center gap-2"
+                                >
+                                    {updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                                    {updating ? 'Guardando...' : 'Guardar Cambios'}
                                 </button>
                             </div>
                         </form>

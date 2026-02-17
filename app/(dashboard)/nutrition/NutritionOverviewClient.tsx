@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { Pill, Droplet, Utensils, TrendingUp, Calendar as CalendarIcon, Bell, CheckCircle2, Circle, Edit2, ChevronRight, User, Scale, X } from 'lucide-react'
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
+import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import { format, subDays, startOfDay, isAfter, eachDayOfInterval } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { createClient } from '@/lib/supabase/client'
@@ -144,7 +144,8 @@ export default function NutritionOverviewClient({
             // Get hydration logs for this day
             const dayLogs = allHydrationLogs.filter(l => {
                 const matchesPlayer = !selectedPlayerId || l.player_id === selectedPlayerId
-                return l.date === dateStr && matchesPlayer
+                const logDate = l.date.includes('T') ? l.date.split('T')[0] : l.date
+                return logDate === dateStr && matchesPlayer
             })
 
             let dayHydrationScore = 0
@@ -152,13 +153,22 @@ export default function NutritionOverviewClient({
                 const scores = dayLogs.map(log => {
                     let score = 0
                     let factors = 0
+                    // 1. Weight loss (2% limit)
                     if (log.pre_weight && log.post_weight) {
                         const weightLoss = ((log.pre_weight - log.post_weight) / log.pre_weight) * 100
                         score += weightLoss < 2 ? 100 : Math.max(0, 100 - (weightLoss - 2) * 20)
                         factors++
                     }
+                    // 2. Urine color (color 3 limit)
                     if (log.urine_color) {
                         score += log.urine_color <= 3 ? 100 : Math.max(0, 100 - (log.urine_color - 3) * 15)
+                        factors++
+                    }
+                    // 3. SOSM / MX3 (65 limit)
+                    if (log.sosm) {
+                        // 65 or less is 100%, 150 or more is 0%
+                        const sosmScore = log.sosm <= 65 ? 100 : Math.max(0, 100 - (log.sosm - 65) * 1.2)
+                        score += sosmScore
                         factors++
                     }
                     return factors > 0 ? score / factors : 0
@@ -280,7 +290,7 @@ export default function NutritionOverviewClient({
                         </div>
                         <div className="flex-1 min-h-0">
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={chartData}>
+                                <ComposedChart data={chartData}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                                     <XAxis
                                         dataKey="name"
@@ -288,16 +298,41 @@ export default function NutritionOverviewClient({
                                         tickLine={false}
                                         tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
                                     />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
+                                    <YAxis
+                                        yAxisId="left"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
+                                        label={{ value: 'Cant. Suplementos', angle: -90, position: 'insideLeft', style: { fontSize: '10px', fontWeight: 'bold', fill: 'hsl(var(--primary))' } }}
+                                    />
+                                    <YAxis
+                                        yAxisId="right"
+                                        orientation="right"
+                                        domain={[0, 100]}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fill: '#3B82F6', fontSize: 10 }}
+                                        label={{ value: 'Hidratación %', angle: 90, position: 'insideRight', style: { fontSize: '10px', fontWeight: 'bold', fill: '#3B82F6' } }}
+                                    />
                                     <Tooltip
                                         cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
                                         contentStyle={{ borderRadius: '16px', border: '1px solid hsl(var(--border))', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', backgroundColor: 'hsl(var(--card))' }}
                                         labelFormatter={(val, props) => props[0]?.payload?.fullDate || val}
                                     />
                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '15px' }} />
-                                    <Bar dataKey="suplementos" name="Suplementos" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
-                                    <Bar dataKey="hidratacion" name="Hidratación %" fill="#3B82F6" radius={[6, 6, 0, 0]} />
-                                </BarChart>
+                                    <Bar yAxisId="left" dataKey="suplementos" name="Suplementos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={30} />
+                                    <Line
+                                        yAxisId="right"
+                                        type="monotone"
+                                        dataKey="hidratacion"
+                                        name="Hidratación %"
+                                        stroke="#3B82F6"
+                                        strokeWidth={3}
+                                        dot={{ r: 4, fill: '#3B82F6', strokeWidth: 2 }}
+                                        activeDot={{ r: 6 }}
+                                        connectNulls
+                                    />
+                                </ComposedChart>
                             </ResponsiveContainer>
                         </div>
                     </div>

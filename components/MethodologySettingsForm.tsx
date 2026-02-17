@@ -43,18 +43,30 @@ interface MethodologyTreatmentTechnique {
     sort_order: number
 }
 
+interface MethodologySupplementType {
+    id: string
+    name_es: string
+    name_en: string
+    name_fr: string
+    name_ru: string
+    level: number
+    parent_id: string | null
+    sort_order: number
+}
+
 export default function MethodologySettingsForm() {
     const { t } = useI18n()
     const supabase = createClient()
     const { organizationId } = useOrganizationId()
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
-    const [expandedType, setExpandedType] = useState<ConfigType | null>('phase')
+    const [expandedType, setExpandedType] = useState<ConfigType | 'supplement' | null>('phase')
 
     // Data states
     const [phases, setPhases] = useState<MethodologyPhase[]>([])
     const [exerciseTypes, setExerciseTypes] = useState<MethodologyExerciseType[]>([])
     const [treatments, setTreatments] = useState<MethodologyTreatmentTechnique[]>([])
+    const [supplementTypes, setSupplementTypes] = useState<MethodologySupplementType[]>([])
 
     useEffect(() => {
         if (organizationId) {
@@ -66,35 +78,58 @@ export default function MethodologySettingsForm() {
         if (!organizationId) return
         setLoading(true)
         try {
-            const [pRes, eRes, tRes] = await Promise.all([
+            const [pRes, eRes, tRes, sRes] = await Promise.all([
                 supabase.from('methodology_phases').select('*').eq('organization_id', organizationId).order('sort_order'),
                 supabase.from('methodology_exercise_types').select('*').eq('organization_id', organizationId).order('sort_order'),
-                supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', organizationId).order('sort_order')
+                supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', organizationId).order('sort_order'),
+                supabase.from('methodology_supplement_types').select('*').eq('organization_id', organizationId).order('sort_order')
             ])
 
             let pData = pRes.data || []
             let eData = eRes.data || []
             let tData = tRes.data || []
+            let sData = sRes.data || []
 
-            // fallback to global defaults or default org if empty
+            // Fallback individual for Supplement Types if empty
+            if (sData.length === 0) {
+                const { data: sDef } = await supabase.from('methodology_supplement_types').select('*').is('organization_id', null).order('sort_order')
+                let sourceData = sDef || []
+
+                // If no global defaults, try the default organization ID
+                if (sourceData.length === 0) {
+                    const { data: sDeportivo } = await supabase.from('methodology_supplement_types').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order')
+                    sourceData = sDeportivo || []
+                }
+
+                if (sourceData.length > 0) {
+                    // Map to temp IDs and update parent_id to maintain hierarchy in state
+                    sData = sourceData.map(s => ({
+                        ...s,
+                        id: `temp-${s.id}`,
+                        parent_id: s.parent_id ? `temp-${s.parent_id}` : null
+                    }))
+                }
+            }
+
+            // Fallback for others if all are empty (original logic preserved for consistency)
             if (pData.length === 0 && eData.length === 0 && tData.length === 0) {
                 const [pDef, eDef, tDef] = await Promise.all([
                     supabase.from('methodology_phases').select('*').is('organization_id', null).order('sort_order'),
                     supabase.from('methodology_exercise_types').select('*').is('organization_id', null).order('sort_order'),
-                    supabase.from('methodology_treatment_techniques').select('*').is('organization_id', null).order('sort_order')
+                    supabase.from('methodology_treatment_techniques').select('*').is('organization_id', null).order('sort_order'),
                 ])
 
-                // If not even nulls, try the default org '000000 ... 1'
-                if ((pDef.data?.length || 0) === 0) {
-                    const [pDeportivo, eDeportivo, tDeportivo] = await Promise.all([
+                const useDefaultOrg = (pDef.data?.length || 0) === 0;
+
+                if (useDefaultOrg) {
+                    const [pDep, eDep, tDep] = await Promise.all([
                         supabase.from('methodology_phases').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
                         supabase.from('methodology_exercise_types').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
-                        supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order')
-                    ]);
-                    // Map IDs to temp IDs so they are inserted for the current org upon save
-                    pData = (pDeportivo.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
-                    eData = (eDeportivo.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
-                    tData = (tDeportivo.data || []).map(t => ({ ...t, id: `temp-t-${t.id}` }))
+                        supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
+                    ])
+                    pData = (pDep.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
+                    eData = (eDep.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
+                    tData = (tDep.data || []).map(t => ({ ...t, id: `temp-t-${t.id}` }))
                 } else {
                     pData = (pDef.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
                     eData = (eDef.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
@@ -105,6 +140,7 @@ export default function MethodologySettingsForm() {
             setPhases(pData)
             setExerciseTypes(eData)
             setTreatments(tData)
+            setSupplementTypes(sData)
         } catch (error) {
             console.error('Error fetching methodology config:', error)
         } finally {
@@ -154,6 +190,20 @@ export default function MethodologySettingsForm() {
         setTreatments([...treatments, newT])
     }
 
+    const addSupplementType = (level: number, parent_id: string | null = null) => {
+        const newS: MethodologySupplementType = {
+            id: `temp-${Date.now()}`,
+            name_es: level === 1 ? 'Nueva Categoría' : level === 2 ? 'Nuevo Subtipo' : 'Nuevo Suplemento',
+            name_en: '',
+            name_fr: '',
+            name_ru: '',
+            level,
+            parent_id,
+            sort_order: supplementTypes.filter(s => s.level === level && s.parent_id === parent_id).length + 1
+        }
+        setSupplementTypes([...supplementTypes, newS])
+    }
+
     // --- Save Handler ---
     const handleSave = async () => {
         setSaving(true)
@@ -169,6 +219,9 @@ export default function MethodologySettingsForm() {
             const treatmentsToUpdate = treatments.filter(t => !t.id.startsWith('temp'))
             const treatmentsToInsert = treatments.filter(t => t.id.startsWith('temp')).map(({ id, ...rest }) => ({ ...rest, organization_id: organizationId }))
 
+            const supplementsToUpdate = supplementTypes.filter(s => !s.id.startsWith('temp'))
+            const supplementsToInsert = supplementTypes.filter(s => s.id.startsWith('temp')).map(({ id, ...rest }) => ({ ...rest, organization_id: organizationId }))
+
             const results = await Promise.all([
                 // Phases
                 phasesToInsert.length > 0 ? supabase.from('methodology_phases').insert(phasesToInsert) : Promise.resolve({ error: null }),
@@ -180,12 +233,50 @@ export default function MethodologySettingsForm() {
 
                 // Treatments
                 treatmentsToInsert.length > 0 ? supabase.from('methodology_treatment_techniques').insert(treatmentsToInsert) : Promise.resolve({ error: null }),
-                ...treatmentsToUpdate.map(t => supabase.from('methodology_treatment_techniques').update(t).eq('id', t.id))
+                ...treatmentsToUpdate.map(t => supabase.from('methodology_treatment_techniques').update(t).eq('id', t.id)),
             ])
 
             // Check if any result has an error
             const firstError = results.find(r => r && (r as any).error)?.error
             if (firstError) throw firstError
+
+            // SUPPLEMENTS: Handle level by level to resolve temp parent IDs
+            const tempToRealId: Record<string, string> = {};
+
+            // Helper to save a level
+            const saveLevel = async (level: number) => {
+                const items = supplementTypes.filter(s => s.level === level);
+                for (const item of items) {
+                    const isNew = item.id.startsWith('temp');
+                    const parentId = item.parent_id && item.parent_id.startsWith('temp')
+                        ? tempToRealId[item.parent_id]
+                        : item.parent_id;
+
+                    const payload = {
+                        name_es: item.name_es,
+                        name_en: item.name_en,
+                        name_fr: item.name_fr,
+                        name_ru: item.name_ru,
+                        level: item.level,
+                        sort_order: item.sort_order,
+                        parent_id: parentId,
+                        organization_id: organizationId
+                    };
+
+                    if (isNew) {
+                        const { data, error } = await supabase.from('methodology_supplement_types').insert(payload).select('id').single();
+                        if (error) throw error;
+                        tempToRealId[item.id] = data.id;
+                    } else {
+                        const { error } = await supabase.from('methodology_supplement_types').update(payload).eq('id', item.id);
+                        if (error) throw error;
+                    }
+                }
+            };
+
+            await saveLevel(1);
+            await saveLevel(2);
+            await saveLevel(3);
 
             alert(t('settings.club.success'))
             fetchConfig() // Refresh IDs
@@ -204,6 +295,7 @@ export default function MethodologySettingsForm() {
             if (type === 'phase') setPhases(phases.filter(p => p.id !== id))
             if (type === 'exercise') setExerciseTypes(exerciseTypes.filter(e => e.id !== id))
             if (type === 'treatment') setTreatments(treatments.filter(t => t.id !== id))
+            if (type === 'supplement' as any) setSupplementTypes(supplementTypes.filter(s => s.id !== id))
             return
         }
 
@@ -484,6 +576,205 @@ export default function MethodologySettingsForm() {
                         </div>
                         <button onClick={addExerciseType} className="btn w-full border-2 border-dashed border-amber-200 dark:border-amber-900/30 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/10 py-3 flex items-center justify-center gap-2 font-bold transition-all">
                             <Plus className="w-4 h-4" /> {t('settings.methodology.add_exercise_type')}
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            {/* SUPPLEMENT TYPES SECTION */}
+            <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                <button
+                    onClick={() => setExpandedType(expandedType === 'supplement' ? null : 'supplement')}
+                    className="w-full flex items-center justify-between p-6 hover:bg-muted/50 transition-colors"
+                >
+                    <div className="flex items-center gap-4">
+                        <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl text-emerald-600 dark:text-emerald-400">
+                            <Palette className="w-6 h-6" />
+                        </div>
+                        <div className="text-left">
+                            <h2 className="text-xl font-bold text-foreground">
+                                {t('settings.methodology.supplement_types_title' as any) || 'Tipología de Suplementación'}
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                {t('settings.methodology.supplement_types_desc' as any) || 'Configura categorías, subtipos y suplementos específicos'}
+                            </p>
+                        </div>
+                    </div>
+                    {expandedType === 'supplement' ? <ChevronUp /> : <ChevronDown />}
+                </button>
+
+                {expandedType === 'supplement' && (
+                    <div className="p-6 border-t border-border bg-muted/20 space-y-6">
+                        {/* Level 1: Categories */}
+                        {supplementTypes.filter(s => s.level === 1).sort((a, b) => a.sort_order - b.sort_order).map((cat) => (
+                            <div key={cat.id} className="bg-card p-4 rounded-xl border border-border shadow-sm space-y-4">
+                                <div className="flex items-center justify-between gap-4">
+                                    <div className="flex-1 space-y-3">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_es')}</label>
+                                                <input
+                                                    value={cat.name_es}
+                                                    onChange={e => {
+                                                        const n = [...supplementTypes];
+                                                        const idx = n.findIndex(s => s.id === cat.id);
+                                                        n[idx].name_es = e.target.value;
+                                                        setSupplementTypes(n);
+                                                    }}
+                                                    className="input py-2 font-black text-rose-600 uppercase tracking-tight"
+                                                    placeholder={t('settings.methodology.placeholder_category' as any)}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_en')}</label>
+                                                <input value={cat.name_en || ''} onChange={e => { const n = [...supplementTypes]; const idx = n.findIndex(s => s.id === cat.id); n[idx].name_en = e.target.value; setSupplementTypes(n) }} className="input py-2 text-sm" />
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_fr')}</label>
+                                                <input value={cat.name_fr || ''} onChange={e => { const n = [...supplementTypes]; const idx = n.findIndex(s => s.id === cat.id); n[idx].name_fr = e.target.value; setSupplementTypes(n) }} className="input py-2 text-sm" />
+                                            </div>
+                                            <div>
+                                                <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_ru')}</label>
+                                                <input value={cat.name_ru || ''} onChange={e => { const n = [...supplementTypes]; const idx = n.findIndex(s => s.id === cat.id); n[idx].name_ru = e.target.value; setSupplementTypes(n) }} className="input py-2 text-sm" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => deleteItem('methodology_supplement_types', cat.id, 'supplement' as any)}
+                                        className="p-1.5 text-destructive hover:bg-destructive/10 rounded-lg"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
+
+                                {/* Level 2: Subcategories */}
+                                <div className="ml-8 space-y-4 border-l-2 border-muted pl-4">
+                                    {supplementTypes.filter(s => s.level === 2 && s.parent_id === cat.id).sort((a, b) => a.sort_order - b.sort_order).map((sub) => (
+                                        <div key={sub.id} className="space-y-3">
+                                            <div className="flex items-center justify-between gap-4">
+                                                <div className="flex-1 space-y-3">
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_es')}</label>
+                                                            <input
+                                                                value={sub.name_es}
+                                                                onChange={e => {
+                                                                    const n = [...supplementTypes];
+                                                                    const idx = n.findIndex(s => s.id === sub.id);
+                                                                    n[idx].name_es = e.target.value;
+                                                                    setSupplementTypes(n);
+                                                                }}
+                                                                className="input py-1 text-sm font-bold italic text-foreground"
+                                                                placeholder={t('settings.methodology.placeholder_subcategory' as any)}
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_en')}</label>
+                                                            <input value={sub.name_en || ''} onChange={e => { const n = [...supplementTypes]; const idx = n.findIndex(s => s.id === sub.id); n[idx].name_en = e.target.value; setSupplementTypes(n) }} className="input py-1 text-sm italic" />
+                                                        </div>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_fr')}</label>
+                                                            <input value={sub.name_fr || ''} onChange={e => { const n = [...supplementTypes]; const idx = n.findIndex(s => s.id === sub.id); n[idx].name_fr = e.target.value; setSupplementTypes(n) }} className="input py-1 text-sm italic" />
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[10px] font-bold text-muted-foreground uppercase px-1">{t('settings.methodology.label_ru')}</label>
+                                                            <input value={sub.name_ru || ''} onChange={e => { const n = [...supplementTypes]; const idx = n.findIndex(s => s.id === sub.id); n[idx].name_ru = e.target.value; setSupplementTypes(n) }} className="input py-1 text-sm italic" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    onClick={() => deleteItem('methodology_supplement_types', sub.id, 'supplement' as any)}
+                                                    className="p-1 text-destructive hover:bg-destructive/10 rounded"
+                                                >
+                                                    <Trash2 className="w-3 h-3" />
+                                                </button>
+                                            </div>
+
+                                            {/* Level 3: Specific Supplements */}
+                                            <div className="ml-6 space-y-2">
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                    {supplementTypes.filter(s => s.level === 3 && s.parent_id === sub.id).sort((a, b) => a.sort_order - b.sort_order).map((item) => (
+                                                        <div key={item.id} className="group bg-muted/20 p-2 rounded-lg border border-transparent hover:border-border transition-all">
+                                                            <div className="flex items-center gap-2 mb-1">
+                                                                <input
+                                                                    value={item.name_es}
+                                                                    onChange={e => {
+                                                                        const n = [...supplementTypes];
+                                                                        const idx = n.findIndex(s => s.id === item.id);
+                                                                        n[idx].name_es = e.target.value;
+                                                                        setSupplementTypes(n);
+                                                                    }}
+                                                                    className="input py-1 text-xs flex-1 bg-card"
+                                                                    placeholder={t('settings.methodology.placeholder_supplement' as any)}
+                                                                />
+                                                                <button
+                                                                    onClick={() => deleteItem('methodology_supplement_types', item.id, 'supplement' as any)}
+                                                                    className="opacity-0 group-hover:opacity-100 p-1 text-destructive hover:bg-destructive/10 rounded"
+                                                                >
+                                                                    <Trash2 className="w-3 h-3" />
+                                                                </button>
+                                                            </div>
+                                                            <input
+                                                                value={item.name_en || ''}
+                                                                onChange={e => {
+                                                                    const n = [...supplementTypes];
+                                                                    const idx = n.findIndex(s => s.id === item.id);
+                                                                    n[idx].name_en = e.target.value;
+                                                                    setSupplementTypes(n);
+                                                                }}
+                                                                className="input py-1 text-[10px] flex-1 bg-transparent border-none placeholder:italic"
+                                                                placeholder="English version..."
+                                                            />
+                                                            <input
+                                                                value={item.name_fr || ''}
+                                                                onChange={e => {
+                                                                    const n = [...supplementTypes];
+                                                                    const idx = n.findIndex(s => s.id === item.id);
+                                                                    n[idx].name_fr = e.target.value;
+                                                                    setSupplementTypes(n);
+                                                                }}
+                                                                className="input py-1 text-[10px] flex-1 bg-transparent border-none placeholder:italic"
+                                                                placeholder="French version..."
+                                                            />
+                                                            <input
+                                                                value={item.name_ru || ''}
+                                                                onChange={e => {
+                                                                    const n = [...supplementTypes];
+                                                                    const idx = n.findIndex(s => s.id === item.id);
+                                                                    n[idx].name_ru = e.target.value;
+                                                                    setSupplementTypes(n);
+                                                                }}
+                                                                className="input py-1 text-[10px] flex-1 bg-transparent border-none placeholder:italic"
+                                                                placeholder="Russian version..."
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <button
+                                                    onClick={() => addSupplementType(3, sub.id)}
+                                                    className="flex items-center gap-1.5 text-[10px] font-black uppercase text-muted-foreground hover:text-emerald-600 transition-colors px-2 py-1 border border-dashed border-border rounded-lg bg-muted/10"
+                                                >
+                                                    <Plus className="w-3 h-3" /> {t('settings.methodology.add_supplement' as any)}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <button
+                                        onClick={() => addSupplementType(2, cat.id)}
+                                        className="flex items-center gap-2 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
+                                    >
+                                        <Plus className="w-3 h-3" /> {t('settings.methodology.add_subcategory' as any)}
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+
+                        <button onClick={() => addSupplementType(1)} className="btn w-full border-2 border-dashed border-emerald-200 dark:border-emerald-900/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/10 py-3 flex items-center justify-center gap-2 font-bold transition-all">
+                            <Plus className="w-4 h-4" /> {t('settings.methodology.add_category' as any)}
                         </button>
                     </div>
                 )}

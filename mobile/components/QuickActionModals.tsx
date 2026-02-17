@@ -146,10 +146,16 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
     const [sessions, setSessions] = useState<any[]>([]);
     const [selectedSession, setSelectedSession] = useState<any>(null);
     const [loadingSessions, setLoadingSessions] = useState(false);
+    const [existingRPEs, setExistingRPEs] = useState<Record<string, any>>({});
 
     useEffect(() => {
         if (visible && playerId) {
             fetchTodaySessions();
+        } else {
+            // Reset state when modal closes
+            setRpe(5);
+            setNotes('');
+            setSelectedSession(null);
         }
     }, [visible, playerId]);
 
@@ -157,7 +163,9 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
         setLoadingSessions(true);
         try {
             const today = new Date().toISOString().split('T')[0];
-            const { data, error } = await supabase
+
+            // Fetch today's sessions
+            const { data: sessionsData, error: sessionsError } = await supabase
                 .from('calendar_events')
                 .select('*')
                 .eq('player_id', playerId)
@@ -166,10 +174,41 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                 .is('deleted_at', null)
                 .order('event_time', { ascending: true });
 
-            if (error) throw error;
-            setSessions(data || []);
-            if (data && data.length > 0) {
-                setSelectedSession(data[0]);
+            if (sessionsError) throw sessionsError;
+
+            // Fetch existing RPE logs for these sessions
+            const sessionIds = (sessionsData || []).map(s => s.id);
+            const { data: rpeData, error: rpeError } = await supabase
+                .from('rpe_logs')
+                .select('*')
+                .eq('player_id', playerId)
+                .in('session_id', sessionIds);
+
+            if (rpeError) throw rpeError;
+
+            // Create a map of session_id -> rpe_log
+            const rpeMap: Record<string, any> = {};
+            (rpeData || []).forEach(rpe => {
+                if (rpe.session_id) {
+                    rpeMap[rpe.session_id] = rpe;
+                }
+            });
+
+            setExistingRPEs(rpeMap);
+            setSessions(sessionsData || []);
+
+            if (sessionsData && sessionsData.length > 0) {
+                // Select first session without RPE, or first session if all have RPE
+                const firstUnrated = sessionsData.find(s => !rpeMap[s.id]);
+                const sessionToSelect = firstUnrated || sessionsData[0];
+                setSelectedSession(sessionToSelect);
+
+                // Load existing RPE data if available
+                const existingRPE = rpeMap[sessionToSelect.id];
+                if (existingRPE) {
+                    setRpe(existingRPE.rpe_value);
+                    setNotes(existingRPE.notes || '');
+                }
             }
         } catch (e) {
             console.error('Error fetching sessions for RPE:', e);
@@ -178,11 +217,55 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
         }
     };
 
+    const handleSessionSelect = (session: any) => {
+        setSelectedSession(session);
+
+        // Load existing RPE data if available
+        const existingRPE = existingRPEs[session.id];
+        if (existingRPE) {
+            setRpe(existingRPE.rpe_value);
+            setNotes(existingRPE.notes || '');
+        } else {
+            setRpe(5);
+            setNotes('');
+        }
+    };
+
     const handleSubmit = async () => {
         if (!playerId) {
             Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'));
             return;
         }
+
+        if (!selectedSession) {
+            Alert.alert(t('mobile.common.error'), 'Por favor selecciona una sesión');
+            return;
+        }
+
+        const existingRPE = existingRPEs[selectedSession.id];
+
+        // If RPE already exists for this session, ask for confirmation
+        if (existingRPE) {
+            Alert.alert(
+                'Sesión ya evaluada',
+                `Esta sesión ya tiene un RPE de ${existingRPE.rpe_value}/10. ¿Quieres cambiar la evaluación?`,
+                [
+                    {
+                        text: 'Cancelar',
+                        style: 'cancel'
+                    },
+                    {
+                        text: 'Cambiar',
+                        onPress: () => updateRPE(existingRPE.id)
+                    }
+                ]
+            );
+        } else {
+            createRPE();
+        }
+    };
+
+    const createRPE = async () => {
         setSubmitting(true);
         try {
             const { error: logError } = await supabase.from('rpe_logs').insert({
@@ -196,22 +279,55 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
             if (logError) throw logError;
 
+            // Update session table if session_id exists
             if (selectedSession?.session_id) {
-                const { error: sessionUpdateError } = await supabase
+                await supabase
                     .from('sessions')
                     .update({ rpe: rpe })
                     .eq('id', selectedSession.session_id);
-
-                if (sessionUpdateError) {
-                    console.error('Error updating session RPE:', sessionUpdateError);
-                }
             }
 
             Alert.alert(t('mobile.common.success'), t('mobile.rpe.success'));
-            onClose();
+
+            // Refresh sessions to update the check marks
+            await fetchTodaySessions();
         } catch (e: any) {
             console.error('RPE Submit Error:', e);
             Alert.alert(t('mobile.common.error'), e.message || 'No se pudo registrar el RPE.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const updateRPE = async (rpeId: string) => {
+        setSubmitting(true);
+        try {
+            const { error: updateError } = await supabase
+                .from('rpe_logs')
+                .update({
+                    rpe_value: rpe,
+                    notes,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', rpeId);
+
+            if (updateError) throw updateError;
+
+            // Update session table if session_id exists
+            if (selectedSession?.session_id) {
+                await supabase
+                    .from('sessions')
+                    .update({ rpe: rpe })
+                    .eq('id', selectedSession.session_id);
+            }
+
+            Alert.alert(t('mobile.common.success'), 'RPE actualizado correctamente');
+
+            // Refresh sessions to update the data
+            await fetchTodaySessions();
+        } catch (e: any) {
+            console.error('RPE Update Error:', e);
+            Alert.alert(t('mobile.common.error'), e.message || 'No se pudo actualizar el RPE.');
         } finally {
             setSubmitting(false);
         }
@@ -239,29 +355,49 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                             <ActivityIndicator size="small" color="#EF4444" style={{ marginBottom: 20 }} />
                         ) : sessions.length > 0 ? (
                             <View className="flex-row flex-wrap mb-6">
-                                {sessions.map((s) => (
-                                    <TouchableOpacity
-                                        key={s.id}
-                                        activeOpacity={0.7}
-                                        onPress={() => setSelectedSession(s)}
-                                        style={{
-                                            paddingHorizontal: 20,
-                                            paddingVertical: 12,
-                                            borderRadius: 16,
-                                            marginRight: 8,
-                                            marginBottom: 8,
-                                            borderWidth: 2,
-                                            backgroundColor: selectedSession?.id === s.id ? '#FEF2F2' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
-                                            borderColor: selectedSession?.id === s.id ? '#EF4444' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
-                                        }}
-                                    >
-                                        <Text style={{
-                                            fontSize: 12,
-                                            fontWeight: '900',
-                                            color: selectedSession?.id === s.id ? '#DC2626' : '#64748B'
-                                        }}>{s.title}</Text>
-                                    </TouchableOpacity>
-                                ))}
+                                {sessions.map((s) => {
+                                    const hasRPE = !!existingRPEs[s.id];
+                                    const isSelected = selectedSession?.id === s.id;
+
+                                    return (
+                                        <TouchableOpacity
+                                            key={s.id}
+                                            activeOpacity={0.7}
+                                            onPress={() => handleSessionSelect(s)}
+                                            style={{
+                                                paddingHorizontal: 16,
+                                                paddingVertical: 12,
+                                                borderRadius: 16,
+                                                marginRight: 8,
+                                                marginBottom: 8,
+                                                borderWidth: 2,
+                                                backgroundColor: isSelected ? '#FEF2F2' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
+                                                borderColor: isSelected ? '#EF4444' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                gap: 8
+                                            }}
+                                        >
+                                            {hasRPE && (
+                                                <View style={{
+                                                    width: 18,
+                                                    height: 18,
+                                                    borderRadius: 9,
+                                                    backgroundColor: '#10B981',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center'
+                                                }}>
+                                                    <Text style={{ color: 'white', fontSize: 12, fontWeight: '900' }}>✓</Text>
+                                                </View>
+                                            )}
+                                            <Text style={{
+                                                fontSize: 12,
+                                                fontWeight: '900',
+                                                color: isSelected ? '#DC2626' : '#64748B'
+                                            }}>{s.title}</Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
                             </View>
                         ) : (
                             <View className="bg-slate-50 p-6 rounded-3xl mb-6 border border-dashed border-slate-200 items-center dark:bg-slate-800 dark:border-slate-700">
@@ -322,10 +458,10 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
                         <TouchableOpacity
                             onPress={handleSubmit}
-                            disabled={submitting}
-                            className={`h-16 rounded-3xl items-center justify-center shadow-xl shadow-red-200 dark:shadow-none bg-red-600 ${submitting ? 'opacity-50' : ''}`}
+                            disabled={submitting || !selectedSession}
+                            className={`h-16 rounded-3xl items-center justify-center shadow-xl shadow-red-200 dark:shadow-none bg-red-600 ${(submitting || !selectedSession) ? 'opacity-50' : ''}`}
                         >
-                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">{t('mobile.rpe.submit_btn')}</Text>}
+                            {submitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-black">{existingRPEs[selectedSession?.id] ? 'Actualizar RPE' : t('mobile.rpe.submit_btn')}</Text>}
                         </TouchableOpacity>
                     </ScrollView>
                 </View>

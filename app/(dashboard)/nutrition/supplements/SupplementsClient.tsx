@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import { createClient } from '@/lib/supabase/client'
 import { Pill, Plus, Search, Trash2, Calendar, Clock, User, CheckCircle2, XCircle, Edit2, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
-import { format } from 'date-fns'
+import { format, startOfWeek, addDays, subWeeks, addWeeks } from 'date-fns'
 import { es } from 'date-fns/locale'
 
 interface CatalogSupplement {
@@ -46,7 +46,24 @@ interface Player {
     name: string
 }
 
-export default function SupplementsClient({ initialSupplements, players, catalog: initialCatalog }: { initialSupplements: Supplement[], players: Player[], catalog: CatalogSupplement[] }) {
+interface MethodologySupplementType {
+    id: string
+    name_es: string
+    level: number
+    parent_id: string | null
+}
+
+export default function SupplementsClient({
+    initialSupplements,
+    players,
+    catalog: initialCatalog,
+    methodologyTypes
+}: {
+    initialSupplements: Supplement[],
+    players: Player[],
+    catalog: CatalogSupplement[],
+    methodologyTypes: MethodologySupplementType[]
+}) {
     const { t } = useI18n()
     const { organizationId } = useOrganizationId()
     const supabase = createClient()
@@ -60,10 +77,19 @@ export default function SupplementsClient({ initialSupplements, players, catalog
     const [loading, setLoading] = useState(false)
     const [view, setView] = useState<'grid' | 'calendar' | 'catalog'>('grid')
     const [mounted, setMounted] = useState(false)
+    const [activeDropdown, setActiveDropdown] = useState<string | null>(null) // Para el menú emergente de nombres
 
     useEffect(() => {
         setMounted(true)
     }, [])
+
+    const defaultType = methodologyTypes.find(t => t.level === 1)?.name_es || 'energy'
+
+    const [catalogFormData, setCatalogFormData] = useState({
+        name: '',
+        type: defaultType,
+        photo_url: ''
+    })
 
     const [formData, setFormData] = useState({
         player_ids: [] as string[],
@@ -72,12 +98,6 @@ export default function SupplementsClient({ initialSupplements, players, catalog
         start_date: format(new Date(), 'yyyy-MM-dd'),
         end_date: '',
         notes: ''
-    })
-
-    const [catalogFormData, setCatalogFormData] = useState({
-        name: '',
-        type: 'energy',
-        photo_url: ''
     })
 
     const filteredSupplements = supplements.filter(s =>
@@ -96,7 +116,7 @@ export default function SupplementsClient({ initialSupplements, players, catalog
                     id: crypto.randomUUID(),
                     supplement_name: '',
                     dosage: '',
-                    type: 'energy',
+                    type: defaultType,
                     timing: 'pre'
                 }
             ]
@@ -108,6 +128,7 @@ export default function SupplementsClient({ initialSupplements, players, catalog
             ...formData,
             supplement_items: formData.supplement_items.filter(item => item.id !== id)
         })
+        if (activeDropdown === id) setActiveDropdown(null)
     }
 
     const updateSupplementItem = (id: string, field: keyof SupplementItem, value: string) => {
@@ -117,6 +138,7 @@ export default function SupplementsClient({ initialSupplements, players, catalog
                 item.id === id ? { ...item, [field]: value } : item
             )
         })
+        if (field === 'type') setActiveDropdown(null)
     }
 
     const toggleDay = (day: number) => {
@@ -622,71 +644,214 @@ export default function SupplementsClient({ initialSupplements, players, catalog
                                         </button>
                                     </div>
                                     <div className="space-y-3">
-                                        {formData.supplement_items.map((item, index) => (
-                                            <div key={item.id} className="bg-muted/30 p-4 rounded-xl border border-border space-y-3">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-xs font-bold text-muted-foreground">Suplemento #{index + 1}</span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeSupplementItem(item.id)}
-                                                        className="text-destructive hover:bg-destructive/10 p-1 rounded"
-                                                    >
-                                                        <Trash2 className="w-3.5 h-3.5" />
-                                                    </button>
+                                        {formData.supplement_items.map((item, index) => {
+                                            const selectedType = methodologyTypes.find(t => t.name_es === item.type);
+
+                                            // Filtrar suplementos de nivel 3 que descienden del tipo seleccionado
+                                            const availableSupplements = methodologyTypes.filter(t => {
+                                                if (t.level !== 3) return false;
+                                                if (!selectedType) return false;
+
+                                                if (selectedType.level === 1) {
+                                                    // Es una categoría raíz, buscar nietos
+                                                    const subtypes = methodologyTypes.filter(st => st.parent_id === selectedType.id);
+                                                    return subtypes.some(st => st.id === t.parent_id);
+                                                } else if (selectedType.level === 2) {
+                                                    // Es un subtipo, buscar hijos directos
+                                                    return t.parent_id === selectedType.id;
+                                                }
+                                                return false;
+                                            });
+
+                                            return (
+                                                <div key={item.id} className="bg-muted/30 p-4 rounded-xl border border-border space-y-3">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-xs font-bold text-muted-foreground">Suplemento #{index + 1}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeSupplementItem(item.id)}
+                                                            className="text-destructive hover:bg-destructive/10 p-1 rounded"
+                                                        >
+                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div className="col-span-2 relative">
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Nombre</label>
+                                                            <div className="relative">
+                                                                <input
+                                                                    required
+                                                                    autoComplete="off"
+                                                                    placeholder="Selecciona o escribe..."
+                                                                    className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                                    value={item.supplement_name}
+                                                                    onFocus={() => setActiveDropdown(item.id)}
+                                                                    onChange={(e) => updateSupplementItem(item.id, 'supplement_name', e.target.value)}
+                                                                />
+                                                                {activeDropdown === item.id && (
+                                                                    <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-xl max-h-72 overflow-y-auto p-1 animate-in fade-in zoom-in-95 duration-100">
+                                                                        <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-b border-border/50 mb-1">
+                                                                            Sugerencias del sistema
+                                                                        </div>
+
+                                                                        {/* Group by Categoría (Level 1) then Subtypes (Level 2) */}
+                                                                        {methodologyTypes.filter(root => {
+                                                                            if (root.level !== 1) return false;
+                                                                            if (!selectedType) return true;
+                                                                            if (selectedType.level === 1) return root.id === selectedType.id;
+                                                                            if (selectedType.level === 2) return root.id === selectedType.parent_id;
+                                                                            return false;
+                                                                        }).map(category => {
+                                                                            const subtypesInCategory = methodologyTypes.filter(t => t.level === 2 && t.parent_id === category.id);
+                                                                            const hasMatches = subtypesInCategory.some(st => availableSupplements.some(s => s.parent_id === st.id));
+
+                                                                            if (!hasMatches) return null;
+
+                                                                            return (
+                                                                                <div key={category.id} className="mb-4 last:mb-0">
+                                                                                    <div className="px-3 py-1.5 text-[10px] font-black text-primary uppercase border-l-2 border-primary bg-primary/5 mb-2">
+                                                                                        {category.name_es}
+                                                                                    </div>
+                                                                                    <div className="space-y-3">
+                                                                                        {subtypesInCategory.map(subtype => {
+                                                                                            const children = availableSupplements.filter(s => s.parent_id === subtype.id);
+                                                                                            if (children.length === 0) return null;
+
+                                                                                            return (
+                                                                                                <div key={subtype.id} className="pl-2">
+                                                                                                    <div className="px-3 py-1 text-[9px] font-bold text-muted-foreground uppercase flex items-center gap-2 mb-1">
+                                                                                                        <div className="w-1.5 h-1.5 rounded-full bg-border" />
+                                                                                                        <span>{subtype.name_es}</span>
+                                                                                                    </div>
+                                                                                                    <div className="space-y-0.5">
+                                                                                                        {children.map(s => (
+                                                                                                            <button
+                                                                                                                key={s.id}
+                                                                                                                type="button"
+                                                                                                                onClick={() => {
+                                                                                                                    updateSupplementItem(item.id, 'supplement_name', s.name_es);
+                                                                                                                    setActiveDropdown(null);
+                                                                                                                }}
+                                                                                                                className="w-full text-left px-4 py-2 rounded-lg text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-2"
+                                                                                                            >
+                                                                                                                <Pill className="w-3 h-3 opacity-40 text-primary" />
+                                                                                                                {s.name_es}
+                                                                                                            </button>
+                                                                                                        ))}
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            );
+                                                                                        })}
+                                                                                    </div>
+                                                                                </div>
+                                                                            );
+                                                                        })}
+
+                                                                        {/* Fallback for supplements without direct hierarchy match */}
+                                                                        {availableSupplements.filter(s => !methodologyTypes.some(t => t.id === s.parent_id && t.level === 2)).map(s => (
+                                                                            <button
+                                                                                key={s.id}
+                                                                                type="button"
+                                                                                onClick={() => {
+                                                                                    updateSupplementItem(item.id, 'supplement_name', s.name_es);
+                                                                                    setActiveDropdown(null);
+                                                                                }}
+                                                                                className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-2"
+                                                                            >
+                                                                                <Pill className="w-3 h-3 opacity-50" />
+                                                                                {s.name_es}
+                                                                            </button>
+                                                                        ))}
+
+                                                                        <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-y border-border/50 my-1">
+                                                                            Catálogo propio
+                                                                        </div>
+                                                                        {catalog.filter(c => c.type === item.type).map(c => (
+                                                                            <button
+                                                                                key={c.id}
+                                                                                type="button"
+                                                                                onClick={() => {
+                                                                                    updateSupplementItem(item.id, 'supplement_name', c.name);
+                                                                                    setActiveDropdown(null);
+                                                                                }}
+                                                                                className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-emerald-500/10 hover:text-emerald-600 transition-colors flex items-center gap-2"
+                                                                            >
+                                                                                <CheckCircle2 className="w-3 h-3 opacity-50" />
+                                                                                {c.name}
+                                                                            </button>
+                                                                        ))}
+
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                updateSupplementItem(item.id, 'supplement_name', '');
+                                                                                setActiveDropdown(null);
+                                                                                setIsCatalogModalOpen(true);
+                                                                                setCatalogFormData({ ...catalogFormData, type: item.type });
+                                                                            }}
+                                                                            className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-primary hover:bg-primary/5 border-t border-border mt-1 flex items-center gap-2"
+                                                                        >
+                                                                            <Plus className="w-3 h-3" />
+                                                                            Crear uno nuevo...
+                                                                        </button>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            {activeDropdown === item.id && (
+                                                                <div className="fixed inset-0 z-40" onClick={() => setActiveDropdown(null)} />
+                                                            )}
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Categoría / Tipo</label>
+                                                            <select
+                                                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm font-bold"
+                                                                value={item.type}
+                                                                onChange={(e) => updateSupplementItem(item.id, 'type', e.target.value)}
+                                                            >
+                                                                {methodologyTypes
+                                                                    .filter(t => t.level === 1)
+                                                                    .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
+                                                                    .map(root => (
+                                                                        <optgroup key={root.id} label={root.name_es}>
+                                                                            <option value={root.name_es}>{root.name_es} (General)</option>
+                                                                            {methodologyTypes
+                                                                                .filter(child => child.level === 2 && child.parent_id === root.id)
+                                                                                .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
+                                                                                .map(child => (
+                                                                                    <option key={child.id} value={child.name_es}>
+                                                                                        ↳ {child.name_es}
+                                                                                    </option>
+                                                                                ))}
+                                                                        </optgroup>
+                                                                    ))}
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Timing</label>
+                                                            <select
+                                                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                                value={item.timing}
+                                                                onChange={(e) => updateSupplementItem(item.id, 'timing', e.target.value)}
+                                                            >
+                                                                <option value="pre">Pre</option>
+                                                                <option value="during">During</option>
+                                                                <option value="post">Post</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="col-span-2">
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Dosis</label>
+                                                            <input
+                                                                required
+                                                                placeholder="Ej. 5g diarios con agua"
+                                                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                                value={item.dosage}
+                                                                onChange={(e) => updateSupplementItem(item.id, 'dosage', e.target.value)}
+                                                            />
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-3">
-                                                    <div className="col-span-2">
-                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Nombre</label>
-                                                        <select
-                                                            required
-                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
-                                                            value={item.supplement_name}
-                                                            onChange={(e) => updateSupplementItem(item.id, 'supplement_name', e.target.value)}
-                                                        >
-                                                            <option value="">Seleccionar...</option>
-                                                            {catalog.map(c => (
-                                                                <option key={c.id} value={c.name}>{c.name}</option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
-                                                    <div>
-                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Tipo</label>
-                                                        <select
-                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
-                                                            value={item.type}
-                                                            onChange={(e) => updateSupplementItem(item.id, 'type', e.target.value)}
-                                                        >
-                                                            <option value="energy">Energía</option>
-                                                            <option value="recovery">Recuperación</option>
-                                                            <option value="health">Salud</option>
-                                                            <option value="performance">Rendimiento</option>
-                                                        </select>
-                                                    </div>
-                                                    <div>
-                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Timing</label>
-                                                        <select
-                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
-                                                            value={item.timing}
-                                                            onChange={(e) => updateSupplementItem(item.id, 'timing', e.target.value)}
-                                                        >
-                                                            <option value="pre">Pre</option>
-                                                            <option value="during">During</option>
-                                                            <option value="post">Post</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="col-span-2">
-                                                        <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Dosis</label>
-                                                        <input
-                                                            required
-                                                            placeholder="Ej. 5g diarios con agua"
-                                                            className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
-                                                            value={item.dosage}
-                                                            onChange={(e) => updateSupplementItem(item.id, 'dosage', e.target.value)}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                         {formData.supplement_items.length === 0 && (
                                             <div className="text-center py-8 text-muted-foreground text-sm">
                                                 Haz clic en "Añadir Suplemento" para empezar
@@ -770,11 +935,27 @@ export default function SupplementsClient({ initialSupplements, players, catalog
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Tipo</label>
-                                <select className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.type} onChange={e => setCatalogFormData({ ...catalogFormData, type: e.target.value })}>
-                                    <option value="energy">Energía</option>
-                                    <option value="recovery">Recuperación</option>
-                                    <option value="health">Salud</option>
-                                    <option value="performance">Rendimiento</option>
+                                <select
+                                    className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 font-bold"
+                                    value={catalogFormData.type}
+                                    onChange={e => setCatalogFormData({ ...catalogFormData, type: e.target.value })}
+                                >
+                                    {methodologyTypes
+                                        .filter(t => t.level === 1)
+                                        .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
+                                        .map(root => (
+                                            <optgroup key={root.id} label={root.name_es}>
+                                                <option value={root.name_es}>{root.name_es} (General)</option>
+                                                {methodologyTypes
+                                                    .filter(child => child.level === 2 && child.parent_id === root.id)
+                                                    .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
+                                                    .map(child => (
+                                                        <option key={child.id} value={child.name_es}>
+                                                            ↳ {child.name_es}
+                                                        </option>
+                                                    ))}
+                                            </optgroup>
+                                        ))}
                                 </select>
                             </div>
                             <div className="space-y-1.5">
@@ -906,4 +1087,4 @@ function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
     )
 }
 
-import { startOfWeek, addDays, subWeeks, addWeeks } from 'date-fns'
+

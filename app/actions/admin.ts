@@ -256,10 +256,58 @@ export async function updateUserRole(orgId: string, userId: string, role: string
             .eq('user_id', userId)
 
         if (error) throw error
+
+        // Also update profile role to keep in sync if it's not superadmin or something special
+        await adminClient.from('profiles').update({ role }).eq('id', userId)
+
         revalidatePath(`/admin/organizations/${orgId}`)
         return { success: true, message: 'Rol actualizado' }
     } catch (error: any) {
         return { success: false, message: error.message }
+    }
+}
+
+/**
+ * Updates an organization member's data (email, name, role).
+ */
+export async function updateOrgMember(orgId: string, userId: string, data: { email: string, full_name: string, role: string }) {
+    const isAuthorized = await checkSuperAdmin()
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        // 1. Update Auth user (email)
+        const { error: authError } = await adminClient.auth.admin.updateUserById(userId, {
+            email: data.email,
+            user_metadata: { full_name: data.full_name }
+        })
+        if (authError) throw authError
+
+        // 2. Update Profile (email, name, role)
+        const { error: profileError } = await adminClient
+            .from('profiles')
+            .update({
+                email: data.email,
+                full_name: data.full_name,
+                role: data.role
+            })
+            .eq('id', userId)
+        if (profileError) throw profileError
+
+        // 3. Update Organization Member (role)
+        const { error: memberError } = await adminClient
+            .from('organization_members')
+            .update({ role: data.role })
+            .eq('organization_id', orgId)
+            .eq('user_id', userId)
+        if (memberError) throw memberError
+
+        revalidatePath(`/admin/organizations/${orgId}`)
+        revalidatePath('/admin/users')
+        return { success: true, message: 'Miembro actualizado correctamente' }
+    } catch (error: any) {
+        console.error('Error updating member:', error)
+        return { success: false, message: error.message || 'Error al actualizar miembro' }
     }
 }
 

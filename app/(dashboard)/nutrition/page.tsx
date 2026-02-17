@@ -80,6 +80,11 @@ export default async function NutritionOverview() {
                 score += log.urine_color <= 3 ? 100 : Math.max(0, 100 - (log.urine_color - 3) * 15)
                 factors++
             }
+            if (log.sosm) {
+                const sosmScore = log.sosm <= 65 ? 100 : Math.max(0, 100 - (log.sosm - 65) * 1.2)
+                score += sosmScore
+                factors++
+            }
             return factors > 0 ? score / factors : 0
         })
 

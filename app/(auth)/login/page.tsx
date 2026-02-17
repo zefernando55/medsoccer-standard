@@ -4,15 +4,41 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Trophy, Mail, Lock, Loader2, User, Activity } from 'lucide-react'
+import { Trophy, Mail, Lock, Loader2, User, Activity, Shield, Fingerprint } from 'lucide-react'
+import { useTrustedDevice } from '@/hooks/useTrustedDevice'
+import { useWebAuthn } from '@/hooks/useWebAuthn'
 
 export default function LoginPage() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
+    const [rememberDevice, setRememberDevice] = useState(false)
     const router = useRouter()
     const supabase = createClient()
+    const { isDeviceTrusted, trustDevice, checkIfDeviceTrusted, loading: deviceLoading } = useTrustedDevice()
+    const { authenticate: webAuthnLogin, isAvailable: webAuthnAvailable, hasCredentials: webAuthnHasCredentials, loading: webAuthnLoading } = useWebAuthn()
+
+    const handleWebAuthnLogin = async () => {
+        setError(null)
+        setLoading(true)
+
+        try {
+            const result = await webAuthnLogin()
+            if (result && result.success) {
+                console.log('✅ Login con WebAuthn exitoso')
+                // WebAuthn logins don't need additional 2FA verification usually as 
+                // the biometrics itself is a second factor.
+                router.push('/')
+                router.refresh()
+            }
+        } catch (err: any) {
+            console.error('❌ Error en login WebAuthn:', err)
+            setError(err.message || 'Error en la autenticación biométrica')
+        } finally {
+            setLoading(false)
+        }
+    }
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -36,8 +62,35 @@ export default function LoginPage() {
                     .single()
 
                 if (twoFactorData?.enabled) {
+                    // Check if device is trusted (async check)
+                    console.log('🔍 Verificando si el dispositivo es confiable...')
+                    const isTrusted = await checkIfDeviceTrusted()
+                    console.log('🔍 Resultado de verificación:', isTrusted)
+
+                    if (isTrusted) {
+                        // Skip 2FA for trusted device
+                        console.log('✅ Dispositivo confiable detectado, saltando 2FA')
+                        router.push('/')
+                        router.refresh()
+                        return
+                    }
+
+                    console.log('⚠️ Dispositivo no confiable, requiere 2FA')
+
+                    // Store remember device preference for after 2FA
+                    if (rememberDevice) {
+                        console.log('💾 Guardando preferencia para recordar dispositivo después de 2FA')
+                        sessionStorage.setItem('remember_device_after_2fa', 'true')
+                        sessionStorage.setItem('user_id_for_trust', user.id)
+                    }
+
                     router.push('/verify-2fa')
                     return
+                }
+
+                // No 2FA enabled, trust device if requested
+                if (rememberDevice) {
+                    await trustDevice(user.id)
                 }
             }
 
@@ -116,6 +169,24 @@ export default function LoginPage() {
                             </div>
                         </div>
 
+                        {/* Remember Device Checkbox */}
+                        <div className="flex items-center gap-3 px-1">
+                            <input
+                                id="remember-device"
+                                type="checkbox"
+                                checked={rememberDevice}
+                                onChange={(e) => setRememberDevice(e.target.checked)}
+                                className="w-4 h-4 rounded border-white/20 bg-white/5 text-blue-600 focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-0 cursor-pointer"
+                            />
+                            <label
+                                htmlFor="remember-device"
+                                className="text-sm text-blue-100/80 cursor-pointer select-none flex items-center gap-2"
+                            >
+                                <Shield className="w-4 h-4 text-blue-300" />
+                                Recordar este dispositivo (30 días)
+                            </label>
+                        </div>
+
                         <div className="flex justify-end px-1">
                             <Link
                                 href="/forgot-password"
@@ -130,7 +201,7 @@ export default function LoginPage() {
                             disabled={loading}
                             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
                         >
-                            {loading ? (
+                            {loading && !webAuthnLoading ? (
                                 <>
                                     <Loader2 className="w-5 h-5 animate-spin" />
                                     Iniciando...
@@ -139,6 +210,23 @@ export default function LoginPage() {
                                 'Iniciar Sesión'
                             )}
                         </button>
+
+                        {/* WebAuthn Login Button */}
+                        {webAuthnAvailable && webAuthnHasCredentials && (
+                            <button
+                                type="button"
+                                onClick={handleWebAuthnLogin}
+                                disabled={loading}
+                                className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-2xl border border-white/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2"
+                            >
+                                {webAuthnLoading ? (
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                ) : (
+                                    <Fingerprint className="w-5 h-5 text-blue-400" />
+                                )}
+                                USAR BIOMETRÍA
+                            </button>
+                        )}
 
                         <div className="text-center mt-6">
                             <p className="text-blue-200/60 text-sm">

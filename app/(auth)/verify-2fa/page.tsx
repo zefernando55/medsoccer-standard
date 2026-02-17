@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Mail, Loader2, ShieldCheck, KeyRound, Fingerprint } from 'lucide-react'
 import { base64URLToBuffer, bufferToBase64URL } from '@/lib/utils'
+import { useTrustedDevice } from '@/hooks/useTrustedDevice'
 
 export default function Verify2FAPage() {
     const [code, setCode] = useState('')
@@ -13,6 +14,7 @@ export default function Verify2FAPage() {
     const [loading, setLoading] = useState(false)
     const router = useRouter()
     const supabase = createClient()
+    const { trustDevice } = useTrustedDevice()
 
     const [hasPasskeys, setHasPasskeys] = useState(false)
     const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
@@ -109,6 +111,15 @@ export default function Verify2FAPage() {
 
             if (verifyResponse.error) throw verifyResponse.error
 
+            // Check if we should trust this device
+            const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
+            const userId = sessionStorage.getItem('user_id_for_trust')
+            if (shouldRemember === 'true' && userId) {
+                await trustDevice(userId)
+                sessionStorage.removeItem('remember_device_after_2fa')
+                sessionStorage.removeItem('user_id_for_trust')
+            }
+
             // Success!
             router.push('/')
             router.refresh()
@@ -147,6 +158,15 @@ export default function Verify2FAPage() {
 
             if (!response.ok) {
                 throw new Error(data.error || 'Código incorrecto')
+            }
+
+            // Check if we should trust this device
+            const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
+            const userId = sessionStorage.getItem('user_id_for_trust')
+            if (shouldRemember === 'true' && userId) {
+                await trustDevice(userId)
+                sessionStorage.removeItem('remember_device_after_2fa')
+                sessionStorage.removeItem('user_id_for_trust')
             }
 
             // Success!
