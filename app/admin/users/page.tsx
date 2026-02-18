@@ -6,6 +6,8 @@ import { Loader2, Mail, Shield, User, ArrowLeft, Trash2, Edit, Plus, UserPlus, X
 import Link from 'next/link'
 import { usePermissions } from '@/hooks/usePermissions'
 import { inviteUserToOrg, deleteUser, resendInvitation, updateOrgMember } from '@/app/actions/admin'
+import { es, enUS, fr, ru } from 'date-fns/locale'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface Profile {
     id: string
@@ -24,6 +26,10 @@ interface Organization {
 export default function AdminUsersPage() {
     const supabase = createClient()
     const { isSuperAdmin, loading: permLoading } = usePermissions()
+    const { t, language } = useI18n()
+
+    // Map language to date-fns locale
+    const dateLocale = language === 'es' ? es : language === 'fr' ? fr : language === 'ru' ? ru : enUS
 
     const [loading, setLoading] = useState(true)
     const [users, setUsers] = useState<Profile[]>([])
@@ -66,14 +72,14 @@ export default function AdminUsersPage() {
             })
 
             if (result.success) {
-                alert('Usuario actualizado correctamente')
+                alert(t('admin.users.alerts.update_success'))
                 setEditingUser(null)
                 fetchData()
             } else {
                 alert('Error: ' + result.message)
             }
         } catch (err: any) {
-            alert('Error al actualizar: ' + err.message)
+            alert(t('admin.users.alerts.update_error') + ': ' + err.message)
         } finally {
             setUpdating(false)
         }
@@ -146,7 +152,7 @@ export default function AdminUsersPage() {
         setResendingId(user.id)
         try {
             const result = await resendInvitation(user.email)
-            alert(result.message)
+            alert(t('admin.users.alerts.resend_success'))
         } catch (err: any) {
             alert('Error: ' + err.message)
         } finally {
@@ -155,7 +161,7 @@ export default function AdminUsersPage() {
     }
 
     const handleDeleteUser = async (user: Profile) => {
-        if (!confirm(`¿Estás seguro de eliminar permanentemente a ${user.full_name || user.email}? Esta acción no se puede deshacer.`)) {
+        if (!confirm(t('admin.users.alerts.delete_confirm', { name: user.full_name || user.email }))) {
             return
         }
 
@@ -183,7 +189,7 @@ export default function AdminUsersPage() {
     if (!isSuperAdmin) {
         return (
             <div className="p-8 text-center text-red-500 font-bold">
-                Acceso denegado. Solo Super Admins.
+                {t('admin.organizations.access_denied')}
             </div>
         )
     }
@@ -194,17 +200,17 @@ export default function AdminUsersPage() {
                 <div>
                     <Link href="/admin/organizations" className="text-slate-500 hover:text-slate-900 flex items-center gap-2 mb-2 font-bold text-sm">
                         <ArrowLeft className="w-4 h-4" />
-                        Volver al Panel
+                        {t('admin.users.back_to_panel')}
                     </Link>
-                    <h1 className="text-3xl font-black text-slate-900 dark:text-white leading-none">Usuarios Globales</h1>
-                    <p className="text-slate-500 mt-1">Gestión de todos los usuarios registrados en la plataforma.</p>
+                    <h1 className="text-3xl font-black text-slate-900 dark:text-white leading-none">{t('admin.users.title')}</h1>
+                    <p className="text-slate-500 mt-1">{t('admin.users.subtitle')}</p>
                 </div>
                 <button
                     onClick={() => setIsInviteModalOpen(true)}
                     className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-indigo-100 dark:shadow-none transition-all hover:scale-105"
                 >
                     <UserPlus className="w-5 h-5" />
-                    Invitar Usuario
+                    {t('admin.users.new_user')}
                 </button>
             </div>
 
@@ -219,10 +225,10 @@ export default function AdminUsersPage() {
                 <table className="w-full">
                     <thead className="bg-slate-50 border-b border-slate-100">
                         <tr>
-                            <th className="text-left px-6 py-3 text-xs font-black text-slate-400 uppercase">Usuario</th>
-                            <th className="text-left px-6 py-3 text-xs font-black text-slate-400 uppercase">Rol</th>
-                            <th className="text-left px-6 py-3 text-xs font-black text-slate-400 uppercase">Fecha Registro</th>
-                            <th className="text-right px-6 py-3 text-xs font-black text-slate-400 uppercase">Acciones</th>
+                            <th className="text-left px-6 py-3 text-xs font-black text-slate-400 uppercase">{t('admin.users.table.user')}</th>
+                            <th className="text-left px-6 py-3 text-xs font-black text-slate-400 uppercase">{t('admin.users.table.role')}</th>
+                            <th className="text-left px-6 py-3 text-xs font-black text-slate-400 uppercase">{t('admin.users.table.reg_date')}</th>
+                            <th className="text-right px-6 py-3 text-xs font-black text-slate-400 uppercase">{t('admin.users.table.actions')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -234,7 +240,7 @@ export default function AdminUsersPage() {
                                             <User className="w-4 h-4 text-slate-400" />
                                         </div>
                                         <div>
-                                            <p className="font-bold text-slate-900 dark:text-white">{user.full_name || 'Sin nombre'}</p>
+                                            <p className="font-bold text-slate-900 dark:text-white">{user.full_name || t('admin.users.table.no_name')}</p>
                                             <p className="text-xs text-slate-500 font-mono">{user.email}</p>
                                         </div>
                                     </div>
@@ -244,11 +250,11 @@ export default function AdminUsersPage() {
                                         user.role === 'admin' ? 'bg-indigo-100 text-indigo-700' :
                                             'bg-slate-100 text-slate-600'
                                         }`}>
-                                        {user.role}
+                                        {t(`admin.users.roles.${user.role}` as any)}
                                     </span>
                                 </td>
                                 <td className="px-6 py-4 text-sm text-slate-500">
-                                    {new Date(user.created_at).toLocaleDateString()}
+                                    {new Date(user.created_at).toLocaleDateString(language === 'es' ? 'es-ES' : language === 'fr' ? 'fr-FR' : language === 'ru' ? 'ru' : 'en-US')}
                                 </td>
                                 <td className="px-6 py-4 text-right">
                                     <div className="flex items-center justify-end gap-2">
@@ -291,17 +297,17 @@ export default function AdminUsersPage() {
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                     <div className="bg-white dark:bg-zinc-900 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 animate-in zoom-in-95">
                         <div className="p-6 border-b border-slate-100 dark:border-zinc-800 flex justify-between items-center bg-slate-50 dark:bg-zinc-950/30">
-                            <h2 className="text-xl font-black text-slate-900 dark:text-white">Invitar Nuevo Usuario</h2>
+                            <h2 className="text-xl font-black text-slate-900 dark:text-white">{t('admin.users.invite_modal.title')}</h2>
                             <button onClick={() => setIsInviteModalOpen(false)} className="p-2 hover:bg-slate-200 dark:hover:bg-zinc-800 rounded-full">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
                         <form onSubmit={handleInvite} className="p-8 space-y-4">
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Nombre Completo</label>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.invite_modal.name_label')}</label>
                                 <input
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500"
-                                    placeholder="Nombre del usuario"
+                                    placeholder={t('admin.organizations.create_modal.owner_placeholder')}
                                     value={inviteName}
                                     onChange={e => setInviteName(e.target.value)}
                                     required
@@ -309,11 +315,11 @@ export default function AdminUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Email</label>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.invite_modal.email_label')}</label>
                                 <input
                                     type="email"
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500"
-                                    placeholder="email@ejemplo.com"
+                                    placeholder={t('admin.organizations.create_modal.email_placeholder')}
                                     value={inviteEmail}
                                     onChange={e => setInviteEmail(e.target.value)}
                                     required
@@ -321,22 +327,22 @@ export default function AdminUsersPage() {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Rol</label>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.invite_modal.role_label')}</label>
                                     <select
                                         className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500 appearance-none"
                                         value={inviteRole}
                                         onChange={e => setInviteRole(e.target.value)}
                                     >
-                                        <option value="medico">Médico</option>
-                                        <option value="fisio">Fisio</option>
-                                        <option value="readaptador">Readaptador</option>
-                                        <option value="nutricionista">Nutricionista</option>
-                                        <option value="admin">Administrador (Club)</option>
-                                        <option value="superadmin">Super Admin (Plataforma)</option>
+                                        <option value="medico">{t('admin.users.roles.medico')}</option>
+                                        <option value="fisio">{t('admin.users.roles.fisio')}</option>
+                                        <option value="readaptador">{t('admin.users.roles.readaptador')}</option>
+                                        <option value="nutricionista">{t('admin.users.roles.nutricionista')}</option>
+                                        <option value="admin">{t('admin.users.roles.admin')}</option>
+                                        <option value="superadmin">{t('admin.users.roles.superadmin')}</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Organización</label>
+                                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.invite_modal.org_label')}</label>
                                     <select
                                         className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500 appearance-none"
                                         value={inviteOrg}
@@ -356,14 +362,14 @@ export default function AdminUsersPage() {
                                     onClick={() => setIsInviteModalOpen(false)}
                                     className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
                                 >
-                                    Cancelar
+                                    {t('admin.users.invite_modal.cancel_btn')}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={inviting}
                                     className="flex-1 bg-indigo-600 text-white px-4 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 dark:shadow-none hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
                                 >
-                                    {inviting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enviar Invitación'}
+                                    {inviting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('admin.users.invite_modal.send_btn')}
                                 </button>
                             </div>
                         </form>
@@ -379,7 +385,7 @@ export default function AdminUsersPage() {
                             <div>
                                 <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
                                     <Edit2 className="w-5 h-5 text-indigo-600" />
-                                    Editar Perfil Global
+                                    {t('admin.users.edit_modal.title')}
                                 </h2>
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">ID: {editingUser.id}</p>
                             </div>
@@ -389,7 +395,7 @@ export default function AdminUsersPage() {
                         </div>
                         <form onSubmit={handleSaveMember} className="p-8 space-y-4">
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Nombre Completo</label>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.edit_modal.name_label')}</label>
                                 <input
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500"
                                     value={editName}
@@ -398,7 +404,7 @@ export default function AdminUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Email</label>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.edit_modal.email_label')}</label>
                                 <input
                                     type="email"
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500"
@@ -408,23 +414,23 @@ export default function AdminUsersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Rol Global</label>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">{t('admin.users.edit_modal.role_label')}</label>
                                 <select
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl px-4 py-3 font-bold outline-none focus:ring-2 focus:ring-indigo-500 appearance-none"
                                     value={editRole}
                                     onChange={e => setEditRole(e.target.value)}
                                 >
-                                    <option value="owner">Owner (Admin Club)</option>
-                                    <option value="admin">Admin (Club)</option>
-                                    <option value="staff">Staff Técnico</option>
-                                    <option value="medico">Médico</option>
-                                    <option value="fisio">Fisio</option>
-                                    <option value="readaptador">Readaptador</option>
-                                    <option value="preparador">Prep. Físico</option>
-                                    <option value="nutricionista">Nutricionista</option>
-                                    <option value="analista">Analista</option>
-                                    <option value="jugador">Jugador</option>
-                                    <option value="superadmin">Super Admin (Plataforma)</option>
+                                    <option value="owner">{t('admin.users.roles.owner')}</option>
+                                    <option value="admin">{t('admin.users.roles.admin')}</option>
+                                    <option value="staff">{t('admin.users.roles.staff')}</option>
+                                    <option value="medico">{t('admin.users.roles.medico')}</option>
+                                    <option value="fisio">{t('admin.users.roles.fisio')}</option>
+                                    <option value="readaptador">{t('admin.users.roles.readaptador')}</option>
+                                    <option value="preparador">{t('admin.users.roles.preparador')}</option>
+                                    <option value="nutricionista">{t('admin.users.roles.nutricionista')}</option>
+                                    <option value="analista">{t('admin.users.roles.analista')}</option>
+                                    <option value="jugador">{t('admin.users.roles.jugador')}</option>
+                                    <option value="superadmin">{t('admin.users.roles.superadmin')}</option>
                                 </select>
                             </div>
 
@@ -434,7 +440,7 @@ export default function AdminUsersPage() {
                                     onClick={() => setEditingUser(null)}
                                     className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
                                 >
-                                    Cancelar
+                                    {t('admin.users.edit_modal.cancel_btn')}
                                 </button>
                                 <button
                                     type="submit"
@@ -442,7 +448,7 @@ export default function AdminUsersPage() {
                                     className="flex-1 bg-indigo-600 text-white px-4 py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 dark:shadow-none hover:bg-black transition-all flex items-center justify-center gap-2"
                                 >
                                     {updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                                    {updating ? 'Guardando...' : 'Guardar Cambios'}
+                                    {updating ? t('admin.users.edit_modal.saving') : t('admin.users.edit_modal.save_btn')}
                                 </button>
                             </div>
                         </form>

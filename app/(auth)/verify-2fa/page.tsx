@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Mail, Loader2, ShieldCheck, KeyRound, Fingerprint } from 'lucide-react'
 import { base64URLToBuffer, bufferToBase64URL } from '@/lib/utils'
 import { useTrustedDevice } from '@/hooks/useTrustedDevice'
+import { useWebAuthn } from '@/hooks/useWebAuthn'
 
 export default function Verify2FAPage() {
     const [code, setCode] = useState('')
@@ -18,6 +19,7 @@ export default function Verify2FAPage() {
 
     const [hasPasskeys, setHasPasskeys] = useState(false)
     const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
+    const { authenticate: customWebAuthnVerify, hasCredentials: hasCustomPasskeys } = useWebAuthn()
 
 
     useEffect(() => {
@@ -28,99 +30,98 @@ export default function Verify2FAPage() {
                     const webauthnFactors = data.all.filter(f => f.factor_type === 'webauthn' && f.status === 'verified')
                     if (webauthnFactors.length > 0) {
                         setHasPasskeys(true)
+                        return
                     }
+                }
+
+                // If native not found, hasCustomPasskeys will be checked by useWebAuthn automatically
+                // but we might want to sync the hasPasskeys state
+                if (hasCustomPasskeys) {
+                    setHasPasskeys(true)
                 }
             }
         }
         checkPasskeys()
-    }, [supabase])
+    }, [supabase, hasCustomPasskeys])
+
+    useEffect(() => {
+        // Auto-trigger Passkey verification if it exists
+        if (hasPasskeys && !isVerifyingPasskey) {
+            handlePasskeyVerify()
+        }
+    }, [hasPasskeys])
 
     const handlePasskeyVerify = async () => {
         setIsVerifyingPasskey(true)
         setError(null)
         try {
-            // 1. List factors to get the ID
+            // 1. Try Native Supabase MFA First
             const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
-            if (listError) throw listError
+            const webauthnFactor = factors?.all.find(f => f.factor_type === 'webauthn' && f.status === 'verified')
 
-            const webauthnFactor = factors.all.find(f => f.factor_type === 'webauthn' && f.status === 'verified')
-            if (!webauthnFactor) throw new Error('No se encontró ninguna Passkey verificada.')
-
-            // 2. Challenge
-            const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
-                factorId: webauthnFactor.id
-            })
-            if (challengeError) throw challengeError
-
-            const webauthnChallenge = (challengeData as any).webauthn
-            if (!webauthnChallenge) throw new Error('Error al iniciar biometría (desafío inválido).')
-
-            const publicKey = webauthnChallenge.credential_options.publicKey
-
-            if (!publicKey) throw new Error('Error al iniciar biometría (configuración incompleta).')
-
-            if (typeof publicKey.challenge === 'string') {
-                publicKey.challenge = base64URLToBuffer(publicKey.challenge)
-            }
-            if (publicKey.allowCredentials) {
-                publicKey.allowCredentials = publicKey.allowCredentials.map((c: any) => {
-                    if (typeof c.id === 'string') c.id = base64URLToBuffer(c.id)
-                    return c
+            if (webauthnFactor) {
+                // ... (existing native verification logic)
+                const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+                    factorId: webauthnFactor.id
                 })
-            }
+                if (challengeError) throw challengeError
 
-            // 3. Authenticate (Get Assertion)
-            let credential
-            try {
-                credential = await navigator.credentials.get({
-                    publicKey: publicKey
-                })
-            } catch (e) {
-                console.warn('Authentication cancelled', e)
-                return
-            }
+                const webauthnChallenge = (challengeData as any).webauthn
+                const publicKey = webauthnChallenge.credential_options.publicKey
 
-            if (!credential) throw new Error('No se recibieron credenciales.')
-
-            // 4. Verify
-            const rawId = bufferToBase64URL((credential as any).rawId)
-            const authenticatorData = bufferToBase64URL((credential as any).response.authenticatorData)
-            const clientDataJSON = bufferToBase64URL((credential as any).response.clientDataJSON)
-            const signature = bufferToBase64URL((credential as any).response.signature)
-            const userHandle = (credential as any).response.userHandle ? bufferToBase64URL((credential as any).response.userHandle) : undefined
-
-            const verifyResponse = await supabase.auth.mfa.verify({
-                factorId: webauthnFactor.id,
-                challengeId: challengeData.id,
-                webauthn: {
-                    rpId: webauthnChallenge.rpId || location.hostname,
-                    credential_response: {
-                        id: (credential as any).id,
-                        rawId,
-                        type: (credential as any).type,
-                        response: {
-                            authenticatorData,
-                            clientDataJSON,
-                            signature,
-                            userHandle
-                        }
-                    } as any,
-                    type: 'request'
+                if (typeof publicKey.challenge === 'string') publicKey.challenge = base64URLToBuffer(publicKey.challenge)
+                if (publicKey.allowCredentials) {
+                    publicKey.allowCredentials = publicKey.allowCredentials.map((c: any) => {
+                        if (typeof c.id === 'string') c.id = base64URLToBuffer(c.id)
+                        return c
+                    })
                 }
-            })
 
-            if (verifyResponse.error) throw verifyResponse.error
+                const credential = await navigator.credentials.get({ publicKey })
+                if (!credential) throw new Error('No se recibieron credenciales.')
 
-            // Check if we should trust this device
+                const verifyResponse = await supabase.auth.mfa.verify({
+                    factorId: webauthnFactor.id,
+                    challengeId: challengeData.id,
+                    webauthn: {
+                        rpId: webauthnChallenge.rpId || location.hostname,
+                        credential_response: {
+                            id: (credential as any).id,
+                            rawId: bufferToBase64URL((credential as any).rawId),
+                            type: (credential as any).type,
+                            response: {
+                                authenticatorData: bufferToBase64URL((credential as any).response.authenticatorData),
+                                clientDataJSON: bufferToBase64URL((credential as any).response.clientDataJSON),
+                                signature: bufferToBase64URL((credential as any).response.signature),
+                                userHandle: (credential as any).response.userHandle ? bufferToBase64URL((credential as any).response.userHandle) : undefined
+                            }
+                        } as any,
+                        type: 'request'
+                    }
+                })
+
+                if (verifyResponse.error) throw verifyResponse.error
+            } else if (hasCustomPasskeys) {
+                // 2. Try Custom WebAuthn
+                const result = await customWebAuthnVerify()
+                if (!result || !result.success) throw new Error('Error en la autenticación biométrica custom.')
+            } else {
+                throw new Error('No se encontró ninguna Passkey verificada.')
+            }
+
+            // Success common path
             const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
-            const userId = sessionStorage.getItem('user_id_for_trust')
+            const userId = sessionStorage.getItem('user_id_for_trust') || (await supabase.auth.getUser()).data.user?.id
+
             if (shouldRemember === 'true' && userId) {
                 await trustDevice(userId)
                 sessionStorage.removeItem('remember_device_after_2fa')
                 sessionStorage.removeItem('user_id_for_trust')
             }
 
-            // Success!
+            // Set verification cookie manually for custom WebAuthn if needed
+            document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+
             router.push('/')
             router.refresh()
 

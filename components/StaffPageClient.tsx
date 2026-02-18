@@ -8,9 +8,10 @@ import StaffForm from '@/components/StaffForm'
 
 interface StaffPageClientProps {
     staffList: any[]
+    onRefresh?: () => void
 }
 
-export default function StaffPageClient({ staffList }: StaffPageClientProps) {
+export default function StaffPageClient({ staffList, onRefresh }: StaffPageClientProps) {
     const [searchTerm, setSearchTerm] = useState('')
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [editingStaff, setEditingStaff] = useState<any>(null)
@@ -18,7 +19,7 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
     const supabase = createClient()
 
     const filteredStaff = staffList.filter(s =>
-        `${s.first_name} ${s.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        `${s.first_name || ''} ${s.last_name || ''}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.role?.toLowerCase().includes(searchTerm.toLowerCase())
     )
 
@@ -38,6 +39,7 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
         try {
             const { error } = await supabase.from('staff').delete().eq('id', id)
             if (error) throw error
+            if (onRefresh) onRefresh()
             router.refresh()
         } catch (error: any) {
             alert('Error al eliminar: ' + error.message)
@@ -46,6 +48,7 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
 
     return (
         <div className="space-y-8 animate-fade-in pb-10">
+
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -137,7 +140,10 @@ export default function StaffPageClient({ staffList }: StaffPageClientProps) {
                         </div>
                         <div className="p-6">
                             <StaffForm
-                                onSuccess={() => setIsModalOpen(false)}
+                                onSuccess={() => {
+                                    setIsModalOpen(false)
+                                    if (onRefresh) onRefresh()
+                                }}
                                 initialData={editingStaff}
                             />
                         </div>

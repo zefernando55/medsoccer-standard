@@ -15,6 +15,13 @@ export default async function NutritionOverview() {
         .eq('id', user.id)
         .single()
 
+    // 0. Only specific roles can access
+    const isSuperAdminEmail = user.email === 'zefernando55@icloud.com' || user.email === 'zefernando55@gmail.com'
+    const allowedRoles = ['nutricionista', 'medico', 'owner', 'admin', 'superadmin']
+    if (!allowedRoles.includes(profile?.role || '') && !isSuperAdminEmail) {
+        redirect('/')
+    }
+
     let organizationId = profile?.current_organization_id
 
     // Fallback for Super Admin

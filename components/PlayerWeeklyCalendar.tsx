@@ -10,9 +10,10 @@ interface PlayerWeeklyCalendarProps {
     playerId: string
     sessions: any[]
     treatments: any[]
+    calendarEvents?: any[]
 }
 
-export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }: PlayerWeeklyCalendarProps) {
+export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, calendarEvents = [] }: PlayerWeeklyCalendarProps) {
     const [currentDate, setCurrentDate] = useState(new Date())
     const [updatingRpe, setUpdatingRpe] = useState<any>(null)
     const [rpeValue, setRpeValue] = useState(5)
@@ -55,7 +56,49 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
     const eventsByDay = useMemo(() => {
         const grouped: Record<string, any[]> = {}
 
-        // Filter sessions for this week
+        // Create a set of linked event IDs to avoid duplicates
+        const linkedEventIds = new Set()
+        sessions.forEach(s => { if (s.event_id) linkedEventIds.add(s.event_id) })
+        treatments.forEach(t => { if (t.event_id) linkedEventIds.add(t.event_id) })
+
+        // 1. Add Calendar Events (only if not already represented by a session/treatment)
+        calendarEvents.forEach(e => {
+            // Skip if this event is already a registered session or treatment
+            if (linkedEventIds.has(e.id)) return
+
+            const dateStr = e.event_date.split('T')[0]
+            if (!grouped[dateStr]) grouped[dateStr] = []
+
+            let type = 'team'
+            let color = 'bg-emerald-500'
+            let label = t('players.detail.group_session')
+
+            if (e.event_type === 'physiotherapy') {
+                type = 'treatment'
+                color = 'bg-red-500'
+                label = t('nav.treatments') || 'Tratamiento'
+            } else if (e.event_type === 'prevention') {
+                type = 'prevention'
+                color = 'bg-primary/50'
+                label = t('players.detail.prevention') || 'Prevención'
+            } else if (e.event_type === 'readaptation') {
+                type = 'readaptation'
+                color = 'bg-orange-500'
+                label = t('players.detail.readaptation') || 'Readaptación'
+            }
+
+            grouped[dateStr].push({
+                ...e,
+                idStr: `event-${e.id}`,
+                time: e.event_time?.substring(0, 5) || '10:00',
+                title: e.title || label,
+                type,
+                color,
+                staffName: 'Cuerpo Técnico'
+            })
+        })
+
+        // 2. Filter individual sessions for this week
         sessions.forEach(s => {
             const dateStr = s.session_date.split('T')[0]
             if (!grouped[dateStr]) grouped[dateStr] = []
@@ -85,7 +128,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
             })
         })
 
-        // Filter treatments for this week
+        // 3. Filter treatments for this week
         treatments.forEach(t => {
             const dateStr = t.treatment_date.split('T')[0]
             if (!grouped[dateStr]) grouped[dateStr] = []
@@ -107,7 +150,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
         })
 
         return grouped
-    }, [sessions, treatments])
+    }, [sessions, treatments, calendarEvents, t])
 
     const handleRpeSubmit = async () => {
         if (!updatingRpe) return
@@ -246,7 +289,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments }:
                                                     <div className="flex items-start gap-2 text-[11px]">
                                                         <Target className="w-3.5 h-3.5 text-primary shrink-0" />
                                                         <p className="text-muted-foreground leading-snug">
-                                                            {event.objective || event.notes || t('players.load.no_data')}
+                                                            {event.objective || event.notes || t('load.no_data')}
                                                         </p>
                                                     </div>
 

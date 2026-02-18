@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { useWebAuthn } from '@/hooks/useWebAuthn'
 import { Fingerprint, Plus, Trash2, Loader2, Shield, Check } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 export default function WebAuthnManager() {
+    const { t } = useI18n()
     const { isAvailable, hasCredentials, loading, registerCredential, removeCredential, checkCredentials } = useWebAuthn()
     const [registering, setRegistering] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -23,7 +25,7 @@ export default function WebAuthnManager() {
             setTimeout(() => setSuccess(false), 3000)
         } catch (err: any) {
             console.error('Error registering passkey:', err)
-            setError(err.message || 'Error al registrar passkey')
+            setError(err.message || t('common.error'))
         } finally {
             setRegistering(false)
         }
@@ -35,9 +37,9 @@ export default function WebAuthnManager() {
                 <div className="flex items-start gap-3">
                     <Shield className="w-5 h-5 text-yellow-600 mt-0.5" />
                     <div>
-                        <h3 className="font-semibold text-yellow-900">Passkeys no disponibles</h3>
+                        <h3 className="font-semibold text-yellow-900">{t('security.webauthn.not_available_title')}</h3>
                         <p className="text-sm text-yellow-700 mt-1">
-                            Tu navegador no soporta Passkeys (WebAuthn). Actualiza tu navegador o usa uno moderno como Chrome, Safari, o Edge.
+                            {t('security.webauthn.not_available_desc')}
                         </p>
                     </div>
                 </div>
@@ -52,10 +54,10 @@ export default function WebAuthnManager() {
                 <div>
                     <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                         <Fingerprint className="w-5 h-5 text-blue-600" />
-                        Passkeys (Face ID / Touch ID)
+                        {t('security.webauthn.passkeys_label')}
                     </h3>
                     <p className="text-sm text-gray-600 mt-1">
-                        Inicia sesión de forma segura usando biometría
+                        {t('security.webauthn.passkeys_desc')}
                     </p>
                 </div>
             </div>
@@ -69,8 +71,8 @@ export default function WebAuthnManager() {
                                 <Check className="w-5 h-5 text-green-600" />
                             </div>
                             <div>
-                                <p className="font-medium text-green-900">Passkey configurado</p>
-                                <p className="text-sm text-green-700">Puedes usar Face ID o Touch ID para iniciar sesión</p>
+                                <p className="font-medium text-green-900">{t('security.webauthn.status_configured')}</p>
+                                <p className="text-sm text-green-700">{t('security.webauthn.status_configured_desc')}</p>
                             </div>
                         </>
                     ) : (
@@ -79,8 +81,8 @@ export default function WebAuthnManager() {
                                 <Fingerprint className="w-5 h-5 text-gray-600" />
                             </div>
                             <div>
-                                <p className="font-medium text-gray-900">Sin Passkey</p>
-                                <p className="text-sm text-gray-600">Configura un Passkey para login más rápido y seguro</p>
+                                <p className="font-medium text-gray-900">{t('security.webauthn.status_empty')}</p>
+                                <p className="text-sm text-gray-600">{t('security.webauthn.status_empty_desc')}</p>
                             </div>
                         </>
                     )}
@@ -97,7 +99,7 @@ export default function WebAuthnManager() {
             {/* Success Message */}
             {success && (
                 <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-                    <p className="text-sm text-green-700">✅ Passkey registrado exitosamente</p>
+                    <p className="text-sm text-green-700">✅ {t('security.webauthn.register_success')}</p>
                 </div>
             )}
 
@@ -112,12 +114,12 @@ export default function WebAuthnManager() {
                         {registering ? (
                             <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                Configurando...
+                                {t('security.webauthn.setting_up')}
                             </>
                         ) : (
                             <>
                                 <Plus className="w-4 h-4" />
-                                Configurar Passkey
+                                {t('security.webauthn.setup_btn')}
                             </>
                         )}
                     </button>
@@ -126,12 +128,12 @@ export default function WebAuthnManager() {
 
             {/* Info */}
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                <h4 className="font-medium text-blue-900 mb-2">¿Qué son los Passkeys?</h4>
+                <h4 className="font-medium text-blue-900 mb-2">{t('security.webauthn.what_are_passkeys')}</h4>
                 <ul className="text-sm text-blue-700 space-y-1">
-                    <li>• Inicia sesión con Face ID, Touch ID o Windows Hello</li>
-                    <li>• Más seguro que contraseñas tradicionales</li>
-                    <li>• No necesitas recordar contraseñas</li>
-                    <li>• Protegido por el hardware de tu dispositivo</li>
+                    <li>• {t('security.webauthn.benefit_biometry')}</li>
+                    <li>• {t('security.webauthn.benefit_secure')}</li>
+                    <li>• {t('security.webauthn.benefit_no_passwords')}</li>
+                    <li>• {t('security.webauthn.benefit_hardware')}</li>
                 </ul>
             </div>
         </div>

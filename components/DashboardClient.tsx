@@ -252,7 +252,13 @@ export default function DashboardClient({
                                                         )}
                                                         <span className="text-sm font-bold text-foreground">{player.name}</span>
                                                     </div>
-                                                    <span className="text-xs font-black text-red-600">{player.acwr}</span>
+                                                    <div className="text-right">
+                                                        <div className="text-xs font-black text-red-600">ACWR: {player.acwr}</div>
+                                                        <div className="flex flex-col items-end gap-0.5 mt-1">
+                                                            {player.wellnessScore < 40 && <span className="text-[9px] font-bold bg-red-100 text-red-700 px-1.5 rounded uppercase">Wellness: {player.wellnessScore}</span>}
+                                                            {player.monotony > 2 && <span className="text-[9px] font-bold bg-orange-100 text-orange-700 px-1.5 rounded uppercase">Monotonía: {player.monotony}</span>}
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </Link>
                                         ))}
@@ -283,7 +289,13 @@ export default function DashboardClient({
                                                         )}
                                                         <span className="text-sm font-bold text-foreground">{player.name}</span>
                                                     </div>
-                                                    <span className="text-xs font-black text-amber-600">{player.acwr}</span>
+                                                    <div className="text-right">
+                                                        <div className="text-xs font-black text-amber-600">ACWR: {player.acwr}</div>
+                                                        <div className="flex flex-col items-end gap-0.5 mt-1">
+                                                            {(player.wellnessScore < 60 && player.acwr > 1.2) && <span className="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 rounded uppercase">Wellness: {player.wellnessScore}</span>}
+                                                            {player.monotony > 2 && <span className="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 rounded uppercase">Monotonía: {player.monotony}</span>}
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </Link>
                                         ))}

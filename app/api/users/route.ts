@@ -167,13 +167,21 @@ export async function POST(request: NextRequest) {
 
         // 4. Create organization membership if organizationId provided
         if (organizationId) {
-            await supabaseAdmin
+            const { error: memberError } = await supabaseAdmin
                 .from('organization_members')
                 .insert({
                     organization_id: organizationId,
                     user_id: userId,
                     role: profileRole
                 })
+
+            if (memberError) {
+                console.error('Error creating organization membership:', memberError)
+                return NextResponse.json(
+                    { error: `Error creando membresía: ${memberError.message}` },
+                    { status: 500 }
+                )
+            }
         }
 
         return NextResponse.json({

@@ -6,26 +6,46 @@ import SupplementsClient from './SupplementsClient'
 export default async function SupplementsPage() {
     const supabase = await createClient()
 
+    // Get current user + organization
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('current_organization_id')
+        .eq('id', user.id)
+        .single()
+
+    const organizationId = profile?.current_organization_id
+    if (!organizationId) return null
+
+    // Only supplements belonging to THIS organization's players
     const { data: supplements } = await supabase
         .from('nutrition_supplements')
         .select('*, player:players(name, photo_url), supplement_items:nutrition_supplement_items(*)')
+        .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
 
+    // Only players from THIS organization
     const { data: players } = await supabase
         .from('players')
         .select('id, name')
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .order('name')
 
+    // Only catalog items from THIS organization
     const { data: catalog } = await supabase
         .from('supplements')
         .select('*')
+        .eq('organization_id', organizationId)
         .order('name')
 
-    // Fetch methodology types - first try org specific, then global
-    let { data: types } = await supabase
+    // Methodology supplement types from THIS organization only — no fallback to other orgs
+    const { data: types } = await supabase
         .from('methodology_supplement_types')
         .select('*')
+        .eq('organization_id', organizationId)
         .order('sort_order')
 
     return (

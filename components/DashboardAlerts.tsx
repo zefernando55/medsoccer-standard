@@ -35,7 +35,7 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                 <div className="p-4 border-b border-border flex justify-between items-center bg-muted/30">
                     <h3 className="font-semibold text-foreground flex items-center gap-2">
                         <Bell className="w-4 h-4 text-warning" />
-                        {showHistory ? t('nav.alerts.history_title' as any) : t('nav.alerts.today_title' as any)}
+                        {showHistory ? t('alerts.history_title' as any) : t('alerts.today_title' as any)}
                     </h3>
                     {!showHistory && todayAlerts.length > 0 && (
                         <span className="flex h-2 w-2 rounded-full bg-danger animate-pulse"></span>
@@ -45,7 +45,7 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                             onClick={() => setShowHistory(false)}
                             className="text-[10px] font-bold text-primary uppercase tracking-wider hover:underline"
                         >
-                            {t('nav.alerts.back_to_today' as any)}
+                            {t('alerts.back_to_today' as any)}
                         </button>
                     )}
                 </div>
@@ -53,7 +53,7 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                 <div className="divide-y divide-border overflow-y-auto flex-1 h-[300px]">
                     {listToDisplay.length === 0 ? (
                         <div className="p-8 text-center text-muted-foreground text-sm">
-                            {showHistory ? t('nav.alerts.no_history' as any) : t('nav.alerts.no_today' as any)}
+                            {showHistory ? t('alerts.no_history' as any) : t('alerts.no_today' as any)}
                         </div>
                     ) : (
                         listToDisplay.map((alert, i) => {
@@ -117,12 +117,12 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                             onClick={() => setShowHistory(true)}
                             className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
                         >
-                            {t('nav.alerts.view_full_history' as any)}
+                            {t('alerts.view_full_history' as any)}
                         </button>
                     </div>
                 ) : (
                     <div className="p-3 bg-muted/30 border-t border-border text-center">
-                        <p className="text-[10px] text-muted-foreground font-medium">{t('nav.alerts.showing_last' as any)}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium">{t('alerts.showing_last' as any)}</p>
                     </div>
                 )}
             </div>

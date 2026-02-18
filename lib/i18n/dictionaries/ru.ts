@@ -3,6 +3,7 @@ import { Dictionary } from './es'
 export const ru: Dictionary = {
     common: {
         loading: 'Загрузка...',
+        success: 'Успех',
         error: 'Ошибка',
         save: 'Сохранить',
         saving: 'Сохранение...',
@@ -17,6 +18,8 @@ export const ru: Dictionary = {
         search: 'Поиск...',
         filter: 'Фильтр',
         actions: 'Действия',
+        update: 'Обновить',
+        refresh: 'Обновить',
         confirm_delete: 'Вы уверены, что хотите удалить это?',
         no_data: 'Нет данных',
         required: 'Обязательно',
@@ -108,24 +111,103 @@ export const ru: Dictionary = {
         calendar: 'Календарь',
         notifications: 'Уведомления',
         nutrition: 'Питание',
-        alerts: {
-            today_title: 'Сегодняшние Оповещения',
-            history_title: 'История Оповещений',
-            back_to_today: 'Вернуться к Сегодня',
-            no_today: 'Нет оповещений на сегодня',
-            no_history: 'История оповещений пуста',
-            view_full_history: 'Посмотреть полную историю',
-            showing_last: 'Показываются последние оповещения',
-        },
-        charts: {
-            wellness_label: 'Самочувствие',
-            load_label: 'Нагрузка',
-            wellness_avg: 'Среднее Самочувствие',
-            load_chronic: 'Хроническая Нагрузка',
-        },
-        light_mode: 'Светлый Режим',
-        dark_mode: 'Тёмный Режим',
+        security: 'Безопасность',
+        super_admin: 'Супер Админ',
+        medical_dashboard: 'Медицинская панель'
     },
+    medical: {
+        title: 'Медицинская панель',
+        subtitle: 'Medsoccer Pro Performance',
+        stats: {
+            active_injuries: 'Активные травмы',
+            players: 'Игроки',
+            monthly_consultations: 'Консультации в этом месяце',
+            visits: 'Визиты',
+            accumulated_total: 'Общий итог'
+        },
+        actions: {
+            new_injury: 'Новая травма',
+            new_consultation: 'Новая консультация',
+            analytics: 'Аналитика',
+            cpk_control: 'Контроль КФК'
+        },
+        player_selection: {
+            title: 'Выбор игрока',
+            subtitle: 'Фильтровать историю по игроку',
+            search_placeholder: 'Поиск игрока...',
+            no_players: 'Нет доступных игроков',
+            default_name: 'Игрок'
+        },
+        tabs: {
+            antecedents: 'Анамнез',
+            injuries: 'Травмы',
+            consultations: 'Консультации',
+            analytics: 'Аналитика',
+            cpk_control: 'Контроль КФК'
+        },
+        expedient: 'Досье',
+        syncing: 'Синхронизация досье...',
+        empty_states: {
+            injuries: 'Активные или исторические травмы не зарегистрированы.',
+            consultations: 'История консультаций пуста.',
+            analytics: 'Аналитика не загружена.',
+            cpk: 'Нет записей контроля КФК.',
+            select_player: 'Выберите игрока для просмотра истории'
+        },
+        questionnaire: {
+            title: 'Медицинский опросник (PDF)',
+            subtitle: 'Юридический документ и подробный анамнез',
+            preview: 'Предпросмотр',
+            send_to_player: 'Отправить игроку',
+            upload_pdf: 'Загрузить PDF',
+            update: 'Обновить',
+            pending: 'Ожидание получения медицинского опросника.',
+            sending_method: 'Метод отправки',
+            app_mobile: 'Мобильное приложение',
+            email: 'Email'
+        },
+        modal: {
+            detailed_report: 'Подробный медицинский отчет',
+            injury_report: 'Отчет о травме',
+            consultation_registry: 'Реестр консультаций',
+            biochemical_analytics: 'Биохимическая аналитика',
+            muscle_damage_control: 'Контроль повреждения мышц',
+            player_file: 'Карточка игрока',
+            registration_date: 'Дата регистрации',
+            severity_status: 'Тяжесть / Статус',
+            clinical_diagnosis: 'Клинический диагноз',
+            main_reason: 'Основная причина консультации',
+            notes: 'Заметки регистрации',
+            not_specified: 'Детали не указаны',
+            close: 'Закрыть детали'
+        },
+        alerts: {
+            delete_confirm: 'Вы уверены, что хотите удалить эту консультацию?',
+            delete_success: 'Консультация успешно удалена',
+            send_success: 'Опросник успешно отправлен.',
+            player_not_found: 'Игрок не найден',
+            no_mobile_account: 'У этого игрока нет связанного аккаунта в мобильном приложении. Уведомление не может быть отправлено.',
+            notification_title: '📋 Доступен медицинский опросник',
+            notification_message: 'Вам отправлен медицинский опросник RCD. Пожалуйста, скачайте его, заполните и загрузите обратно на платформу.'
+        }
+    },
+    alerts: {
+        today_title: 'Сегодняшние Оповещения',
+        history_title: 'История Оповещений',
+        back_to_today: 'Вернуться к Сегодня',
+        no_today: 'Нет оповещений на сегодня',
+        no_history: 'История оповещений пуста',
+        view_full_history: 'Посмотреть полную историю',
+        showing_last: 'Показываются последние оповещения',
+    },
+    charts: {
+        wellness_label: 'Самочувствие',
+        load_label: 'Нагрузка',
+        wellness_avg: 'Среднее Самочувствие',
+        load_chronic: 'Хроническая Нагрузка',
+    },
+    light_mode: 'Светлый Режим',
+    dark_mode: 'Тёмный Режим',
     dashboard: {
         welcome: 'Добро пожаловать',
         active_injuries: 'Активные Травмы',
@@ -1577,7 +1659,19 @@ export const ru: Dictionary = {
             saving: 'Сохранение Методологии...',
             save_btn: 'Сохранить Глобальные Настройки',
             confirm_delete: 'Вы уверены, что хотите удалить этот элемент?',
-            error_delete: 'Не удалось удалить элемент. Возможно, он используется в сеансах или травмах.'
+            error_delete: 'Не удалось удалить элемент. Возможно, он используется в сеансах или травмах.',
+            supplement_types_title: 'Типология Добавок',
+            supplement_types_count: '{count} категорий',
+            supplement_types_desc: 'Настройте категории, подтипы и конкретные добавки',
+            add_category: 'Добавить Новую Категорию',
+            add_subcategory: 'Добавить Подтип',
+            add_supplement: 'Добавить Добавку',
+            label_category: 'Категория',
+            label_subcategory: 'Подтип',
+            label_supplement: 'Добавка',
+            placeholder_category: 'Название категории (напр. Энергетические добавки)',
+            placeholder_subcategory: 'Подтип (напр. Мощность и сила)',
+            placeholder_supplement: 'Добавка (напр. Креатин моногидрат)',
         },
         integrations: {
             title: 'Интеграции',
@@ -1656,6 +1750,198 @@ export const ru: Dictionary = {
         pain_desc: '1 (Нет) - 5 (Интенсивная)',
         save_btn: 'Сохранить Запись'
     },
+    /* medical moved */
+    security: {
+        title: 'Безопасность и Доступ',
+        subtitle: 'Управляйте безопасностью вашей учетной записи и привязанными устройствами.',
+        webauthn: {
+            title: 'Ключи Безопасности (WebAuthn)',
+            desc: 'Добавьте дополнительный уровень безопасности с помощью биометрии (TouchID/FaceID) или физических USB-ключей.',
+            not_available_title: 'Passkeys не доступны',
+            not_available_desc: 'Ваш браузер не поддерживает Passkeys (WebAuthn). Пожалуйста, обновите браузер или используйте современный, например Chrome, Safari или Edge.',
+            passkeys_label: 'Passkeys (Face ID / Touch ID)',
+            passkeys_desc: 'Входите в систему безопасно с помощью биометрии',
+            status_configured: 'Passkey настроен',
+            status_configured_desc: 'Вы можете использовать Face ID или Touch ID для входа',
+            status_empty: 'Нет Passkey',
+            status_empty_desc: 'Настройте Passkey для более быстрого и безопасного входа',
+            register_success: 'Passkey успешно зарегистрирован',
+            setup_btn: 'Настроить Passkey',
+            setting_up: 'Настройка...',
+            what_are_passkeys: 'Что такое Passkeys?',
+            benefit_biometry: 'Вход с помощью Face ID, Touch ID или Windows Hello',
+            benefit_secure: 'Безопаснее традиционных паролей',
+            benefit_no_passwords: 'Не нужно запоминать пароли',
+            benefit_hardware: 'Защищено аппаратным обеспечением вашего устройства'
+        },
+        trusted_devices: {
+            title: 'Доверенные Устройства',
+            desc: 'Устройства, с которых вы недавно входили в систему.',
+            last_connection: 'Последнее подключение',
+            expires: 'Истекает',
+            this_device: 'Это устройство',
+            no_devices: 'Нет других привязанных устройств.',
+            remove_confirm: 'Вы уверены, что хотите удалить это устройство? Вам придется войти в систему снова.'
+        },
+        two_factor: {
+            title: 'Двухфакторная аутентификация (2FA)',
+            desc: 'Ваша учетная запись защищена двухфакторной аутентификацией с помощью Authy.',
+            active: '2FA Активна'
+        }
+    },
+    admin: {
+        users: {
+            title: 'Управление Пользователями',
+            subtitle: 'Управление глобальным доступом к платформе.',
+            title_global: 'Глобальные пользователи',
+            subtitle_global: 'Управление всеми пользователями, зарегистрированными на платформе.',
+            back_to_panel: 'Вернуться к панели',
+            new_user: 'Пригласить Пользователя',
+            search_placeholder: 'Поиск по имени или email...',
+            table: {
+                user: 'Пользователь',
+                organization: 'Организация',
+                role: 'Роль',
+                actions: 'Действия',
+                reg_date: 'Дата рег.',
+                no_name: 'Без имени'
+            },
+            invite_modal: {
+                title: 'Пригласить Нового Пользователя',
+                email_label: 'Электронная Почта',
+                name_label: 'Полное Имя',
+                org_label: 'Организация',
+                role_label: 'Начальная Роль',
+                send_btn: 'Отправить Приглашение',
+                cancel_btn: 'Отмена'
+            },
+            edit_modal: {
+                title: 'Редактировать Глобальный Профиль',
+                name_label: 'Полное Имя',
+                email_label: 'Email',
+                role_label: 'Глобальная роль',
+                save_btn: 'Сохранить изменения',
+                cancel_btn: 'Отмена',
+                saving: 'Сохранение...'
+            },
+            alerts: {
+                update_success: 'Пользователь успешно обновлен',
+                delete_confirm: 'Вы уверены, что хотите навсегда удалить {name}? Это действие нельзя отменить.',
+                resend_success: 'Приглашение успешно отправлено повторно',
+                update_error: 'Ошибка обновления'
+            },
+            roles: {
+                owner: 'Владелец (Админ Клуба)',
+                admin: 'Админ (Клуб)',
+                staff: 'Технический Персонал',
+                medico: 'Врач',
+                fisio: 'Физиотерапевт',
+                readaptador: 'Реадаптация',
+                preparador: 'Тренер по физподготовке',
+                nutricionista: 'Диетолог',
+                analista: 'Аналитик',
+                jugador: 'Игрок',
+                superadmin: 'Супер Администратор (Платформа)'
+            }
+        },
+        organizations: {
+            title: 'Организации',
+            subtitle_list: 'Управление клубами, подписанными на MedSoccer Pro.',
+            new_org_btn: 'Новая организация',
+            stats: {
+                total_clubs: 'Всего клубов',
+                total_users: 'Всего пользователей',
+                mrr: 'Оценочный доход (MRR)'
+            },
+            search_placeholder_list: 'Поиск по названию, слагу...',
+            loading_list: 'Загрузка организаций...',
+            empty_list: 'Организации не найдены.',
+            table_list: {
+                org: 'Организация',
+                status: 'Статус',
+                plan: 'План',
+                users: 'Пользователи',
+                created: 'Создано',
+                actions: 'Действия'
+            },
+            create_modal: {
+                title: 'Новая организация',
+                subtitle: 'Создать новое рабочее пространство для клуба.',
+                club_name: 'Название клуба',
+                name_placeholder: 'Напр., Real Madrid CF',
+                plan: 'План подписки',
+                main_admin: 'Главный администратор',
+                owner_name: 'Полное Имя',
+                owner_placeholder: 'Имя администратора',
+                owner_email: 'Email',
+                email_placeholder: 'email@example.com',
+                create_btn: 'Создать клуб',
+                cancel_btn: 'Отмена',
+                creating: 'Создание...'
+            },
+            alerts_list: {
+                invite_error: 'Организация создана, но произошла ошибка при приглашении: {message}',
+                create_success: 'Организация "{name}" создана, приглашение отправлено на {email}',
+                create_simple_success: 'Организация "{name}" создана. ID: {id}',
+                delete_confirm: 'Вы уверены, что хотите удалить организацию "{name}"? Это действие нельзя отменить, и оно удалит ВСЕ связанные данные.',
+                delete_success: 'Организация успешно удалена',
+                delete_error: 'Ошибка при удалении: {message}',
+                create_error: 'Ошибка при создании: {message}'
+            },
+            back: 'Назад к Организациям',
+            active: 'Активна',
+            inactive: 'Неактивна',
+            config_general: 'Общая Конфигурация',
+            club_identity_desc: 'Управление айдентикой и планом клуба.',
+            name_label: 'Полное Название',
+            slug_label: 'Идентификатор (Slug)',
+            plan_label: 'План Подписки',
+            users_limit: 'Лимит Пользователей',
+            visual_identity: 'Логотип / Айдентика',
+            url_placeholder: 'Или вставьте прямую ссылку на логотип...',
+            name_placeholder: 'Пример: Карлос Алькарас',
+            email_placeholder: 'carlos@club.com',
+            tech_email: 'Технический Email',
+            club_status: 'Статус Клуба',
+            staff_title: 'Технический Персонал',
+            staff_desc: 'Контроль доступа и роли в команде.',
+            members_unit: 'УЧАСТНИКИ',
+            table: {
+                collaborator: 'Сотрудник',
+                role: 'Назначенная Роль',
+                management: 'Управление'
+            },
+            no_staff: 'В этом клубе нет зарегистрированного персонала.',
+            add_staff_title: 'Добавить Персонал',
+            add_staff_desc: 'Расширить команду клуба.',
+            send_access: 'ОТПРАВИТЬ ДОСТУП',
+            capacity: 'Емкость',
+            current_plan: 'Текущий План',
+            status: 'Статус',
+            edit_member: {
+                title: 'Редактировать Профиль',
+                save_btn: 'Сохранить Изменения'
+            },
+            invite_info: 'Они получат официальную ссылку для активации своего медицинского/технического профиля.',
+            audit_status: 'Проверено',
+            access_denied: 'Доступ запрещен. Только для супер-администраторов.',
+            plans: {
+                basic: 'Базовый План (49€)',
+                advanced: 'Продвинутый План (149€)',
+                professional: 'Профессиональный План (299€)',
+                enterprise: 'Enterprise / Custom План'
+            },
+            alerts: {
+                org_updated: 'Организация успешно обновлена',
+                member_updated: 'Пользователь успешно обновлен',
+                update_error: 'Ошибка при обновлении',
+                remove_confirm: 'Вы уверены, что хотите удалить {email} из этой организации?',
+                remove_success: 'Пользователь успешно удален',
+                invite_sent: 'Приглашение успешно отправлено',
+                invite_error: 'Ошибка при отправке приглашения'
+            }
+        }
+    },
     mobile: {
         wellness: {
             title: 'Самочувствие',
@@ -1719,6 +2005,103 @@ export const ru: Dictionary = {
             notifications: 'Уведомления',
             history: 'История',
             profile: 'Профиль'
-        }
+        },
+        history: {
+            details: {
+                in_progress: 'В ПРОЦЕССЕ',
+                jump: 'Прыжок',
+                physio: 'ФИЗИО',
+                physio_staff: 'Технический Персонал',
+                training: 'ТРЕНИРОВКА',
+                training_session: 'Тренировочное Занятие',
+                responsible: 'ТРЕНЕР',
+                session: 'Сессия',
+                perceived_effort: 'ВОСПРИНИМАЕМОЕ УСИЛИЕ',
+                test: 'ТЕСТ',
+                jump_short: 'ПРЫЖОК',
+                field_short: 'ПОЛЕ',
+                perf_short: 'ПЕРФ',
+                mob_short: 'МОБ',
+                vald_short: 'VALD',
+                biomech_short: 'БИО',
+                strength_short: 'СИЛА',
+                result: 'РЕЗУЛЬТАТ / ЗНАЧЕНИЕ',
+                cmj: 'CMJ Прыжок',
+                power: 'МОЩНОСТЬ',
+                field_test: 'ПОЛЕВОЙ ТЕСТ',
+                speed_res: 'Скорость / Выносливость',
+                mobility: 'МОБИЛЬНОСТЬ',
+                dorsiflexion: 'Дорсифлексия Голеностопа',
+                left: 'ЛЕВ',
+                right: 'ПРАВ',
+                biomechanics: 'БИОМЕХАНИКА',
+                sprint_analysis: 'Анализ Спринта',
+                completed: 'ЗАВЕРШЕНО',
+                classic_strength: 'КЛАССИЧЕСКАЯ СИЛА',
+                anthropometric: 'АНТРОПОМЕТРИЯ',
+                skinfolds: 'СКЛАДКИ ({count})',
+                weight: 'ВЕС',
+                muscle: 'МЫШЦЫ',
+                hint: 'Нажмите для подробностей',
+                dist: 'Дист.',
+                hsr: 'HSR',
+                acc: 'Уск.',
+                vmax: 'V.Max',
+                nutricion: 'ПИТАНИЕ',
+                suplementacion: 'ДОБАВКИ',
+                no_records: 'Нет доступных записей',
+                max_force: 'МАКС СИЛА / ROM'
+            },
+            statuses: {
+                active: 'АКТИВНА',
+                discharged: 'ВЫПИСАН',
+                relapsed: 'РЕЦИДИВ'
+            },
+            types: {
+                muscle: 'Мышечная',
+                joint: 'Суставная',
+                bone: 'Костная',
+                ligament: 'Связка',
+                tendon: 'Сухожилие',
+                contusion: 'Ушиб',
+                readaptation: 'Реадаптация',
+                prevention: 'Профилактика',
+                gym: 'Спортзал',
+                team_training: 'Командная Тренировка',
+                match: 'Матч'
+            },
+            lesiones: 'История Травм',
+            tratamientos: 'Лечение',
+            sesiones: 'Сессии',
+            rpe: 'Внутренняя Нагрузка (Rpe)',
+            carga_interna: 'Внутренняя Нагрузка (Rpe)',
+            carga_externa: 'Внешняя Нагрузка',
+            valoraciones: 'Оценки',
+            camposicion: 'Состав Тела',
+            nutricion: 'Питание',
+            suplementacion: 'Добавки'
+        },
+    },
+    home: {
+        recovery_plan: 'Ваш План Восстановления',
+        todays_agenda: 'Ваша Повестка на Сегодня',
+        treatments: 'Лечение',
+        readaptation: 'Реадаптация',
+        prevention: 'Профилактика / Зал',
+        all_clear: 'На сегодня всё чисто.',
+        yesterday_load: 'Вчерашняя Нагрузка',
+        duration: 'Продолжительность',
+        max_effort: 'МАКСИМАЛЬНОЕ УСИЛИЕ',
+        high_load: 'ВЫСОКАЯ НАГРУЗКА',
+        light_load: 'ЛЕГКАЯ НАГРУЗКА',
+        view_routine: 'Смотреть Рутину',
+        welcome: 'ПРИВЕТ, {name}!',
+        wellness_completed: 'Самочувствие Заполнено',
+        log_wellness: 'Запишите Самочувствие',
+        thanks_report: 'Спасибо за ваш отчет',
+        physical_status: 'Предварительное физическое и психическое состояние',
+        rpe_training: 'RPE Тренировки',
+        incident: 'Инцидент',
+        medical_alert: 'Медицинская Тревога'
     }
 }

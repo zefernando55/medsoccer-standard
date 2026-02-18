@@ -9,6 +9,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import imageCompression from 'browser-image-compression'
 import { inviteUserToOrg, updateOrganization, removeUserFromOrg, updateUserRole, resendInvitation, updateOrgMember } from '@/app/actions/admin'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface OrgMember {
     user_id: string
@@ -19,6 +20,7 @@ interface OrgMember {
 }
 
 export default function OrganizationDetailPage() {
+    const { t } = useI18n()
     const params = useParams()
     const router = useRouter()
     const supabase = createClient()
@@ -72,14 +74,14 @@ export default function OrganizationDetailPage() {
             })
 
             if (result.success) {
-                alert('Miembro actualizado correctamente')
+                alert(t('admin.organizations.alerts.member_updated'))
                 setEditingMember(null)
                 fetchDetails()
             } else {
-                alert('Error: ' + result.message)
+                alert(t('admin.organizations.alerts.update_error') + ': ' + result.message)
             }
         } catch (err: any) {
-            alert('Error al actualizar: ' + err.message)
+            alert(t('admin.organizations.alerts.update_error') + ': ' + err.message)
         } finally {
             setUpdatingMember(false)
         }
@@ -161,15 +163,15 @@ export default function OrganizationDetailPage() {
             })
 
             if (result.success) {
-                alert('Organización actualizada correctamente')
+                alert(t('admin.organizations.alerts.org_updated'))
                 setLogoFile(null)
                 fetchDetails()
             } else {
-                alert('Error: ' + result.message)
+                alert(t('admin.organizations.alerts.update_error') + ': ' + result.message)
             }
         } catch (err: any) {
             console.error('Error in handleUpdateOrg:', err)
-            alert('Error al guardar: ' + (err.message || 'Error desconocido'))
+            alert(t('admin.organizations.alerts.update_error') + ': ' + (err.message || t('common.error')))
         } finally {
             setSaving(false)
         }
@@ -198,18 +200,18 @@ export default function OrganizationDetailPage() {
     }
 
     const handleRemoveMember = async (userId: string, email: string) => {
-        if (!confirm(`¿Estás seguro de quitar a ${email} de esta organización?`)) return
+        if (!confirm(t('admin.organizations.alerts.remove_confirm', { email }))) return
 
         try {
             const result = await removeUserFromOrg(orgId, userId)
             if (result.success) {
                 setMembers(members.filter(m => m.user_id !== userId))
-                alert('Usuario eliminado correctamente')
+                alert(t('admin.organizations.alerts.remove_success'))
             } else {
-                alert('Error: ' + result.message)
+                alert(t('common.error') + ': ' + result.message)
             }
         } catch (err: any) {
-            alert('Error: ' + err.message)
+            alert(t('common.error') + ': ' + err.message)
         }
     }
 
@@ -218,11 +220,12 @@ export default function OrganizationDetailPage() {
             const result = await updateUserRole(orgId, userId, newRole)
             if (result.success) {
                 setMembers(members.map(m => m.user_id === userId ? { ...m, role: newRole } : m))
+                alert(t('admin.organizations.alerts.member_updated'))
             } else {
-                alert('Error: ' + result.message)
+                alert(t('common.error') + ': ' + result.message)
             }
         } catch (err: any) {
-            alert('Error: ' + err.message)
+            alert(t('common.error') + ': ' + err.message)
         }
     }
 
@@ -230,9 +233,9 @@ export default function OrganizationDetailPage() {
         setResendingId(member.user_id)
         try {
             const result = await resendInvitation(member.email)
-            alert(result.message)
+            alert(t('admin.organizations.alerts.invite_sent'))
         } catch (err: any) {
-            alert('Error: ' + err.message)
+            alert(t('common.error') + ': ' + err.message)
         } finally {
             setResendingId(null)
         }
@@ -261,7 +264,7 @@ export default function OrganizationDetailPage() {
             }
         } catch (err: any) {
             console.error('Error adding user:', err)
-            alert('Error al añadir usuario: ' + err.message)
+            alert(t('admin.organizations.alerts.invite_error') + ': ' + err.message)
         } finally {
             setAddingMember(false)
         }
@@ -278,7 +281,7 @@ export default function OrganizationDetailPage() {
     if (!isSuperAdmin) {
         return (
             <div className="p-8 text-center text-red-500 font-bold">
-                Acceso denegado. Solo Super Admins.
+                {t('admin.organizations.access_denied')}
             </div>
         )
     }
@@ -286,9 +289,9 @@ export default function OrganizationDetailPage() {
     if (!organization) {
         return (
             <div className="p-8 text-center">
-                <h2 className="text-xl font-bold text-slate-900 font-black">Organización no encontrada</h2>
+                <h2 className="text-xl font-bold text-slate-900 font-black">{t('admin.organizations.title')}</h2>
                 <Link href="/admin/organizations" className="text-indigo-600 hover:underline mt-4 block font-bold">
-                    Volver al listado
+                    {t('admin.organizations.back')}
                 </Link>
             </div>
         )
@@ -300,7 +303,7 @@ export default function OrganizationDetailPage() {
             <div>
                 <Link href="/admin/organizations" className="text-slate-500 hover:text-slate-900 flex items-center gap-2 mb-4 font-bold text-sm transition-colors">
                     <ArrowLeft className="w-4 h-4" />
-                    Volver a Organizaciones
+                    {t('admin.organizations.back')}
                 </Link>
                 <div className="flex justify-between items-start">
                     <div>
@@ -309,10 +312,10 @@ export default function OrganizationDetailPage() {
                     </div>
                     <div className="flex items-center gap-2">
                         <span className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-sm ${organization.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                            {organization.is_active ? 'Activa' : 'Inactiva'}
+                            {organization.is_active ? t('admin.organizations.active') : t('admin.organizations.inactive')}
                         </span>
                         <span className="px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-sm">
-                            {organization.subscription_plan}
+                            {t(`admin.organizations.plans.${organization.subscription_plan}` as any)}
                         </span>
                     </div>
                 </div>
@@ -328,15 +331,15 @@ export default function OrganizationDetailPage() {
                                 <Shield className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black text-slate-900 dark:text-white">Configuración General</h2>
-                                <p className="text-slate-500 font-medium">Gestiona la identidad y el plan del club.</p>
+                                <h2 className="text-2xl font-black text-slate-900 dark:text-white">{t('admin.organizations.config_general')}</h2>
+                                <p className="text-slate-500 font-medium">{t('admin.organizations.club_identity_desc')}</p>
                             </div>
                         </div>
 
                         <form onSubmit={handleUpdateOrg} className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">Nombre Completo</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">{t('admin.organizations.name_label')}</label>
                                     <input
                                         type="text"
                                         value={editName}
@@ -346,7 +349,7 @@ export default function OrganizationDetailPage() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">Identificador (Slug)</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">{t('admin.organizations.slug_label')}</label>
                                     <input
                                         type="text"
                                         value={editSlug}
@@ -359,20 +362,20 @@ export default function OrganizationDetailPage() {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">Plan de Suscripción</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">{t('admin.organizations.plan_label')}</label>
                                     <select
                                         value={editPlan}
                                         onChange={e => setEditPlan(e.target.value)}
                                         className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-indigo-500 appearance-none shadow-sm cursor-pointer"
                                     >
-                                        <option value="basic">Plan Básico (49€)</option>
-                                        <option value="advanced">Plan Avanzado (149€)</option>
-                                        <option value="professional">Plan Profesional (299€)</option>
-                                        <option value="enterprise">Plan Enterprise / Custom</option>
+                                        <option value="basic">{t('admin.organizations.plans.basic')}</option>
+                                        <option value="advanced">{t('admin.organizations.plans.advanced')}</option>
+                                        <option value="professional">{t('admin.organizations.plans.professional')}</option>
+                                        <option value="enterprise">{t('admin.organizations.plans.enterprise')}</option>
                                     </select>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">Límite de Usuarios</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">{t('admin.organizations.users_limit')}</label>
                                     <input
                                         type="number"
                                         value={editMaxUsers}
@@ -384,7 +387,7 @@ export default function OrganizationDetailPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">Escudo / Identidad Visual</label>
+                                <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">{t('admin.organizations.visual_identity')}</label>
                                 <div className="flex gap-6 items-center">
                                     <div className="relative group shrink-0">
                                         <div className="w-24 h-24 rounded-3xl bg-slate-50 dark:bg-zinc-800 border-2 border-dashed border-slate-200 dark:border-zinc-700 flex items-center justify-center overflow-hidden shadow-inner group-hover:border-indigo-400 transition-colors">
@@ -411,34 +414,34 @@ export default function OrganizationDetailPage() {
                                             value={editLogoUrl}
                                             onChange={e => setEditLogoUrl(e.target.value)}
                                             className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-4 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
-                                            placeholder="O pega una URL directa del escudo..."
+                                            placeholder={t('admin.organizations.url_placeholder')}
                                         />
                                         {logoFile && (
-                                            <p className="text-[11px] text-emerald-600 font-black flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1.5 rounded-full w-fit">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                                Imagen comprimida: {(logoFile.size / 1024).toFixed(0)}KB ready
-                                            </p>
+                                            <span className="text-[11px] text-emerald-600 font-black flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1.5 rounded-full w-fit">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
+                                                {t('common.success')}: {(logoFile.size / 1024).toFixed(0)}KB ready
+                                            </span>
                                         )}
                                     </div>
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">Estado del Club</label>
+                                <label className="text-[10px] font-black text-slate-400 uppercase ml-1 tracking-widest">{t('admin.organizations.club_status')}</label>
                                 <div className="flex gap-4 p-1.5 bg-slate-100 dark:bg-zinc-800 rounded-2xl border border-slate-200 dark:border-zinc-700 w-fit">
                                     <button
                                         type="button"
                                         onClick={() => setEditIsActive(true)}
                                         className={`py-2 px-8 rounded-xl text-xs font-black transition-all ${editIsActive ? 'bg-white dark:bg-zinc-700 text-indigo-600 shadow-md' : 'text-slate-500'}`}
                                     >
-                                        ACTIVO
+                                        {t('admin.organizations.active').toUpperCase()}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setEditIsActive(false)}
                                         className={`py-2 px-8 rounded-xl text-xs font-black transition-all ${!editIsActive ? 'bg-white dark:bg-zinc-700 text-red-600 shadow-md' : 'text-slate-500'}`}
                                     >
-                                        INACTIVO
+                                        {t('admin.organizations.inactive').toUpperCase()}
                                     </button>
                                 </div>
                             </div>
@@ -448,7 +451,7 @@ export default function OrganizationDetailPage() {
                                     href="/admin/organizations"
                                     className="text-xs font-black text-slate-400 hover:text-slate-600 transition-colors uppercase tracking-widest"
                                 >
-                                    Cancelar
+                                    {t('common.cancel')}
                                 </Link>
                                 <button
                                     type="submit"
@@ -456,7 +459,7 @@ export default function OrganizationDetailPage() {
                                     className="bg-indigo-600 hover:bg-black text-white px-10 py-4 rounded-2xl font-black transition-all flex items-center gap-3 shadow-xl shadow-indigo-100 dark:shadow-none disabled:opacity-50 active:scale-95"
                                 >
                                     {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                                    GUARDAR CAMBIOS
+                                    {t('common.save').toUpperCase()}
                                 </button>
                             </div>
                         </form>
@@ -465,25 +468,25 @@ export default function OrganizationDetailPage() {
                     <div className="bg-white dark:bg-zinc-900 rounded-[2.5rem] border border-slate-200 shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden">
                         <div className="px-10 py-8 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/50 flex justify-between items-center">
                             <div>
-                                <h2 className="text-2xl font-black text-slate-900 dark:text-white">Staff Técnico</h2>
-                                <p className="text-slate-500 text-sm font-medium">Control de accesos y roles del equipo.</p>
+                                <h2 className="text-2xl font-black text-slate-900 dark:text-white">{t('admin.organizations.staff_title')}</h2>
+                                <p className="text-slate-500 text-sm font-medium">{t('admin.organizations.staff_desc')}</p>
                             </div>
-                            <span className="bg-indigo-600 text-white px-5 py-2 rounded-2xl text-sm font-black shadow-lg shadow-indigo-100">{members.length} MIEMBROS</span>
+                            <span className="bg-indigo-600 text-white px-5 py-2 rounded-2xl text-sm font-black shadow-lg shadow-indigo-100">{members.length} {t('admin.organizations.members_unit')}</span>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full">
                                 <thead className="bg-slate-50/50 border-b border-slate-100 dark:border-zinc-800">
                                     <tr>
-                                        <th className="text-left px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Colaborador</th>
-                                        <th className="text-left px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Rol Asignado</th>
-                                        <th className="text-right px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Gestión</th>
+                                        <th className="text-left px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('admin.organizations.table.collaborator')}</th>
+                                        <th className="text-left px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('admin.organizations.table.role')}</th>
+                                        <th className="text-right px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('admin.organizations.table.management')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                                     {members.map(member => (
                                         <tr key={member.user_id} className="hover:bg-slate-50/30 transition-colors">
                                             <td className="px-10 py-6">
-                                                <p className="font-black text-slate-900 dark:text-white">{member.full_name || 'Sin nombre'}</p>
+                                                <p className="font-black text-slate-900 dark:text-white">{member.full_name || t('common.no_data')}</p>
                                                 <p className="text-xs text-slate-500 font-medium">{member.email}</p>
                                             </td>
                                             <td className="px-10 py-6">
@@ -493,16 +496,16 @@ export default function OrganizationDetailPage() {
                                                     className={`bg-indigo-50/50 dark:bg-indigo-900/10 border-none text-[10px] font-black uppercase rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-sm transition-all ${member.role === 'owner' || member.role === 'admin' ? 'text-indigo-700 dark:text-indigo-400' : 'text-slate-600 dark:text-slate-400'
                                                         }`}
                                                 >
-                                                    <option value="owner">Owner (Admin Club)</option>
-                                                    <option value="admin">Admin (Club)</option>
-                                                    <option value="staff">Staff Técnico</option>
-                                                    <option value="medico">Médico</option>
-                                                    <option value="fisio">Fisio</option>
-                                                    <option value="readaptador">Readaptador</option>
-                                                    <option value="preparador">Prep. Físico</option>
-                                                    <option value="nutricionista">Nutricionista</option>
-                                                    <option value="analista">Analista</option>
-                                                    <option value="jugador">Jugador</option>
+                                                    <option value="owner">{t('admin.users.roles.owner')}</option>
+                                                    <option value="admin">{t('admin.users.roles.admin')}</option>
+                                                    <option value="staff">{t('admin.users.roles.staff')}</option>
+                                                    <option value="medico">{t('admin.users.roles.medico')}</option>
+                                                    <option value="fisio">{t('admin.users.roles.fisio')}</option>
+                                                    <option value="readaptador">{t('admin.users.roles.readaptador')}</option>
+                                                    <option value="preparador">{t('admin.users.roles.preparador')}</option>
+                                                    <option value="nutricionista">{t('admin.users.roles.nutricionista')}</option>
+                                                    <option value="analista">{t('admin.users.roles.analista')}</option>
+                                                    <option value="jugador">{t('admin.users.roles.jugador')}</option>
                                                 </select>
                                             </td>
                                             <td className="px-10 py-6 text-right">
@@ -510,7 +513,7 @@ export default function OrganizationDetailPage() {
                                                     <button
                                                         onClick={() => handleEditMember(member)}
                                                         className="p-3 hover:bg-slate-100 rounded-2xl text-slate-400 hover:text-indigo-600 transition-all shadow-sm"
-                                                        title="Editar Datos de Usuario"
+                                                        title={t('common.edit')}
                                                     >
                                                         <Edit2 className="w-5 h-5" />
                                                     </button>
@@ -518,7 +521,7 @@ export default function OrganizationDetailPage() {
                                                         onClick={() => handleResendInvite(member)}
                                                         disabled={resendingId === member.user_id}
                                                         className="p-3 hover:bg-indigo-50 rounded-2xl text-slate-400 hover:text-indigo-600 transition-all disabled:opacity-50 shadow-sm"
-                                                        title="Reenviar Invitación de Acceso"
+                                                        title={t('admin.users.invite_modal.send_btn')}
                                                     >
                                                         {resendingId === member.user_id ? (
                                                             <Loader2 className="w-5 h-5 animate-spin" />
@@ -539,7 +542,7 @@ export default function OrganizationDetailPage() {
                                     {members.length === 0 && (
                                         <tr>
                                             <td colSpan={3} className="px-10 py-12 text-center text-slate-400 font-medium italic">
-                                                No hay personal registrado en este club.
+                                                {t('admin.organizations.no_staff')}
                                             </td>
                                         </tr>
                                     )}
@@ -556,28 +559,28 @@ export default function OrganizationDetailPage() {
                             <UserPlus className="w-24 h-24" />
                         </div>
                         <div className="relative z-10">
-                            <h2 className="text-2xl font-black mb-2">Añadir Staff</h2>
-                            <p className="text-slate-400 text-xs font-medium mb-10 leading-relaxed uppercase tracking-widest">Expande el equipo del club.</p>
+                            <h2 className="text-2xl font-black mb-2">{t('admin.organizations.add_staff_title')}</h2>
+                            <p className="text-slate-400 text-xs font-medium mb-10 leading-relaxed uppercase tracking-widest">{t('admin.organizations.add_staff_desc')}</p>
 
                             <form onSubmit={handleAddUser} className="space-y-6">
                                 <div className="space-y-4">
                                     <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Nombre Completo</label>
+                                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('admin.users.invite_modal.name_label')}</label>
                                         <input
                                             type="text"
                                             className="w-full bg-slate-800/50 border border-slate-700 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:text-slate-600"
-                                            placeholder="Ej. Carlos Alcaraz"
+                                            placeholder={t('admin.organizations.name_placeholder')}
                                             value={newMemberName}
                                             onChange={e => setNewMemberName(e.target.value)}
                                             required
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Email Técnico</label>
+                                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('admin.organizations.tech_email')}</label>
                                         <input
                                             type="email"
                                             className="w-full bg-slate-800/50 border border-slate-700 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:text-slate-600"
-                                            placeholder="carlos@club.com"
+                                            placeholder={t('admin.organizations.email_placeholder')}
                                             value={newMemberEmail}
                                             onChange={e => setNewMemberEmail(e.target.value)}
                                             required
@@ -590,9 +593,9 @@ export default function OrganizationDetailPage() {
                                     className="w-full bg-indigo-600 hover:bg-white hover:text-indigo-600 text-white px-8 py-4 rounded-2xl font-black transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-4 shadow-xl shadow-indigo-900/20"
                                 >
                                     {addingMember ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mail className="w-5 h-5" />}
-                                    ENVIAR ACCESO
+                                    {t('admin.organizations.send_access')}
                                 </button>
-                                <p className="text-[10px] text-slate-500 text-center font-bold px-4">Recibirán un enlace oficial para activar su perfil médico/técnico.</p>
+                                <p className="text-[10px] text-slate-500 text-center font-bold px-4">{t('admin.organizations.invite_info')}</p>
                             </form>
                         </div>
                     </div>
@@ -603,12 +606,12 @@ export default function OrganizationDetailPage() {
                                 <div className="p-3 bg-indigo-500/50 rounded-2xl backdrop-blur-sm">
                                     <Users className="w-6 h-6 text-white" />
                                 </div>
-                                <h3 className="font-black text-xl tracking-tight">Capacidad</h3>
+                                <h3 className="font-black text-xl tracking-tight">{t('admin.organizations.capacity')}</h3>
                             </div>
                             <div className="space-y-3">
                                 <div className="flex justify-between items-end">
                                     <span className="text-3xl font-black">{members.length}</span>
-                                    <span className="text-indigo-200 text-xs font-black uppercase tracking-widest mb-1">/ {organization.max_users || '∞'} MIEMBROS</span>
+                                    <span className="text-indigo-200 text-xs font-black uppercase tracking-widest mb-1">/ {organization.max_users || '∞'} {t('admin.organizations.members_unit')}</span>
                                 </div>
                                 <div className="h-4 bg-indigo-500/30 rounded-full overflow-hidden p-1 shadow-inner">
                                     <div
@@ -621,12 +624,12 @@ export default function OrganizationDetailPage() {
 
                         <div className="pt-8 border-t border-indigo-500/50 space-y-4">
                             <div className="flex justify-between items-center bg-indigo-700/30 p-4 rounded-2xl">
-                                <span className="text-xs font-bold text-indigo-100">Plan Actual</span>
+                                <span className="text-xs font-bold text-indigo-100">{t('admin.organizations.current_plan')}</span>
                                 <span className="text-xs font-black uppercase bg-white text-indigo-600 px-3 py-1 rounded-lg shadow-sm">{organization.subscription_plan}</span>
                             </div>
                             <div className="flex justify-between items-center bg-indigo-700/30 p-4 rounded-2xl">
-                                <span className="text-xs font-bold text-indigo-100">Estado</span>
-                                <span className="text-xs font-black uppercase bg-indigo-400 text-white px-3 py-1 rounded-lg shadow-sm">Auditado</span>
+                                <span className="text-xs font-bold text-indigo-100">{t('admin.organizations.status')}</span>
+                                <span className="text-xs font-black uppercase bg-indigo-400 text-white px-3 py-1 rounded-lg shadow-sm">{t('admin.organizations.audit_status')}</span>
                             </div>
                         </div>
                     </div>
@@ -641,7 +644,7 @@ export default function OrganizationDetailPage() {
                             <div>
                                 <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
                                     <Edit2 className="w-5 h-5 text-indigo-600" />
-                                    Editar Perfil
+                                    {t('admin.organizations.edit_member.title')}
                                 </h2>
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">ID: {editingMember.user_id}</p>
                             </div>
@@ -651,7 +654,7 @@ export default function OrganizationDetailPage() {
                         </div>
                         <form onSubmit={handleSaveMember} className="p-8 space-y-6">
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">Nombre Completo</label>
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">{t('admin.users.invite_modal.name_label')}</label>
                                 <input
                                     required
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
@@ -660,7 +663,7 @@ export default function OrganizationDetailPage() {
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">Email Técnico</label>
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">{t('admin.organizations.tech_email')}</label>
                                 <input
                                     required
                                     type="email"
@@ -670,22 +673,22 @@ export default function OrganizationDetailPage() {
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">Rol Asignado</label>
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">{t('admin.organizations.table.role')}</label>
                                 <select
                                     value={editMemberRole}
                                     onChange={e => setEditMemberRole(e.target.value)}
                                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all appearance-none cursor-pointer"
                                 >
-                                    <option value="owner">Owner (Admin Club)</option>
-                                    <option value="admin">Admin (Club)</option>
-                                    <option value="staff">Staff Técnico</option>
-                                    <option value="medico">Médico</option>
-                                    <option value="fisio">Fisio</option>
-                                    <option value="readaptador">Readaptador</option>
-                                    <option value="preparador">Prep. Físico</option>
-                                    <option value="nutricionista">Nutricionista</option>
-                                    <option value="analista">Analista</option>
-                                    <option value="jugador">Jugador</option>
+                                    <option value="owner">{t('admin.users.roles.owner')}</option>
+                                    <option value="admin">{t('admin.users.roles.admin')}</option>
+                                    <option value="staff">{t('admin.users.roles.staff')}</option>
+                                    <option value="medico">{t('admin.users.roles.medico')}</option>
+                                    <option value="fisio">{t('admin.users.roles.fisio')}</option>
+                                    <option value="readaptador">{t('admin.users.roles.readaptador')}</option>
+                                    <option value="preparador">{t('admin.users.roles.preparador')}</option>
+                                    <option value="nutricionista">{t('admin.users.roles.nutricionista')}</option>
+                                    <option value="analista">{t('admin.users.roles.analista')}</option>
+                                    <option value="jugador">{t('admin.users.roles.jugador')}</option>
                                 </select>
                             </div>
                             <button
@@ -694,7 +697,7 @@ export default function OrganizationDetailPage() {
                                 className="w-full bg-indigo-600 hover:bg-black text-white py-4 rounded-2xl font-black uppercase tracking-widest mt-4 shadow-xl shadow-indigo-100 dark:shadow-none flex items-center justify-center gap-2 transition-all active:scale-95"
                             >
                                 {updatingMember ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                                {updatingMember ? 'Actualizando...' : 'Guardar Cambios'}
+                                {updatingMember ? t('common.saving') : t('admin.organizations.edit_member.save_btn')}
                             </button>
                         </form>
                     </div>

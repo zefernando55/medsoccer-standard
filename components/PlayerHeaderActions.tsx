@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Pencil, Trash2, AlertTriangle } from 'lucide-react'
+import { usePermissions } from '@/hooks/usePermissions'
 
 interface PlayerHeaderActionsProps {
     playerId: string
@@ -44,25 +45,30 @@ export default function PlayerHeaderActions({ playerId, userId, userRole }: Play
         }
     }
 
-    const isAuthorized = userRole === 'admin' || userRole === 'superadmin' || userRole === 'owner' || userRole === 'medico' || userRole === 'fisio'
-    if (!isAuthorized) return null
+    const { canUpdate, canDelete } = usePermissions()
+
+    if (!canUpdate('players') && !canDelete('players')) return null
 
     return (
         <div className="flex gap-2">
-            <Link
-                href={`/players/${playerId}/edit`}
-                className="bg-primary hover:bg-primary text-white px-5 py-2 rounded-xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm flex items-center gap-2"
-            >
-                <Pencil className="w-4 h-4" />
-                Editar
-            </Link>
+            {canUpdate('players') && (
+                <Link
+                    href={`/players/${playerId}/edit`}
+                    className="bg-primary hover:bg-primary text-white px-5 py-2 rounded-xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm flex items-center gap-2"
+                >
+                    <Pencil className="w-4 h-4" />
+                    Editar
+                </Link>
+            )}
 
-            <button
-                onClick={() => setIsDeleteModalOpen(true)}
-                className="btn btn-ghost hover:bg-red-50 hover:text-red-600 text-text-secondary flex items-center gap-2 text-sm"
-            >
-                <Trash2 className="w-4 h-4" />
-            </button>
+            {canDelete('players') && (
+                <button
+                    onClick={() => setIsDeleteModalOpen(true)}
+                    className="btn btn-ghost hover:bg-red-50 hover:text-red-600 text-text-secondary flex items-center gap-2 text-sm"
+                >
+                    <Trash2 className="w-4 h-4" />
+                </button>
+            )}
 
             {/* Delete Confirmation Modal */}
             {isDeleteModalOpen && (

@@ -18,10 +18,15 @@ interface CalendarEventModalProps {
 // Función para determinar qué tipos de eventos puede crear cada rol
 const canCreateEventType = (userRole: string, eventType: string): boolean => {
     const permissions: Record<string, string[]> = {
-        physiotherapist: ['physiotherapy'], // Solo fisioterapia
-        readaptation: ['prevention', 'readaptation'], // Prevención y readaptación
-        doctor: ['event', 'team_training'], // Eventos y entrenamientos de equipo
-        admin: ['physiotherapy', 'prevention', 'readaptation', 'event', 'team_training'], // Todos
+        fisio: ['physiotherapy'],
+        podologo: ['physiotherapy'],
+        readaptador: ['prevention', 'readaptation'],
+        preparador: ['prevention', 'readaptation', 'team_training'],
+        nutricionista: ['event'],
+        medico: ['physiotherapy', 'event', 'team_training'],
+        admin: ['physiotherapy', 'prevention', 'readaptation', 'event', 'team_training'],
+        owner: ['physiotherapy', 'prevention', 'readaptation', 'event', 'team_training'],
+        superadmin: ['physiotherapy', 'prevention', 'readaptation', 'event', 'team_training'],
     }
 
     return permissions[userRole]?.includes(eventType) || false
@@ -154,6 +159,7 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
             const eventDate = `${year}-${month}-${day}`
 
             if (selectedType === 'team_training') {
+                // team_training: same as before
                 if (initialEvent) {
                     const { error } = await supabase.from('calendar_events').update({
                         title: formData.title,
@@ -179,7 +185,10 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                     if (error) throw error
                 }
             } else {
-                if (!formData.player_id) {
+                // For 'event' type, player_id can be 'all_players' (team event)
+                const isAllPlayers = formData.player_id === 'all_players'
+
+                if (!isAllPlayers && !formData.player_id) {
                     alert(t('calendar.modal.select_player_alert'))
                     setLoading(false)
                     return
@@ -195,9 +204,9 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                     event_time: formData.event_time,
                     duration: formData.duration,
                     location: formData.location,
-                    player_id: formData.player_id,
+                    player_id: isAllPlayers ? null : formData.player_id,
                     staff_id: formData.staff_id || null,
-                    is_team_event: false,
+                    is_team_event: isAllPlayers,
                     created_by: userData.user?.id
                 }
 
@@ -332,13 +341,19 @@ export default function CalendarEventModal({ isOpen, onClose, selectedDate, onEv
                             {/* Selector de jugador (solo para eventos individuales) */}
                             {selectedType !== 'team_training' && (
                                 <div>
-                                    <label className="block text-sm font-bold text-foreground mb-2">{t('calendar.modal.player_label')} *</label>
+                                    <label className="block text-sm font-bold text-foreground mb-2">
+                                        {t('calendar.modal.player_label')}{selectedType !== 'event' ? ' *' : ''}
+                                    </label>
                                     <select
                                         value={formData.player_id}
                                         onChange={(e) => setFormData({ ...formData, player_id: e.target.value })}
                                         className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary outline-none"
                                     >
                                         <option value="">{t('calendar.modal.select_player')}</option>
+                                        {/* For 'event' type, allow selecting all players */}
+                                        {selectedType === 'event' && (
+                                            <option value="all_players">🏟️ Todos los jugadores</option>
+                                        )}
                                         {players.map(player => (
                                             <option key={player.id} value={player.id}>
                                                 #{player.number} - {player.name}

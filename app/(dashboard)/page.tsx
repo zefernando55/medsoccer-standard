@@ -145,14 +145,12 @@ export default async function DashboardPage() {
     // Group logs by date to get averages for Chart
     const dailyStats: Record<string, { sum: number, count: number, load: number }> = {}
 
-    // Initialize last 7 days keys
+    // Initialize last 7 days keys with load=0 (will be populated with real data after RPE fetch)
     for (let i = 0; i < 7; i++) {
         const d = new Date(sevenDaysAgo)
         d.setDate(d.getDate() + i)
         const dateStr = d.toISOString().split('T')[0]
-        // Mock Load variation for demo
-        const randomLoad = 2000 + Math.random() * 800
-        dailyStats[dateStr] = { sum: 0, count: 0, load: Math.floor(randomLoad) }
+        dailyStats[dateStr] = { sum: 0, count: 0, load: 0 }
     }
 
     logs?.forEach(log => {
@@ -182,23 +180,21 @@ export default async function DashboardPage() {
     const currentWellness = lastDayData && lastDayData.count > 0 ? (lastDayData.sum / lastDayData.count).toFixed(1) : '3.5'
     const wellnessColor = parseFloat(currentWellness as string) < 3 ? 'danger' : parseFloat(currentWellness as string) < 4 ? 'warning' : 'success'
 
-    // Load KPI
-    const avgLoad = 2450
 
     // --- ACWR CALCULATION FOR TEAM ---
-    // Need 28 days for chronic load calculation
-    const twentyEightDaysAgo = new Date(today)
-    twentyEightDaysAgo.setDate(today.getDate() - 28)
+    // Need 60 days for chronic load calculation to warm up EWMA
+    const sixtyDaysAgo = new Date(today)
+    sixtyDaysAgo.setDate(today.getDate() - 60)
 
     const { data: rpeLogsData } = await supabase.from('rpe_logs')
         .select('*')
         .eq('organization_id', organizationId)
-        .gte('created_at', twentyEightDaysAgo.toISOString())
+        .gte('created_at', sixtyDaysAgo.toISOString())
 
     const { data: sessionRpe } = await supabase.from('sessions')
         .select('player_id, rpe, duration_minutes, session_date')
         .eq('organization_id', organizationId)
-        .gte('session_date', twentyEightDaysAgo.toISOString().split('T')[0])
+        .gte('session_date', sixtyDaysAgo.toISOString().split('T')[0])
         .not('rpe', 'is', null)
 
     // Calculate Team ACWR
@@ -241,32 +237,20 @@ export default async function DashboardPage() {
     }
 
     // 2. Generate Continuous Time Series (Strict Loop Logic)
-    // We iterate backwards from today for 28 days to build history
     const teamInternalStats: any[] = []
+    const datesToProcess = []
 
-    // We need 28 days of history for chronic load calculation.
-    // The query fetched data from 28 days ago.
-    // Let's build a timeline from 28 days ago up to today.
-    // However, to calculate ACWR for *today*, we ideally need *history before 28 days ago* to have a starting chronic load that isn't 0.
-    // But given we fetched only 28 days, the first chronic load will be = acute load (initialization).
-    // To match the internal dashboard perfectly, we should ideally loop.
-
-    // Let's simulate the loop logic used in InternalLoadDashboardClient but adapted for the last 7 days display.
-    // We will calculate EWMA for the full 28 day range we fetched, but only push the last 7 days to the result array.
+    // We iterate backwards from today to build history
+    for (let i = 60; i >= 0; i--) {
+        const d = new Date(today)
+        d.setDate(today.getDate() - i)
+        datesToProcess.push(d.toISOString().split('T')[0])
+    }
 
     let acuteEWMA = 0
     let chronicEWMA = 0
-    const lambdaAcute = 2 / (7 + 1)
-    const lambdaChronic = 2 / (28 + 1)
-
-    // Generate dates for the last 28 days
-    const datesToProcess = []
-    const currentDate = new Date()
-    for (let i = 28; i >= 0; i--) {
-        const d = new Date(currentDate)
-        d.setDate(currentDate.getDate() - i)
-        datesToProcess.push(d.toISOString().split('T')[0])
-    }
+    const lambdaAcute = 0.25
+    const lambdaChronic = 0.07
 
     datesToProcess.forEach((dateStr, index) => {
         const avgDayLoad = getDailyTeamAvg(dateStr)
@@ -279,7 +263,7 @@ export default async function DashboardPage() {
             chronicEWMA = (avgDayLoad * lambdaChronic) + ((1 - lambdaChronic) * chronicEWMA)
         }
 
-        const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
+        const acwr = chronicEWMA <= 1 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
 
         // Only show last 7 days in chart
         if (dateStr >= sevenDaysAgo.toISOString().split('T')[0]) {
@@ -291,34 +275,43 @@ export default async function DashboardPage() {
         }
     })
 
-    // Calculate per-player ACWR for alerts
+    // Populate actual load into dailyStats now that getDailyTeamAvg is defined
+    Object.keys(dailyStats).forEach(dateStr => {
+        dailyStats[dateStr].load = getDailyTeamAvg(dateStr)
+    })
+
+    // Load KPI: average of last 7 days' team load (0 if no data)
+    const last7Loads = Object.values(dailyStats).map(d => d.load)
+    const avgLoad = last7Loads.some(l => l > 0)
+        ? Math.round(last7Loads.reduce((a, b) => a + b, 0) / last7Loads.length)
+        : 0
+
+    // Fetch Wellness for last 7 days to check alerts
+    const { data: latestWellness } = await supabase.from('wellness_logs')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
+
     const playersWithAlerts = players?.map(p => {
         const pRpeLogs = (rpeLogsData as any[])?.filter(r => r.player_id === p.id) || []
         const pSessionRpe = (sessionRpe as any[])?.filter(s => s.player_id === p.id) || []
+        const pWellnessLogs = (latestWellness as any[])?.filter(w => w.player_id === p.id) || []
 
-        const allRpeValues = [
-            ...pRpeLogs.map(r => ({ rpe: r.rpe_value, duration: r.session_duration || 90, date: r.created_at.split('T')[0] })),
-            ...pSessionRpe.map(s => ({ rpe: s.rpe, duration: s.duration_minutes || 90, date: s.session_date }))
-        ]
-
-        if (allRpeValues.length === 0) return null
-
-        // Sort by date
-        allRpeValues.sort((a, b) => a.date.localeCompare(b.date))
-
-        // Group by date and calculate daily load
         const dailyLoads: Record<string, number> = {}
-        allRpeValues.forEach(val => {
-            if (!dailyLoads[val.date]) {
-                dailyLoads[val.date] = 0
-            }
-            dailyLoads[val.date] += val.rpe * val.duration
+        datesToProcess.forEach(d => dailyLoads[d] = 0)
+
+        pRpeLogs.forEach(r => {
+            const date = r.created_at.split('T')[0]
+            if (dailyLoads[date] !== undefined) dailyLoads[date] += (r.rpe_value * (r.session_duration || 90))
+        })
+        pSessionRpe.forEach(s => {
+            const date = s.session_date
+            if (dailyLoads[date] !== undefined) dailyLoads[date] += (s.rpe * (s.duration_minutes || 90))
         })
 
-        // Calculate ACWR using sorted dates
-        const sortedDates = Object.keys(dailyLoads).sort()
         let pAcute = 0
         let pChronic = 0
+        const sortedDates = Object.keys(dailyLoads).sort()
 
         sortedDates.forEach((date, idx) => {
             const load = dailyLoads[date]
@@ -331,13 +324,31 @@ export default async function DashboardPage() {
             }
         })
 
-        const acwr = pChronic === 0 ? 0 : Number((pAcute / pChronic).toFixed(2))
+        const acwr = pChronic <= 1 ? 0 : Number((pAcute / pChronic).toFixed(2))
 
-        if (acwr > 1.5 || acwr < 0.8) {
+        // Check Monotony (last 7 days)
+        const last7Loads = sortedDates.slice(-7).map(d => dailyLoads[d])
+        const avg7 = last7Loads.reduce((a, b) => a + b, 0) / 7
+        const std7 = Math.sqrt(last7Loads.reduce((a, b) => a + Math.pow(b - avg7, 2), 0) / 7)
+        const monotony = std7 === 0 ? 0 : Number((avg7 / std7).toFixed(2))
+
+        // Check Wellness (latest)
+        const latestW = pWellnessLogs.sort((a, b) => b.log_date.localeCompare(a.log_date))[0]
+        let wellnessScore = 100
+        if (latestW) {
+            const total = (latestW.sleep_quality || 3) + (6 - (latestW.stress_level || 3)) + (6 - (latestW.fatigue_level || 3)) + (6 - (latestW.pain_level || 3)) + (latestW.mood_level || 3)
+            wellnessScore = Math.round((total / 25) * 100)
+        }
+
+        const hasWarning = acwr > 1.5 || acwr < 0.8 || monotony > 2.0 || wellnessScore < 40 || (acwr > 1.2 && wellnessScore < 60)
+
+        if (hasWarning) {
             return {
                 ...p,
                 acwr,
-                alertType: acwr > 1.5 ? 'red' : 'yellow'
+                monotony,
+                wellnessScore,
+                alertType: (acwr > 1.5 || wellnessScore < 40) ? 'red' : 'yellow'
             }
         }
         return null

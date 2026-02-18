@@ -46,7 +46,7 @@ export default function StaffTab() {
     return (
         <div className="animate-fade-in">
             {/* We reuse the Client component but we might need to hide its own header if it feels redundant */}
-            <StaffPageClient staffList={staffList} />
+            <StaffPageClient staffList={staffList} onRefresh={fetchStaff} />
         </div>
     )
 }

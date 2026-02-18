@@ -41,7 +41,7 @@ export default function SecurityEnforcer() {
             setUserRole(profile?.role || null)
 
             // Roles that REQUIRE 2FA
-            const sensitiveRoles = ['admin', 'director_medico', 'fisioterapeuta', 'preparador_fisico', 'medico']
+            const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
             const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
 
             if (!isSensitiveRole) {
@@ -67,9 +67,17 @@ export default function SecurityEnforcer() {
                 .from('user_2fa')
                 .select('enabled')
                 .eq('user_id', user.id)
-                .single()
+                .maybeSingle()
 
-            if (twoFA?.enabled) {
+            const { data: webAuthn } = await supabase
+                .from('webauthn_credentials')
+                .select('id')
+                .eq('user_id', user.id)
+                .limit(1)
+
+            const hasAnyMFA = twoFA?.enabled || (webAuthn && webAuthn.length > 0)
+
+            if (hasAnyMFA) {
                 // Check for verification cookie
                 const isVerified = document.cookie.split('; ').find(row => row.startsWith('2fa_verified='))
 

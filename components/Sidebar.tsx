@@ -146,14 +146,14 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         { name: t('nav.calendar'), href: '/calendar', icon: Calendar, resource: 'calendar' },
         { name: t('nav.notifications'), href: '/notifications', icon: Bell, resource: 'dashboard' },
         { name: t('nav.settings'), href: '/settings', icon: Settings, resource: 'settings' },
-        { name: 'Seguridad', href: '/security', icon: ShieldCheck, resource: 'dashboard' },
+        { name: t('nav.security'), href: '/security', icon: ShieldCheck, resource: 'dashboard' },
     ]
 
     // Medical Dashboard for doctors, owners, and superadmins
     if (userRole === 'medico' || userRole === 'owner' || userRole === 'superadmin' || isSuperAdmin) {
         // Insert after injuries (index 3)
         navigation.splice(3, 0, {
-            name: 'Dashboard Médico',
+            name: t('nav.medical_dashboard'),
             href: '/medical',
             icon: Stethoscope,
             resource: 'injuries'
@@ -163,7 +163,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     // Super Admin Link Injection
     if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') {
         navigation.push({
-            name: 'Super Admin',
+            name: t('nav.super_admin'),
             href: '/admin/organizations',
             icon: ShieldCheck,
             resource: 'dashboard'
@@ -199,7 +199,23 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                 {/* Navigation */}
                 <nav className="flex-1 space-y-1 p-4 overflow-y-auto no-scrollbar">
                     {navigation
-                        .filter(item => isAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com' || canRead(item.resource))
+                        .filter(item => {
+                            // Superadmin bypass
+                            if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') return true;
+
+                            // Security & Settings: Only Admin/Owner
+                            if (item.href === '/settings' || item.href === '/security') {
+                                return userRole === 'owner' || userRole === 'admin';
+                            }
+
+                            // Nutrition: Only Nutricionista and Medico (and Admins handled above)
+                            if (item.href === '/nutrition') {
+                                return userRole === 'nutricionista' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin';
+                            }
+
+                            // General canRead check for other roles
+                            return canRead(item.resource);
+                        })
                         .map((item) => {
                             const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href))
 
@@ -240,7 +256,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                         className="group flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground rounded-lg transition-all"
                     >
                         {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                        {theme === 'dark' ? t('nav.light_mode') : t('nav.dark_mode')}
+                        {theme === 'dark' ? t('light_mode') : t('dark_mode')}
                     </button>
 
                     <button

@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
             expectedRPID: rpID,
             credential: {
                 id: dbCredential.credential_id,
-                publicKey: Buffer.from(dbCredential.public_key, 'base64'),
+                publicKey: Buffer.from(dbCredential.public_key, 'base64url'),
                 counter: dbCredential.counter,
                 transports: dbCredential.transports as AuthenticatorTransportFuture[],
             },

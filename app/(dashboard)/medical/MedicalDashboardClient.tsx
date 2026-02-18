@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n/I18nContext'
 import AllergiesPortal from '@/components/medical/history/AllergiesPortal'
 import MedicationsPortal from '@/components/medical/history/MedicationsPortal'
 import SurgeriesPortal from '@/components/medical/history/SurgeriesPortal'
@@ -59,7 +60,7 @@ interface Props {
     userId: string
 }
 
-type TabType = 'antecedentes' | 'lesiones' | 'consultas' | 'analiticas' | 'cpk'
+type TabType = 'antecedents' | 'injuries' | 'consultations' | 'analytics' | 'cpk_control'
 
 export default function MedicalDashboardClient({
     activeInjuries,
@@ -73,10 +74,11 @@ export default function MedicalDashboardClient({
 }: Props) {
     const router = useRouter()
     const supabase = createClient()
+    const { t } = useI18n()
 
     // State
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(players[0]?.id || null)
-    const [activeTab, setActiveTab] = useState<TabType>('antecedentes')
+    const [activeTab, setActiveTab] = useState<TabType>('antecedents')
     const [searchTerm, setSearchTerm] = useState('')
 
     // Data states
@@ -107,22 +109,22 @@ export default function MedicalDashboardClient({
         setLoading(true)
 
         try {
-            if (activeTab === 'lesiones') {
+            if (activeTab === 'injuries') {
                 const { data } = await supabase
                     .from('injuries')
                     .select('*')
                     .eq('player_id', selectedPlayerId)
                     .order('injury_date', { ascending: false })
                 setInjuries(data || [])
-            } else if (activeTab === 'consultas') {
+            } else if (activeTab === 'consultations') {
                 const { data } = await supabase
                     .from('medical_consultations')
                     .select('*')
                     .eq('player_id', selectedPlayerId)
                     .order('consultation_date', { ascending: false })
                 setConsultations(data || [])
-            } else if (activeTab === 'analiticas' || activeTab === 'cpk') {
-                const category = activeTab === 'analiticas' ? 'blood' : 'cpk'
+            } else if (activeTab === 'analytics' || activeTab === 'cpk_control') {
+                const category = activeTab === 'analytics' ? 'blood' : 'cpk_control'
 
                 // 1. Fetch records and values for the specific category
                 const { data: recordsData } = await supabase
@@ -155,7 +157,7 @@ export default function MedicalDashboardClient({
                     .eq('category', category)
                     .order('name')
 
-                if (activeTab === 'analiticas') {
+                if (activeTab === 'analytics') {
                     setAnalytics(transformedData)
                     setMedicalParameters(paramsData || [])
                 } else {
@@ -214,7 +216,7 @@ export default function MedicalDashboardClient({
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
 
     const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false)
-    const [analyticsModalCategory, setAnalyticsModalCategory] = useState<'blood' | 'cpk'>('blood')
+    const [analyticsModalCategory, setAnalyticsModalCategory] = useState<'blood' | 'cpk_control'>('blood')
     const [isSubmitting, setIsSubmitting] = useState(false)
 
 
@@ -226,7 +228,7 @@ export default function MedicalDashboardClient({
     }
 
     const handleDeleteConsultation = async (id: string) => {
-        if (!confirm('¿Estás seguro de que deseas eliminar esta consulta?')) return
+        if (!confirm(t('medical.alerts.delete_confirm'))) return
 
         try {
             const { error } = await supabase
@@ -236,12 +238,12 @@ export default function MedicalDashboardClient({
 
             if (error) throw error
 
-            alert('Consulta eliminada correctamente')
+            alert(t('medical.alerts.delete_success'))
             fetchTabData()
             router.refresh()
         } catch (error: any) {
             console.error('Error deleting consultation:', error)
-            alert(`Error al eliminar: ${error.message}`)
+            alert(`${t('common.error')}: ${error.message}`)
         }
     }
 
@@ -250,11 +252,11 @@ export default function MedicalDashboardClient({
         setIsSending(true)
         try {
             const player = players.find(p => p.id === recipientId)
-            if (!player) throw new Error('Jugador no encontrado')
+            if (!player) throw new Error(t('medical.alerts.player_not_found'))
 
             if (sendingMethod.app) {
                 if (!player.user_id) {
-                    throw new Error('Este jugador no tiene una cuenta vinculada en la App móvil. No se puede enviar la notificación.')
+                    throw new Error(t('medical.alerts.no_mobile_account'))
                 }
 
                 // Notificación a la App móvil con el PDF incluido
@@ -265,8 +267,8 @@ export default function MedicalDashboardClient({
                         senderId: userId,
                         recipientId: player.user_id,
                         type: 'message',
-                        title: '📋 Cuestionario Médico Disponible',
-                        message: 'Se te ha enviado el cuestionario médico RCD. Por favor, descárgalo, rellénalo y súbelo de nuevo a la plataforma.',
+                        title: t('medical.alerts.notification_title'),
+                        message: t('medical.alerts.notification_message'),
                         actionType: 'medical_questionnaire',
                         // Obtener la URL pública dinámicamente
                         actionId: supabase.storage.from('documents').getPublicUrl('medical_questionnaire_rcd.pdf').data.publicUrl
@@ -279,11 +281,11 @@ export default function MedicalDashboardClient({
                 console.log('Enviando email a:', player.name)
             }
 
-            alert('Cuestionario enviado correctamente.')
+            alert(t('medical.alerts.send_success'))
             setIsSendModalOpen(false)
         } catch (error: any) {
             console.error('Error sending questionnaire:', error)
-            alert('Error al enviar el cuestionario: ' + error.message)
+            alert(`${t('common.error')}: ${error.message}`)
         } finally {
             setIsSending(false)
         }
@@ -294,8 +296,8 @@ export default function MedicalDashboardClient({
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-black text-foreground">Dashboard Médico</h1>
-                    <p className="text-sm text-muted-foreground mt-1 text-primary font-bold">Medsoccer Pro Performance</p>
+                    <h1 className="text-3xl font-black text-foreground">{t('medical.title')}</h1>
+                    <p className="text-sm text-muted-foreground mt-1 text-primary font-bold">{t('medical.subtitle')}</p>
                 </div>
             </div>
 
@@ -307,10 +309,10 @@ export default function MedicalDashboardClient({
                             <Activity className="w-8 h-8 text-red-500" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500/60 mb-1">Lesiones Activas</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500/60 mb-1">{t('medical.stats.active_injuries')}</p>
                             <div className="flex items-baseline gap-2">
                                 <p className="text-4xl font-black text-red-500">{activeInjuries}</p>
-                                <p className="text-xs font-bold text-red-500/40">Jugadores</p>
+                                <p className="text-xs font-bold text-red-500/40">{t('medical.stats.players')}</p>
                             </div>
                         </div>
                     </div>
@@ -322,14 +324,14 @@ export default function MedicalDashboardClient({
                             <Stethoscope className="w-8 h-8 text-blue-500" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500/60 mb-1">Consultas este Mes</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-500/60 mb-1">{t('medical.stats.monthly_consultations')}</p>
                             <div className="flex items-baseline justify-between w-full">
                                 <div className="flex items-baseline gap-2">
                                     <p className="text-4xl font-black text-blue-500">{monthConsultations}</p>
-                                    <p className="text-xs font-bold text-blue-500/40">Visitas</p>
+                                    <p className="text-xs font-bold text-blue-500/40">{t('medical.stats.visits')}</p>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-[9px] font-black text-blue-500/30 uppercase tracking-tighter">Total acumulado</p>
+                                    <p className="text-[9px] font-black text-blue-500/30 uppercase tracking-tighter">{t('medical.stats.accumulated_total')}</p>
                                     <p className="text-sm font-black text-blue-500/60 leading-none">{grandTotalConsultations}</p>
                                 </div>
                             </div>
@@ -344,13 +346,13 @@ export default function MedicalDashboardClient({
                     onClick={() => router.push('/injuries/new')}
                     className="px-6 h-14 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-red-500/20 flex items-center gap-3"
                 >
-                    <Plus className="w-4 h-4" /> Nueva Lesión
+                    <Plus className="w-4 h-4" /> {t('medical.actions.new_injury')}
                 </button>
                 <button
                     onClick={() => router.push('/consultations/new')}
                     className="px-6 h-14 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-blue-500/20 flex items-center gap-3"
                 >
-                    <Stethoscope className="w-4 h-4" /> Nueva Consulta
+                    <Stethoscope className="w-4 h-4" /> {t('medical.actions.new_consultation')}
                 </button>
                 <button
                     onClick={() => {
@@ -359,16 +361,16 @@ export default function MedicalDashboardClient({
                     }}
                     className="px-6 h-14 bg-purple-500 hover:bg-purple-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-purple-500/20 flex items-center gap-3"
                 >
-                    <FlaskConical className="w-4 h-4" /> Analítica
+                    <FlaskConical className="w-4 h-4" /> {t('medical.actions.analytics')}
                 </button>
                 <button
                     onClick={() => {
-                        setAnalyticsModalCategory('cpk')
+                        setAnalyticsModalCategory('cpk_control')
                         setIsAnalyticsModalOpen(true)
                     }}
                     className="px-6 h-14 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-orange-500/20 flex items-center gap-3"
                 >
-                    <TrendingUp className="w-4 h-4" /> Control CPK
+                    <TrendingUp className="w-4 h-4" /> {t('medical.actions.cpk_control')}
                 </button>
             </div>
 
@@ -380,14 +382,14 @@ export default function MedicalDashboardClient({
                     <div>
                         <h2 className="text-lg font-black text-foreground flex items-center gap-2">
                             <Users className="w-4 h-4 text-primary" />
-                            Selección de Jugador
+                            {t('medical.player_selection.title')}
                         </h2>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">Filtra el historial por jugador</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">{t('medical.player_selection.subtitle')}</p>
                     </div>
                     <div className="relative group">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                         <input
-                            placeholder="Buscar jugador..."
+                            placeholder={t('medical.player_selection.search_placeholder')}
                             className="h-10 w-full md:w-56 bg-muted/50 border border-border rounded-xl pl-10 pr-4 text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -414,12 +416,12 @@ export default function MedicalDashboardClient({
                                 </div>
                             </div>
                             <span className={`text-[9px] font-black text-center whitespace-nowrap px-2.5 py-0.5 rounded-full transition-all ${selectedPlayerId === player.id ? 'bg-primary text-white shadow-md' : 'text-muted-foreground'}`}>
-                                {(player.name || 'Jugador').split(' ')[0]}
+                                {(player.name || t('medical.player_selection.default_name')).split(' ')[0]}
                             </span>
                         </button>
                     ))}
                     {filteredPlayers.length === 0 && (
-                        <div className="py-4 text-muted-foreground text-[10px] font-medium italic">No hay jugadores disponibles</div>
+                        <div className="py-4 text-muted-foreground text-[10px] font-medium italic">{t('medical.player_selection.no_players')}</div>
                     )}
                 </div>
             </div>
@@ -427,11 +429,11 @@ export default function MedicalDashboardClient({
             {/* CATEGORY FILTER TABS */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 {[
-                    { id: 'antecedentes', label: 'Antecedentes', icon: ClipboardList, activeColor: 'bg-emerald-500', textColor: 'text-emerald-500' },
-                    { id: 'lesiones', label: 'Lesiones', icon: Activity, activeColor: 'bg-red-500', textColor: 'text-red-500' },
-                    { id: 'consultas', label: 'Consultas', icon: Stethoscope, activeColor: 'bg-blue-500', textColor: 'text-blue-500' },
-                    { id: 'analiticas', label: 'Analíticas', icon: FlaskConical, activeColor: 'bg-purple-500', textColor: 'text-purple-500' },
-                    { id: 'cpk', label: 'Control CPK', icon: TrendingUp, activeColor: 'bg-orange-500', textColor: 'text-orange-500' }
+                    { id: 'antecedents', label: t('medical.tabs.antecedents'), icon: ClipboardList, activeColor: 'bg-emerald-500', textColor: 'text-emerald-500' },
+                    { id: 'injuries', label: t('medical.tabs.injuries'), icon: Activity, activeColor: 'bg-red-500', textColor: 'text-red-500' },
+                    { id: 'consultations', label: t('medical.tabs.consultations'), icon: Stethoscope, activeColor: 'bg-blue-500', textColor: 'text-blue-500' },
+                    { id: 'analytics', label: t('medical.tabs.analytics'), icon: FlaskConical, activeColor: 'bg-purple-500', textColor: 'text-purple-500' },
+                    { id: 'cpk_control', label: t('medical.tabs.cpk_control'), icon: TrendingUp, activeColor: 'bg-orange-500', textColor: 'text-orange-500' }
                 ].map((tab) => (
                     <button
                         key={tab.id}
@@ -460,7 +462,7 @@ export default function MedicalDashboardClient({
                 {!selectedPlayerId ? (
                     <div className="flex flex-col items-center justify-center h-full text-center py-20">
                         <Users className="w-16 h-16 text-muted-foreground/20 mb-4" />
-                        <h3 className="text-xl font-black text-muted-foreground/40">Selecciona un jugador para ver su historial</h3>
+                        <h3 className="text-xl font-black text-muted-foreground/40">{t('medical.empty_states.select_player')}</h3>
                     </div>
                 ) : (
                     <div className="space-y-12">
@@ -479,14 +481,14 @@ export default function MedicalDashboardClient({
                                 <div>
                                     <h3 className="text-2xl font-black text-premium-gradient">{selectedPlayer?.name}</h3>
                                     <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em] bg-muted px-3 py-1 rounded-full inline-block mt-1">
-                                        Expediente: {activeTab}
+                                        {t('medical.expedient')}: {t(`medical.tabs.${activeTab}`)}
                                     </p>
                                 </div>
                             </div>
                         </div>
 
                         {/* ANTECEDENTES TAB */}
-                        {activeTab === 'antecedentes' && (
+                        {activeTab === 'antecedents' && (
                             <div className="space-y-10">
                                 {/* MEDICAL PORTALS */}
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
@@ -519,8 +521,8 @@ export default function MedicalDashboardClient({
                                                 <FileText className="w-6 h-6 text-primary" />
                                             </div>
                                             <div>
-                                                <h4 className="font-black text-sm uppercase tracking-wider text-foreground">Cuestionario Médico (PDF)</h4>
-                                                <p className="text-[10px] text-muted-foreground font-medium">Documento legal y antecedentes detallados</p>
+                                                <h4 className="font-black text-sm uppercase tracking-wider text-foreground">{t('medical.questionnaire.title')}</h4>
+                                                <p className="text-[10px] text-muted-foreground font-medium">{t('medical.questionnaire.subtitle')}</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
@@ -530,7 +532,7 @@ export default function MedicalDashboardClient({
                                                     target="_blank"
                                                     className="flex items-center gap-2 px-6 h-12 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-emerald-500/20"
                                                 >
-                                                    <Eye className="w-4 h-4" /> Vista Previa
+                                                    <Eye className="w-4 h-4" /> {t('medical.questionnaire.preview')}
                                                 </a>
                                             )}
                                             <button
@@ -540,11 +542,11 @@ export default function MedicalDashboardClient({
                                                 }}
                                                 className="flex items-center gap-2 px-6 h-12 bg-primary hover:bg-primary/90 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
                                             >
-                                                <Send className="w-4 h-4" /> Enviar al Jugador
+                                                <Send className="w-4 h-4" /> {t('medical.questionnaire.send_to_player')}
                                             </button>
                                             <label className="flex items-center gap-2 px-6 h-12 bg-white hover:bg-slate-50 text-foreground border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer">
                                                 {isUploading ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Upload className="w-4 h-4 text-primary" />}
-                                                {selectedPlayer?.medical_questionnaire_url ? 'Actualizar' : 'Subir PDF'}
+                                                {selectedPlayer?.medical_questionnaire_url ? t('medical.questionnaire.update') : t('medical.questionnaire.upload_pdf')}
                                                 <input type="file" accept=".pdf" className="hidden" onChange={handleFileUpload} disabled={isUploading} />
                                             </label>
                                         </div>
@@ -552,7 +554,7 @@ export default function MedicalDashboardClient({
                                     {!selectedPlayer?.medical_questionnaire_url && (
                                         <div className="mt-8 p-10 border-2 border-dashed border-slate-200 rounded-[2rem] text-center bg-white/50">
                                             <FileText className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                                            <p className="text-xs text-muted-foreground font-medium italic">Pendiente de recepción del cuestionario médico.</p>
+                                            <p className="text-xs text-muted-foreground font-medium italic">{t('medical.questionnaire.pending')}</p>
                                         </div>
                                     )}
                                 </div>
@@ -560,21 +562,21 @@ export default function MedicalDashboardClient({
                         )}
 
                         {/* LIST TAB (Lesiones, Consultas, Analíticas, CPK) */}
-                        {activeTab !== 'antecedentes' && (
+                        {activeTab !== 'antecedents' && (
                             <div className="space-y-4">
                                 {loading ? (
                                     <div className="py-20 flex flex-col items-center justify-center gap-4">
                                         <div className="w-16 h-16 rounded-full border-4 border-primary/10 border-t-primary animate-spin" />
-                                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Sincronizando expedientes...</p>
+                                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">{t('medical.syncing')}</p>
                                     </div>
                                 ) : (
                                     <div className="grid grid-cols-1 gap-4">
-                                        {activeTab === 'lesiones' && injuries.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">No se registran lesiones activas ni históricas.</p></div>}
-                                        {activeTab === 'consultas' && consultations.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">Historial de consultas vacío.</p></div>}
-                                        {activeTab === 'analiticas' && analytics.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">Sin analíticas cargadas.</p></div>}
-                                        {activeTab === 'cpk' && cpkData.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">No hay registros de control CPK.</p></div>}
+                                        {activeTab === 'injuries' && injuries.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">{t('medical.empty_states.injuries')}</p></div>}
+                                        {activeTab === 'consultations' && consultations.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">{t('medical.empty_states.consultations')}</p></div>}
+                                        {activeTab === 'analytics' && analytics.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">{t('medical.empty_states.analytics')}</p></div>}
+                                        {activeTab === 'cpk_control' && cpkData.length === 0 && <div className="text-center py-20 bg-muted/30 rounded-[2rem] border-2 border-dashed border-border"><p className="text-sm text-muted-foreground font-medium italic">{t('medical.empty_states.cpk')}</p></div>}
 
-                                        {activeTab === 'analiticas' && (
+                                        {activeTab === 'analytics' && (
                                             <div className="mb-10 animate-in fade-in slide-in-from-top-4 duration-700">
                                                 <AnalyticsEvolutionCharts
                                                     records={analytics}
@@ -584,7 +586,7 @@ export default function MedicalDashboardClient({
                                             </div>
                                         )}
 
-                                        {activeTab === 'cpk' && (
+                                        {activeTab === 'cpk_control' && (
                                             <div className="mb-10 animate-in fade-in slide-in-from-top-4 duration-700">
                                                 <AnalyticsEvolutionCharts
                                                     records={cpkData}
@@ -595,15 +597,15 @@ export default function MedicalDashboardClient({
                                         )}
 
                                         {/* List mapping */}
-                                        {(activeTab === 'lesiones' ? injuries :
-                                            activeTab === 'consultas' ? consultations :
-                                                activeTab === 'analiticas' ? analytics :
-                                                    activeTab === 'cpk' ? cpkData : []).map((item, idx) => (
+                                        {(activeTab === 'injuries' ? injuries :
+                                            activeTab === 'consultations' ? consultations :
+                                                activeTab === 'analytics' ? analytics :
+                                                    activeTab === 'cpk_control' ? cpkData : []).map((item, idx) => (
                                                         <div key={item.id} className="group flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-100 p-8 rounded-[2.5rem] transition-all duration-500 hover:shadow-2xl hover:shadow-slate-200/50 hover:-translate-y-1">
                                                             <div className="flex items-center gap-8">
                                                                 <div className="w-16 h-16 rounded-3xl bg-slate-50 flex flex-col items-center justify-center border border-slate-100 group-hover:bg-primary/5 group-hover:border-primary/20 transition-all duration-500">
                                                                     <span className="text-[10px] font-black text-slate-400 group-hover:text-primary transition-colors">
-                                                                        {new Date(item.test_date || item.consultation_date || item.injury_date).toLocaleDateString('es-ES', { month: 'short' }).toUpperCase()}
+                                                                        {new Date(item.test_date || item.consultation_date || item.injury_date).toLocaleDateString(t('common.locale_date'), { month: 'short' }).toUpperCase()}
                                                                     </span>
                                                                     <span className="text-2xl font-black text-foreground leading-none">
                                                                         {new Date(item.test_date || item.consultation_date || item.injury_date).getDate()}
@@ -612,14 +614,14 @@ export default function MedicalDashboardClient({
                                                                 <div>
                                                                     <div className="flex items-center gap-3 mb-1">
                                                                         <h4 className="font-black text-lg text-foreground">
-                                                                            {activeTab === 'lesiones' ? (item.diagnosis || 'Lesión sin diagnóstico') :
-                                                                                activeTab === 'consultas' ? (item.reason || 'Consulta periódica') :
-                                                                                    activeTab === 'analiticas' ? 'Analítica de sangre' :
+                                                                            {activeTab === 'injuries' ? (item.diagnosis || t('injuries.form.default_diagnosis')) :
+                                                                                activeTab === 'consultations' ? (item.reason || t('medical.modal.consultation_registry')) :
+                                                                                    activeTab === 'analytics' ? t('medical.tabs.analytics') :
                                                                                         (() => {
                                                                                             // Find CPK parameter value
                                                                                             const cpkParamId = medicalParameters.find(p => p.name.toUpperCase() === 'CPK')?.id
                                                                                             const val = cpkParamId ? item.values[cpkParamId] : null
-                                                                                            return `Control CPK: ${val ?? '-'} U/L`
+                                                                                            return `${t('medical.actions.cpk_control')}: ${val ?? '-'} U/L`
                                                                                         })()
                                                                             }
                                                                         </h4>
@@ -630,7 +632,7 @@ export default function MedicalDashboardClient({
                                                                     <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground">
                                                                         <span className="flex items-center gap-1.5">
                                                                             <Calendar className="w-3.5 h-3.5" />
-                                                                            {new Date(item.test_date || item.consultation_date || item.injury_date).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                                                            {new Date(item.test_date || item.consultation_date || item.injury_date).toLocaleDateString(t('common.locale_date'), { year: 'numeric', month: 'long', day: 'numeric' })}
                                                                         </span>
                                                                         <div className="w-1 h-1 rounded-full bg-slate-300" />
                                                                         <span className="flex items-center gap-1.5">
@@ -641,19 +643,19 @@ export default function MedicalDashboardClient({
                                                                 </div>
                                                             </div>
                                                             <div className="flex gap-2">
-                                                                {activeTab === 'consultas' && (
+                                                                {activeTab === 'consultations' && (
                                                                     <>
                                                                         <button
                                                                             onClick={() => router.push(`/consultations/new?edit=${item.id}`)}
                                                                             className="h-14 w-14 rounded-2xl bg-white text-blue-500 hover:bg-blue-50 border border-blue-100 transition-all duration-500 flex items-center justify-center shadow-sm"
-                                                                            title="Editar"
+                                                                            title={t('common.edit')}
                                                                         >
                                                                             <Edit className="w-5 h-5" />
                                                                         </button>
                                                                         <button
                                                                             onClick={() => handleDeleteConsultation(item.id)}
                                                                             className="h-14 w-14 rounded-2xl bg-white text-red-500 hover:bg-red-50 border border-red-100 transition-all duration-500 flex items-center justify-center shadow-sm"
-                                                                            title="Borrar"
+                                                                            title={t('common.delete')}
                                                                         >
                                                                             <Trash2 className="w-5 h-5" />
                                                                         </button>
@@ -682,12 +684,12 @@ export default function MedicalDashboardClient({
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-md animate-in fade-in duration-300" onClick={() => setIsDetailModalOpen(false)} />
                     <div className={cn(
                         "relative w-full bg-white rounded-[3rem] shadow-2xl overflow-hidden animate-in zoom-in slide-in-from-bottom-8 duration-500 max-h-[90vh] flex flex-col",
-                        activeTab === 'analiticas' ? "max-w-[95vw]" : "max-w-4xl"
+                        activeTab === 'analytics' ? "max-w-[95vw]" : "max-w-4xl"
                     )}>
                         {/* Modal Header */}
-                        <div className={`p-8 bg-gradient-to-br transition-all ${activeTab === 'lesiones' ? 'from-red-500 to-red-600' :
-                            activeTab === 'consultas' ? 'from-blue-500 to-blue-600' :
-                                activeTab === 'analiticas' ? 'from-purple-500 to-purple-600' :
+                        <div className={`p-8 bg-gradient-to-br transition-all ${activeTab === 'injuries' ? 'from-red-500 to-red-600' :
+                            activeTab === 'consultations' ? 'from-blue-500 to-blue-600' :
+                                activeTab === 'analytics' ? 'from-purple-500 to-purple-600' :
                                     'from-orange-500 to-orange-600'
                             } text-white relative flex-shrink-0`}>
                             <button
@@ -698,18 +700,18 @@ export default function MedicalDashboardClient({
                             </button>
                             <div className="flex items-center gap-6">
                                 <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30">
-                                    {activeTab === 'lesiones' ? <Activity className="w-8 h-8" /> :
-                                        activeTab === 'consultas' ? <Stethoscope className="w-8 h-8" /> :
-                                            activeTab === 'analiticas' ? <FlaskConical className="w-8 h-8" /> :
+                                    {activeTab === 'injuries' ? <Activity className="w-8 h-8" /> :
+                                        activeTab === 'consultations' ? <Stethoscope className="w-8 h-8" /> :
+                                            activeTab === 'analytics' ? <FlaskConical className="w-8 h-8" /> :
                                                 <TrendingUp className="w-8 h-8" />}
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">Informe Médico Detallado</p>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">{t('medical.modal.detailed_report')}</p>
                                     <h2 className="text-2xl font-black">
-                                        {activeTab === 'lesiones' ? 'Reporte de Lesión' :
-                                            activeTab === 'consultas' ? 'Registro de Consulta' :
-                                                activeTab === 'analiticas' ? 'Analítica Bioquímica' :
-                                                    'Control de Daño Muscular'}
+                                        {activeTab === 'injuries' ? t('medical.modal.injury_report') :
+                                            activeTab === 'consultations' ? t('medical.modal.consultation_registry') :
+                                                activeTab === 'analytics' ? t('medical.modal.biochemical_analytics') :
+                                                    t('medical.modal.muscle_damage_control')}
                                     </h2>
                                 </div>
                             </div>
@@ -717,11 +719,11 @@ export default function MedicalDashboardClient({
 
                         {/* Modal Body - Scrollable */}
                         <div className="flex-1 overflow-y-auto p-10 space-y-10 custom-scrollbar">
-                            {activeTab === 'analiticas' || activeTab === 'cpk' ? (
+                            {activeTab === 'analytics' || activeTab === 'cpk_control' ? (
                                 <AdvancedAnalyticsTable
                                     players={players}
                                     readOnly={true}
-                                    category={activeTab === 'analiticas' ? 'blood' : 'cpk'}
+                                    category={activeTab === 'analytics' ? 'blood' : 'cpk_control'}
                                     initialRecordId={selectedDetailItem.id}
                                     onClose={() => {
                                         setIsDetailModalOpen(false)
@@ -741,37 +743,37 @@ export default function MedicalDashboardClient({
                                         </div>
                                         <div>
                                             <h4 className="font-black text-slate-800 text-sm uppercase tracking-tight">{selectedPlayer?.name}</h4>
-                                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Ficha del Jugador</p>
+                                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{t('medical.modal.player_file')}</p>
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                         <div className="space-y-1">
                                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1 flex items-center gap-2">
-                                                <Calendar className="w-3 h-3" /> Fecha del Registro
+                                                <Calendar className="w-3 h-3" /> {t('medical.modal.registration_date')}
                                             </p>
                                             <div className="h-14 bg-slate-50 border border-slate-100 rounded-2xl flex items-center px-5 font-bold text-slate-700">
-                                                {new Date(selectedDetailItem.test_date || selectedDetailItem.consultation_date || selectedDetailItem.injury_date).toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                                                {new Date(selectedDetailItem.test_date || selectedDetailItem.consultation_date || selectedDetailItem.injury_date).toLocaleDateString(t('common.locale_date'), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                                             </div>
                                         </div>
                                         <div className="space-y-1">
                                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1 flex items-center gap-2">
-                                                <Activity className="w-3 h-3" /> Gravedad / Estado
+                                                <Activity className="w-3 h-3" /> {t('medical.modal.severity_status')}
                                             </p>
                                             <div className="h-14 bg-slate-50 border border-slate-100 rounded-2xl flex items-center px-5 font-bold text-slate-700 uppercase tracking-tight text-sm">
-                                                {selectedDetailItem.severity || selectedDetailItem.status || 'Registrado'}
+                                                {selectedDetailItem.severity || selectedDetailItem.status || t('common.pending')}
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
                                         <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">
-                                            {activeTab === 'lesiones' ? 'Diagnóstico Clínico' :
-                                                activeTab === 'consultas' ? 'Motivo Principal de Consulta' :
-                                                    'Notas del Registro'}
+                                            {activeTab === 'injuries' ? t('medical.modal.clinical_diagnosis') :
+                                                activeTab === 'consultations' ? t('medical.modal.main_reason') :
+                                                    t('medical.modal.notes')}
                                         </p>
                                         <div className="p-8 bg-blue-50/30 border border-blue-100 rounded-[2.5rem] font-black text-2xl text-slate-800 leading-tight">
-                                            {selectedDetailItem.diagnosis || selectedDetailItem.reason || selectedDetailItem.notes || 'Detalle no especificado'}
+                                            {selectedDetailItem.diagnosis || selectedDetailItem.reason || selectedDetailItem.notes || t('medical.modal.not_specified')}
                                         </div>
                                     </div>
                                 </>
@@ -785,7 +787,7 @@ export default function MedicalDashboardClient({
                                 onClick={() => setIsDetailModalOpen(false)}
                                 className="px-12 h-12 bg-slate-800 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 transition-all shadow-xl shadow-slate-200"
                             >
-                                Cerrar Detalle
+                                {t('medical.modal.close')}
                             </button>
                         </div>
                     </div>
@@ -802,10 +804,10 @@ export default function MedicalDashboardClient({
                         )}>
                             <div>
                                 <h2 className="text-3xl font-black uppercase tracking-tight">
-                                    {analyticsModalCategory === 'blood' ? 'Panel de Analíticas Dinámicas' : 'Control de Marcadores de Rendimiento'}
+                                    {analyticsModalCategory === 'blood' ? t('medical.tabs.analytics') : t('medical.actions.cpk_control')}
                                 </h2>
                                 <p className="text-white/60 font-bold uppercase tracking-widest text-[10px] mt-1">
-                                    {analyticsModalCategory === 'blood' ? 'Control de Baremos y Registros Médicos' : 'Gestión de CPK y Bioquímica Deportiva'}
+                                    {analyticsModalCategory === 'blood' ? t('medical.modal.biochemical_analytics') : t('medical.modal.muscle_damage_control')}
                                 </p>
                             </div>
                             <button
@@ -841,8 +843,8 @@ export default function MedicalDashboardClient({
                                     <Send className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-0.5 text-left">Enviar Formulario</p>
-                                    <h3 className="text-xl font-black tracking-tight">Cuestionario Médico</h3>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-0.5 text-left">{t('common.actions')}</p>
+                                    <h3 className="text-xl font-black tracking-tight">{t('medical.questionnaire.title')}</h3>
                                 </div>
                             </div>
                             <button onClick={() => setIsSendModalOpen(false)} className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full transition-all relative">
@@ -853,7 +855,7 @@ export default function MedicalDashboardClient({
                         <div className="p-10 space-y-8 text-left">
                             <div className="space-y-6">
                                 <div>
-                                    <label className="block text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest ml-1 text-left">Destinatario</label>
+                                    <label className="block text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest ml-1 text-left">{t('common.player')}</label>
                                     <select
                                         className="w-full bg-slate-50 border border-slate-100 p-5 rounded-3xl outline-none focus:ring-4 focus:ring-primary/10 transition-all appearance-none cursor-pointer font-bold text-sm"
                                         value={recipientId || ''}
@@ -866,7 +868,7 @@ export default function MedicalDashboardClient({
                                 </div>
 
                                 <div>
-                                    <label className="block text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest ml-1 text-left">Métodos de Envío</label>
+                                    <label className="block text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest ml-1 text-left">{t('medical.questionnaire.sending_method')}</label>
                                     <div className="grid grid-cols-2 gap-4">
                                         <button
                                             onClick={() => setSendingMethod(prev => ({ ...prev, app: !prev.app }))}
@@ -883,7 +885,7 @@ export default function MedicalDashboardClient({
                                             )}>
                                                 <Smartphone className="w-5 h-5" />
                                             </div>
-                                            <span className="text-[10px] font-black uppercase tracking-widest">App Móvil</span>
+                                            <span className="text-[10px] font-black uppercase tracking-widest">{t('medical.questionnaire.app_mobile')}</span>
                                         </button>
 
                                         <button
@@ -901,7 +903,7 @@ export default function MedicalDashboardClient({
                                             )}>
                                                 <Mail className="w-5 h-5" />
                                             </div>
-                                            <span className="text-[10px] font-black uppercase tracking-widest">Email</span>
+                                            <span className="text-[10px] font-black uppercase tracking-widest">{t('medical.questionnaire.email')}</span>
                                         </button>
                                     </div>
                                     <p className="mt-4 text-[9px] text-slate-400 font-medium italic text-center text-balance leading-relaxed">
@@ -918,12 +920,12 @@ export default function MedicalDashboardClient({
                                 {isSending ? (
                                     <>
                                         <Loader2 className="w-5 h-5 animate-spin" />
-                                        <span>Enviando...</span>
+                                        <span>{t('common.saving')}</span>
                                     </>
                                 ) : (
                                     <>
                                         <Send className="w-5 h-5" />
-                                        <span>Confirmar y Enviar</span>
+                                        <span>{t('common.confirm_save_all')}</span>
                                     </>
                                 )}
                             </button>

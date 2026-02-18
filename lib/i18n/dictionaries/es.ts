@@ -1,6 +1,7 @@
 export const es = {
     common: {
         loading: 'Cargando...',
+        success: 'Éxito',
         error: 'Error',
         save: 'Guardar',
         saving: 'Guardando...',
@@ -15,6 +16,8 @@ export const es = {
         search: 'Buscar...',
         filter: 'Filtrar',
         actions: 'Acciones',
+        update: 'Actualizar',
+        refresh: 'Refrescar',
         confirm_delete: '¿Estás seguro de eliminar esto?',
         no_data: 'No hay datos disponibles',
         required: 'Requerido',
@@ -103,27 +106,106 @@ export const es = {
         treatments: 'Tratamientos',
         assessments: 'Valoraciones',
         exercises: 'Ejercicios',
-        calendar: 'Calendario',
-        notifications: 'Avisos',
+        calendar: 'Agenda',
+        notifications: 'Notificaciones',
         nutrition: 'Nutrición',
-        alerts: {
-            today_title: 'Alertas de Hoy',
-            history_title: 'Historial de Alertas',
-            back_to_today: 'Volver a Hoy',
-            no_today: 'No hay alertas para hoy',
-            no_history: 'Historial de alertas vacío',
-            view_full_history: 'Ver historial completo',
-            showing_last: 'Mostrando últimas alertas',
-        },
-        charts: {
-            wellness_label: 'Bienestar',
-            load_label: 'Carga',
-            wellness_avg: 'Media Bienestar',
-            load_chronic: 'Carga Crónica',
-        },
-        light_mode: 'Modo Claro',
-        dark_mode: 'Modo Oscuro',
+        security: 'Seguridad',
+        super_admin: 'Super Admin',
+        medical_dashboard: 'Dashboard Médico'
     },
+    medical: {
+        title: 'Dashboard Médico',
+        subtitle: 'Medsoccer Pro Performance',
+        stats: {
+            active_injuries: 'Lesiones Activas',
+            players: 'Jugadores',
+            monthly_consultations: 'Consultas este Mes',
+            visits: 'Visitas',
+            accumulated_total: 'Total acumulado'
+        },
+        actions: {
+            new_injury: 'Nueva Lesión',
+            new_consultation: 'Nueva Consulta',
+            analytics: 'Analítica',
+            cpk_control: 'Control CPK'
+        },
+        player_selection: {
+            title: 'Selección de Jugador',
+            subtitle: 'Filtra el historial por jugador',
+            search_placeholder: 'Buscar jugador...',
+            no_players: 'No hay jugadores disponibles',
+            default_name: 'Jugador'
+        },
+        tabs: {
+            antecedents: 'Antecedentes',
+            injuries: 'Lesiones',
+            consultations: 'Consultas',
+            analytics: 'Analíticas',
+            cpk_control: 'Control CPK'
+        },
+        expedient: 'Expediente',
+        syncing: 'Sincronizando expedientes...',
+        empty_states: {
+            injuries: 'No se registran lesiones activas ni históricas.',
+            consultations: 'Historial de consultas vacío.',
+            analytics: 'Sin analíticas cargadas.',
+            cpk: 'No hay registros de control CPK.',
+            select_player: 'Selecciona un jugador para ver su historial'
+        },
+        questionnaire: {
+            title: 'Cuestionario Médico (PDF)',
+            subtitle: 'Documento legal y antecedentes detallados',
+            preview: 'Vista Previa',
+            send_to_player: 'Enviar al Jugador',
+            upload_pdf: 'Subir PDF',
+            update: 'Actualizar',
+            pending: 'Pendiente de recepción del cuestionario médico.',
+            sending_method: 'Método de Envío',
+            app_mobile: 'App Móvil',
+            email: 'Email'
+        },
+        modal: {
+            detailed_report: 'Informe Médico Detallado',
+            injury_report: 'Reporte de Lesión',
+            consultation_registry: 'Registro de Consulta',
+            biochemical_analytics: 'Analítica Bioquímica',
+            muscle_damage_control: 'Control de Daño Muscular',
+            player_file: 'Ficha del Jugador',
+            registration_date: 'Fecha del Registro',
+            severity_status: 'Gravedad / Estado',
+            clinical_diagnosis: 'Diagnóstico Clínico',
+            main_reason: 'Motivo Principal de Consulta',
+            notes: 'Notas del Registro',
+            not_specified: 'Detalle no especificado',
+            close: 'Cerrar Detalle'
+        },
+        alerts: {
+            delete_confirm: '¿Estás seguro de que deseas eliminar esta consulta?',
+            delete_success: 'Consulta eliminada correctamente',
+            send_success: 'Cuestionario enviado correctamente.',
+            player_not_found: 'Jugador no encontrado',
+            no_mobile_account: 'Este jugador no tiene una cuenta vinculada en la App móvil. No se puede enviar la notificación.',
+            notification_title: '📋 Cuestionario Médico Disponible',
+            notification_message: 'Se te ha enviado el cuestionario médico RCD. Por favor, descárgalo, rellénalo y súbelo de nuevo a la plataforma.'
+        }
+    },
+    alerts: {
+        today_title: 'Alertas de Hoy',
+        history_title: 'Historial de Alertas',
+        back_to_today: 'Volver a Hoy',
+        no_today: 'No hay alertas para hoy',
+        no_history: 'Historial de alertas vacío',
+        view_full_history: 'Ver historial completo',
+        showing_last: 'Mostrando últimas alertas',
+    },
+    charts: {
+        wellness_label: 'Bienestar',
+        load_label: 'Carga',
+        wellness_avg: 'Media Bienestar',
+        load_chronic: 'Carga Crónica',
+    },
+    light_mode: 'Modo Claro',
+    dark_mode: 'Modo Oscuro',
     dashboard: {
         welcome: 'Bienvenido',
         active_injuries: 'Lesiones Activas',
@@ -149,9 +231,13 @@ export const es = {
         pre_weight: 'Peso Pre (kg)',
         post_weight: 'Peso Post (kg)',
         fluid_intake: 'Ingesta (ml)',
+        fluid_intake_l: 'Líquido Ingerido (L)',
+        urine_output: 'Orina Excretada (L)',
+        training_duration: 'Duración Entreno (H)',
         urine_color: 'Color Orina',
         dehydration: 'Deshidratación',
         sweat_loss: 'Pérdida Sudor',
+        sweat_rate: 'Tasa Sudoración (L/H)',
         weekly_plan: 'Plan Semanal',
         send_survey: 'Enviar Encuesta',
         active_pautas: 'Pautas Activas',
@@ -1667,6 +1753,199 @@ export const es = {
                 table_actions: 'Acciones',
                 empty: 'No hay jugadores vinculados todavía.',
                 delete_confirm: '¿Estás seguro de eliminar esta vinculación?'
+            }
+        }
+    },
+    /* medical block was here and moved to root */
+    security: {
+        title: 'Seguridad y Accesos',
+        subtitle: 'Gestiona la seguridad de tu cuenta y dispositivos vinculados.',
+        webauthn: {
+            title: 'Llaves de Seguridad (WebAuthn)',
+            desc: 'Añade una capa extra de seguridad usando biometría (TouchID/FaceID) o llaves USB físicas.',
+            not_available_title: 'Passkeys no disponibles',
+            not_available_desc: 'Tu navegador no soporta Passkeys (WebAuthn). Actualiza tu navegador o usa uno moderno como Chrome, Safari, o Edge.',
+            passkeys_label: 'Passkeys (Face ID / Touch ID)',
+            passkeys_desc: 'Inicia sesión de forma segura usando biometría',
+            status_configured: 'Passkey configurado',
+            status_configured_desc: 'Puedes usar Face ID o Touch ID para iniciar sesión',
+            status_empty: 'Sin Passkey',
+            status_empty_desc: 'Configura un Passkey para login más rápido y seguro',
+            register_success: 'Passkey registrado exitosamente',
+            setup_btn: 'Configurar Passkey',
+            setting_up: 'Configurando...',
+            what_are_passkeys: '¿Qué son los Passkeys?',
+            benefit_biometry: 'Inicia sesión con Face ID, Touch ID o Windows Hello',
+            benefit_secure: 'Más seguro que contraseñas tradicionales',
+            benefit_no_passwords: 'No necesitas recordar contraseñas',
+            benefit_hardware: 'Protegido por el hardware de tu dispositivo'
+        },
+        trusted_devices: {
+            title: 'Dispositivos de Confianza',
+            desc: 'Dispositivos desde los que has iniciado sesión recientemente.',
+            last_connection: 'Última conexión',
+            expires: 'Expira',
+            this_device: 'Este dispositivo',
+            no_devices: 'No hay otros dispositivos vinculados.',
+            remove_confirm: '¿Estás seguro de que deseas eliminar este dispositivo? Tendrás que volver a iniciar sesión.'
+        },
+        two_factor: {
+            title: 'Autenticación de Dos Factores (2FA)',
+            desc: 'Tu cuenta está protegida con autenticación de dos factores usando Authy.',
+            active: '2FA Activo'
+        }
+    },
+    admin: {
+        users: {
+            title: 'Gestión de Usuarios',
+            subtitle: 'Administra los accesos globales a la plataforma.',
+            title_global: 'Usuarios Globales',
+            subtitle_global: 'Gestión de todos los usuarios registrados en la plataforma.',
+            back_to_panel: 'Volver al Panel',
+            new_user: 'Invitar Usuario',
+            search_placeholder: 'Buscar por nombre o email...',
+            table: {
+                user: 'Usuario',
+                organization: 'Organización',
+                role: 'Rol',
+                actions: 'Acciones',
+                reg_date: 'Fecha Registro',
+                no_name: 'Sin nombre'
+            },
+            invite_modal: {
+                title: 'Invitar Nuevo Usuario',
+                email_label: 'Correo Electrónico',
+                name_label: 'Nombre Completo',
+                org_label: 'Organización',
+                role_label: 'Rol Inicial',
+                send_btn: 'Enviar Invitación',
+                cancel_btn: 'Cancelar'
+            },
+            edit_modal: {
+                title: 'Editar Perfil Global',
+                name_label: 'Nombre Completo',
+                email_label: 'Email',
+                role_label: 'Rol Global',
+                save_btn: 'Guardar Cambios',
+                cancel_btn: 'Cancelar',
+                saving: 'Guardando...'
+            },
+            alerts: {
+                update_success: 'Usuario actualizado correctamente',
+                delete_confirm: '¿Estás seguro de eliminar permanentemente a {name}? Esta acción no se puede deshacer.',
+                resend_success: 'Invitación reenviada correctamente',
+                update_error: 'Error al actualizar'
+            },
+            roles: {
+                owner: 'Owner (Admin Club)',
+                admin: 'Admin (Club)',
+                staff: 'Staff Técnico',
+                medico: 'Médico',
+                fisio: 'Fisio',
+                readaptador: 'Readaptador',
+                preparador: 'Prep. Físico',
+                nutricionista: 'Nutricionista',
+                podologo: 'Podólogo',
+                analista: 'Analista',
+                jugador: 'Jugador',
+                superadmin: 'Super Admin (Plataforma)'
+            }
+        },
+        organizations: {
+            title: 'Organizaciones',
+            subtitle_list: 'Gestiona los clubes suscritos a MedSoccer Pro.',
+            new_org_btn: 'Nueva Organización',
+            stats: {
+                total_clubs: 'Total Clubes',
+                total_users: 'Usuarios Totales',
+                mrr: 'Ingresos Est. (MRR)'
+            },
+            search_placeholder_list: 'Buscar por nombre, slug...',
+            loading_list: 'Cargando organizaciones...',
+            empty_list: 'No se encontraron organizaciones.',
+            table_list: {
+                org: 'Organización',
+                status: 'Estado',
+                plan: 'Plan',
+                users: 'Usuarios',
+                created: 'Creado',
+                actions: 'Acciones'
+            },
+            create_modal: {
+                title: 'Nueva Organización',
+                subtitle: 'Crea un nuevo espacio de trabajo para un club.',
+                club_name: 'Nombre del Club',
+                name_placeholder: 'Ej. Real Madrid CF',
+                plan: 'Plan de Suscripción',
+                main_admin: 'Administrador Principal',
+                owner_name: 'Nombre Completo',
+                owner_placeholder: 'Nombre del administrador',
+                owner_email: 'Email',
+                email_placeholder: 'email@ejemplo.com',
+                create_btn: 'Crear Club',
+                cancel_btn: 'Cancelar',
+                creating: 'Creando...'
+            },
+            alerts_list: {
+                invite_error: 'Organización creada pero error al invitar: {message}',
+                create_success: 'Organización "{name}" creada e invitación enviada a {email}',
+                create_simple_success: 'Organización "{name}" creada. ID: {id}',
+                delete_confirm: '¿Estás seguro de eliminar la organización "{name}"? Esta acción no se puede deshacer y borrará TODOS los datos asociados.',
+                delete_success: 'Organización eliminada correctamente',
+                delete_error: 'Error al eliminar: {message}',
+                create_error: 'Error al crear: {message}'
+            },
+            back: 'Volver a Organizaciones',
+            active: 'Activa',
+            inactive: 'Inactiva',
+            config_general: 'Configuración General',
+            club_identity_desc: 'Gestiona la identidad y el plan del club.',
+            name_label: 'Nombre Completo',
+            slug_label: 'Identificador (Slug)',
+            plan_label: 'Plan de Suscripción',
+            users_limit: 'Límite de Usuarios',
+            visual_identity: 'Escudo / Identidad Visual',
+            url_placeholder: 'O pega una URL directa del escudo...',
+            name_placeholder: 'Ej. Carlos Alcaraz',
+            email_placeholder: 'carlos@club.com',
+            tech_email: 'Email Técnico',
+            club_status: 'Estado del Club',
+            staff_title: 'Staff Técnico',
+            staff_desc: 'Control de accesos y roles del equipo.',
+            members_unit: 'MIEMBROS',
+            table: {
+                collaborator: 'Colaborador',
+                role: 'Rol Asignado',
+                management: 'Gestión'
+            },
+            no_staff: 'No hay personal registrado en este club.',
+            add_staff_title: 'Añadir Staff',
+            add_staff_desc: 'Expande el equipo del club.',
+            send_access: 'ENVIAR ACCESO',
+            capacity: 'Capacidad',
+            current_plan: 'Plan Actual',
+            status: 'Estado',
+            edit_member: {
+                title: 'Editar Perfil',
+                save_btn: 'Guardar Cambios'
+            },
+            invite_info: 'Recibirán un enlace oficial para activar su perfil médico/técnico.',
+            audit_status: 'Auditado',
+            access_denied: 'Acceso denegado. Solo Super Admins.',
+            plans: {
+                basic: 'Plan Básico (49€)',
+                advanced: 'Plan Avanzado (149€)',
+                professional: 'Plan Profesional (299€)',
+                enterprise: 'Plan Enterprise / Custom'
+            },
+            alerts: {
+                org_updated: 'Organización actualizada correctamente',
+                member_updated: 'Miembro actualizado correctamente',
+                update_error: 'Error al actualizar',
+                remove_confirm: '¿Estás seguro de eliminar a {email} de esta organización?',
+                remove_success: 'Miembro eliminado correctamente',
+                invite_sent: 'Invitación enviada correctamente',
+                invite_error: 'Error al enviar invitación'
             }
         }
     },

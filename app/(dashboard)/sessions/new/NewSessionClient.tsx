@@ -124,27 +124,29 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                             </div>
                         </button>
 
-                        {/* Prevention Card */}
-                        <button
-                            onClick={() => setType('prevention')}
-                            className="bg-zinc-900 text-white p-10 md:p-14 rounded-[3.5rem] shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all relative overflow-hidden group border border-zinc-800 text-left"
-                        >
-                            <div className="absolute top-0 right-0 p-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none group-hover:bg-blue-500/20 transition-colors"></div>
+                        {/* Prevention Card - Only if they can create it */}
+                        {can('sessions_prevention', 'create') && (
+                            <button
+                                onClick={() => setType('prevention')}
+                                className="bg-zinc-900 text-white p-10 md:p-14 rounded-[3.5rem] shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all relative overflow-hidden group border border-zinc-800 text-left"
+                            >
+                                <div className="absolute top-0 right-0 p-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none group-hover:bg-blue-500/20 transition-colors"></div>
 
-                            <div className="relative z-10">
-                                <div className="w-20 h-20 rounded-[2rem] bg-blue-500/20 backdrop-blur-md flex items-center justify-center mb-8 border border-white/10 shadow-inner group-hover:bg-blue-500/30 transition-colors">
-                                    <Users className="w-10 h-10 text-blue-400" />
+                                <div className="relative z-10">
+                                    <div className="w-20 h-20 rounded-[2rem] bg-blue-500/20 backdrop-blur-md flex items-center justify-center mb-8 border border-white/10 shadow-inner group-hover:bg-blue-500/30 transition-colors">
+                                        <Users className="w-10 h-10 text-blue-400" />
+                                    </div>
+                                    <h2 className="text-3xl font-black mb-4 tracking-tight">{t('sessions.new.prevention.title' as any)}</h2>
+                                    <p className="text-zinc-400 text-lg leading-relaxed">
+                                        {t('sessions.new.prevention.desc' as any)}
+                                    </p>
+                                    <div className="mt-8 flex items-center gap-2 text-blue-400 font-bold">
+                                        <span>{t('sessions.new.prevention.continue' as any)}</span>
+                                        <ArrowLeft className="w-5 h-5 rotate-180" />
+                                    </div>
                                 </div>
-                                <h2 className="text-3xl font-black mb-4 tracking-tight">{t('sessions.new.prevention.title' as any)}</h2>
-                                <p className="text-zinc-400 text-lg leading-relaxed">
-                                    {t('sessions.new.prevention.desc' as any)}
-                                </p>
-                                <div className="mt-8 flex items-center gap-2 text-blue-400 font-bold">
-                                    <span>{t('sessions.new.prevention.continue' as any)}</span>
-                                    <ArrowLeft className="w-5 h-5 rotate-180" />
-                                </div>
-                            </div>
-                        </button>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

@@ -36,13 +36,15 @@ export default function InternalLoadPage() {
 
         // Date Logic
         const today = new Date()
-        let startDate = new Date()
+        const sixtyDaysAgo = new Date(today)
+        sixtyDaysAgo.setDate(today.getDate() - 60)
+        const fetchStartDate = sixtyDaysAgo.toISOString().split('T')[0]
 
-        if (period === 'day') startDate = today
-        if (period === 'week') startDate.setDate(today.getDate() - 7)
-        if (period === 'month') startDate.setDate(today.getDate() - 30)
-
-        const dateStr = startDate.toISOString().split('T')[0]
+        const displayStartDate = new Date()
+        if (period === 'day') displayStartDate.setDate(today.getDate() - 1)
+        if (period === 'week') displayStartDate.setDate(today.getDate() - 7)
+        if (period === 'month') displayStartDate.setDate(today.getDate() - 30)
+        const displayStartDateStr = displayStartDate.toISOString().split('T')[0]
 
         // 1. Fetch Players
         const { data: players } = await supabase.from('players').select('id, name, photo_url, position').eq('organization_id', organizationId).is('deleted_at', null).order('name')
@@ -51,26 +53,26 @@ export default function InternalLoadPage() {
         const { data: wellness } = await supabase.from('wellness_logs')
             .select('*')
             .eq('organization_id', organizationId)
-            .gte('log_date', dateStr)
+            .gte('log_date', fetchStartDate)
 
         // 3. Fetch RPE Logs
         const { data: rpeLogsData } = await supabase.from('rpe_logs')
             .select('*')
             .eq('organization_id', organizationId)
-            .gte('created_at', dateStr)
+            .gte('created_at', fetchStartDate)
 
         // 4. Fetch Sessions
         const { data: sessionRpe } = await supabase.from('sessions')
             .select('player_id, rpe, duration_minutes, session_date')
             .eq('organization_id', organizationId)
-            .gte('session_date', dateStr)
+            .gte('session_date', fetchStartDate)
             .not('rpe', 'is', null)
 
         // 5. Fetch GPS
         const { data: gps } = await supabase.from('external_load')
             .select('*')
             .eq('organization_id', organizationId)
-            .gte('date', dateStr)
+            .gte('date', fetchStartDate)
 
         // 6. Calculate Team Stats (GPS)
         if (gps) {
@@ -169,12 +171,20 @@ export default function InternalLoadPage() {
             // EWMA State
             let acuteEWMA = 0
             let chronicEWMA = 0
-            const lambdaAcute = 2 / (7 + 1)
-            const lambdaChronic = 2 / (28 + 1)
+            const lambdaAcute = 0.25
+            const lambdaChronic = 0.07
 
-            // Loop through sorted dates
-            allDates.forEach((date, index) => {
-                const playersOnDay = dailyPlayerStats[date]
+            // Generate continuous timeline for the last 60 days to stabilize ACWR
+            const timelineDates: string[] = []
+            for (let i = 60; i >= 0; i--) {
+                const d = new Date(today)
+                d.setDate(today.getDate() - i)
+                timelineDates.push(d.toISOString().split('T')[0])
+            }
+
+            // Loop through timeline
+            timelineDates.forEach((date, index) => {
+                const playersOnDay = dailyPlayerStats[date] || {}
                 const playerIds = Object.keys(playersOnDay)
 
                 let totalDayLoad = 0
@@ -194,15 +204,10 @@ export default function InternalLoadPage() {
                     }
                 })
 
-                // Team Averages
                 const avgDayLoad = activeLoadPlayers > 0 ? Math.round(totalDayLoad / activeLoadPlayers) : 0
                 const avgDayWellness = activeWellnessPlayers > 0 ? Number((totalDayWellness / activeWellnessPlayers).toFixed(1)) : null
 
-                // EWMA Calc (Using Team Average Load)
                 if (index === 0) {
-                    // Initialization issue: if we start mid-season, this is wrong. 
-                    // ideally we should have fetched persistent history. 
-                    // But adhering to existing logic pattern:
                     acuteEWMA = avgDayLoad
                     chronicEWMA = avgDayLoad
                 } else {
@@ -210,20 +215,22 @@ export default function InternalLoadPage() {
                     chronicEWMA = (avgDayLoad * lambdaChronic) + ((1 - lambdaChronic) * chronicEWMA)
                 }
 
-                const acwr = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
+                const acwr = chronicEWMA <= 1 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
 
-                // Current locale for label
                 const label = new Date(date).toLocaleDateString(currentLocale, { day: '2-digit', month: '2-digit' })
 
-                internalStats.push({
-                    date,
-                    label,
-                    avgLoad: avgDayLoad,
-                    avgWellness: avgDayWellness, // Can be null now, chart should handle or use 0
-                    acuteLoad: Math.round(acuteEWMA),
-                    chronicLoad: Math.round(chronicEWMA),
-                    acwr
-                })
+                // Only push to stats if within display period
+                if (date >= displayStartDateStr) {
+                    internalStats.push({
+                        date,
+                        label,
+                        avgLoad: avgDayLoad,
+                        avgWellness: avgDayWellness,
+                        acuteLoad: Math.round(acuteEWMA),
+                        chronicLoad: Math.round(chronicEWMA),
+                        acwr
+                    })
+                }
             })
 
             // Filter for display based on selected range (though data was fetched based on range already)
@@ -239,9 +246,9 @@ export default function InternalLoadPage() {
 
             // Calcs
             const avgWellness = pWellness.length > 0
-                ? (pWellness.reduce((acc, curr) =>
-                    acc + ((curr.sleep_quality + (6 - curr.stress_level) + (6 - curr.fatigue_level) + (6 - curr.pain_level)) / 4)
-                    , 0) / pWellness.length).toFixed(1)
+                ? Math.round((pWellness.reduce((acc, curr) =>
+                    acc + ((curr.sleep_quality + (6 - curr.stress_level) + (6 - curr.fatigue_level) + (6 - curr.pain_level) + (curr.mood_level || 3)) / 5)
+                    , 0) / pWellness.length) / 5 * 100)
                 : '-'
 
             // Combine all RPE sources

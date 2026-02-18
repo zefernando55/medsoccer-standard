@@ -28,17 +28,30 @@ export function useWebAuthn() {
 
     const checkCredentials = async () => {
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) return
+            // Use getSession first as it's faster and often has the user info even if AAL2 is pending
+            const { data: { session } } = await supabase.auth.getSession()
+            const user = session?.user
 
-            const { data, error } = await supabase
-                .from('webauthn_credentials')
-                .select('id')
-                .eq('user_id', user.id)
-                .limit(1)
+            if (user) {
+                const { data, error } = await supabase
+                    .from('webauthn_credentials')
+                    .select('id')
+                    .eq('user_id', user.id)
+                    .limit(1)
 
-            if (error) throw error
-            setHasCredentials((data?.length ?? 0) > 0)
+                if (!error) {
+                    setHasCredentials((data?.length ?? 0) > 0)
+                    if ((data?.length ?? 0) > 0) {
+                        localStorage.setItem('medsoccer_has_passkey', 'true')
+                    }
+                    return
+                }
+            }
+
+            // Fallback: check local flag for discovery login
+            if (localStorage.getItem('medsoccer_has_passkey') === 'true') {
+                setHasCredentials(true)
+            }
         } catch (error) {
             console.error('Error checking credentials:', error)
         }

@@ -15,6 +15,7 @@ import {
 import SyncButton from './SyncButton'
 import VALDImport from './VALDImport'
 import { useRouter } from 'next/navigation'
+import { usePermissions } from '@/hooks/usePermissions'
 
 interface Player {
     id: string
@@ -56,6 +57,7 @@ interface VALDHubProps {
 
 export default function VALDHub({ valdTests, players, organizationId }: VALDHubProps) {
     const router = useRouter()
+    const { can } = usePermissions()
     const [selectedMetric, setSelectedMetric] = useState<'max' | 'avg' | 'rfd' | 'impulse'>('max')
     const [aggMode, setAggMode] = useState<'max' | 'mean'>('max')
 
@@ -526,11 +528,15 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
-                    <VALDImport organizationId={organizationId} onImportSuccess={() => router.refresh()} />
-                    <SyncButton
-                        organizationId={organizationId}
-                        onSuccess={() => router.refresh()}
-                    />
+                    {can('assessments', 'create') && (
+                        <>
+                            <VALDImport organizationId={organizationId} onImportSuccess={() => router.refresh()} />
+                            <SyncButton
+                                organizationId={organizationId}
+                                onSuccess={() => router.refresh()}
+                            />
+                        </>
+                    )}
                     <Link
                         href="/assessments"
                         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-bold group bg-card px-6 py-3 rounded-2xl border border-border shadow-sm hover:shadow-md"
@@ -601,9 +607,11 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                         <Activity className="w-16 h-16 text-muted mx-auto mb-4" />
                         <h3 className="text-xl font-black text-foreground">No hay datos de VALD sincronizados</h3>
                         <p className="text-muted-foreground mt-2">Configura la API o importa tests mediante CSV para empezar.</p>
-                        <Link href="/settings/integrations" className="inline-block mt-8 bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black text-sm">
-                            Configurar Integración
-                        </Link>
+                        {can('settings', 'read') && (
+                            <Link href="/settings/integrations" className="inline-block mt-8 bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black text-sm">
+                                Configurar Integración
+                            </Link>
+                        )}
                     </div>
                 )}
             </div>

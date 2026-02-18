@@ -653,23 +653,21 @@ export default function ReadaptationSessionForm({
                                 <div className="relative p-6 flex flex-col md:flex-row items-center gap-6 justify-between">
 
                                     {/* --- PLAYER INFO --- */}
-                                    {!readOnly && (
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/20 backdrop-blur border-2 border-white/50 overflow-hidden shadow-inner shrink-0 text-white">
-                                                {selectedPlayer?.photo_url ? (
-                                                    <Image src={selectedPlayer.photo_url} alt={selectedPlayer.name} width={80} height={80} className="object-cover w-full h-full" />
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-xl font-bold">
-                                                        {selectedPlayer?.name?.charAt(0)}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="text-left">
-                                                <p className="text-white/80 font-bold text-xs md:text-sm uppercase tracking-wider">#{selectedPlayer?.number || '-'}</p>
-                                                <h2 className="text-xl md:text-3xl font-bold leading-none">{selectedPlayer?.name}</h2>
-                                            </div>
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/20 backdrop-blur border-2 border-white/50 overflow-hidden shadow-inner shrink-0 text-white">
+                                            {selectedPlayer?.photo_url ? (
+                                                <Image src={selectedPlayer.photo_url} alt={selectedPlayer.name} width={80} height={80} className="object-cover w-full h-full" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-xl font-bold">
+                                                    {selectedPlayer?.name?.charAt(0)}
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
+                                        <div className="text-left">
+                                            <p className="text-white/80 font-bold text-xs md:text-sm uppercase tracking-wider">#{selectedPlayer?.number || '-'}</p>
+                                            <h2 className="text-xl md:text-3xl font-bold leading-none">{selectedPlayer?.name}</h2>
+                                        </div>
+                                    </div>
 
                                     {/* CENTER: Injury Info (Selector if multiple, or Display) */}
                                     <div className="flex-1 text-center bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10 mx-4 max-w-xl relative">

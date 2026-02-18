@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { usePermissions } from '@/hooks/usePermissions'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Plus, Activity, Target, Zap, TrendingUp, Heart, Scale, Gauge } from 'lucide-react'
@@ -36,6 +37,7 @@ export default function PlayerAssessmentsDashboard({
     genericAssessments = []
 }: PlayerAssessmentsDashboardProps) {
     const { t } = useI18n()
+    const { can } = usePermissions()
     const [selectedHistory, setSelectedHistory] = useState<{ type: string, data: any[] } | null>(null)
     const [selectedAssessment, setSelectedAssessment] = useState<{ type: string, data: any } | null>(null)
     const [mounted, setMounted] = useState(false)
@@ -433,13 +435,15 @@ export default function PlayerAssessmentsDashboard({
                         </div>
                     </div>
 
-                    <Link
-                        href="/assessments/new"
-                        className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold border border-primary/50/30"
-                    >
-                        <Plus className="w-5 h-5" />
-                        {t('assessments.new_btn')}
-                    </Link>
+                    {can('assessments', 'create') && (
+                        <Link
+                            href="/assessments/new"
+                            className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl font-semibold border border-primary/50/30"
+                        >
+                            <Plus className="w-5 h-5" />
+                            {t('assessments.new_btn')}
+                        </Link>
+                    )}
                 </div>
             </div>
 
@@ -846,13 +850,15 @@ export default function PlayerAssessmentsDashboard({
                     <Activity className="w-16 h-16 mx-auto mb-4 opacity-20" />
                     <p className="text-xl font-bold text-muted-foreground mb-2">{t('assessments.empty.title')}</p>
                     <p className="text-muted-foreground mb-6">{t('assessments.empty.subtitle')}</p>
-                    <Link
-                        href="/assessments/new"
-                        className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-3 rounded-xl transition-all shadow-lg font-semibold"
-                    >
-                        <Plus className="w-5 h-5" />
-                        {t('assessments.new_btn')}
-                    </Link>
+                    {can('assessments', 'create') && (
+                        <Link
+                            href="/assessments/new"
+                            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-3 rounded-xl transition-all shadow-lg font-semibold"
+                        >
+                            <Plus className="w-5 h-5" />
+                            {t('assessments.new_btn')}
+                        </Link>
+                    )}
                 </div>
             )}
 

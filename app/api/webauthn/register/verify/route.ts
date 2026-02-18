@@ -63,12 +63,16 @@ export async function POST(request: NextRequest) {
         // Save credential to database
         const supabase = await createClient()
 
+        // credentialID from simplewebauthn is already a Base64URL string
+        // publicKey is a Uint8Array - convert to base64url for storage
+        const publicKeyBase64 = Buffer.from(credentialPublicKey).toString('base64url')
+
         const { error } = await supabase
             .from('webauthn_credentials')
             .insert({
                 user_id: userId,
-                credential_id: Buffer.from(credentialID).toString('base64'),
-                public_key: Buffer.from(credentialPublicKey).toString('base64'),
+                credential_id: credentialID,  // Already Base64URL from simplewebauthn
+                public_key: publicKeyBase64,
                 counter,
                 device_name: deviceName || 'Dispositivo Web',
                 transports: credential.response.transports || []

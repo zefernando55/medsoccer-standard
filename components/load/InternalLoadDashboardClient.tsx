@@ -92,7 +92,8 @@ export default function InternalLoadDashboardClient({
         })
 
         // 3. Generate Time Series
-        const totalLookback = dateRange + 28
+        // We use a longer lookback (90 days) to warm up EWMA even if we display 14-60 days.
+        const totalLookback = 90
         const today = startOfDay(new Date())
         const chartData = []
 
@@ -217,11 +218,11 @@ export default function InternalLoadDashboardClient({
                     <div className="bg-white dark:bg-zinc-900 p-5 rounded-[2rem] shadow-sm border border-slate-200 dark:border-zinc-800">
                         <div className="flex items-center gap-2 mb-2 text-slate-400">
                             <TrendingUp className="w-4 h-4" />
-                            <span className="text-[10px] font-black uppercase tracking-widest">{t('load.load_chronic')}</span>
+                            <span className="text-[10px] font-black uppercase tracking-widest">{t('load.chronic_load')}</span>
                         </div>
                         <div className="flex items-end gap-2">
                             <span className="text-3xl font-black text-slate-900 dark:text-white">{Math.round(currentMetrics.chronicLoad || 0)}</span>
-                            <span className="text-xs font-bold text-slate-400 mb-1">{t('load.unit_au')}</span>
+                            <span className="text-xs font-bold text-slate-400 mb-1">{t('load.load_units')}</span>
                         </div>
                     </div>
                     <div className="bg-white dark:bg-zinc-900 p-5 rounded-[2rem] shadow-sm border border-slate-200 dark:border-zinc-800">

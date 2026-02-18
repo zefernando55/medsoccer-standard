@@ -103,7 +103,7 @@ export default function NotificationsPage() {
             setLoading(true)
             setError('')
 
-            // 1. Cargar JUGADORES (Tabla 'players' - contiene info rica: dorsal, foto, etc.)
+            // 1. Cargar JUGADORES (Tabla 'players')
             console.log('Fetching players table...')
             const { data: playersData, error: playersError } = await supabase
                 .from('players')
@@ -115,10 +115,7 @@ export default function NotificationsPage() {
                 throw new Error(`Players: ${playersError.message}`)
             }
 
-            // Actualizar estado 'players' para el selector (filtro simple)
-            setPlayers(playersData || [])
-
-            // Mapa para buscar jugador por su USER_ID (link con auth/notificaciones)
+            // Mapa para buscar jugador por su USER_ID
             const playersByUserMap = new Map()
             playersData?.forEach(p => {
                 if (p.user_id) playersByUserMap.set(p.user_id, p)
@@ -128,12 +125,35 @@ export default function NotificationsPage() {
             console.log('Fetching profiles table...')
             const { data: profilesData, error: profilesError } = await supabase
                 .from('profiles')
-                .select('id, full_name, role, avatar_url') // Corregido: avatar_url
+                .select('id, full_name, role, avatar_url, current_organization_id')
 
             if (profilesError) {
                 console.error('Profiles Error:', profilesError)
                 throw new Error(`Profiles: ${profilesError.message}`)
             }
+
+            const { data: { user: currentUser } } = await supabase.auth.getUser()
+            const myProfile = profilesData?.find(p => p.id === currentUser?.id)
+
+            // Filter profiles to only show staff of the same organization
+            const staffList = profilesData?.filter(p =>
+                p.current_organization_id === myProfile?.current_organization_id &&
+                p.role !== 'jugador' &&
+                p.id !== currentUser?.id
+            ).map(p => ({
+                id: `staff_${p.id}`,
+                user_id: p.id,
+                name: p.full_name,
+                photo_url: p.avatar_url,
+                role: p.role,
+                is_staff: true
+            })) || []
+
+            // Actualizar estado 'players' para incluir staff (destinatarios)
+            setPlayers([
+                ...(playersData || []).map(p => ({ ...p, is_staff: false })),
+                ...staffList
+            ])
 
             const profilesMap = new Map(profilesData?.map(p => [p.id, p]))
 
@@ -567,6 +587,11 @@ export default function NotificationsPage() {
                                         <p className={`font-bold text-sm truncate ${selectedPlayers.includes(player.id) ? 'text-blue-600' : 'text-foreground'}`}>
                                             {player.name}
                                         </p>
+                                        {player.is_staff && (
+                                            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tight">
+                                                {player.role}
+                                            </p>
+                                        )}
                                     </div>
                                 </button>
                             ))}

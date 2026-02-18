@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { Activity, Target, Zap, TrendingUp, Heart, Scale, Calendar, User, Shield, Info, Calculator, Save, X, ArrowLeft, ChevronRight, Plus, UploadCloud } from 'lucide-react'
 import ImportBodyCompositionModal from '@/components/ImportBodyCompositionModal'
@@ -25,6 +25,7 @@ const COLOR_CLASSES: Record<string, string> = {
 
 export default function NewAssessmentClient({ players }: NewAssessmentClientProps) {
     const router = useRouter()
+    const searchParams = useSearchParams()
     const supabase = createClient()
     const { t } = useI18n()
     const { organizationId } = useOrganizationId()
@@ -45,6 +46,17 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const [selectedType, setSelectedType] = useState('')
     const [loading, setLoading] = useState(false)
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
+
+    // Read query params to pre-select player and type (e.g. from nutrition page)
+    useEffect(() => {
+        const playerParam = searchParams.get('player')
+        const typeParam = searchParams.get('type')
+        if (playerParam) setSelectedPlayer(playerParam)
+        if (typeParam) {
+            setSelectedType(typeParam)
+            if (playerParam) setStep(2) // Jump directly to form if both are provided
+        }
+    }, [])
 
     // Form data states
     const [fieldData, setFieldData] = useState({ sprint_10m: '', sprint_20m: '', sprint_30m: '', yo_yo_ir1_distance: '', yo_yo_ir2_distance: '', ift_30_15_speed: '', ift_30_15_vo2max: '', rsa_best_time: '', rsa_worst_time: '', rsa_mean_time: '', rsa_fatigue_index: '', cod_505_left: '', cod_505_right: '', cod_illinois: '', notes: '' })

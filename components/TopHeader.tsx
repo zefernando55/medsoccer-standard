@@ -9,7 +9,7 @@ import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 export default function TopHeader() {
     const { organization, loading } = useCurrentOrganization()
     const [mounted, setMounted] = useState(false)
-    const [userProfile, setUserProfile] = useState<{ name: string, role: string } | null>(null)
+    const [userProfile, setUserProfile] = useState<{ name: string, role: string, photo_url?: string | null } | null>(null)
     const supabase = createClient()
 
     useEffect(() => {
@@ -19,14 +19,15 @@ export default function TopHeader() {
             if (user) {
                 const { data } = await supabase
                     .from('profiles')
-                    .select('full_name, role')
+                    .select('full_name, role, photo_url')
                     .eq('id', user.id)
                     .single()
 
                 if (data) {
                     setUserProfile({
                         name: data.full_name || user.email?.split('@')[0] || 'Usuario',
-                        role: data.role
+                        role: data.role,
+                        photo_url: data.photo_url || null
                     })
                 }
             }
@@ -59,13 +60,32 @@ export default function TopHeader() {
 
                 {/* User Profile Section */}
                 {userProfile && (
-                    <div className="hidden md:flex flex-col items-end border-r border-slate-200 dark:border-slate-800 pr-6 mr-2">
-                        <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 leading-none">
-                            {userProfile.name}
-                        </h2>
-                        <span className="text-xs font-bold text-primary/80 uppercase tracking-widest mt-1">
-                            {getRoleLabel(userProfile.role)}
-                        </span>
+                    <div className="hidden md:flex items-center gap-3 border-r border-slate-200 dark:border-slate-800 pr-6 mr-2">
+                        {/* Avatar */}
+                        <div className="w-9 h-9 rounded-full overflow-hidden bg-primary/10 border-2 border-primary/20 flex-shrink-0 flex items-center justify-center shadow-sm">
+                            {userProfile.photo_url ? (
+                                <Image
+                                    src={userProfile.photo_url}
+                                    alt={userProfile.name}
+                                    width={36}
+                                    height={36}
+                                    className="object-cover w-full h-full"
+                                />
+                            ) : (
+                                <span className="text-xs font-black text-primary">
+                                    {userProfile.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()}
+                                </span>
+                            )}
+                        </div>
+                        {/* Name & Role */}
+                        <div className="flex flex-col items-start">
+                            <h2 className="text-sm font-bold text-gray-800 dark:text-gray-100 leading-none">
+                                {userProfile.name}
+                            </h2>
+                            <span className="text-[10px] font-bold text-primary/80 uppercase tracking-widest mt-0.5">
+                                {getRoleLabel(userProfile.role)}
+                            </span>
+                        </div>
                     </div>
                 )}
 

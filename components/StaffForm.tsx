@@ -18,8 +18,9 @@ const ROLE_MAPPING: Record<string, string> = {
     'Preparador / Readaptador': 'readaptador',
     'Entrenador': 'readaptador',
     'Médico': 'medico',
-    'Nutricionista': 'medico',
+    'Nutricionista': 'nutricionista',
     'Psicólogo': 'medico',
+    'Podólogo': 'podologo',
     'Analista': 'admin',
     'Administrador': 'admin'
 }
@@ -31,6 +32,7 @@ const ROLES = [
     'Médico',
     'Nutricionista',
     'Psicólogo',
+    'Podólogo',
     'Analista',
     'Administrador'
 ]

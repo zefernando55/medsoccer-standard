@@ -22,6 +22,10 @@ interface HydrationLog {
     pre_weight: number | null
     post_weight: number | null
     fluid_intake: number | null
+    fluid_intake_l: number | null
+    urine_output: number | null
+    training_duration: number | null
+    sweat_rate: number | null
     urine_color: number | null
     observations: string | null
     sosm: number | null
@@ -92,9 +96,27 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
         pre_weight: '',
         post_weight: '',
         fluid_intake: '',
+        fluid_intake_l: '',
+        urine_output: '',
+        training_duration: '',
+        sweat_rate: '',
         urine_color: '1',
         observations: ''
     })
+
+    // Auto-calculate sweat rate when relevant fields change
+    useEffect(() => {
+        const pre = parseFloat(formData.pre_weight)
+        const post = parseFloat(formData.post_weight)
+        const intake = parseFloat(formData.fluid_intake_l || '0')
+        const urine = parseFloat(formData.urine_output || '0')
+        const duration = parseFloat(formData.training_duration)
+
+        if (pre && post && duration > 0) {
+            const rate = ((pre - post) + (intake - urine)) / duration
+            setFormData(prev => ({ ...prev, sweat_rate: rate.toFixed(2) }))
+        }
+    }, [formData.pre_weight, formData.post_weight, formData.fluid_intake_l, formData.urine_output, formData.training_duration])
 
     const filteredLogs = logs.filter(l =>
         l.player?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -134,6 +156,10 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                 pre_weight: formData.pre_weight ? parseFloat(formData.pre_weight) : null,
                 post_weight: formData.post_weight ? parseFloat(formData.post_weight) : null,
                 fluid_intake: formData.fluid_intake ? parseInt(formData.fluid_intake) : null,
+                fluid_intake_l: formData.fluid_intake_l ? parseFloat(formData.fluid_intake_l) : null,
+                urine_output: formData.urine_output ? parseFloat(formData.urine_output) : null,
+                training_duration: formData.training_duration ? parseFloat(formData.training_duration) : null,
+                sweat_rate: formData.sweat_rate ? parseFloat(formData.sweat_rate) : null,
                 urine_color: parseInt(formData.urine_color),
                 organization_id: organizationId
             }
@@ -158,6 +184,10 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                 pre_weight: '',
                 post_weight: '',
                 fluid_intake: '',
+                fluid_intake_l: '',
+                urine_output: '',
+                training_duration: '',
+                sweat_rate: '',
                 urine_color: '1',
                 observations: ''
             })
@@ -438,7 +468,10 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                 <th className="px-6 py-4 border-b border-border">{t('common.player')}</th>
                                 <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.pre_weight')}</th>
                                 <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.post_weight')}</th>
-                                <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.dehydration')}</th>
+                                <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.fluid_intake_l')}</th>
+                                <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.urine_output')}</th>
+                                <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.training_duration')}</th>
+                                <th className="px-6 py-4 text-center bg-primary/5 border-b border-primary/20">{t('nutrition.sweat_rate')}</th>
                                 <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.urine_color')}</th>
                                 <th className="px-6 py-4 text-center border-b border-border">MX3 SOSM</th>
                                 <th className="px-6 py-4 text-right border-b border-border">{t('common.actions')}</th>
@@ -471,13 +504,26 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                             <td className="px-6 py-4 text-center font-medium">
                                                 {log.post_weight || '-'}
                                             </td>
+                                            <td className="px-6 py-4 text-center font-medium text-blue-600">
+                                                {log.fluid_intake_l || '-'}
+                                            </td>
+                                            <td className="px-6 py-4 text-center font-medium text-orange-600">
+                                                {log.urine_output || '-'}
+                                            </td>
+                                            <td className="px-6 py-4 text-center font-medium">
+                                                {log.training_duration || '-'}
+                                            </td>
+                                            <td className="px-6 py-4 text-center bg-primary/5">
+                                                <span className="font-black text-primary">{log.sweat_rate || '-'}</span>
+                                            </td>
                                             <td className="px-6 py-4 text-center">
-                                                {dehydration ? (
-                                                    <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black ${isHigh ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
-                                                        {isHigh ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                                                        {dehydration}%
-                                                    </div>
-                                                ) : '-'}
+                                                <div className="flex flex-col items-center">
+                                                    {dehydration ? (
+                                                        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black ${isHigh ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                                            {dehydration}%
+                                                        </div>
+                                                    ) : '-'}
+                                                </div>
                                             </td>
                                             <td className="px-6 py-4 text-center">
                                                 <div className="flex flex-col items-center gap-1">
@@ -523,98 +569,146 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
             {/* Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-card w-full max-w-lg rounded-[32px] shadow-2xl overflow-hidden border border-border animate-in zoom-in-95 duration-200">
-                        <div className="p-8 border-b border-border bg-blue-500/5">
+                    <div className="bg-card w-full max-w-lg rounded-[32px] shadow-2xl overflow-hidden border border-border animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+                        <div className="p-8 border-b border-border bg-blue-500/5 flex-shrink-0">
                             <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                                 <Droplet className="w-6 h-6 text-blue-500" />
                                 {t('nutrition.new_hydration')}
                             </h2>
                         </div>
-                        <form onSubmit={handleSubmit} className="p-8 space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-1.5 md:col-span-2">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Jugador</label>
-                                    <select
-                                        required
-                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                                        value={formData.player_id}
-                                        onChange={e => setFormData({ ...formData, player_id: e.target.value })}
-                                    >
-                                        <option value="">Seleccionar jugador...</option>
-                                        {players.map(p => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div className="space-y-1.5 md:col-span-2">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha</label>
-                                    <input
-                                        type="date"
-                                        required
-                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                                        value={formData.date}
-                                        onChange={e => setFormData({ ...formData, date: e.target.value })}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Peso Pre (kg)</label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        placeholder="0.00"
-                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                                        value={formData.pre_weight}
-                                        onChange={e => setFormData({ ...formData, pre_weight: e.target.value })}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Peso Post (kg)</label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        placeholder="0.00"
-                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                                        value={formData.post_weight}
-                                        onChange={e => setFormData({ ...formData, post_weight: e.target.value })}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Color Orina (1-8)</label>
-                                    <input
-                                        type="range"
-                                        min="1"
-                                        max="8"
-                                        className="w-full accent-yellow-500"
-                                        value={formData.urine_color}
-                                        onChange={e => setFormData({ ...formData, urine_color: e.target.value })}
-                                    />
-                                    <div className="flex justify-between px-1">
-                                        <span className="text-[8px] font-bold text-green-600 uppercase">Óptimo</span>
-                                        <span className="text-[8px] font-bold text-red-600 uppercase">Crítico</span>
+                        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
+                            <div className="p-8 space-y-6 overflow-y-auto no-scrollbar flex-1">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-1.5 md:col-span-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Jugador</label>
+                                        <select
+                                            required
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.player_id}
+                                            onChange={e => setFormData({ ...formData, player_id: e.target.value })}
+                                        >
+                                            <option value="">Seleccionar jugador...</option>
+                                            {players.map(p => (
+                                                <option key={p.id} value={p.id}>{p.name}</option>
+                                            ))}
+                                        </select>
                                     </div>
-                                </div>
 
-                                <div className="space-y-1.5 text-center flex flex-col items-center justify-center bg-yellow-50 rounded-2xl p-2">
-                                    <div className={`w-full h-4 rounded-full border border-black/5 ${getUrineColorInfo(parseInt(formData.urine_color)).color}`} />
-                                    <span className="text-[10px] font-bold mt-1">Escala Seleccionada: {formData.urine_color}</span>
-                                </div>
+                                    <div className="space-y-1.5 md:col-span-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha</label>
+                                        <input
+                                            type="date"
+                                            required
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.date}
+                                            onChange={e => setFormData({ ...formData, date: e.target.value })}
+                                        />
+                                    </div>
 
-                                <div className="space-y-1.5 md:col-span-2">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Observaciones</label>
-                                    <textarea
-                                        rows={2}
-                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium resize-none"
-                                        value={formData.observations}
-                                        onChange={e => setFormData({ ...formData, observations: e.target.value })}
-                                    />
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Peso Pre (kg)</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.pre_weight}
+                                            onChange={e => setFormData({ ...formData, pre_weight: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Peso Post (kg)</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.post_weight}
+                                            onChange={e => setFormData({ ...formData, post_weight: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.fluid_intake_l')}</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium text-blue-600"
+                                            value={formData.fluid_intake_l}
+                                            onChange={e => setFormData({ ...formData, fluid_intake_l: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.urine_output')}</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium text-orange-600"
+                                            value={formData.urine_output}
+                                            onChange={e => setFormData({ ...formData, urine_output: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.training_duration')}</label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            placeholder="0.0"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            value={formData.training_duration}
+                                            onChange={e => setFormData({ ...formData, training_duration: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{t('nutrition.sweat_rate')}</label>
+                                        <input
+                                            type="text"
+                                            readOnly
+                                            className="w-full bg-primary/5 border border-primary/20 rounded-xl px-4 py-2.5 font-black text-primary transition-all cursor-not-allowed"
+                                            value={formData.sweat_rate}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Color Orina (1-8)</label>
+                                        <input
+                                            type="range"
+                                            min="1"
+                                            max="8"
+                                            className="w-full accent-yellow-500"
+                                            value={formData.urine_color}
+                                            onChange={e => setFormData({ ...formData, urine_color: e.target.value })}
+                                        />
+                                        <div className="flex justify-between px-1">
+                                            <span className="text-[8px] font-bold text-green-600 uppercase">Óptimo</span>
+                                            <span className="text-[8px] font-bold text-red-600 uppercase">Crítico</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5 text-center flex flex-col items-center justify-center bg-yellow-50 rounded-2xl p-2">
+                                        <div className={`w-full h-4 rounded-full border border-black/5 ${getUrineColorInfo(parseInt(formData.urine_color)).color}`} />
+                                        <span className="text-[10px] font-bold mt-1">Escala Seleccionada: {formData.urine_color}</span>
+                                    </div>
+
+                                    <div className="space-y-1.5 md:col-span-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Observaciones</label>
+                                        <textarea
+                                            rows={2}
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium resize-none"
+                                            value={formData.observations}
+                                            onChange={e => setFormData({ ...formData, observations: e.target.value })}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="flex gap-4 pt-4">
+                            <div className="p-8 border-t border-border bg-muted/10 flex gap-4 flex-shrink-0">
                                 <button
                                     type="button"
                                     onClick={() => setIsModalOpen(false)}

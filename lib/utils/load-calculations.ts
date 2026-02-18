@@ -107,43 +107,33 @@ export const calculateACWR = (
     return { acute, chronic, ratio }
 }
 
-/**
- * Calculates ACWR using EWMA (Exponentially Weighted Moving Average)
- * More sensitive to recent changes.
- * Recommended Lambda: Acute ~0.35 (similar to 7d), Chronic ~0.10 (similar to 28d)
- */
 export const calculateEWMA = (
     dailyLoads: DailyLoad[],
-    targetDate: string
+    targetDate: string,
+    historyDays: number = 28 // We'll try to use as much as possible
 ): { acute: number; chronic: number; ratio: number } => {
     const sortedLoads = [...dailyLoads].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
-    // We need to iterate from the beginning of available data or a reasonable lookback
-    // to build up the EWMA value correctly.
-    // For simplicity, we assume dailyLoads contains enough history.
+    if (sortedLoads.length === 0) return { acute: 0, chronic: 0, ratio: 0 }
 
-    const lambdaAcute = 2 / (7 + 1) // ~0.25 for 7 days
-    const lambdaChronic = 2 / (28 + 1) // ~0.069 for 28 days
+    const lambdaAcute = 0.25 // Standard for 7 days: 2 / (7 + 1)
+    const lambdaChronic = 0.07 // Standard for 28 days: 2 / (28 + 1) approx
 
     let acuteEWMA = 0
     let chronicEWMA = 0
-
-    // Iterate through all days up to targetDate found in dataset
-    // Ideally we iterate day by day filling gaps with 0
-    if (sortedLoads.length === 0) return { acute: 0, chronic: 0, ratio: 0 }
 
     const firstDate = parseISO(sortedLoads[0].date)
     const lastDate = parseISO(targetDate)
     const totalDays = differenceInDays(lastDate, firstDate)
 
     for (let i = 0; i <= totalDays; i++) {
-        const currentDate = subDays(lastDate, totalDays - i) // moving forward
+        const currentDate = subDays(lastDate, totalDays - i)
         const dateStr = format(currentDate, 'yyyy-MM-dd')
         const dayLoad = sortedLoads.find(l => l.date === dateStr)?.load || 0
 
-        // EWMA Formula: (Load * Lambda) + ((1 - Lambda) * PreviousEWMA)
-        // Initialize with first load if strictly starting, or just run from 0
         if (i === 0) {
+            // Initializing with day 0 load is standard but can cause spikes if day 0 is huge.
+            // However, with enough history (e.g. 60 days), this effect washes out.
             acuteEWMA = dayLoad
             chronicEWMA = dayLoad
         } else {
@@ -152,9 +142,9 @@ export const calculateEWMA = (
         }
     }
 
-    const ratio = chronicEWMA === 0 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
+    const ratio = chronicEWMA <= 1 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
 
-    return { acute: acuteEWMA, chronic: chronicEWMA, ratio }
+    return { acute: Number(acuteEWMA.toFixed(1)), chronic: Number(chronicEWMA.toFixed(1)), ratio }
 }
 
 /**

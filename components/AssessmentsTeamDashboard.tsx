@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2 } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { usePermissions } from '@/hooks/usePermissions'
 
 interface Player {
     id: string
@@ -43,6 +44,7 @@ export default function AssessmentsTeamDashboard({
     isValdConfigured = false
 }: AssessmentsTeamDashboardProps) {
     const { t } = useI18n()
+    const { can } = usePermissions()
     const router = useRouter()
     const [modalData, setModalData] = useState<{ type: string, title: string, data: any[] } | null>(null)
     const supabase = createClient()
@@ -120,13 +122,15 @@ export default function AssessmentsTeamDashboard({
                                                 </div>
                                             </div>
 
-                                            <button
-                                                onClick={() => handleDelete(item.id, tableName)}
-                                                className="opacity-0 group-hover:opacity-100 p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all"
-                                                title="Eliminar"
-                                            >
-                                                <Trash2 size={18} />
-                                            </button>
+                                            {can('assessments', 'delete') && (
+                                                <button
+                                                    onClick={() => handleDelete(item.id, tableName)}
+                                                    className="opacity-0 group-hover:opacity-100 p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all"
+                                                    title="Eliminar"
+                                                >
+                                                    <Trash2 size={18} />
+                                                </button>
+                                            )}
                                         </div>
                                     )
                                 })
@@ -216,13 +220,15 @@ export default function AssessmentsTeamDashboard({
                     <h1 className="text-3xl font-black text-foreground tracking-tight">{t('assessments.title')}</h1>
                     <p className="text-muted-foreground mt-1">{t('assessments.subtitle')}</p>
                 </div>
-                <Link
-                    href="/assessments/new"
-                    className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-semibold border border-primary/50/30"
-                >
-                    <Plus className="w-5 h-5" />
-                    {t('assessments.new_btn')}
-                </Link>
+                {can('assessments', 'create') && (
+                    <Link
+                        href="/assessments/new"
+                        className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-3 rounded-xl transition-all shadow-lg hover:shadow-xl hover:scale-105 font-semibold border border-primary/50/30"
+                    >
+                        <Plus className="w-5 h-5" />
+                        {t('assessments.new_btn')}
+                    </Link>
+                )}
             </div>
 
             {/* Barra de Jugadores */}

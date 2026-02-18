@@ -3,7 +3,7 @@
  * Define qué acciones puede realizar cada rol sobre cada recurso
  */
 
-export type Role = 'superadmin' | 'admin' | 'owner' | 'medico' | 'fisio' | 'readaptador' | 'jugador' | 'nutricionista' | 'preparador' | 'staff' | 'analista'
+export type Role = 'superadmin' | 'admin' | 'owner' | 'medico' | 'fisio' | 'readaptador' | 'jugador' | 'nutricionista' | 'preparador' | 'podologo'
 
 export type Resource =
     | 'players'
@@ -69,7 +69,7 @@ export const PERMISSIONS: PermissionMatrix = {
         own_wellness: ['create', 'read', 'update', 'delete'],
         own_incidents: ['create', 'read', 'update', 'delete'],
         own_activities: ['read'],
-        medical_consultations: ['read'], // Admins can see but maybe not create? User said ONLY doctor. 
+        medical_consultations: ['read'],
         nutrition: ['create', 'read', 'update', 'delete'],
     },
 
@@ -89,7 +89,7 @@ export const PERMISSIONS: PermissionMatrix = {
         own_wellness: ['create', 'read', 'update', 'delete'],
         own_incidents: ['create', 'read', 'update', 'delete'],
         own_activities: ['read'],
-        medical_consultations: ['read'], // Owners can see but maybe not create?
+        medical_consultations: ['read'],
         nutrition: ['create', 'read', 'update', 'delete'],
     },
 
@@ -102,7 +102,7 @@ export const PERMISSIONS: PermissionMatrix = {
         exercises: ['read'],
         assessments: ['read'],
         load: ['read'],
-        calendar: ['read'],
+        calendar: ['create', 'read', 'update', 'delete'],
         dashboard: ['read'],
         settings: [],
         own_profile: ['read', 'update'],
@@ -110,14 +110,14 @@ export const PERMISSIONS: PermissionMatrix = {
         own_incidents: ['read'],
         own_activities: ['read'],
         medical_consultations: ['create', 'read', 'update', 'delete'],
-        nutrition: ['create', 'read', 'update', 'delete'],
+        nutrition: ['read'],
     },
 
     fisio: {
         players: ['read'],
         injuries: ['read'],
         treatments: ['create', 'read', 'update', 'delete'],
-        sessions_readaptation: ['create', 'read', 'update', 'delete'],
+        sessions_readaptation: ['create', 'read', 'update'],
         sessions_prevention: ['read'],
         exercises: ['create', 'read', 'update', 'delete'],
         assessments: ['create', 'read', 'update', 'delete'],
@@ -141,7 +141,7 @@ export const PERMISSIONS: PermissionMatrix = {
         sessions_prevention: ['create', 'read', 'update', 'delete'],
         exercises: ['create', 'read', 'update', 'delete'],
         assessments: ['create', 'read', 'update', 'delete'],
-        load: ['create', 'read', 'update', 'delete'],
+        load: ['read'], // Consultar resto sin editar
         calendar: ['create', 'read', 'update', 'delete'],
         dashboard: ['read'],
         settings: [],
@@ -174,7 +174,6 @@ export const PERMISSIONS: PermissionMatrix = {
     },
 
     jugador: {
-        // Sin acceso a secciones del staff
         players: [],
         injuries: [],
         treatments: [],
@@ -186,12 +185,11 @@ export const PERMISSIONS: PermissionMatrix = {
         calendar: [],
         dashboard: [],
         settings: [],
-        // Solo acceso a sus propios datos
         own_profile: ['create', 'read', 'update'],
         own_wellness: ['create', 'read', 'update'],
         own_incidents: ['create', 'read', 'update'],
         own_activities: ['read'],
-        medical_consultations: [],
+        medical_consultations: ['read'],
         nutrition: ['read'],
     },
 
@@ -201,10 +199,10 @@ export const PERMISSIONS: PermissionMatrix = {
         treatments: ['read'],
         sessions_readaptation: ['create', 'read', 'update', 'delete'],
         sessions_prevention: ['create', 'read', 'update', 'delete'],
-        exercises: ['read'],
-        assessments: ['read'],
-        load: ['create', 'read', 'update', 'delete'],
-        calendar: ['read'],
+        exercises: ['create', 'read', 'update', 'delete'],
+        assessments: ['create', 'read', 'update', 'delete'],
+        load: ['read'],
+        calendar: ['create', 'read', 'update', 'delete'],
         dashboard: ['read'],
         settings: [],
         own_profile: ['read', 'update'],
@@ -215,36 +213,16 @@ export const PERMISSIONS: PermissionMatrix = {
         nutrition: ['read'],
     },
 
-    staff: {
+    podologo: {
         players: ['read'],
         injuries: ['read'],
-        treatments: ['read'],
-        sessions_readaptation: ['read'],
+        treatments: ['create', 'read', 'update', 'delete'],
+        sessions_readaptation: ['create', 'read', 'update'],
         sessions_prevention: ['read'],
-        exercises: ['read'],
-        assessments: ['read'],
+        exercises: ['create', 'read', 'update', 'delete'],
+        assessments: ['create', 'read', 'update', 'delete'],
         load: ['read'],
-        calendar: ['read'],
-        dashboard: ['read'],
-        settings: [],
-        own_profile: ['read', 'update'],
-        own_wellness: ['read'],
-        own_incidents: ['read'],
-        own_activities: ['read'],
-        medical_consultations: [],
-        nutrition: ['read'],
-    },
-
-    analista: {
-        players: ['read'],
-        injuries: ['read'],
-        treatments: ['read'],
-        sessions_readaptation: ['read'],
-        sessions_prevention: ['read'],
-        exercises: ['read'],
-        assessments: ['read'],
-        load: ['read'],
-        calendar: ['read'],
+        calendar: ['create', 'read', 'update', 'delete'],
         dashboard: ['read'],
         settings: [],
         own_profile: ['read', 'update'],

@@ -8,6 +8,8 @@ import { getThumbnailUrl } from '@/lib/utils/media'
 import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle, Gauge, Utensils, FlaskConical, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { format, parseISO, subDays, startOfDay } from 'date-fns'
+import { calculateEWMA } from '@/lib/utils/load-calculations'
 
 interface PlayerDetailClientProps {
     injuries: any[]
@@ -51,6 +53,10 @@ export default function PlayerDetailClient({
     const searchParams = useSearchParams()
     const [mounted, setMounted] = useState(false)
     const [activeTab, setActiveTab] = useState<'injuries' | 'treatments' | 'readaptation' | 'prevention' | 'nutrition' | 'load' | 'gps' | 'vald' | 'consultations' | 'analytics' | 'cpk'>('injuries')
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     useEffect(() => {
         const tab = searchParams.get('tab')
@@ -134,40 +140,79 @@ export default function PlayerDetailClient({
         // 1. Group all available data by date
         const dataByDate: Record<string, { sessions: any[], wellness?: any }> = {}
 
+        // Helper to normalize date to YYYY-MM-DD string
+        const normalizeDate = (dateStr: any) => {
+            if (!dateStr) return null
+            try {
+                const datePart = typeof dateStr === 'string' && dateStr.includes('T')
+                    ? dateStr.split('T')[0]
+                    : dateStr;
+                return format(parseISO(datePart.toString()), 'yyyy-MM-dd')
+            } catch (e) {
+                return typeof dateStr === 'string' ? dateStr.substring(0, 10) : null
+            }
+        }
+
         // Add sessions from table
         sessions.forEach(s => {
-            const date = s.session_date
+            const date = normalizeDate(s.session_date)
+            if (!date) return
             if (!dataByDate[date]) dataByDate[date] = { sessions: [] }
-            dataByDate[date].sessions.push({
-                time: s.session_time,
-                rpe: s.rpe || 0,
-                duration: s.duration_minutes || 0,
-                type: s.session_type,
-                objective: s.objective
-            })
+
+            const time = (s.session_time || '10:00').substring(0, 5)
+            const objective = (s.objective || 'Sin objetivo').trim()
+
+            const exists = dataByDate[date].sessions.some((ex: any) =>
+                (ex.time || '').substring(0, 5) === time &&
+                (ex.objective || 'Sin objetivo').trim() === objective
+            )
+
+            if (!exists) {
+                dataByDate[date].sessions.push({
+                    time,
+                    rpe: s.rpe || 0,
+                    duration: s.duration_minutes || 0,
+                    type: s.session_type,
+                    objective: s.objective
+                })
+            }
         })
 
         // Add RPE logs (team sessions)
         rpeLogs.forEach(l => {
-            const date = new Date(l.created_at).toISOString().split('T')[0]
+            // Use event_date from calendar_events if available, otherwise fallback to created_at
+            const rawDate = l.calendar_events?.event_date || l.created_at
+            const date = normalizeDate(rawDate)
+            if (!date) return
             if (!dataByDate[date]) dataByDate[date] = { sessions: [] }
 
             // Fix: Use joined duration from calendar_events
             const eventDuration = l.calendar_events?.duration || (l.session_type === 'match' ? 90 : 60);
-            const eventTime = l.calendar_events?.event_time || l.created_at.substring(11, 16);
+            const eventTimeLong = l.calendar_events?.event_time || l.created_at.substring(11, 16);
 
-            dataByDate[date].sessions.push({
-                time: eventTime,
-                rpe: l.rpe_value || 0,
-                duration: eventDuration,
-                type: 'group',
-                objective: 'Sesión Grupal'
-            })
+            const time = eventTimeLong.substring(0, 5)
+            const objective = (l.calendar_events?.title || 'Sesión Grupal').trim()
+
+            const exists = dataByDate[date].sessions.some((ex: any) =>
+                (ex.time || '').substring(0, 5) === time &&
+                (ex.objective || 'Sin objetivo').trim() === objective
+            )
+
+            if (!exists) {
+                dataByDate[date].sessions.push({
+                    time,
+                    rpe: l.rpe_value || 0,
+                    duration: eventDuration,
+                    type: 'group',
+                    objective
+                })
+            }
         })
 
         // Add Wellness
         wellnessLogs.forEach(w => {
-            const date = w.log_date
+            const date = normalizeDate(w.log_date)
+            if (!date) return
             if (!dataByDate[date]) dataByDate[date] = { sessions: [] }
             dataByDate[date].wellness = w
         })
@@ -175,40 +220,33 @@ export default function PlayerDetailClient({
         // 2. Calculate daily load (RPE * Duration)
         const loadMap: Record<string, number> = {}
         Object.keys(dataByDate).forEach(date => {
-            loadMap[date] = dataByDate[date].sessions.reduce((sum, s) => sum + (s.rpe * s.duration), 0)
+            loadMap[date] = dataByDate[date].sessions.reduce((sum: number, s: any) => sum + (s.rpe * s.duration), 0)
         })
 
-        // 3. Get sorted dates to calculate ACWR
+        // 3. Generate a continuous 90-day time series for stable EWMA calculation
+        const historicalLoads: { date: string, load: number }[] = []
+        const today = startOfDay(new Date())
+        for (let i = 90; i >= 0; i--) {
+            const d = subDays(today, i)
+            const dStr = format(d, 'yyyy-MM-dd')
+            historicalLoads.push({
+                date: dStr,
+                load: loadMap[dStr] || 0
+            })
+        }
+
         const allDates = Object.keys(dataByDate).sort((a, b) => b.localeCompare(a))
 
         // 4. Calculate metrics for each day
         return allDates.map(date => {
             const dayInfo = dataByDate[date]
-            const dStr = date
-            const dObj = new Date(date)
-
-            // Helper to get sum of loads in range [D-offset, D]
-            const getLoadInRange = (days: number) => {
-                let sum = 0
-                for (let i = 0; i < days; i++) {
-                    const d = new Date(dObj)
-                    d.setDate(d.getDate() - i)
-                    const key = d.toISOString().split('T')[0]
-                    sum += loadMap[key] || 0
-                }
-                return sum
-            }
-
-            const acute = getLoadInRange(7)
-            const chronicTotal = getLoadInRange(28)
-            const chronic = chronicTotal / 4
-            const ratio = chronic > 0 ? parseFloat((acute / chronic).toFixed(2)) : 0
+            const ewmaResult = calculateEWMA(historicalLoads, date)
+            const ratio = ewmaResult.ratio
 
             // Wellness Avg
             let wellnessAvg = 0
             if (dayInfo.wellness) {
                 const w = dayInfo.wellness
-                // We use the same scale logic: High is better (5 items)
                 const sleep = Number(w.sleep_quality) || 0
                 const stress = Number(w.stress_level) || 0
                 const fatigue = Number(w.fatigue_level) || 0
@@ -219,7 +257,7 @@ export default function PlayerDetailClient({
 
             return {
                 date,
-                sessions: dayInfo.sessions.sort((a, b) => (a.time || '').localeCompare(b.time || '')),
+                sessions: dayInfo.sessions.sort((a: any, b: any) => (a.time || '').localeCompare(b.time || '')),
                 wellness: wellnessAvg,
                 ratio
             }
@@ -322,9 +360,14 @@ export default function PlayerDetailClient({
             {/* Tabs Header */}
             <div className="flex border-b border-border overflow-x-auto no-scrollbar">
                 {[
-                    { id: 'injuries', label: t('players.tabs.injuries'), icon: Activity, visible: true },
-                    { id: 'treatments', label: t('players.tabs.treatments'), icon: Stethoscope, visible: true },
-                    { id: 'nutrition', label: t('players.tabs.nutrition') || 'Nutrición', icon: Utensils, visible: true },
+                    { id: 'injuries', label: t('players.tabs.injuries'), icon: Activity, visible: userRole !== 'nutricionista' },
+                    { id: 'treatments', label: t('players.tabs.treatments'), icon: Stethoscope, visible: userRole !== 'nutricionista' },
+                    {
+                        id: 'nutrition',
+                        label: t('players.tabs.nutrition') || 'Nutrición',
+                        icon: Utensils,
+                        visible: ['nutricionista', 'medico', 'admin', 'owner', 'superadmin'].includes(userRole || '') || (currentUserId === playerUserId)
+                    },
                     { id: 'readaptation', label: t('players.tabs.readaptation'), icon: Dumbbell, visible: true },
                     { id: 'prevention', label: t('players.tabs.prevention'), icon: Activity, visible: true },
                     { id: 'consultations', label: t('players.tabs.consultations'), icon: ShieldCheck, visible: ['medico', 'admin', 'owner', 'superadmin'].includes(userRole || '') || (currentUserId === playerUserId) },
@@ -407,53 +450,48 @@ export default function PlayerDetailClient({
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                         {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((dayName, index) => {
-                                            const daySelections = menuData.selections.filter((s: any) => {
-                                                // Assuming selections have a logic to map to day index or we use daily_menu_options structure
-                                                // The selections table has 'date', let's match by index relative to start date
-                                                // But wait, the previous logic I wrote for MenuStatsModal was complex.
-                                                // Let's rely on finding the option in options list and checking its day_of_week?
-                                                // NO, selection links to option_id. Option has day_of_week.
+                                            // Calculate actual date for this day of the week
+                                            const menuStartDate = new Date(menuData.menu.week_start_date)
+                                            const currentDate = new Date(menuStartDate)
+                                            currentDate.setDate(menuStartDate.getDate() + index)
+                                            const dateStr = currentDate.toISOString().split('T')[0]
 
-                                                // Let's optimize:
-                                                // Find options for this day index
-                                                // Find selections that match these options
-                                                return true
-                                            })
+                                            const lunchSelection = menuData.selections.find((s: any) => s.date === dateStr && s.meal_type === 'lunch')
 
-                                            // Filter selections for this day index based on the option they reference
-                                            const lunchSelection = menuData.selections.find((s: any) => {
-                                                const opt = menuData.options.find((o: any) => o.id === s.option_id)
-                                                return opt && opt.day_of_week === index && opt.meal_type === 'lunch'
-                                            })
+                                            const dinnerSelection = menuData.selections.find((s: any) => s.date === dateStr && s.meal_type === 'dinner')
 
-                                            const dinnerSelection = menuData.selections.find((s: any) => {
-                                                const opt = menuData.options.find((o: any) => o.id === s.option_id)
-                                                return opt && opt.day_of_week === index && opt.meal_type === 'dinner'
-                                            })
-
-                                            // Helper to get option name
-                                            const getOptionName = (sel: any) => {
+                                            // Helper to get option name from the daily_menu_options JSON
+                                            const getOptionName = (sel: any, meal: 'lunch' | 'dinner') => {
                                                 if (!sel) return null
-                                                const opt = menuData.options.find((o: any) => o.id === sel.option_id)
-                                                return opt ? opt.name : '?'
+                                                // Find the daily_menu_options row for this day and meal
+                                                const dayOptions = menuData.options.find((o: any) => o.day_of_week === index && o.meal_type === meal)
+                                                if (!dayOptions || !dayOptions.options) return '?'
+
+                                                // Find the specific dish in the options array
+                                                const dishObj = Array.isArray(dayOptions.options)
+                                                    ? (dayOptions.options as any[]).find((d: any) => d.id === sel.option_id)
+                                                    : null
+
+                                                return dishObj ? dishObj.name : '?'
                                             }
 
                                             return (
                                                 <div key={dayName} className="bg-card border border-border rounded-2xl overflow-hidden flex flex-col">
                                                     <div className="bg-muted/30 p-3 border-b border-border text-center">
                                                         <span className="text-xs font-black uppercase text-muted-foreground">{dayName}</span>
+                                                        <p className="text-[8px] font-bold text-muted-foreground/50">{dateStr}</p>
                                                     </div>
                                                     <div className="p-4 space-y-4 flex-1">
                                                         <div>
                                                             <span className="text-[10px] font-bold text-orange-500 uppercase block mb-1">Almuerzo</span>
                                                             <p className={`text-sm font-medium ${lunchSelection ? 'text-foreground' : 'text-muted-foreground italic'}`}>
-                                                                {getOptionName(lunchSelection) || 'No seleccionado'}
+                                                                {getOptionName(lunchSelection, 'lunch') || 'No seleccionado'}
                                                             </p>
                                                         </div>
                                                         <div className="border-t border-dashed border-border pt-2">
                                                             <span className="text-[10px] font-bold text-indigo-500 uppercase block mb-1">Cena</span>
                                                             <p className={`text-sm font-medium ${dinnerSelection ? 'text-foreground' : 'text-muted-foreground italic'}`}>
-                                                                {getOptionName(dinnerSelection) || 'No seleccionado'}
+                                                                {getOptionName(dinnerSelection, 'dinner') || 'No seleccionado'}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -570,7 +608,7 @@ export default function PlayerDetailClient({
                                     <th className="px-4 py-2">{t('common.date')}</th>
                                     <th className="px-4 py-2">{t('load.wellness')}</th>
                                     <th className="px-4 py-2">{t('load.sessions_title')}</th>
-                                    <th className="px-4 py-2 text-center">{t('load.acwr_ratio')}</th>
+                                    <th className="px-4 py-2 text-center">ACWR</th>
                                 </tr>
                             </thead>
                             <tbody className="text-sm">

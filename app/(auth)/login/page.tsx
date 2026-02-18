@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -14,10 +14,37 @@ export default function LoginPage() {
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
     const [rememberDevice, setRememberDevice] = useState(false)
+    const [showBiometric, setShowBiometric] = useState(false)
     const router = useRouter()
     const supabase = createClient()
     const { isDeviceTrusted, trustDevice, checkIfDeviceTrusted, loading: deviceLoading } = useTrustedDevice()
     const { authenticate: webAuthnLogin, isAvailable: webAuthnAvailable, hasCredentials: webAuthnHasCredentials, loading: webAuthnLoading } = useWebAuthn()
+
+    useEffect(() => {
+        // Show biometric button if:
+        // 1. WebAuthn is available AND
+        // 2. Either we know the user has credentials, OR the device supports conditional mediation (passkeys)
+        const checkBiometricAvailability = async () => {
+            if (!window.PublicKeyCredential) return
+
+            // Check localStorage flag first (fastest)
+            if (localStorage.getItem('medsoccer_has_passkey') === 'true') {
+                setShowBiometric(true)
+                return
+            }
+
+            // Check if device supports conditional mediation (platform authenticator)
+            try {
+                const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+                if (available) {
+                    setShowBiometric(true)
+                }
+            } catch (e) {
+                // Ignore errors
+            }
+        }
+        checkBiometricAvailability()
+    }, [])
 
     const handleWebAuthnLogin = async () => {
         setError(null)
@@ -27,14 +54,21 @@ export default function LoginPage() {
             const result = await webAuthnLogin()
             if (result && result.success) {
                 console.log('✅ Login con WebAuthn exitoso')
-                // WebAuthn logins don't need additional 2FA verification usually as 
-                // the biometrics itself is a second factor.
+                // WebAuthn logins satisfy the 2FA requirement
+                document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+                // Save flag for future visits
+                localStorage.setItem('medsoccer_has_passkey', 'true')
                 router.push('/')
                 router.refresh()
             }
         } catch (err: any) {
             console.error('❌ Error en login WebAuthn:', err)
-            setError(err.message || 'Error en la autenticación biométrica')
+            // Friendly message if no credentials found on server
+            if (err.message?.includes('No credentials') || err.message?.includes('404') || err.message?.includes('not found')) {
+                setError('No tienes ninguna Passkey registrada en este dispositivo. Inicia sesión con tu contraseña y configura la biometría en Ajustes > Seguridad.')
+            } else {
+                setError(err.message || 'Error en la autenticación biométrica')
+            }
         } finally {
             setLoading(false)
         }
@@ -61,21 +95,32 @@ export default function LoginPage() {
                     .eq('user_id', user.id)
                     .single()
 
-                if (twoFactorData?.enabled) {
+                const { data: webAuthnCredentials } = await supabase
+                    .from('webauthn_credentials')
+                    .select('id')
+                    .eq('user_id', user.id)
+                    .limit(1)
+
+                const hasAnyMFA = twoFactorData?.enabled || (webAuthnCredentials && webAuthnCredentials.length > 0)
+
+                if (hasAnyMFA) {
                     // Check if device is trusted (async check)
                     console.log('🔍 Verificando si el dispositivo es confiable...')
                     const isTrusted = await checkIfDeviceTrusted()
                     console.log('🔍 Resultado de verificación:', isTrusted)
 
-                    if (isTrusted) {
-                        // Skip 2FA for trusted device
-                        console.log('✅ Dispositivo confiable detectado, saltando 2FA')
+                    // Check for verification cookie
+                    const isVerified = document.cookie.split('; ').find(row => row.startsWith('2fa_verified='))
+
+                    if (isTrusted || isVerified) {
+                        // Skip 2FA for trusted device or if already verified in session
+                        console.log('✅ Dispositivo confiable o 2FA ya verificado, saltando 2FA')
                         router.push('/')
                         router.refresh()
                         return
                     }
 
-                    console.log('⚠️ Dispositivo no confiable, requiere 2FA')
+                    console.log('⚠️ Dispositivo no confiable y 2FA no verificado, requiere 2FA')
 
                     // Store remember device preference for after 2FA
                     if (rememberDevice) {
@@ -211,13 +256,13 @@ export default function LoginPage() {
                             )}
                         </button>
 
-                        {/* WebAuthn Login Button */}
-                        {webAuthnAvailable && webAuthnHasCredentials && (
+                        {/* WebAuthn Login Button - shown if device supports biometrics */}
+                        {showBiometric && (
                             <button
                                 type="button"
                                 onClick={handleWebAuthnLogin}
                                 disabled={loading}
-                                className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-2xl border border-white/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2"
+                                className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-2xl border border-white/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2 animate-in fade-in duration-500"
                             >
                                 {webAuthnLoading ? (
                                     <Loader2 className="w-5 h-5 animate-spin" />

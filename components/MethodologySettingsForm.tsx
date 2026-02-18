@@ -90,52 +90,8 @@ export default function MethodologySettingsForm() {
             let tData = tRes.data || []
             let sData = sRes.data || []
 
-            // Fallback individual for Supplement Types if empty
-            if (sData.length === 0) {
-                const { data: sDef } = await supabase.from('methodology_supplement_types').select('*').is('organization_id', null).order('sort_order')
-                let sourceData = sDef || []
-
-                // If no global defaults, try the default organization ID
-                if (sourceData.length === 0) {
-                    const { data: sDeportivo } = await supabase.from('methodology_supplement_types').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order')
-                    sourceData = sDeportivo || []
-                }
-
-                if (sourceData.length > 0) {
-                    // Map to temp IDs and update parent_id to maintain hierarchy in state
-                    sData = sourceData.map(s => ({
-                        ...s,
-                        id: `temp-${s.id}`,
-                        parent_id: s.parent_id ? `temp-${s.parent_id}` : null
-                    }))
-                }
-            }
-
-            // Fallback for others if all are empty (original logic preserved for consistency)
-            if (pData.length === 0 && eData.length === 0 && tData.length === 0) {
-                const [pDef, eDef, tDef] = await Promise.all([
-                    supabase.from('methodology_phases').select('*').is('organization_id', null).order('sort_order'),
-                    supabase.from('methodology_exercise_types').select('*').is('organization_id', null).order('sort_order'),
-                    supabase.from('methodology_treatment_techniques').select('*').is('organization_id', null).order('sort_order'),
-                ])
-
-                const useDefaultOrg = (pDef.data?.length || 0) === 0;
-
-                if (useDefaultOrg) {
-                    const [pDep, eDep, tDep] = await Promise.all([
-                        supabase.from('methodology_phases').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
-                        supabase.from('methodology_exercise_types').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
-                        supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
-                    ])
-                    pData = (pDep.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
-                    eData = (eDep.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
-                    tData = (tDep.data || []).map(t => ({ ...t, id: `temp-t-${t.id}` }))
-                } else {
-                    pData = (pDef.data || []).map(p => ({ ...p, id: `temp-p-${p.id}` }))
-                    eData = (eDef.data || []).map(e => ({ ...e, id: `temp-e-${e.id}` }))
-                    tData = (tDef.data || []).map(t => ({ ...t, id: `temp-t-${t.id}` }))
-                }
-            }
+            // No fallback to other organizations — each org is isolated.
+            // New organizations start with empty methodology configuration.
 
             setPhases(pData)
             setExerciseTypes(eData)

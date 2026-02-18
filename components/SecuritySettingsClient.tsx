@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Shield, Key, Smartphone, Download, Trash2, Eye, EyeOff, Copy, Check, Fingerprint, Loader2 } from 'lucide-react'
+import { Shield, Key, Smartphone, Download, Trash2, Eye, EyeOff, Copy, Check, Fingerprint, Loader2, Laptop } from 'lucide-react'
 import QRCode from 'qrcode'
 import { base64URLToBuffer, bufferToBase64URL } from '@/lib/utils'
+import { useWebAuthn } from '@/hooks/useWebAuthn'
 
 export default function SecuritySettingsClient() {
     const supabase = createClient()
@@ -37,6 +38,8 @@ export default function SecuritySettingsClient() {
 
     // Passkeys State
     const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
+    const { registerCredential, hasCredentials, removeCredential, checkCredentials } = useWebAuthn()
+    const [passkeys, setPasskeys] = useState<any[]>([])
 
     // GDPR State
     const [exportRequested, setExportRequested] = useState(false)
@@ -68,6 +71,13 @@ export default function SecuritySettingsClient() {
                 .order('last_activity', { ascending: false })
 
             setSessions(sessionsData || [])
+
+            // Load registered Passkeys
+            const { data: passkeysData } = await supabase
+                .from('webauthn_credentials')
+                .select('*')
+                .eq('user_id', user?.id)
+            setPasskeys(passkeysData || [])
 
         } catch (error) {
             console.error('Error loading security data:', error)
@@ -143,90 +153,38 @@ export default function SecuritySettingsClient() {
     async function registerPasskey() {
         setIsRegisteringPasskey(true)
         try {
-            // Check if WebAuthn is supported
-            if (!window.PublicKeyCredential) {
-                alert('Tu navegador no soporta Passkeys / WebAuthn.')
+            const deviceName = prompt('Nombre para este dispositivo (ej: MacBook Pro, Mi iPhone):', 'Mi Dispositivo')
+            if (!deviceName) {
+                setIsRegisteringPasskey(false)
                 return
             }
 
-            // 1. Enroll (Create Factor)
-            const { data: enrollData, error: enrollError } = await supabase.auth.mfa.enroll({
-                factorType: 'webauthn',
-                friendlyName: 'Biometría (Medsoccer Pro)'
-            })
-
-            if (enrollError) throw enrollError
-
-            // 2. Challenge (Get Options)
-            const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
-                factorId: enrollData.id
-            })
-
-            if (challengeError) throw challengeError
-
-            // Prepare options for navigator.credentials.create
-            // challengeData is typed as AuthMFAChallengeWebauthnResponseFields & ...
-            const webauthnChallenge = (challengeData as any).webauthn
-            if (!webauthnChallenge) throw new Error('No se pudo obtener el desafío WebAuthn.')
-
-            const publicKey = webauthnChallenge.credential_options.publicKey
-
-            // Convert text fields to Buffers
-            if (typeof publicKey.challenge === 'string') {
-                publicKey.challenge = base64URLToBuffer(publicKey.challenge)
-            }
-            if (typeof publicKey.user?.id === 'string') {
-                publicKey.user.id = base64URLToBuffer(publicKey.user.id)
-            }
-
-            // 3. Create Credential (Browser Prompt)
-            let credential
-            try {
-                credential = await navigator.credentials.create({
-                    publicKey: publicKey
-                })
-            } catch (e: any) {
-                console.warn('Credential creation cancelled/failed', e)
-                await supabase.auth.mfa.unenroll({ factorId: enrollData.id })
-                return
-            }
-
-            if (!credential) throw new Error('No se creó la credencial.')
-
-            // 4. Verify (Complete Registration)
-            const rawId = bufferToBase64URL((credential as any).rawId)
-            const attestationObject = bufferToBase64URL((credential as any).response.attestationObject)
-            const clientDataJSON = bufferToBase64URL((credential as any).response.clientDataJSON)
-            const transports = (credential as any).response.getTransports ? (credential as any).response.getTransports() : []
-
-            const verifyResponse = await supabase.auth.mfa.verify({
-                factorId: enrollData.id,
-                challengeId: challengeData.id,
-                webauthn: {
-                    rpId: webauthnChallenge.rpId || location.hostname, // Fallback or strict from challenge
-                    credential_response: {
-                        id: (credential as any).id,
-                        rawId,
-                        type: (credential as any).type,
-                        response: {
-                            attestationObject,
-                            clientDataJSON,
-                            transports
-                        }
-                    } as any,
-                    type: 'create'
-                }
-            })
-
-            if (verifyResponse.error) throw verifyResponse.error
-
+            await registerCredential(deviceName)
             alert('¡Passkey (Biometría) activada con éxito!')
-            setTwoFactorEnabled(true)
+
+            // Reload passkeys list
+            const { data: passkeysData } = await supabase
+                .from('webauthn_credentials')
+                .select('*')
+                .eq('user_id', user?.id)
+            setPasskeys(passkeysData || [])
+
         } catch (error: any) {
             console.error('Error registering passkey:', error)
-            alert('Error al registrar Passkey: ' + error.message)
+            alert('Error al registrar Passkey: ' + (error.message || 'Error desconocido'))
         } finally {
             setIsRegisteringPasskey(false)
+        }
+    }
+
+    async function handleRemovePasskey(id: string, credentialId: string) {
+        if (!confirm('¿Estás seguro de que quieres eliminar esta Passkey?')) return
+        try {
+            await removeCredential(credentialId)
+            setPasskeys(passkeys.filter(p => p.id !== id))
+        } catch (error) {
+            console.error('Error removing passkey:', error)
+            alert('Error al eliminar Passkey')
         }
     }
 
@@ -461,6 +419,78 @@ export default function SecuritySettingsClient() {
                                 He guardado los códigos
                             </button>
                         </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Passkeys Section */}
+            <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                        <Fingerprint className="w-6 h-6 text-primary" />
+                        <h2 className="text-xl font-bold">Autenticación Biométrica (Passkeys)</h2>
+                    </div>
+                </div>
+
+                <p className="text-muted-foreground mb-6">
+                    Usa tu huella dactilar, cara o el bloqueo de pantalla de tu dispositivo para iniciar sesión de forma segura y rápida sin necesidad de códigos.
+                </p>
+
+                <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-6 mb-6">
+                    <div className="flex items-start gap-4">
+                        <div className="bg-blue-500/20 p-2 rounded-lg">
+                            <Shield className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <div>
+                            <h3 className="font-bold text-blue-900 text-sm mb-1">Doble Seguridad</h3>
+                            <p className="text-xs text-blue-800/60 leading-relaxed">
+                                Las Passkeys son más seguras que las contraseñas y te permiten saltar el paso del código SMS/App si ya has verificado tu identidad biométricamente.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    onClick={registerPasskey}
+                    disabled={isRegisteringPasskey}
+                    className="flex items-center gap-2 bg-primary hover:bg-primary/95 text-white px-6 py-3 rounded-xl transition-all shadow-lg font-bold disabled:opacity-50"
+                >
+                    {isRegisteringPasskey ? (
+                        <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Registrando...
+                        </>
+                    ) : (
+                        <>
+                            <Fingerprint className="w-5 h-5" />
+                            Configurar Nueva Passkey
+                        </>
+                    )}
+                </button>
+
+                {/* List of Registered Passkeys */}
+                {passkeys.length > 0 && (
+                    <div className="mt-8 space-y-3">
+                        <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">Dispositivos Registrados</h3>
+                        {passkeys.map((pk) => (
+                            <div key={pk.id} className="flex items-center justify-between p-4 bg-muted/50 rounded-2xl border border-border/50 group">
+                                <div className="flex items-center gap-4">
+                                    <div className="bg-white p-2 rounded-xl shadow-sm">
+                                        <Laptop className="w-5 h-5 text-primary" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-sm">{pk.device_name || 'Dispositivo Desconocido'}</p>
+                                        <p className="text-[10px] text-muted-foreground">Registrado el {new Date(pk.created_at).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => handleRemovePasskey(pk.id, pk.credential_id)}
+                                    className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl opacity-0 group-hover:opacity-100 transition-all"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </div>
+                        ))}
                     </div>
                 )}
             </div>
