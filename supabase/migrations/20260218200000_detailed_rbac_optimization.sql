@@ -69,6 +69,7 @@ BEGIN
     FOR v_table IN SELECT unnest(ARRAY['medical_consultations', 'medical_analytics', 'medical_history']) LOOP
         IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = v_table) THEN
             EXECUTE format('DROP POLICY IF EXISTS "Hardened Access %1$s" ON public.%1$I', v_table);
+            EXECUTE format('DROP POLICY IF EXISTS "Granular Medical Access %1$s" ON public.%1$I', v_table);
             EXECUTE format('
                 CREATE POLICY "Granular Medical Access %1$s" ON public.%1$I 
                 FOR ALL TO authenticated 
