@@ -90,6 +90,7 @@ BEGIN
         IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = v_table) THEN
             EXECUTE format('DROP POLICY IF EXISTS "Hardened Access %1$s" ON public.%1$I', v_table);
             EXECUTE format('DROP POLICY IF EXISTS "Master Access %1$s" ON public.%1$I', v_table);
+            EXECUTE format('DROP POLICY IF EXISTS "Granular Nutrition Access %1$s" ON public.%1$I', v_table);
             
             -- If the table has player_id, allow player to see their own
             IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = v_table AND column_name = 'player_id') THEN
@@ -114,6 +115,7 @@ END $$;
 
 -- TABLE: sessions (Fisio only readaptacion, Others both)
 DROP POLICY IF EXISTS "Hardened Access sessions" ON public.sessions;
+DROP POLICY IF EXISTS "Granular Session Access" ON public.sessions;
 CREATE POLICY "Granular Session Access" ON public.sessions
 FOR ALL TO authenticated
 USING (
