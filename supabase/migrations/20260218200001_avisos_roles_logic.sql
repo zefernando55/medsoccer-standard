@@ -8,6 +8,7 @@
 
 DROP POLICY IF EXISTS "notifications_select" ON public.notifications;
 DROP POLICY IF EXISTS "notifications_select_v2" ON public.notifications;
+DROP POLICY IF EXISTS "Detailed Notifications Access" ON public.notifications;
 
 CREATE POLICY "Detailed Notifications Access" ON public.notifications
 FOR SELECT TO authenticated
@@ -59,6 +60,7 @@ USING (
 -- 2. Notifications Insert Policy Improvement
 -- Any technical staff can send notifications. Players can only reply or send to staff.
 DROP POLICY IF EXISTS "notifications_insert" ON public.notifications;
+DROP POLICY IF EXISTS "Detailed Notifications Insert" ON public.notifications;
 CREATE POLICY "Detailed Notifications Insert" ON public.notifications
 FOR INSERT TO authenticated
 WITH CHECK (
