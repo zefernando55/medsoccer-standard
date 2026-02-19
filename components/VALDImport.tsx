@@ -126,23 +126,22 @@ export default function VALDImport({ organizationId, onImportSuccess }: VALDImpo
                             </label>
 
                             {result && (
-                                <div className={`p-6 rounded-2xl border-2 ${result.errors.length > 0 ? 'bg-red-50 border-red-100' : 'bg-green-50 border-green-100'}`}>
+                                <div className={`p-6 rounded-2xl border-2 ${result.errors.length > 0 && result.count === 0 ? 'bg-red-50 border-red-200' : (result.errors.length > 0 ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200')}`}>
                                     <div className="flex items-start gap-4">
-                                        {result.errors.length > 0 ? (
+                                        {result.errors.length > 0 && result.count === 0 ? (
                                             <AlertCircle className="w-6 h-6 text-red-500 shrink-0" />
                                         ) : (
                                             <FileJson className="w-6 h-6 text-green-500 shrink-0" />
                                         )}
                                         <div className="space-y-2">
-                                            <p className={`font-bold ${result.errors.length > 0 ? 'text-red-900' : 'text-green-900'}`}>
-                                                {result.count > 0 ? `¡Importación completada! ${result.count} registros procesados.` : 'Error en la importación'}
+                                            <p className={`font-bold ${result.errors.length > 0 && result.count === 0 ? 'text-red-900' : (result.errors.length > 0 ? 'text-amber-900' : 'text-green-900')}`}>
+                                                {result.count > 0 ? `Importación parcial: ${result.count} registros.` : 'No se pudo completar la importación'}
                                             </p>
                                             {result.errors.length > 0 && (
-                                                <ul className="text-sm text-red-700 list-disc list-inside space-y-1">
-                                                    {result.errors.slice(0, 5).map((err, i) => (
+                                                <ul className={`text-sm list-disc list-inside space-y-1 ${result.count === 0 ? 'text-red-700' : 'text-amber-700'}`}>
+                                                    {result.errors.map((err, i) => (
                                                         <li key={i}>{err}</li>
                                                     ))}
-                                                    {result.errors.length > 5 && <li>Y {result.errors.length - 5} errores más...</li>}
                                                 </ul>
                                             )}
                                         </div>
