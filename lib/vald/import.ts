@@ -330,7 +330,7 @@ export async function importVALDData(
                 result.max_value = Math.max(lMax, rMax); result.mean_value = (lAvg + rAvg) / 2
                 result.raw_metrics = { 'jugador': first.Name || 'Player', 'fecha': testDate, 'movimiento': movement, 'Region': region, 'Type': result.test_type, 'left': lMax, 'right': rMax, 'imbalance': result.imbalance_pct }
             } else {
-                const vals = dayTests.map(t => getVal(t, 'Jump Height', 'Max Force', 'Peak Force', 'Max ROM', 'Peak ROM'))
+                const vals = dayTests.map(t => getVal(t, 'Jump Height', 'JumpHeight', 'Jump Height (Imp-Mom) [cm]', 'Max Force', 'Peak Force', 'Peak Landing Force', 'Max ROM', 'Peak ROM'))
                 result.max_value = Math.max(...vals, 0)
                 result.mean_value = vals.reduce((a, b) => a + b, 0) / vals.length
                 result.left_value = result.max_value; result.right_value = result.max_value; result.imbalance_pct = 0
