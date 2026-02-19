@@ -29,7 +29,7 @@ async function handleSync(request: Request) {
         const { searchParams } = new URL(request.url)
         const days = parseInt(searchParams.get('days') || '60')
 
-        const result = await runVALDSync(config.organization_id, days)
+        const result = await runVALDSync(config.organization_id, days, supabase)
 
         return NextResponse.json({
             success: true,

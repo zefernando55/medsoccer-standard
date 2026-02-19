@@ -1,11 +1,13 @@
 'use server'
 
+import { createClient } from '@/lib/supabase/server'
 import { runVALDSync } from '@/lib/vald/service'
 import { revalidatePath } from 'next/cache'
 
 export async function syncVALDPerformance(organizationId: string, days: number = 60) {
     try {
-        const result = await runVALDSync(organizationId, days)
+        const supabase = await createClient()
+        const result = await runVALDSync(organizationId, days, supabase)
 
         revalidatePath('/assessments/vald')
 

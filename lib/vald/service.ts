@@ -15,13 +15,20 @@ function extractFromMetricsArray(metrics: any[], namePattern: string): number | 
     return (val !== null && !isNaN(val)) ? val : null;
 }
 
-export async function runVALDSync(organizationId: string, days: number = 2000): Promise<any> {
+export async function runVALDSync(organizationId: string, days: number = 2000, externalSupabase?: any): Promise<any> {
     console.log(`[VALD Service] 🚀 INICIANDO SINCRONIZACIÓN (desde 2025-07-01)`)
 
-    const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    let supabase = externalSupabase
+
+    if (!supabase) {
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+        if (!supabaseUrl || !supabaseKey) {
+            throw new Error('Configuración de Supabase incompleta (URL o Key faltante).')
+        }
+        supabase = createClient(supabaseUrl, supabaseKey)
+    }
 
     const { data: config, error: configError } = await supabase
         .from('integrations_config')
