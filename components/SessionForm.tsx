@@ -83,31 +83,54 @@ export default function SessionForm({
     const [selectedWeekDays, setSelectedWeekDays] = useState<number[]>([]) // 0 = sun, 1 = mon...
     const [weeksDuration, setWeeksDuration] = useState(1)
 
+    const parsedExercises = useMemo(() => {
+        if (!initialData?.exercises) return [];
+        try {
+            return typeof initialData.exercises === 'string'
+                ? JSON.parse(initialData.exercises)
+                : initialData.exercises;
+        } catch (e) {
+            console.error("❌ Error parsing exercises:", e);
+            return [];
+        }
+    }, [initialData?.exercises]);
+
     // Exercises
-    const [gymExercises, setGymExercises] = useState<Exercise[]>([])
-    const [fieldExercises, setFieldExercises] = useState<Exercise[]>([])
+    const [gymExercises, setGymExercises] = useState<Exercise[]>(() =>
+        Array.isArray(parsedExercises) ? parsedExercises.filter((e: any) => e.type === 'gym') : []
+    )
+    const [fieldExercises, setFieldExercises] = useState<Exercise[]>(() =>
+        Array.isArray(parsedExercises) ? parsedExercises.filter((e: any) => e.type === 'field') : []
+    )
 
     // Selection
-    const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([])
-    const [selectedPlayerId, setSelectedPlayerId] = useState('') // For readaptation
-    const [selectedInjuryId, setSelectedInjuryId] = useState('') // For readaptation
+    const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>(() => {
+        if (!initialData) return [];
+        return type === 'prevention' ? [initialData.player_id].filter(Boolean) : [];
+    })
+    const [selectedPlayerId, setSelectedPlayerId] = useState(() =>
+        type === 'readaptation' ? initialData?.player_id || '' : ''
+    )
+    const [selectedInjuryId, setSelectedInjuryId] = useState(() =>
+        type === 'readaptation' ? initialData?.injury_id || '' : ''
+    )
 
     // Form Data
     const [formData, setFormData] = useState({
-        session_date: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`,
-        session_time: '10:00',
-        session_number: 1,
-        microcycle: '',
-        objective: '',
-        work_type: 'mixed', // Restricted to: gym, field, mixed
-        phase: '',
-        facility: [] as string[],
-        material: [] as string[],
-        duration_minutes: 60,
-        rpe: null as number | null,
-        intensity: 'medium',
-        observations: '',
-        staff_id: '',
+        session_date: initialData?.session_date?.split('T')[0] || new Date().toISOString().split('T')[0],
+        session_time: initialData?.session_time || '10:00',
+        session_number: initialData?.session_number || 1,
+        microcycle: initialData?.microcycle || '',
+        objective: initialData?.objective || '',
+        work_type: initialData?.work_type || 'mixed', // Restricted to: gym, field, mixed
+        phase: initialData?.phase || '',
+        facility: initialData?.facility ? initialData.facility.split(', ').filter(Boolean) : [],
+        material: initialData?.material ? initialData.material.split(', ').filter(Boolean) : [],
+        duration_minutes: initialData?.duration_minutes || 60,
+        rpe: initialData?.rpe ?? null,
+        intensity: initialData?.intensity || 'medium',
+        observations: initialData?.observations || '',
+        staff_id: initialData?.staff_id || '',
         photo_url: initialData?.photo_url || '',
         session_type: type
     })
@@ -180,19 +203,20 @@ export default function SessionForm({
         window.print()
     }
 
-    // --- Load Initial Data ---
+    // --- Load Initial Data --- (Keep as fallback for dynamic updates)
     useEffect(() => {
         if (initialData) {
+            console.log('📡 SessionForm - Loading initialData:', initialData);
             if (type === 'readaptation') {
                 setSelectedPlayerId(initialData.player_id || '')
                 setSelectedInjuryId(initialData.injury_id || '')
             } else {
-                // For prevention, if it's an existing session, it's for ONE player
-                setSelectedPlayerIds([initialData.player_id])
+                setSelectedPlayerIds([initialData.player_id].filter(Boolean))
             }
 
-            setFormData({
-                session_date: initialData.session_date?.split('T')[0] || new Date().toISOString().split('T')[0],
+            setFormData(prev => ({
+                ...prev,
+                session_date: initialData.session_date?.split('T')[0] || prev.session_date,
                 session_time: initialData.session_time || '10:00',
                 session_number: initialData.session_number || 1,
                 microcycle: initialData.microcycle || '',
@@ -207,8 +231,7 @@ export default function SessionForm({
                 observations: initialData.observations || '',
                 staff_id: initialData.staff_id || '',
                 photo_url: initialData.photo_url || '',
-                session_type: type
-            })
+            }))
 
             if (initialData.exercises) {
                 try {
@@ -221,11 +244,11 @@ export default function SessionForm({
                         setFieldExercises(parsed.filter((e: Exercise) => e.type === 'field'))
                     }
                 } catch (e) {
-                    console.error("Error parsing exercises", e)
+                    console.error("❌ Error parsing exercises in useEffect", e)
                 }
             }
         }
-    }, [initialData])
+    }, [initialData, type])
 
     useEffect(() => {
         setLocalLibrary(libraryExercises)

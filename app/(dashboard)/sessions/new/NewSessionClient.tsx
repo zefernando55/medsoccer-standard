@@ -31,32 +31,42 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
         const playerId = searchParams.get('player_id')
         const injuryId = searchParams.get('injury_id')
 
+        console.log('🏁 NewSessionClient Init:', {
+            hasPropData: !!propInitialData,
+            typeParam,
+            playerId,
+            injuryId
+        });
+
         if (propInitialData) {
-            setInitialData(propInitialData)
+            console.log('📦 Using Prop Initial Data');
             if (propInitialData.session_type) {
                 setType(propInitialData.session_type)
             }
-            // Strip ID to ensure it's a new session
+            // Strip ID to ensure it's a new session if not already stripped
             if (propInitialData.id) {
                 const { id, created_at, updated_at, ...rest } = propInitialData
                 setInitialData(rest)
+            } else {
+                setInitialData(propInitialData)
             }
-        }
+        } else {
+            // Only use searchParams if NO propInitialData (Standard "New" button)
+            if (typeParam === 'readaptation') {
+                setType('readaptation')
+            } else if (typeParam === 'treatment') {
+                setType('treatment')
+            } else if (typeParam === 'prevention') {
+                setType('prevention')
+            }
 
-        if (typeParam === 'readaptation') {
-            setType('readaptation')
-        } else if (typeParam === 'treatment') {
-            setType('treatment')
-        } else if (typeParam === 'prevention') {
-            setType('prevention')
-        }
-
-        if (playerId || injuryId) {
-            setInitialData({
-                player_id: playerId,
-                injury_id: injuryId,
-                treatment_type: typeParam === 'treatment' ? 'lesion' : undefined
-            })
+            if (playerId || injuryId) {
+                setInitialData({
+                    player_id: playerId,
+                    injury_id: injuryId,
+                    treatment_type: typeParam === 'treatment' ? 'lesion' : undefined
+                })
+            }
         }
     }, [searchParams, propInitialData])
 
@@ -208,6 +218,7 @@ export default function NewSessionClient({ players, activeInjuries, exercises, s
                             activeInjuries={activeInjuries}
                             exercises={exercises}
                             staff={staff}
+                            initialData={initialData}
                             onSuccess={() => window.location.href = '/sessions'}
                         />
                     </div>

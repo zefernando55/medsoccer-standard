@@ -82,13 +82,29 @@ export default function ReadaptationSessionForm({
     const { phases, exerciseTypes, loading: methodologyLoading, getTranslatedName } = useMethodology()
     const { organizationId } = useOrganizationId()
 
+    const parsedExercises = useMemo(() => {
+        if (!initialData?.exercises) return [];
+        try {
+            return typeof initialData.exercises === 'string'
+                ? JSON.parse(initialData.exercises)
+                : initialData.exercises;
+        } catch (e) {
+            console.error("❌ Error parsing exercises:", e);
+            return [];
+        }
+    }, [initialData?.exercises]);
+
     // --- State ---
-    const [selectedPlayerId, setSelectedPlayerId] = useState('')
-    const [selectedInjuryId, setSelectedInjuryId] = useState('')
+    const [selectedPlayerId, setSelectedPlayerId] = useState(initialData?.player_id || '')
+    const [selectedInjuryId, setSelectedInjuryId] = useState(initialData?.injury_id || '')
 
     // Exercises
-    const [gymExercises, setGymExercises] = useState<Exercise[]>([])
-    const [fieldExercises, setFieldExercises] = useState<Exercise[]>([])
+    const [gymExercises, setGymExercises] = useState<Exercise[]>(() =>
+        Array.isArray(parsedExercises) ? parsedExercises.filter((e: any) => e.type === 'gym') : []
+    )
+    const [fieldExercises, setFieldExercises] = useState<Exercise[]>(() =>
+        Array.isArray(parsedExercises) ? parsedExercises.filter((e: any) => e.type === 'field') : []
+    )
 
     // Historical Sessions for Load Metrics
     const [playerSessions, setPlayerSessions] = useState<any[]>([])
@@ -96,36 +112,37 @@ export default function ReadaptationSessionForm({
 
     // Form Data
     const [formData, setFormData] = useState({
-        session_date: new Date().toISOString().split('T')[0],
-        session_time: '10:00',
-        session_number: 1, // Prioridad visibilidad
-        microcycle: '',
+        session_date: initialData?.session_date?.split('T')[0] || new Date().toISOString().split('T')[0],
+        session_time: initialData?.session_time || '10:00',
+        session_number: initialData?.session_number || 1, // Prioridad visibilidad
+        microcycle: initialData?.microcycle || '',
 
-        objective: '',
-        work_type: 'mixed', // gym, field, mixed, other
-        phase: '', // Fase de la sesion (user requested)
+        objective: initialData?.objective || '',
+        work_type: initialData?.work_type || 'mixed', // gym, field, mixed, other
+        phase: initialData?.phase || '', // Fase de la sesion (user requested)
 
-        facility: [] as string[],
-        material: [] as string[],
+        facility: initialData?.facility ? initialData.facility.split(', ').filter(Boolean) : [],
+        material: initialData?.material ? initialData.material.split(', ').filter(Boolean) : [],
 
-        duration_minutes: 60,
-        rpe: null as number | null, // Default to null so player/staff can fill it
-        intensity: 'medium',
-        observations: '',
+        duration_minutes: initialData?.duration_minutes || 60,
+        rpe: initialData?.rpe ?? null, // Default to null so player/staff can fill it
+        intensity: initialData?.intensity || 'medium',
+        observations: initialData?.observations || '',
         photo_url: initialData?.photo_url || '',
-        staff_id: '',
-        session_type: 'readaptation'
+        staff_id: initialData?.staff_id || '',
+        session_type: initialData?.session_type || 'readaptation'
     })
 
     // --- Load Initial Data ---
     useEffect(() => {
         if (initialData) {
+            console.log('📡 ReadaptationSessionForm - Loading initialData:', initialData);
             setSelectedPlayerId(initialData.player_id || '')
             setSelectedInjuryId(initialData.injury_id || '')
 
             setFormData(prev => ({
                 ...prev,
-                session_date: initialData.session_date?.split('T')[0] || new Date().toISOString().split('T')[0],
+                session_date: initialData.session_date?.split('T')[0] || prev.session_date,
                 session_time: initialData.session_time || '10:00',
                 session_number: initialData.session_number || 1,
                 microcycle: initialData.microcycle || '',
@@ -154,11 +171,8 @@ export default function ReadaptationSessionForm({
                         setFieldExercises(parsed.filter((e: Exercise) => e.type === 'field'))
                     }
                 } catch (e) {
-                    console.error("Error parsing exercises", e)
+                    console.error("❌ Error parsing exercises in useEffect", e)
                 }
-            }
-            if (initialData.photo_url) {
-                setFormData(prev => ({ ...prev, photo_url: initialData.photo_url }))
             }
         }
     }, [initialData])
