@@ -92,32 +92,35 @@ export function Provider({ children }: { children: React.ReactNode }) {
             console.log('Fetching profile for:', id);
 
             // 1. Try to load from cache first
-            const cachedProfile = await getData(STORAGE_KEYS.USER_PROFILE);
-            const cachedPlayer = await getData(STORAGE_KEYS.PLAYER_DATA);
+            const cachedProfile = await getData<any>(STORAGE_KEYS.USER_PROFILE);
+            const cachedPlayer = await getData<any>(STORAGE_KEYS.PLAYER_DATA);
 
-            if (cachedProfile) {
-                console.log('Loaded profile from cache');
+            // ONLY use cache if it belongs to the current user
+            if (cachedProfile && cachedProfile.id === id) {
+                console.log('Loaded valid profile from cache');
                 setProfile(cachedProfile);
-            }
-            if (cachedPlayer) {
-                console.log('Loaded player from cache');
-                setPlayer(cachedPlayer);
+                if (cachedPlayer && (cachedPlayer.user_id === id || cachedPlayer.id === id)) {
+                    console.log('Loaded valid player from cache');
+                    setPlayer(cachedPlayer);
+                }
+            } else {
+                console.log('Cache missing or belongs to another user. Clearing local state.');
+                setProfile(null);
+                setPlayer(null);
             }
 
             try {
-                // Timeout de 10s para el perfil
                 const profilePromise = supabase.from('profiles').select('*').eq('id', id).maybeSingle();
                 const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject('timeout'), 10000));
 
                 const result = await Promise.race([profilePromise, timeoutPromise]) as any;
                 if (result === 'timeout') throw new Error('Timeout fetching profile');
 
-                console.log('Profile fetched:', !!result.data);
                 if (result.data) {
+                    console.log('Profile fetched successfully:', result.data.full_name);
                     setProfile(result.data);
                     saveData(STORAGE_KEYS.USER_PROFILE, result.data);
 
-                    // Fetch player if it's a jugador
                     if (result.data.role === 'jugador') {
                         const { data: playerData } = await supabase
                             .from('players')
@@ -126,17 +129,24 @@ export function Provider({ children }: { children: React.ReactNode }) {
                             .is('deleted_at', null)
                             .maybeSingle();
 
-                        console.log('Player fetched:', !!playerData);
-                        setPlayer(playerData);
-                        saveData(STORAGE_KEYS.PLAYER_DATA, playerData);
+                        if (playerData) {
+                            console.log('Player fetched successfully:', playerData.name);
+                            setPlayer(playerData);
+                            saveData(STORAGE_KEYS.PLAYER_DATA, playerData);
+                        } else {
+                            console.log('No player record found for this user');
+                            setPlayer(null);
+                            removeData(STORAGE_KEYS.PLAYER_DATA);
+                        }
                     } else {
                         setPlayer(null);
                         removeData(STORAGE_KEYS.PLAYER_DATA);
                     }
+                } else {
+                    console.log('No profile record found for this user');
                 }
             } catch (e) {
-                console.warn('Error fetching profile (using cache if available):', e);
-                // Si falla la red, mantenemos los datos cacheados
+                console.warn('Network error fetching profile:', e);
             }
         };
 
@@ -150,28 +160,37 @@ export function Provider({ children }: { children: React.ReactNode }) {
                 setUser(session?.user ?? null);
                 if (session?.user) {
                     await fetchProfile(session.user.id);
+                } else {
+                    // Si no hay sesión, aseguramos que el storage esté limpio
+                    // para evitar datos de sesiones previas (ej: Diego)
+                    await clearAllAppStorage();
                 }
-            } catch (e) {
+            } catch (e: any) {
                 console.error('Initialization error:', e);
+                // Si el refresh token falla (ej: expirado), limpiamos todo
+                if (e.message?.includes('Refresh Token') || e.status === 400) {
+                    await signOut();
+                }
             } finally {
-                console.log('Initialization complete');
                 setInitialized(true);
             }
         };
 
         initialize();
 
-        const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+            console.log('AuthStateChanged:', event, !!session);
             setSession(session);
             setUser(session?.user ?? null);
-            if (session?.user) {
-                await fetchProfile(session.user.id);
-            } else {
+
+            if (event === 'SIGNED_IN' || (event === 'INITIAL_SESSION' && session)) {
+                if (session?.user) await fetchProfile(session.user.id);
+            } else if (event === 'SIGNED_OUT') {
                 setProfile(null);
                 setPlayer(null);
-                // No limpiamos storage aquí automáticamente para permitir "Remember Me" logic si se quiere, 
-                // pero por seguridad limpiaremos en signOut explícito
+                await clearAllAppStorage();
             }
+
             setInitialized(true);
         });
 

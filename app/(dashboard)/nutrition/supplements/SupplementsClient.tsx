@@ -174,13 +174,16 @@ export default function SupplementsClient({
         setLoading(true)
         try {
             if (editingId) {
-                // UPDATE
+                // UPDATE existing one for the FIRST player in the list
+                const mainPlayerId = formData.player_ids[0]
+                const otherPlayerIds = formData.player_ids.slice(1)
+
                 const { error: guidelineError } = await supabase
                     .from('nutrition_supplements')
                     .update({
-                        player_id: formData.player_ids[0], // GUID is single player when editing
+                        player_id: mainPlayerId,
                         supplement_names: formData.supplement_items.map(item => item.supplement_name),
-                        name_old: formData.supplement_items.map(item => item.supplement_name).join(', '), // Maintain legacy field
+                        name_old: formData.supplement_items.map(item => item.supplement_name).join(', '),
                         start_date: formData.start_date,
                         end_date: formData.end_date || null,
                         notes: formData.notes,
@@ -190,7 +193,7 @@ export default function SupplementsClient({
 
                 if (guidelineError) throw guidelineError
 
-                // Delete old items and insert new ones
+                // Delete old items and insert new ones for the updated guideline
                 await supabase.from('nutrition_supplement_items').delete().eq('supplement_guideline_id', editingId)
 
                 const itemsToInsert = formData.supplement_items.map(item => ({
@@ -206,19 +209,51 @@ export default function SupplementsClient({
                     .insert(itemsToInsert)
 
                 if (itemsError) throw itemsError
+
+                // If more players were added during edit, CREATE new guidelines for them
+                for (const playerId of otherPlayerIds) {
+                    const { data: newGuideline, error: newError } = await supabase
+                        .from('nutrition_supplements')
+                        .insert([{
+                            player_id: playerId,
+                            supplement_names: formData.supplement_items.map(item => item.supplement_name),
+                            name_old: formData.supplement_items.map(item => item.supplement_name).join(', '),
+                            type: 'mixed',
+                            timing: 'mixed',
+                            dosage: 'See items',
+                            start_date: formData.start_date,
+                            end_date: formData.end_date || null,
+                            notes: formData.notes,
+                            days_of_week: formData.days_of_week,
+                            organization_id: organizationId
+                        }])
+                        .select('id')
+                        .single()
+
+                    if (newError) throw newError
+
+                    const extraItems = formData.supplement_items.map(item => ({
+                        supplement_guideline_id: newGuideline.id,
+                        supplement_name: item.supplement_name,
+                        dosage: item.dosage,
+                        type: item.type,
+                        timing: item.timing
+                    }))
+
+                    await supabase.from('nutrition_supplement_items').insert(extraItems)
+                }
             } else {
-                // CREATE
-                // Create one guideline per player
+                // CREATE new ones from scratch
                 for (const playerId of formData.player_ids) {
                     const { data: guideline, error: guidelineError } = await supabase
                         .from('nutrition_supplements')
                         .insert([{
                             player_id: playerId,
                             supplement_names: formData.supplement_items.map(item => item.supplement_name),
-                            name_old: formData.supplement_items.map(item => item.supplement_name).join(', '), // Fix NOT NULL constraint
-                            type: 'mixed', // deprecated field
-                            timing: 'mixed', // deprecated field
-                            dosage: 'See items', // deprecated field
+                            name_old: formData.supplement_items.map(item => item.supplement_name).join(', '),
+                            type: 'mixed',
+                            timing: 'mixed',
+                            dosage: 'See items',
                             start_date: formData.start_date,
                             end_date: formData.end_date || null,
                             notes: formData.notes,
@@ -230,7 +265,6 @@ export default function SupplementsClient({
 
                     if (guidelineError) throw guidelineError
 
-                    // Insert supplement items
                     const itemsToInsert = formData.supplement_items.map(item => ({
                         supplement_guideline_id: guideline.id,
                         supplement_name: item.supplement_name,

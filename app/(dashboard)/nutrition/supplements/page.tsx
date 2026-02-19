@@ -41,11 +41,11 @@ export default async function SupplementsPage() {
         .eq('organization_id', organizationId)
         .order('name')
 
-    // Methodology supplement types from THIS organization only — no fallback to other orgs
+    // Methodology supplement types from THIS organization or global (null)
     const { data: types } = await supabase
         .from('methodology_supplement_types')
         .select('*')
-        .eq('organization_id', organizationId)
+        .or(`organization_id.eq.${organizationId},organization_id.is.null`)
         .order('sort_order')
 
     return (

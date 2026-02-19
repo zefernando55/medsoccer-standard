@@ -92,6 +92,8 @@ export default function HomeScreen() {
                     }
                 }
                 eventsToSave = events || [];
+            } else {
+                setPlayerName(profile?.full_name?.split(' ')[0] || t('mobile.home.unknown_player'));
             }
 
             setSessions(eventsToSave);
