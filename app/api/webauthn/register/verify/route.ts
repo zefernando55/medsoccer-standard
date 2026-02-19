@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyRegistrationResponse } from '@simplewebauthn/server'
 import type { VerifyRegistrationResponseOpts } from '@simplewebauthn/server'
-import { createClient } from '@/lib/supabase/server'
-
-import { registrationChallenges as challenges } from '@/lib/webauthn-challenges'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function POST(request: NextRequest) {
     try {
@@ -18,15 +16,27 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        // Get stored challenge
-        const expectedChallenge = challenges.get(userId)
-        if (!expectedChallenge) {
-            console.error('❌ Challenge not found for user:', userId)
+        const supabase = createAdminClient()
+
+        // Get stored challenge from DB
+        const { data: challengeData, error: challengeFetchError } = await supabase
+            .from('webauthn_challenges')
+            .select('challenge')
+            .eq('id', userId)
+            .single()
+
+        if (challengeFetchError || !challengeData) {
+            console.error('❌ Challenge not found in DB for user:', userId, challengeFetchError)
             return NextResponse.json(
                 { error: 'Challenge not found or expired' },
                 { status: 400 }
             )
         }
+
+        const expectedChallenge = challengeData.challenge
+
+        // Clean up challenge immediately
+        await supabase.from('webauthn_challenges').delete().eq('id', userId)
 
         const rpID = process.env.NEXT_PUBLIC_RP_ID || 'localhost'
         const origin = process.env.NEXT_PUBLIC_ORIGIN || `http://localhost:3000`
@@ -60,9 +70,6 @@ export async function POST(request: NextRequest) {
 
         console.log('💾 Saving credential to database...')
 
-        // Save credential to database
-        const supabase = await createClient()
-
         // credentialID from simplewebauthn is already a Base64URL string
         // publicKey is a Uint8Array - convert to base64url for storage
         const publicKeyBase64 = Buffer.from(credentialPublicKey).toString('base64url')
@@ -86,16 +93,13 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        // Clean up challenge
-        challenges.delete(userId)
-
         console.log('✅ WebAuthn credential registered successfully')
 
         return NextResponse.json({ verified: true })
     } catch (error: any) {
         console.error('❌ Error verifying registration:', error)
         return NextResponse.json(
-            { error: 'Failed to verify registration' },
+            { error: 'Failed to verify registration', details: error.message },
             { status: 500 }
         )
     }

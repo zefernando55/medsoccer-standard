@@ -432,8 +432,12 @@ export default function SecuritySettingsClient() {
                     </div>
                 </div>
 
-                <p className="text-muted-foreground mb-6">
+                <p className="text-muted-foreground mb-4">
                     Usa tu huella dactilar, cara o el bloqueo de pantalla de tu dispositivo para iniciar sesión de forma segura y rápida sin necesidad de códigos.
+                </p>
+
+                <p className="text-[10px] text-primary font-bold uppercase tracking-wider mb-6 bg-primary/5 p-3 rounded-xl border border-primary/10">
+                    💡 Nota: Por seguridad, las Passkeys están ligadas a la dirección (URL). Si registraste una en "localhost", deberás registrar una nueva para "vercel.app".
                 </p>
 
                 <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-6 mb-6">

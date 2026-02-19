@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateRegistrationOptions } from '@simplewebauthn/server'
 import type { GenerateRegistrationOptionsOpts } from '@simplewebauthn/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 import { registrationChallenges as challenges } from '@/lib/webauthn-challenges'
 
@@ -17,6 +18,8 @@ export async function POST(request: NextRequest) {
                 { status: 400 }
             )
         }
+
+        const supabase = createAdminClient()
 
         const rpName = 'MedSoccer Pro'
         const rpID = process.env.NEXT_PUBLIC_RP_ID || 'localhost'
@@ -49,18 +52,25 @@ export async function POST(request: NextRequest) {
 
         console.log('✅ Options generated successfully')
 
-        // Store challenge temporarily
-        challenges.set(userId, options.challenge)
+        // Store challenge in DB instead of memory Map
+        const { error: insertError } = await supabase
+            .from('webauthn_challenges')
+            .upsert({
+                id: userId,
+                challenge: options.challenge,
+                user_id: userId
+            })
 
-        // Clean up old challenges (older than 5 minutes)
-        setTimeout(() => challenges.delete(userId), 5 * 60 * 1000)
+        if (insertError) {
+            console.error('❌ Error saving registration challenge to DB:', insertError)
+            throw new Error('Failed to store challenge')
+        }
 
         return NextResponse.json(options)
     } catch (error: any) {
         console.error('❌ Error generating registration options:', error)
-        console.error('❌ Error stack:', error.stack)
         return NextResponse.json(
-            { error: 'Failed to generate registration options' },
+            { error: 'Failed to generate registration options', details: error.message },
             { status: 500 }
         )
     }

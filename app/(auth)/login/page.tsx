@@ -63,9 +63,12 @@ export default function LoginPage() {
             }
         } catch (err: any) {
             console.error('❌ Error en login WebAuthn:', err)
-            // Friendly message if no credentials found on server
-            if (err.message?.includes('No credentials') || err.message?.includes('404') || err.message?.includes('not found')) {
-                setError('No tienes ninguna Passkey registrada en este dispositivo. Inicia sesión con tu contraseña y configura la biometría en Ajustes > Seguridad.')
+            // Friendly message if no credentials found or domain mismatch
+            const isDomainError = err.name === 'NotAllowedError' || err.name === 'SecurityError'
+            const isNotFoundError = err.message?.includes('No credentials') || err.message?.includes('404') || err.message?.includes('not found')
+
+            if (isDomainError || isNotFoundError) {
+                setError('No se encontró ninguna Passkey válida para este dominio. Si has cambiado de dirección (ej: de Local a Vercel), inicia sesión con contraseña una vez y registra una nueva Passkey en Ajustes > Seguridad.')
             } else {
                 setError(err.message || 'Error en la autenticación biométrica')
             }

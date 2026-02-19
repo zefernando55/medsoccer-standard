@@ -129,8 +129,17 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     }
 
     const handleLogout = async () => {
+        // Clear Supabase session
         await supabase.auth.signOut()
+
+        // Clear our custom 2FA cookie
+        document.cookie = '2fa_verified=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
+
+        // Clear session storage
+        sessionStorage.clear()
+
         router.push('/login')
+        router.refresh()
     }
 
     const navigation: NavItem[] = [

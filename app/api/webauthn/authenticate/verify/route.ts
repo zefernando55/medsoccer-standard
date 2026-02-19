@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
 import type { VerifyAuthenticationResponseOpts, AuthenticatorTransportFuture } from '@simplewebauthn/server'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 import { authenticationChallenges as authChallenges } from '@/lib/webauthn-challenges'
 
@@ -18,17 +18,27 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        // Get stored challenge
-        const expectedChallenge = authChallenges.get(challengeId)
-        if (!expectedChallenge) {
-            console.error('❌ Challenge not found:', challengeId)
+        const supabase = createAdminClient()
+
+        // Get stored challenge from DB
+        const { data: challengeData, error: challengeFetchError } = await supabase
+            .from('webauthn_challenges')
+            .select('challenge')
+            .eq('id', challengeId)
+            .single()
+
+        if (challengeFetchError || !challengeData) {
+            console.error('❌ Challenge not found in DB:', challengeId, challengeFetchError)
             return NextResponse.json(
                 { error: 'Challenge not found or expired' },
                 { status: 400 }
             )
         }
 
-        const supabase = await createClient()
+        const expectedChallenge = challengeData.challenge
+
+        // Clean up challenge immediately
+        await supabase.from('webauthn_challenges').delete().eq('id', challengeId)
 
         // Find the credential in database
         const credentialIdBase64 = credential.id // Already base64 from browser

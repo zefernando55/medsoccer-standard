@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
  * Creates a Supabase session for a user after successful WebAuthn authentication
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        const supabase = await createClient()
+        const supabase = createAdminClient()
 
         // Get user details
         const { data: { user }, error: userError } = await supabase.auth.admin.getUserById(userId)

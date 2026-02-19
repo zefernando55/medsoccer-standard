@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateAuthenticationOptions } from '@simplewebauthn/server'
 import type { GenerateAuthenticationOptionsOpts, AuthenticatorTransportFuture } from '@simplewebauthn/server'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 import { authenticationChallenges as authChallenges } from '@/lib/webauthn-challenges'
 
@@ -9,9 +9,11 @@ export async function POST(request: NextRequest) {
     try {
         console.log('🔐 WebAuthn Authentication Options requested')
 
-        const supabase = await createClient()
+        const supabase = createAdminClient()
 
         // Get all credentials (we'll let the browser choose which one to use)
+        // Note: For privacy/performance, you might want to filter by email if provided,
+        // or rely on discoverable credentials (empty allowCredentials).
         const { data: credentials, error } = await supabase
             .from('webauthn_credentials')
             .select('credential_id, user_id')
@@ -45,20 +47,28 @@ export async function POST(request: NextRequest) {
 
         const options = await generateAuthenticationOptions(opts)
 
-        // Store challenge with a temporary ID (we'll match it later with the credential)
-        const challengeId = `auth_${Date.now()}_${Math.random()}`
-        authChallenges.set(challengeId, options.challenge)
+        // Store challenge in DB instead of memory Map for serverless support
+        const challengeId = `auth_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
 
-        console.log('✅ Authentication options generated, challengeId:', challengeId)
+        const { error: insertError } = await supabase
+            .from('webauthn_challenges')
+            .insert({
+                id: challengeId,
+                challenge: options.challenge
+            })
 
-        // Clean up old challenges
-        setTimeout(() => authChallenges.delete(challengeId), 5 * 60 * 1000)
+        if (insertError) {
+            console.error('❌ Error saving challenge to DB:', insertError)
+            throw new Error('Failed to store challenge')
+        }
+
+        console.log('✅ Authentication options generated and stored in DB, challengeId:', challengeId)
 
         return NextResponse.json({ ...options, challengeId })
     } catch (error: any) {
         console.error('❌ Error generating authentication options:', error)
         return NextResponse.json(
-            { error: 'Failed to generate authentication options' },
+            { error: 'Failed to generate authentication options', details: error.message },
             { status: 500 }
         )
     }
