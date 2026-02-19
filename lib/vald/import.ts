@@ -152,7 +152,8 @@ export async function importVALDData(
             s.toLowerCase()
                 .normalize("NFD")
                 .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[^a-z0-9]/g, '');
+                .replace(/[^a-z0-9\s]/g, '')
+                .trim();
 
         const findOptimalPlayer = (row: any) => {
             const extId = row.ExternalId || row['External Id'] || row.ProfileId || row['Profile Id'] || '';
@@ -167,12 +168,25 @@ export async function importVALDData(
                 const m = mappings?.find(m => m.external_id?.toLowerCase() === String(extId).toLowerCase())
                 if (m) return { playerId: m.player_id, name };
             }
+
             if (name) {
                 const normSearchName = normalizeName(name);
+                const searchWords = normSearchName.split(/\s+/).filter(w => w.length > 2);
+
                 const m = mappings?.find(m => normalizeName(m.external_name || '') === normSearchName)
                 if (m) return { playerId: m.player_id, name };
-                const p = allPlayers?.find(p => normalizeName(p.name) === normSearchName)
-                if (p) return { playerId: p.id, name };
+
+                const pExact = allPlayers?.find(p => normalizeName(p.name) === normSearchName)
+                if (pExact) return { playerId: pExact.id, name };
+
+                if (searchWords.length > 0) {
+                    const pPartial = allPlayers?.find(p => {
+                        const pNorm = normalizeName(p.name);
+                        return searchWords.every(word => pNorm.includes(word)) ||
+                            pNorm.split(/\s+/).some(pw => searchWords.includes(pw));
+                    });
+                    if (pPartial) return { playerId: pPartial.id, name: pPartial.name };
+                }
             }
             return { playerId: null, name };
         }
