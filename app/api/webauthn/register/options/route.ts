@@ -3,7 +3,6 @@ import { generateRegistrationOptions } from '@simplewebauthn/server'
 import type { GenerateRegistrationOptionsOpts } from '@simplewebauthn/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-import { registrationChallenges as challenges } from '@/lib/webauthn-challenges'
 
 export async function POST(request: NextRequest) {
     try {
@@ -45,9 +44,7 @@ export async function POST(request: NextRequest) {
             timeout: 60000,
             attestationType: 'none',
             authenticatorSelection: {
-                authenticatorAttachment: 'platform', // Prefer built-in authenticators (Face ID, Touch ID, Windows Hello)
                 userVerification: 'required',
-                residentKey: 'preferred',
             },
             supportedAlgorithmIDs: [-7, -257], // ES256 and RS256
         }

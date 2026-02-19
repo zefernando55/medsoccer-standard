@@ -76,7 +76,11 @@ export function useWebAuthn() {
                 body: JSON.stringify({ userId: user.id, userEmail: user.email })
             })
 
-            if (!response.ok) throw new Error('Error al obtener opciones de registro')
+            if (!response.ok) {
+                const errorBody = await response.json().catch(() => ({ error: 'Unknown server error' }))
+                console.error('❌ Server error getting registration options:', errorBody)
+                throw new Error(errorBody.details || errorBody.error || 'Error al obtener opciones de registro')
+            }
 
             const options: PublicKeyCredentialCreationOptionsJSON = await response.json()
 
