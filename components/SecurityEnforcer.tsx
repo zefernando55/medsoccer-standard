@@ -24,9 +24,12 @@ export default function SecurityEnforcer() {
             return
         }
 
+        console.log('🛡️ SecurityEnforcer: Checking path', pathname)
+
         try {
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) {
+                console.log('🛡️ SecurityEnforcer: No user session found')
                 setStatus('safe')
                 return
             }
@@ -38,16 +41,12 @@ export default function SecurityEnforcer() {
                 .eq('id', user.id)
                 .single()
 
+            console.log('🛡️ SecurityEnforcer: User role:', profile?.role)
             setUserRole(profile?.role || null)
 
             // Roles that REQUIRE 2FA
             const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
             const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
-
-            if (!isSensitiveRole) {
-                setStatus('safe')
-                return
-            }
 
             // 2. Check if 2FA settings REQUIRE it globally or for this org
             const { data: settings } = await supabase
@@ -56,6 +55,7 @@ export default function SecurityEnforcer() {
                 .single()
 
             const isRequired = settings?.require_2fa || isSensitiveRole // For now, we force it for sensitive roles
+            console.log('🛡️ SecurityEnforcer: 2FA required for this user?', isRequired)
 
             if (!isRequired) {
                 setStatus('safe')
@@ -76,23 +76,27 @@ export default function SecurityEnforcer() {
                 .limit(1)
 
             const hasAnyMFA = twoFA?.enabled || (webAuthn && webAuthn.length > 0)
+            console.log('🛡️ SecurityEnforcer: User has MFA set up?', hasAnyMFA)
 
             if (hasAnyMFA) {
                 // Check for verification cookie
                 const isVerified = document.cookie.split('; ').find(row => row.startsWith('2fa_verified='))
+                console.log('🛡️ SecurityEnforcer: 2FA verified in this session?', !!isVerified)
 
                 if (isVerified) {
                     setStatus('safe')
                 } else {
+                    console.log('🛡️ SecurityEnforcer: LOCKING - Needs verification')
                     setStatus('locked')
                     setNeedsVerification(true)
                 }
             } else {
+                console.log('🛡️ SecurityEnforcer: LOCKING - Needs to setup MFA')
                 setStatus('locked')
                 setNeedsVerification(false)
             }
         } catch (error) {
-            console.error('Error in SecurityEnforcer:', error)
+            console.error('❌ Error in SecurityEnforcer:', error)
             setStatus('safe') // Fallback to safe to not block users on DB errors
         }
     }
