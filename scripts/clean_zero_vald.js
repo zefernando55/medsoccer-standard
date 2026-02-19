@@ -7,17 +7,18 @@ const supabase = createClient(
 );
 
 async function cleanZeroValdTests() {
-    console.log('--- LIMPIANDO VALD_TESTS CON VALOR 0 ---');
+    console.log('--- LIMPIANDO VALD_TESTS CON VALOR 0 O NULL ---');
 
-    const { count, error } = await supabase
+    // Eliminamos registros donde max_value sea 0 o NULL, o donde ambos valores laterales sean 0/NULL
+    const { data, count, error } = await supabase
         .from('vald_tests')
-        .delete()
-        .or('max_value.eq.0,left_value.eq.0,right_value.eq.0');
+        .delete({ count: 'exact' })
+        .or('max_value.is.null,max_value.eq.0,left_value.is.null,left_value.eq.0,right_value.is.null,right_value.eq.0');
 
     if (error) {
         console.error('Error al limpiar:', error);
     } else {
-        console.log('Limpieza completada.');
+        console.log(`Limpieza completada. Registros eliminados: ${count}`);
     }
 }
 

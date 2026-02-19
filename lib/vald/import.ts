@@ -232,8 +232,10 @@ export async function importVALDData(
             }
         }
 
-        // 2. Procesar
-        const groups: Record<string, any[]> = {}
+        // 2. Procesar cada fila individualmente (Sin agrupamiento para ver todos los intentos)
+        const recordsToUpsert: VALDTest[] = []
+        const datesToPurge: Set<string> = new Set()
+
         for (const row of data) {
             const { playerId, name } = findOptimalPlayer(row);
             if (!playerId) {
@@ -243,10 +245,7 @@ export async function importVALDData(
             }
 
             const dateRaw = row.test_date || row.TestDate || row['Test Date'] || row.Date || row.assessment_date || row['Trial Date'] || row['Assessment Date'] || '';
-            if (!dateRaw) {
-                // Si no hay fecha en esta fila, seguimos
-                continue;
-            }
+            if (!dateRaw) continue;
 
             let dateStr = String(dateRaw).split('T')[0].trim();
             if (dateStr.includes('/') || dateStr.includes('.')) {
@@ -269,88 +268,84 @@ export async function importVALDData(
             const movement = getRawStr(row, 'Movement', 'Test Type', 'Test', 'Movimiento') || 'General';
             const region = getRawStr(row, 'Body Region', 'BodyRegion', 'Region', 'Zona') || '';
             const typeTag = getRawStr(row, 'Type', 'Tipo', 'Test Type');
+            const timeStr = row.Time || '00:00:00';
 
-            const key = `${playerId}|${dateStr}|${movement}|${region}|${typeTag}`;
-            if (!groups[key]) groups[key] = [];
-            groups[key].push({ ...row, playerId, testDate: dateStr, movement, region, typeTag });
-        }
+            // Extraer métricas
+            const lMax = getVal(row, 'L Max Force', 'Left Peak Force', 'L Max ROM', 'Left Peak ROM');
+            const rMax = getVal(row, 'R Max Force', 'Right Peak Force', 'R Max ROM', 'Right Peak ROM');
+            const lAvg = getVal(row, 'L Avg Force', 'Left Mean Force', 'L Avg ROM', 'Left Mean ROM');
+            const rAvg = getVal(row, 'R Avg Force', 'Right Mean Force', 'R Avg ROM', 'Right Mean ROM');
 
-        const recordsToUpsert: VALDTest[] = []
-        const datesToPurge: { playerId: string, date: string }[] = []
+            const jumpH = getVal(row, 'Jump Height', 'JumpHeight', 'Jump Height (Imp-Mom) [cm]');
+            const peakF = getVal(row, 'Peak Force', 'Max Force', 'Force', 'Peak Landing Force');
+            const peakR = getVal(row, 'Peak ROM', 'Max ROM', 'ROM');
 
-        for (const key in groups) {
-            const dayTests = groups[key]
-            const first = dayTests[0]
-            const { playerId, testDate, movement, region } = first
+            const hasData = lMax > 0 || rMax > 0 || jumpH > 0 || peakF > 0 || peakR > 0;
+            if (!hasData) continue;
 
-            const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force', 'Max Force', 'Force', 'Peak Landing Force') > 0)
-            const romValuesExist = dayTests.some(t => getVal(t, 'L Max ROM', 'R Max ROM', 'Peak ROM', 'Left Peak ROM', 'Right Peak ROM', 'Max ROM', 'ROM') > 0)
-            const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height', 'JumpHeight', 'Jump Height (Imp-Mom) [cm]') > 0)
+            const device = row.Device ? row.Device.split('-')[0] : deviceType;
+            const csvType = getRawStr(row, 'Type', 'Tipo', 'Test Type').toLowerCase();
 
-            if (!forceValuesExist && !romValuesExist && !jumpValuesExist) continue
-            if (!datesToPurge.some(d => d.playerId === playerId && d.date === testDate)) {
-                datesToPurge.push({ playerId, date: testDate })
-            }
-
-            const device = first.Device ? first.Device.split('-')[0] : deviceType
-            const csvType = getRawStr(first, 'Type', 'Tipo', 'Test Type').toLowerCase()
-
-            const result: VALDTest = {
+            const testRecord: VALDTest = {
                 player_id: playerId,
-                test_date: testDate,
-                test_time: first.Time || '00:00:00',
+                test_date: dateStr,
+                test_time: timeStr,
                 device: device.charAt(0).toUpperCase() + device.slice(1).toLowerCase(),
                 movement: movement,
-                test_type: csvType.includes('rom') ? 'ROM' : (csvType.includes('strength') ? 'Strength' : (first.Type || (deviceType === 'ForceDecks' ? 'Jump' : 'Strength'))),
+                test_type: csvType.includes('rom') ? 'ROM' : (csvType.includes('strength') ? 'Strength' : (row.Type || (deviceType === 'ForceDecks' ? 'Jump' : 'Strength'))),
                 organization_id: organizationId,
-                is_aggregated: true,
+                is_aggregated: false, // Ahora son intentos individuales
                 updated_at: new Date().toISOString(),
-                raw_metrics: {},
-                body_region: region
-            }
+                body_region: region,
+                raw_metrics: { ...row }
+            };
 
-            const isUnilateral = dayTests.some(t => getVal(t, 'L Max Force', 'Left Peak Force', 'L max Rom', 'Left Peak ROM') > 0 || getVal(t, 'R Max Force', 'Right Peak Force', 'R max Rom', 'Right Peak ROM') > 0)
+            if (lMax > 0 || rMax > 0) {
+                testRecord.left_value = lMax;
+                testRecord.right_value = rMax;
+                testRecord.left_avg = lAvg;
+                testRecord.right_avg = rAvg;
+                testRecord.max_value = Math.max(lMax, rMax);
+                testRecord.mean_value = (lAvg + rAvg) / 2 || testRecord.max_value;
 
-            if (isUnilateral) {
-                const lMax = Math.max(...dayTests.map(t => getVal(t, 'L Max Force', 'Left Peak Force', 'L Max ROM', 'Left Peak ROM')), 0)
-                const rMax = Math.max(...dayTests.map(t => getVal(t, 'R Max Force', 'Right Peak Force', 'R Max ROM', 'Right Peak ROM')), 0)
-                const lAvg = dayTests.reduce((acc, t) => acc + getVal(t, 'L Avg Force', 'Left Mean Force', 'L Avg ROM', 'Left Mean ROM'), 0) / dayTests.length
-                const rAvg = dayTests.reduce((acc, t) => acc + getVal(t, 'R Avg Force', 'Right Mean Force', 'R Avg ROM', 'Right Mean ROM'), 0) / dayTests.length
-
-                result.left_value = lMax; result.right_value = rMax;
-                result.left_avg = lAvg; result.right_avg = rAvg;
-
-                const csvImbalance = getVal(first, 'Force Asymmetry', 'ROM Asymmetry', 'Asymmetry')
-                if (csvImbalance !== 0) result.imbalance_pct = Number(csvImbalance.toFixed(2))
-                else if (lMax > 0 || rMax > 0) {
-                    const max = Math.max(lMax, rMax); const min = Math.min(lMax, rMax)
-                    result.imbalance_pct = Number((max > 0 ? ((max - min) / max) * 100 : 0).toFixed(2))
-                } else result.imbalance_pct = 0
-
-                result.max_value = Math.max(lMax, rMax); result.mean_value = (lAvg + rAvg) / 2
-                result.raw_metrics = { 'jugador': first.Name || 'Player', 'fecha': testDate, 'movimiento': movement, 'Region': region, 'Type': result.test_type, 'left': lMax, 'right': rMax, 'imbalance': result.imbalance_pct }
+                const csvAsym = getVal(row, 'Force Asymmetry', 'ROM Asymmetry', 'Asymmetry');
+                if (csvAsym !== 0) testRecord.imbalance_pct = Number(csvAsym.toFixed(2));
+                else {
+                    const max = Math.max(lMax, rMax);
+                    const min = Math.min(lMax, rMax);
+                    testRecord.imbalance_pct = Number((max > 0 ? ((max - min) / max) * 100 : 0).toFixed(2));
+                }
             } else {
-                const vals = dayTests.map(t => getVal(t, 'Jump Height', 'JumpHeight', 'Jump Height (Imp-Mom) [cm]', 'Max Force', 'Peak Force', 'Peak Landing Force', 'Max ROM', 'Peak ROM'))
-                result.max_value = Math.max(...vals, 0)
-                result.mean_value = vals.reduce((a, b) => a + b, 0) / vals.length
-                result.left_value = result.max_value; result.right_value = result.max_value; result.imbalance_pct = 0
+                testRecord.max_value = jumpH || peakF || peakR;
+                testRecord.mean_value = testRecord.max_value;
+                testRecord.left_value = testRecord.max_value;
+                testRecord.right_value = testRecord.max_value;
+                testRecord.imbalance_pct = 0;
             }
 
-            result.external_id = `DMO_${playerId}_${testDate}_${movement}_${region}_${result.test_type}`.replace(/\s+/g, '_')
-            recordsToUpsert.push(result)
+            // Clave única incluyendo tiempo para evitar duplicados pero permitir múltiples intentos
+            testRecord.external_id = `VALD_${playerId}_${dateStr}_${timeStr.replace(/[:\s]/g, '')}_${movement}_${region}`.substring(0, 100);
+
+            recordsToUpsert.push(testRecord);
+            datesToPurge.add(`${playerId}|${dateStr}`);
         }
 
         if (recordsToUpsert.length > 0) {
-            for (const purge of datesToPurge) {
-                await supabase.from('vald_tests').delete().eq('player_id', purge.playerId).eq('test_date', purge.date).ilike('device', `%${deviceType}%`)
+            // Limpieza selectiva: Borramos solo lo que vamos a re-subir para evitar duplicados si se sube el mismo archivo
+            for (const purgeKey of Array.from(datesToPurge)) {
+                const [pId, dStr] = purgeKey.split('|');
+                await supabase.from('vald_tests').delete()
+                    .eq('player_id', pId)
+                    .eq('test_date', dStr)
+                    .ilike('device', `%${deviceType}%`);
             }
-            const { error: upsertError } = await supabase.from('vald_tests').upsert(recordsToUpsert)
+
+            const { error: upsertError } = await supabase.from('vald_tests').upsert(recordsToUpsert);
             if (upsertError) throw new Error(`Error en Upsert: ${upsertError.message}`);
-            count = recordsToUpsert.length
+            count = recordsToUpsert.length;
         } else if (data.length > 0) {
-            // Si no hay registros pero el archivo tenía datos, es un problema de cabeceras o de filtrado
             const sampleHeaders = Object.keys(data[0] || {}).join(', ');
-            errors.push(`No se encontraron datos válidos (Fuerza/ROM/Salto). Cabeceras detectadas: ${sampleHeaders.substring(0, 100)}...`);
+            errors.push(`No se encontraron datos válidos. Cabeceras: ${sampleHeaders.substring(0, 100)}...`);
         }
 
         return { success: count > 0, count, errors: errors.slice(0, 15) }
