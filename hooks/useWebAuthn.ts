@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/client'
 export function useWebAuthn() {
     const [isAvailable, setIsAvailable] = useState(false)
     const [hasCredentials, setHasCredentials] = useState(false)
+    const [credentials, setCredentials] = useState<any[]>([])
     const [loading, setLoading] = useState(false)
     const supabase = createClient()
 
@@ -35,11 +36,12 @@ export function useWebAuthn() {
             if (user) {
                 const { data, error } = await supabase
                     .from('webauthn_credentials')
-                    .select('id')
+                    .select('*')
                     .eq('user_id', user.id)
-                    .limit(1)
+                    .order('created_at', { ascending: false })
 
                 if (!error) {
+                    setCredentials(data || [])
                     setHasCredentials((data?.length ?? 0) > 0)
                     if ((data?.length ?? 0) > 0) {
                         localStorage.setItem('medsoccer_has_passkey', 'true')
@@ -204,6 +206,7 @@ export function useWebAuthn() {
     return {
         isAvailable,
         hasCredentials,
+        credentials,
         loading,
         registerCredential,
         authenticate,
