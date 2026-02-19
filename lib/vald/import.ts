@@ -65,20 +65,18 @@ export async function importVALDData(
 
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-        const finalKey = supabaseServiceKey || supabaseAnonKey;
-
-        if (!supabaseUrl || !finalKey) {
-            console.error('VALD Import: Missing Supabase Env Vars');
+        // PRIORIDAD CRÍTICA: Service Role para saltar RLS
+        if (!supabaseUrl || !supabaseServiceKey) {
+            console.error('[VALD IMPORT] ERROR: Faltan variables de entorno CRÍTICAS (SUPABASE_SERVICE_ROLE_KEY).');
             return {
                 success: false,
                 count: 0,
-                errors: ['Error: Claves de Supabase no encontradas. Verifica las variables de entorno en Vercel.']
+                errors: ['Error de permisos: El servidor no tiene configurada la clave de Service Role. Avisa al administrador.']
             }
         }
 
-        const supabase = createClient(supabaseUrl, finalKey)
+        const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
         const errors: string[] = []
         let count = 0
@@ -154,10 +152,12 @@ export async function importVALDData(
         console.log(`[VALD IMPORT] Germán en DB:`, allPlayers?.find(p => p.name.includes('German')));
 
         const normalizeName = (s: string) =>
-            s.toLowerCase()
+            String(s || '')
+                .toLowerCase()
                 .normalize("NFD")
                 .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[^a-z0-9\s]/g, '')
+                .replace(/[^a-z0-9\s]/g, ' ') // Reemplazar basura por espacios
+                .replace(/\s+/g, ' ')         // Unificar espacios
                 .trim();
 
         const findOptimalPlayer = (row: any) => {
@@ -176,24 +176,35 @@ export async function importVALDData(
 
             if (name) {
                 const normSearchName = normalizeName(name);
-                const searchWords = normSearchName.split(/\s+/).filter(w => w.length > 2);
+                const searchWords = normSearchName.split(' ').filter(w => w.length >= 3);
 
+                // 1. Exacto en mapeos
                 const m = mappings?.find(m => normalizeName(m.external_name || '') === normSearchName)
-                if (m) return { playerId: m.player_id, name };
+                if (m) return { playerId: m.player_id, name: m.external_name || name };
 
+                // 2. Exacto en jugadores
                 const pExact = allPlayers?.find(p => normalizeName(p.name) === normSearchName)
-                if (pExact) return { playerId: pExact.id, name };
+                if (pExact) return { playerId: pExact.id, name: pExact.name };
 
+                // 3. Parcial (ej: "German" en "German Parreño")
                 if (searchWords.length > 0) {
                     const pPartial = allPlayers?.find(p => {
                         const pNorm = normalizeName(p.name);
-                        return searchWords.every(word => pNorm.includes(word)) ||
-                            pNorm.split(/\s+/).some(pw => searchWords.includes(pw));
+                        return searchWords.every(word => pNorm.includes(word));
                     });
                     if (pPartial) return { playerId: pPartial.id, name: pPartial.name };
                 }
             }
             return { playerId: null, name };
+        }
+
+        if (!allPlayers || allPlayers.length === 0) {
+            console.error('[VALD IMPORT] Lista de jugadores vacía. Verifica SUPABASE_SERVICE_ROLE_KEY.');
+            return {
+                success: false,
+                count: 0,
+                errors: ['Error: No se han encontrado jugadores. Verifica que la variable SUPABASE_SERVICE_ROLE_KEY esté configurada en Vercel.']
+            }
         }
 
         // 2. Procesar
