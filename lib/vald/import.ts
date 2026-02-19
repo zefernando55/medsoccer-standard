@@ -87,8 +87,28 @@ export async function importVALDData(
         const buffer = Buffer.from(arrayBuffer)
 
         if (file.name.toLowerCase().endsWith('.csv')) {
-            const text = buffer.toString('utf8')
-            const parsed = Papa.parse(text, { header: true, skipEmptyLines: true })
+            // Detección de codificación básica (Intenta UTF-8, si hay demasiados caracteres rotos, usa Latin1)
+            let text = buffer.toString('utf8')
+            if (text.includes('')) {
+                text = buffer.toString('latin1')
+            }
+
+            // Parseo robusto: Buscar la fila que contiene las columnas críticas
+            const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
+            let headerIndex = 0;
+
+            // Buscar la línea que probablemente sea el encabezado (contiene 'Name' o 'Date')
+            for (let i = 0; i < Math.min(lines.length, 20); i++) {
+                const lowerLine = lines[i].toLowerCase();
+                if ((lowerLine.includes('name') || lowerLine.includes('nombre')) &&
+                    (lowerLine.includes('date') || lowerLine.includes('fecha') || lowerLine.includes('trial'))) {
+                    headerIndex = i;
+                    break;
+                }
+            }
+
+            const cleanText = lines.slice(headerIndex).join('\n');
+            const parsed = Papa.parse(cleanText, { header: true, skipEmptyLines: true })
             data = parsed.data
         } else {
             const workbook = XLSX.read(buffer, { type: 'buffer' })
@@ -217,8 +237,11 @@ export async function importVALDData(
                 continue;
             }
 
-            const dateRaw = row.test_date || row.TestDate || row['Test Date'] || row.Date || row.assessment_date || '';
-            if (!dateRaw) continue;
+            const dateRaw = row.test_date || row.TestDate || row['Test Date'] || row.Date || row.assessment_date || row['Trial Date'] || row['Assessment Date'] || '';
+            if (!dateRaw) {
+                // Si no hay fecha en esta fila, seguimos
+                continue;
+            }
 
             let dateStr = String(dateRaw).split('T')[0].trim();
             if (dateStr.includes('/') || dateStr.includes('.')) {
@@ -255,9 +278,9 @@ export async function importVALDData(
             const first = dayTests[0]
             const { playerId, testDate, movement, region } = first
 
-            const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force') > 0)
-            const romValuesExist = dayTests.some(t => getVal(t, 'L Max ROM', 'R Max ROM', 'Peak ROM', 'Left Peak ROM', 'Right Peak ROM') > 0)
-            const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height') > 0)
+            const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force', 'Max Force', 'Force') > 0)
+            const romValuesExist = dayTests.some(t => getVal(t, 'L Max ROM', 'R Max ROM', 'Peak ROM', 'Left Peak ROM', 'Right Peak ROM', 'Max ROM', 'ROM') > 0)
+            const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height', 'JumpHeight') > 0)
 
             if (!forceValuesExist && !romValuesExist && !jumpValuesExist) continue
             if (!datesToPurge.some(d => d.playerId === playerId && d.date === testDate)) {
@@ -319,9 +342,13 @@ export async function importVALDData(
             const { error: upsertError } = await supabase.from('vald_tests').upsert(recordsToUpsert)
             if (upsertError) throw new Error(`Error en Upsert: ${upsertError.message}`);
             count = recordsToUpsert.length
+        } else if (data.length > 0) {
+            // Si no hay registros pero el archivo tenía datos, es un problema de cabeceras o de filtrado
+            const sampleHeaders = Object.keys(data[0] || {}).join(', ');
+            errors.push(`No se encontraron datos válidos (Fuerza/ROM/Salto). Cabeceras detectadas: ${sampleHeaders.substring(0, 100)}...`);
         }
 
-        return { success: true, count, errors: errors.slice(0, 10) }
+        return { success: count > 0, count, errors: errors.slice(0, 15) }
     } catch (e: any) {
         console.error('VALD Import CRITICAL ERROR:', e);
         // Retornar error serializable para evitar el fallo de Server Actions en producción
