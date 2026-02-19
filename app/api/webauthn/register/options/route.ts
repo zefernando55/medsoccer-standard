@@ -66,14 +66,29 @@ export async function POST(request: NextRequest) {
 
         if (insertError) {
             console.error('❌ Error saving registration challenge to DB:', insertError)
-            throw new Error('Failed to store challenge')
+            return NextResponse.json(
+                {
+                    error: 'Failed to store challenge',
+                    details: insertError.message,
+                    code: insertError.code,
+                    hint: insertError.hint
+                },
+                { status: 500 }
+            )
         }
 
         return NextResponse.json(options)
     } catch (error: any) {
         console.error('❌ Error generating registration options:', error)
         return NextResponse.json(
-            { error: 'Failed to generate registration options', details: error.message },
+            {
+                error: 'Failed to generate registration options',
+                details: error.message,
+                env_check: {
+                    has_url: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+                    has_service_key: !!process.env.SUPABASE_SERVICE_ROLE_KEY
+                }
+            },
             { status: 500 }
         )
     }
