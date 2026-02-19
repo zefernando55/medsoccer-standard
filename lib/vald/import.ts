@@ -65,17 +65,20 @@ export async function importVALDData(
 
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-        if (!supabaseUrl || !supabaseServiceKey) {
+        const finalKey = supabaseServiceKey || supabaseAnonKey;
+
+        if (!supabaseUrl || !finalKey) {
             console.error('VALD Import: Missing Supabase Env Vars');
             return {
                 success: false,
                 count: 0,
-                errors: ['Error: Configuración de servidor incompleta (Supabase Keys).']
+                errors: ['Error: Claves de Supabase no encontradas. Verifica las variables de entorno en Vercel.']
             }
         }
 
-        const supabase = createClient(supabaseUrl, supabaseServiceKey)
+        const supabase = createClient(supabaseUrl, finalKey)
 
         const errors: string[] = []
         let count = 0

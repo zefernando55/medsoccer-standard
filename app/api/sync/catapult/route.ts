@@ -207,7 +207,23 @@ export async function POST() {
                 }).filter(Boolean)
 
                 if (loadEntries.length > 0) {
-                    const { error: upsertError } = await supabase.from('external_load').upsert(loadEntries, {
+                    // Deduplicación previa al Upsert: 
+                    // Si Catapult nos manda dos "actividades" para el mismo atleta el mismo día con métricas idénticas, las unificamos.
+                    const uniqueLoadEntries = loadEntries.reduce((acc: any[], current: any) => {
+                        const duplicate = acc.find(item =>
+                            item.player_id === current.player_id &&
+                            item.date === current.date &&
+                            Math.abs(item.total_distance - current.total_distance) < 1 // Si la distancia es casi idéntica
+                        );
+                        if (!duplicate) {
+                            acc.push(current);
+                        } else if (current.start_time < duplicate.start_time) {
+                            // Si son duplicados, preferimos la que empiece antes (o simplemente mantenemos una)
+                        }
+                        return acc;
+                    }, []);
+
+                    const { error: upsertError } = await supabase.from('external_load').upsert(uniqueLoadEntries, {
                         onConflict: 'player_id, date, start_time'
                     })
 
@@ -215,7 +231,7 @@ export async function POST() {
                         console.error('Upsert Error:', upsertError)
                         throw upsertError
                     }
-                    totalRecordsCreated += loadEntries.length
+                    totalRecordsCreated += uniqueLoadEntries.length
                 }
             }
         }
