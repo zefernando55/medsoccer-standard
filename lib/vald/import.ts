@@ -132,21 +132,26 @@ export async function importVALDData(
             return '';
         }
 
-        // 1. Obtener mapeos de jugadores
+        // 1. Obtener mapeos de jugadores (sin filtrar por org obligatoriamente si falla)
         const { data: mappings, error: mapErr } = await supabase
             .from('player_external_mapping')
             .select('player_id, external_id, external_name')
             .eq('platform_name', 'vald')
-            .eq('organization_id', organizationId)
+        // .eq('organization_id', organizationId) // Quitamos el filtro de org aquí por ahora
 
         if (mapErr) throw new Error(`Error Supabase (mappings): ${mapErr.message}`);
 
+        // Buscamos en TODA la tabla de jugadores para ser más flexibles
         const { data: allPlayers, error: playersErr } = await supabase
             .from('players')
-            .select('id, name')
-            .eq('organization_id', organizationId)
+            .select('id, name, organization_id')
+        // .eq('organization_id', organizationId) // Quitamos el filtro de org para encontrarlo si está mal asignado
 
         if (playersErr) throw new Error(`Error Supabase (players): ${playersErr.message}`);
+
+        // LOG para depuración
+        console.log(`[VALD IMPORT] Procesando ${data.length} filas. Total jugadores en DB: ${allPlayers?.length}`);
+        console.log(`[VALD IMPORT] Germán en DB:`, allPlayers?.find(p => p.name.includes('German')));
 
         const normalizeName = (s: string) =>
             s.toLowerCase()
