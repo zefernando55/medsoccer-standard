@@ -130,7 +130,7 @@ export function useWebAuthn() {
             const optionsData = await response.json()
             const { challengeId, ...options } = optionsData
 
-            console.log('📋 Opciones recibidas, challengeId:', challengeId)
+            console.log('📋 Opciones recibidas', challengeId ? `(challengeId: ${challengeId})` : '(usando cookies)')
 
             // 2. Trigger browser's WebAuthn flow
             const credential = await startAuthentication({ optionsJSON: options })
@@ -141,12 +141,12 @@ export function useWebAuthn() {
             const verifyResponse = await fetch('/api/webauthn/authenticate/verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ credential, challengeId })
+                body: JSON.stringify({ credential, challengeId: challengeId || 'cookie' })
             })
 
             if (!verifyResponse.ok) {
-                const errorData = await verifyResponse.json()
-                throw new Error(errorData.error || 'Error al verificar autenticación')
+                const errorData = await verifyResponse.json().catch(() => ({ error: 'Error desconocido' }))
+                throw new Error(errorData.details || errorData.error || 'Error al verificar autenticación')
             }
 
             const { userId } = await verifyResponse.json()

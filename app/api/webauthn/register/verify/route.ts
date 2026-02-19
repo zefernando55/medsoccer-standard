@@ -18,25 +18,21 @@ export async function POST(request: NextRequest) {
 
         const supabase = createAdminClient()
 
-        // Get stored challenge from DB
-        const { data: challengeData, error: challengeFetchError } = await supabase
-            .from('webauthn_challenges')
-            .select('challenge')
-            .eq('id', userId)
-            .single()
+        // Get stored challenge from Cookie instead of DB
+        const cookieStore = request.cookies
+        const expectedChallenge = cookieStore.get('webauthn_registration_challenge')?.value
 
-        if (challengeFetchError || !challengeData) {
-            console.error('❌ Challenge not found in DB for user:', userId, challengeFetchError)
+        if (!expectedChallenge) {
+            console.error('❌ Challenge not found in cookies')
             return NextResponse.json(
                 { error: 'Challenge not found or expired' },
                 { status: 400 }
             )
         }
 
-        const expectedChallenge = challengeData.challenge
-
-        // Clean up challenge immediately
-        await supabase.from('webauthn_challenges').delete().eq('id', userId)
+        // Clean up challenge cookie
+        const response = NextResponse.next() // Just to have a context to delete IF we weren't returning a custom one
+        // But we are returning a custom one below, so we'll handle it in the return.
 
         // Detect rpID and origin from request
         const host = request.headers.get('host') || 'localhost'
@@ -100,7 +96,9 @@ export async function POST(request: NextRequest) {
 
         console.log('✅ WebAuthn credential registered successfully')
 
-        return NextResponse.json({ verified: true })
+        const verifyRes = NextResponse.json({ verified: true })
+        verifyRes.cookies.set('webauthn_registration_challenge', '', { maxAge: 0 })
+        return verifyRes
     } catch (error: any) {
         console.error('❌ Error verifying registration:', error)
         return NextResponse.json(

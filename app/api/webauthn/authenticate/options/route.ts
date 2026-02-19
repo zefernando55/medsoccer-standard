@@ -52,31 +52,19 @@ export async function POST(request: NextRequest) {
 
         const options = await generateAuthenticationOptions(opts)
 
-        // Store challenge in DB instead of memory Map for serverless support
-        const challengeId = `auth_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+        console.log('✅ Authentication options generated')
 
-        const { error: insertError } = await supabase
-            .from('webauthn_challenges')
-            .insert({
-                id: challengeId,
-                challenge: options.challenge
-            })
+        const response = NextResponse.json(options)
 
-        if (insertError) {
-            console.error('❌ Error saving challenge to DB:', insertError)
-            return NextResponse.json(
-                {
-                    error: 'Failed to store challenge',
-                    details: insertError.message,
-                    code: insertError.code
-                },
-                { status: 500 }
-            )
-        }
+        response.cookies.set('webauthn_auth_challenge', options.challenge, {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            maxAge: 300, // 5 minutes
+            path: '/',
+        })
 
-        console.log('✅ Authentication options generated and stored in DB, challengeId:', challengeId)
-
-        return NextResponse.json({ ...options, challengeId })
+        return response
     } catch (error: any) {
         console.error('❌ Error generating authentication options:', error)
         return NextResponse.json(

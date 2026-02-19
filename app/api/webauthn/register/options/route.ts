@@ -55,29 +55,18 @@ export async function POST(request: NextRequest) {
 
         console.log('✅ Options generated successfully')
 
-        // Store challenge in DB instead of memory Map
-        const { error: insertError } = await supabase
-            .from('webauthn_challenges')
-            .upsert({
-                id: userId,
-                challenge: options.challenge,
-                user_id: userId
-            })
+        // Store challenge in a cookie instead of DB to avoid migration issues
+        const response = NextResponse.json(options)
 
-        if (insertError) {
-            console.error('❌ Error saving registration challenge to DB:', insertError)
-            return NextResponse.json(
-                {
-                    error: 'Failed to store challenge',
-                    details: insertError.message,
-                    code: insertError.code,
-                    hint: insertError.hint
-                },
-                { status: 500 }
-            )
-        }
+        response.cookies.set('webauthn_registration_challenge', options.challenge, {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            maxAge: 300, // 5 minutes
+            path: '/',
+        })
 
-        return NextResponse.json(options)
+        return response
     } catch (error: any) {
         console.error('❌ Error generating registration options:', error)
         return NextResponse.json(
