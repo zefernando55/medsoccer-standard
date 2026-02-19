@@ -6,13 +6,10 @@
 export async function generateDeviceFingerprint(): Promise<string> {
     const components: string[] = []
 
-    // 1. User Agent
-    components.push(navigator.userAgent)
-
-    // 2. Screen resolution
+    // 1. Screen resolution (Very stable)
     components.push(`${screen.width}x${screen.height}x${screen.colorDepth}`)
 
-    // 3. Timezone
+    // 2. Timezone (Stable)
     components.push(Intl.DateTimeFormat().resolvedOptions().timeZone)
 
     // 4. Language
