@@ -90,8 +90,27 @@ export default function MethodologySettingsForm() {
             let tData = tRes.data || []
             let sData = sRes.data || []
 
-            // No fallback to other organizations — each org is isolated.
-            // New organizations start with empty methodology configuration.
+            // fallback to global supplements if org has none
+            if (sData.length === 0) {
+                const { data: globalSupps } = await supabase
+                    .from('methodology_supplement_types')
+                    .select('*')
+                    .is('organization_id', null)
+                    .order('sort_order')
+
+                if (globalSupps && globalSupps.length > 0) {
+                    const oldToTempId: Record<string, string> = {}
+                    globalSupps.forEach(s => {
+                        oldToTempId[s.id] = `temp-${s.id}`
+                    })
+
+                    sData = globalSupps.map(s => ({
+                        ...s,
+                        id: oldToTempId[s.id],
+                        parent_id: s.parent_id ? oldToTempId[s.parent_id] : null
+                    }))
+                }
+            }
 
             setPhases(pData)
             setExerciseTypes(eData)
