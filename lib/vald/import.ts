@@ -1,6 +1,8 @@
 'use server'
 
 import { createClient } from '@supabase/supabase-js'
+import * as XLSX from 'xlsx'
+import Papa from 'papaparse'
 
 export interface VALDImportResult {
     success: boolean;
@@ -50,213 +52,243 @@ export interface VALDTest {
 }
 
 export async function importVALDData(
-    organizationId: string,
-    data: any[],
-    deviceType: 'Dynamo' | 'ForceDecks'
+    formData: FormData
 ): Promise<VALDImportResult> {
-    const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-    const errors: string[] = []
-    let count = 0
+    try {
+        const organizationId = formData.get('organizationId') as string
+        const deviceType = formData.get('deviceType') as 'Dynamo' | 'ForceDecks'
+        const file = formData.get('file') as File
 
-    // Helpers
-    const normalize = (s: string) => s.toLowerCase().replace(/asymmetry/g, 'asym').replace(/asymetry/g, 'asym').replace(/[^a-z0-9]/g, '');
+        if (!organizationId || !file) {
+            return { success: false, count: 0, errors: ['Faltan datos requeridos (orgId o archivo).'] }
+        }
 
-    const getVal = (row: any, ...patterns: string[]) => {
-        const keys = Object.keys(row);
-        for (const p of patterns) {
-            const normP = normalize(p);
-            const foundKey = keys.find(k => normalize(k) === normP);
-            if (foundKey) {
-                let rawVal = String(row[foundKey] || '0').trim();
-                rawVal = rawVal.replace(',', '.').replace(/[^\d.-]/g, '');
-                const val = parseFloat(rawVal);
-                return isNaN(val) ? 0 : val;
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+        if (!supabaseUrl || !supabaseServiceKey) {
+            console.error('VALD Import: Missing Supabase Env Vars');
+            return {
+                success: false,
+                count: 0,
+                errors: ['Error: Configuración de servidor incompleta (Supabase Keys).']
             }
         }
-        return 0;
-    }
 
-    const getRawStr = (row: any, ...patterns: string[]) => {
-        const keys = Object.keys(row);
-        const simpleNorm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-        for (const p of patterns) {
-            const normP = simpleNorm(p);
-            const foundKey = keys.find(k => simpleNorm(k) === normP);
-            if (foundKey) return String(row[foundKey] || '').trim();
-        }
-        return '';
-    }
+        const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // 1. Obtener mapeos de jugadores
-    const { data: mappings } = await supabase
-        .from('player_external_mapping')
-        .select('player_id, external_id, external_name')
-        .eq('platform_name', 'vald')
+        const errors: string[] = []
+        let count = 0
 
-    const { data: allPlayers } = await supabase
-        .from('players')
-        .select('id, name')
-        .eq('organization_id', organizationId)
+        // Parse file on server
+        let data: any[] = []
+        const arrayBuffer = await file.arrayBuffer()
+        const buffer = Buffer.from(arrayBuffer)
 
-    const findPlayer = (extId: string, name: string) => {
-        if (extId) {
-            const m = mappings?.find(m => m.external_id?.toLowerCase() === extId.toLowerCase())
-            if (m) return m.player_id
-        }
-        if (name) {
-            const m = mappings?.find(m => m.external_name?.toLowerCase() === name.toLowerCase())
-            if (m) return m.player_id
-            const p = allPlayers?.find(p => p.name.toLowerCase() === name.toLowerCase())
-            if (p) return p.id
-        }
-        return null
-    }
-
-    // 2. Procesar y Agrupar por Jugador + Fecha + Movimiento + Region + Tipo
-    const groups: Record<string, any[]> = {}
-
-    for (const row of data) {
-        const extId = row.ExternalId || row['External Id'] || ''
-        const name = row.Name || ''
-        const playerId = findPlayer(extId, name)
-
-        if (!playerId) {
-            errors.push(`No se pudo encontrar al jugador: ${name}`)
-            continue
-        }
-
-        const dateRaw = row.test_date || row.TestDate || row['Test Date'] || row.Date || row.assessment_date || ''
-        let date = dateRaw.split('T')[0]
-        if (date && (date.includes('/') || date.includes('.'))) {
-            const sep = date.includes('/') ? '/' : '.';
-            const parts = date.split(sep)
-            if (parts[2]?.length === 4) date = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
-            else if (parts[0]?.length === 4) date = `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`
-        }
-
-        const movement = row.Movement || row['Test Type'] || 'General'
-        const region = row['Body Region'] || row['BodyRegion'] || row.Region || ''
-        const typeTag = getRawStr(row, 'Type', 'Tipo', 'Test Type')
-
-        const key = `${playerId}|${date}|${movement}|${region}|${typeTag}`
-        if (!groups[key]) groups[key] = []
-        groups[key].push({ ...row, playerId, testDate: date })
-    }
-
-    const recordsToUpsert: VALDTest[] = []
-    const datesToPurge: { playerId: string, date: string }[] = []
-
-    for (const key in groups) {
-        const dayTests = groups[key]
-        const first = dayTests[0]
-        const { playerId, testDate } = first
-
-        // Unilateral detection
-        const isUnilateral = dayTests.some(t =>
-            getVal(t, 'L Max Force', 'Left Peak Force', 'L max Rom', 'Left Peak ROM') > 0 ||
-            getVal(t, 'R Max Force', 'Right Peak Force', 'R max Rom', 'Right Peak ROM') > 0
-        )
-
-        // Value filters
-        const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force') > 0)
-        const romValuesExist = dayTests.some(t => getVal(t, 'L Max ROM', 'R Max ROM', 'Peak ROM', 'Left Peak ROM', 'Right Peak ROM') > 0)
-        const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height') > 0)
-
-        if (!forceValuesExist && !romValuesExist && !jumpValuesExist) continue
-
-        if (!datesToPurge.some(d => d.playerId === playerId && d.date === testDate)) {
-            datesToPurge.push({ playerId, date: testDate })
-        }
-
-        const movement = first.Movement || first['Test Type'] || 'General'
-        const device = first.Device ? first.Device.split('-')[0] : deviceType
-        const csvType = getRawStr(first, 'Type', 'Tipo', 'Test Type').toLowerCase()
-
-        const result: VALDTest = {
-            player_id: playerId,
-            test_date: testDate,
-            test_time: first.Time || '00:00:00',
-            device: device.charAt(0).toUpperCase() + device.slice(1).toLowerCase(),
-            movement: movement,
-            test_type: csvType.includes('rom') ? 'ROM' : (csvType.includes('strength') ? 'Strength' : (first.Type || (deviceType === 'ForceDecks' ? 'Jump' : 'Strength'))),
-            organization_id: organizationId,
-            is_aggregated: true,
-            updated_at: new Date().toISOString(),
-            raw_metrics: {},
-            body_region: getRawStr(first, 'Body Region', 'Region')
-        }
-
-        if (isUnilateral) {
-            const lMaxForces = dayTests.map(t => getVal(t, 'L Max Force', 'Left Peak Force'))
-            const rMaxForces = dayTests.map(t => getVal(t, 'R Max Force', 'Right Peak Force'))
-            const maxLForce = Math.max(...lMaxForces, 0)
-            const maxRForce = Math.max(...rMaxForces, 0)
-
-            const lAvgForces = dayTests.map(t => getVal(t, 'L Avg Force', 'Left Mean Force'))
-            const rAvgForces = dayTests.map(t => getVal(t, 'R Avg Force', 'Right Mean Force'))
-            const avgLForce = lAvgForces.length > 0 ? lAvgForces.reduce((a, b) => a + b, 0) / lAvgForces.length : 0
-            const avgRForce = rAvgForces.length > 0 ? rAvgForces.reduce((a, b) => a + b, 0) / rAvgForces.length : 0
-
-            const lMaxROMs = dayTests.map(t => getVal(t, 'L Max ROM', 'Left Peak ROM'))
-            const rMaxROMs = dayTests.map(t => getVal(t, 'R Max ROM', 'Right Peak ROM'))
-            const maxLROM = Math.max(...lMaxROMs, 0)
-            const maxRROM = Math.max(...rMaxROMs, 0)
-
-            const lAvgROMs = dayTests.map(t => getVal(t, 'L Avg ROM', 'Left Mean ROM'))
-            const rAvgROMs = dayTests.map(t => getVal(t, 'R Avg ROM', 'Right Mean ROM'))
-            const avgLROM = lAvgROMs.length > 0 ? lAvgROMs.reduce((a, b) => a + b, 0) / lAvgROMs.length : 0
-            const avgRROM = rAvgROMs.length > 0 ? rAvgROMs.reduce((a, b) => a + b, 0) / rAvgROMs.length : 0
-
-            const useROM = result.test_type === 'ROM' || (!forceValuesExist && romValuesExist)
-
-            result.left_value = useROM ? maxLROM : maxLForce
-            result.right_value = useROM ? maxRROM : maxRForce
-            result.left_avg = useROM ? avgLROM : avgLForce
-            result.right_avg = useROM ? avgRROM : avgRForce
-
-            const csvImbalance = getVal(first, 'Force Asymmetry', 'ROM Asymmetry', 'Asymmetry')
-            if (csvImbalance !== 0) result.imbalance_pct = Number(csvImbalance.toFixed(2))
-            else if (result.left_value > 0 || result.right_value > 0) {
-                const max = Math.max(result.left_value, result.right_value)
-                const min = Math.min(result.left_value, result.right_value)
-                result.imbalance_pct = Number((max > 0 ? ((max - min) / max) * 100 : 0).toFixed(2))
-            } else result.imbalance_pct = 0
-
-            result.max_value = Math.max(result.left_value, result.right_value)
-            result.mean_value = (result.left_avg + result.right_avg) / 2
-
-            // Prepare raw_metrics
-            const playerName = allPlayers?.find(p => p.id === playerId)?.name || first.Name || 'Jugador'
-            if (useROM) {
-                result.raw_metrics = { 'jugador': playerName, 'fecha': testDate, 'movimiento': movement, 'Region': result.body_region, 'Tipo': 'ROM', 'L max Rom (º)': maxLROM, 'R max Rom (º)': maxRROM, 'L Avg Rom (º)': avgLROM, 'R Avg Rom (º)': avgRROM, 'ROM Asymmetry (%)': result.imbalance_pct }
-            } else {
-                result.raw_metrics = { 'jugador': playerName, 'fecha': testDate, 'movimiento': movement, 'Region': result.body_region, 'Tipo': 'Strength', 'L max Force (N)': maxLForce, 'R max Force (N)': maxRForce, 'L Avg Force (N)': avgLForce, 'R Avg Force (N)': avgRForce, 'Force Asymmetry (%)': result.imbalance_pct }
-            }
+        if (file.name.toLowerCase().endsWith('.csv')) {
+            const text = buffer.toString('utf8')
+            const parsed = Papa.parse(text, { header: true, skipEmptyLines: true })
+            data = parsed.data
         } else {
-            // Bilateral
-            const values = dayTests.map(t => getVal(t, 'Jump Height', 'Max Force', 'Peak Force', 'Max ROM', 'Peak ROM'))
-            result.max_value = Math.max(...values, 0)
-            result.mean_value = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0
-            result.left_value = result.max_value
-            result.right_value = result.max_value
-            result.imbalance_pct = 0
+            const workbook = XLSX.read(buffer, { type: 'buffer' })
+            const firstSheetName = workbook.SheetNames[0];
+            const firstSheet = workbook.Sheets[firstSheetName];
+            data = XLSX.utils.sheet_to_json(firstSheet)
         }
 
-        result.external_id = `DMO_${playerId}_${testDate}_${movement}_${result.body_region}_${result.test_type}`.replace(/\s+/g, '_')
-        recordsToUpsert.push(result)
-    }
-
-    if (recordsToUpsert.length > 0) {
-        for (const purge of datesToPurge) {
-            await supabase.from('vald_tests').delete().eq('player_id', purge.playerId).eq('test_date', purge.date).ilike('device', `%${deviceType}%`)
+        if (!data || data.length === 0) {
+            return { success: false, count: 0, errors: ['El archivo está vacío o no se ha podido leer correctamente.'] }
         }
-        const { error } = await supabase.from('vald_tests').upsert(recordsToUpsert)
-        if (error) errors.push(error.message)
-        else count = recordsToUpsert.length
-    }
 
-    return { success: errors.length === 0, count, errors }
+        // Helpers
+        const normalize = (s: string) => s.toLowerCase().replace(/asymmetry/g, 'asym').replace(/asymetry/g, 'asym').replace(/[^a-z0-9]/g, '');
+
+        const getVal = (row: any, ...patterns: string[]) => {
+            const keys = Object.keys(row);
+            for (const p of patterns) {
+                const normP = normalize(p);
+                const foundKey = keys.find(k => normalize(k) === normP);
+                if (foundKey) {
+                    let rawVal = String(row[foundKey] || '0').trim();
+                    rawVal = rawVal.replace(',', '.').replace(/[^\d.-]/g, '');
+                    const val = parseFloat(rawVal);
+                    return isNaN(val) ? 0 : val;
+                }
+            }
+            return 0;
+        }
+
+        const getRawStr = (row: any, ...patterns: string[]) => {
+            const keys = Object.keys(row);
+            const simpleNorm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+            for (const p of patterns) {
+                const normP = simpleNorm(p);
+                const foundKey = keys.find(k => simpleNorm(k) === normP);
+                if (foundKey) return String(row[foundKey] || '').trim();
+            }
+            return '';
+        }
+
+        // 1. Obtener mapeos de jugadores
+        const { data: mappings, error: mapErr } = await supabase
+            .from('player_external_mapping')
+            .select('player_id, external_id, external_name')
+            .eq('platform_name', 'vald')
+            .eq('organization_id', organizationId)
+
+        if (mapErr) throw new Error(`Error Supabase (mappings): ${mapErr.message}`);
+
+        const { data: allPlayers, error: playersErr } = await supabase
+            .from('players')
+            .select('id, name')
+            .eq('organization_id', organizationId)
+
+        if (playersErr) throw new Error(`Error Supabase (players): ${playersErr.message}`);
+
+        const findOptimalPlayer = (row: any) => {
+            const extId = row.ExternalId || row['External Id'] || row.ProfileId || row['Profile Id'] || '';
+            let name = row.Name || row.name || '';
+            if (!name) {
+                const firstName = row['First Name'] || row.FirstName || '';
+                const lastName = row['Last Name'] || row.LastName || '';
+                name = `${firstName} ${lastName}`.trim();
+            }
+
+            if (extId) {
+                const m = mappings?.find(m => m.external_id?.toLowerCase() === String(extId).toLowerCase())
+                if (m) return { playerId: m.player_id, name };
+            }
+            if (name) {
+                const m = mappings?.find(m => m.external_name?.toLowerCase() === name.toLowerCase())
+                if (m) return { playerId: m.player_id, name };
+                const p = allPlayers?.find(p => p.name.toLowerCase() === name.toLowerCase())
+                if (p) return { playerId: p.id, name };
+            }
+            return { playerId: null, name };
+        }
+
+        // 2. Procesar
+        const groups: Record<string, any[]> = {}
+        for (const row of data) {
+            const { playerId, name } = findOptimalPlayer(row);
+            if (!playerId) {
+                const errorMsg = `No encontrado: ${name || 'Jugador desconocido'}`;
+                if (!errors.includes(errorMsg)) errors.push(errorMsg);
+                continue;
+            }
+
+            const dateRaw = row.test_date || row.TestDate || row['Test Date'] || row.Date || row.assessment_date || '';
+            if (!dateRaw) continue;
+
+            let dateStr = String(dateRaw).split('T')[0].trim();
+            if (dateStr.includes('/') || dateStr.includes('.')) {
+                const sep = dateStr.includes('/') ? '/' : '.';
+                const parts = dateStr.split(sep);
+                if (parts[2]?.length === 4) dateStr = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                else if (parts[0]?.length === 4) dateStr = `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+            } else if (dateStr.includes(' ')) {
+                dateStr = dateStr.split(' ')[0];
+            }
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+                const numDate = parseFloat(dateStr);
+                if (!isNaN(numDate) && numDate > 40000) {
+                    const excelDate = new Date((numDate - 25569) * 86400 * 1000);
+                    dateStr = excelDate.toISOString().split('T')[0];
+                } else continue;
+            }
+
+            const movement = row.Movement || row['Test Type'] || row.Test || 'General';
+            const region = row['Body Region'] || row['BodyRegion'] || row.Region || '';
+            const typeTag = getRawStr(row, 'Type', 'Tipo', 'Test Type');
+
+            const key = `${playerId}|${dateStr}|${movement}|${region}|${typeTag}`;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push({ ...row, playerId, testDate: dateStr, movement, region, typeTag });
+        }
+
+        const recordsToUpsert: VALDTest[] = []
+        const datesToPurge: { playerId: string, date: string }[] = []
+
+        for (const key in groups) {
+            const dayTests = groups[key]
+            const first = dayTests[0]
+            const { playerId, testDate, movement, region } = first
+
+            const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force') > 0)
+            const romValuesExist = dayTests.some(t => getVal(t, 'L Max ROM', 'R Max ROM', 'Peak ROM', 'Left Peak ROM', 'Right Peak ROM') > 0)
+            const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height') > 0)
+
+            if (!forceValuesExist && !romValuesExist && !jumpValuesExist) continue
+            if (!datesToPurge.some(d => d.playerId === playerId && d.date === testDate)) {
+                datesToPurge.push({ playerId, date: testDate })
+            }
+
+            const device = first.Device ? first.Device.split('-')[0] : deviceType
+            const csvType = getRawStr(first, 'Type', 'Tipo', 'Test Type').toLowerCase()
+
+            const result: VALDTest = {
+                player_id: playerId,
+                test_date: testDate,
+                test_time: first.Time || '00:00:00',
+                device: device.charAt(0).toUpperCase() + device.slice(1).toLowerCase(),
+                movement: movement,
+                test_type: csvType.includes('rom') ? 'ROM' : (csvType.includes('strength') ? 'Strength' : (first.Type || (deviceType === 'ForceDecks' ? 'Jump' : 'Strength'))),
+                organization_id: organizationId,
+                is_aggregated: true,
+                updated_at: new Date().toISOString(),
+                raw_metrics: {},
+                body_region: region
+            }
+
+            const isUnilateral = dayTests.some(t => getVal(t, 'L Max Force', 'Left Peak Force', 'L max Rom', 'Left Peak ROM') > 0 || getVal(t, 'R Max Force', 'Right Peak Force', 'R max Rom', 'Right Peak ROM') > 0)
+
+            if (isUnilateral) {
+                const lMax = Math.max(...dayTests.map(t => getVal(t, 'L Max Force', 'Left Peak Force', 'L Max ROM', 'Left Peak ROM')), 0)
+                const rMax = Math.max(...dayTests.map(t => getVal(t, 'R Max Force', 'Right Peak Force', 'R Max ROM', 'Right Peak ROM')), 0)
+                const lAvg = dayTests.reduce((acc, t) => acc + getVal(t, 'L Avg Force', 'Left Mean Force', 'L Avg ROM', 'Left Mean ROM'), 0) / dayTests.length
+                const rAvg = dayTests.reduce((acc, t) => acc + getVal(t, 'R Avg Force', 'Right Mean Force', 'R Avg ROM', 'Right Mean ROM'), 0) / dayTests.length
+
+                result.left_value = lMax; result.right_value = rMax;
+                result.left_avg = lAvg; result.right_avg = rAvg;
+
+                const csvImbalance = getVal(first, 'Force Asymmetry', 'ROM Asymmetry', 'Asymmetry')
+                if (csvImbalance !== 0) result.imbalance_pct = Number(csvImbalance.toFixed(2))
+                else if (lMax > 0 || rMax > 0) {
+                    const max = Math.max(lMax, rMax); const min = Math.min(lMax, rMax)
+                    result.imbalance_pct = Number((max > 0 ? ((max - min) / max) * 100 : 0).toFixed(2))
+                } else result.imbalance_pct = 0
+
+                result.max_value = Math.max(lMax, rMax); result.mean_value = (lAvg + rAvg) / 2
+                result.raw_metrics = { 'jugador': first.Name || 'Player', 'fecha': testDate, 'movimiento': movement, 'Region': region, 'Type': result.test_type, 'left': lMax, 'right': rMax, 'imbalance': result.imbalance_pct }
+            } else {
+                const vals = dayTests.map(t => getVal(t, 'Jump Height', 'Max Force', 'Peak Force', 'Max ROM', 'Peak ROM'))
+                result.max_value = Math.max(...vals, 0)
+                result.mean_value = vals.reduce((a, b) => a + b, 0) / vals.length
+                result.left_value = result.max_value; result.right_value = result.max_value; result.imbalance_pct = 0
+            }
+
+            result.external_id = `DMO_${playerId}_${testDate}_${movement}_${region}_${result.test_type}`.replace(/\s+/g, '_')
+            recordsToUpsert.push(result)
+        }
+
+        if (recordsToUpsert.length > 0) {
+            for (const purge of datesToPurge) {
+                await supabase.from('vald_tests').delete().eq('player_id', purge.playerId).eq('test_date', purge.date).ilike('device', `%${deviceType}%`)
+            }
+            const { error: upsertError } = await supabase.from('vald_tests').upsert(recordsToUpsert)
+            if (upsertError) throw new Error(`Error en Upsert: ${upsertError.message}`);
+            count = recordsToUpsert.length
+        }
+
+        return { success: true, count, errors: errors.slice(0, 10) }
+    } catch (e: any) {
+        console.error('VALD Import CRITICAL ERROR:', e);
+        // Retornar error serializable para evitar el fallo de Server Actions en producción
+        return {
+            success: false,
+            count: 0,
+            errors: [`Error en el servidor: ${e.message || 'Error desconocido'}`]
+        }
+    }
 }

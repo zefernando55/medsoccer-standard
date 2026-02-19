@@ -46,7 +46,7 @@ interface VALDTest {
     rom_asymmetry?: number
     body_region?: string
     is_aggregated?: boolean
-    raw_metrics: any
+    raw_metrics?: any
 }
 
 interface VALDHubProps {
@@ -127,7 +127,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                 if (selectedMetric === 'avg' && manualMean > 0) finalVal = manualMean
 
                 return {
-                    date: new Date(date).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }),
+                    date: new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }),
                     left: Number(maxLeft.toFixed(1)),
                     right: Number(maxRight.toFixed(1)),
                     val: Number(finalVal.toFixed(1)),

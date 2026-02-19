@@ -17,9 +17,12 @@ const nextConfig: NextConfig = {
             },
         ],
     },
-    // CRITICAL: Disable type checking during production build
+    // CRITICAL: Next.js settings
     experimental: {
         typedRoutes: false,
+        serverActions: {
+            bodySizeLimit: '10mb',
+        },
     },
 };
 

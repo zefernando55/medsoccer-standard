@@ -26,32 +26,30 @@ export default function VALDImport({ organizationId, onImportSuccess }: VALDImpo
         setResult(null)
 
         try {
-            let data: any[] = []
+            const formData = new FormData()
+            formData.append('file', file)
+            formData.append('organizationId', organizationId)
+            formData.append('deviceType', deviceType)
 
-            if (file.name.endsWith('.csv')) {
-                const text = await file.text()
-                const parsed = Papa.parse(text, { header: true, skipEmptyLines: true })
-                data = parsed.data
-            } else if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
-                const buffer = await file.arrayBuffer()
-                const workbook = XLSX.read(buffer)
-                const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
-                data = XLSX.utils.sheet_to_json(firstSheet)
+            // USAR FETCH API en lugar de Server Action para mayor estabilidad en archivos grandes
+            const response = await fetch('/api/integrations/vald/import', {
+                method: 'POST',
+                body: formData
+            })
+
+            if (!response.ok) {
+                const errorText = await response.text()
+                throw new Error(`Error del servidor (${response.status}): ${errorText.substring(0, 100)}`)
             }
 
-            if (data.length > 0) {
-                // Asegurar que pasamos solo objetos planos a la Server Function
-                const serializedData = JSON.parse(JSON.stringify(data))
-                const importRes = await importVALDData(organizationId, serializedData, deviceType)
-                setResult({ count: importRes.count, errors: importRes.errors })
-                if (importRes.count > 0 && onImportSuccess) {
-                    onImportSuccess()
-                }
-            } else {
-                setResult({ count: 0, errors: ['El archivo está vacío o no tiene el formato correcto.'] })
+            const importRes = await response.json()
+            setResult({ count: importRes.count, errors: importRes.errors })
+
+            if (importRes.count > 0 && onImportSuccess) {
+                onImportSuccess()
             }
         } catch (err: any) {
-            setResult({ count: 0, errors: [`Error procesando archivo: ${err.message}`] })
+            setResult({ count: 0, errors: [`Error enviando archivo: ${err.message}`] })
         } finally {
             setIsUploading(false)
         }

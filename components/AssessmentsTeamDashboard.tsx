@@ -89,7 +89,7 @@ export default function AssessmentsTeamDashboard({
                             ) : (
                                 modalData.data.map((item: any) => {
                                     const player = players.find(p => p.id === item.player_id)
-                                    const date = new Date(item.date || item.assessment_date || item.created_at).toLocaleDateString()
+                                    const date = new Date(item.date || item.assessment_date || item.created_at).toLocaleDateString('es-ES')
 
                                     // Identify table based on type
                                     let tableName = ''
