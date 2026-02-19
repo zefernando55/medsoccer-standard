@@ -121,8 +121,13 @@ export async function importVALDData(
             return { success: false, count: 0, errors: ['El archivo está vacío o no se ha podido leer correctamente.'] }
         }
 
-        // Helpers
-        const normalize = (s: string) => s.toLowerCase().replace(/asymmetry/g, 'asym').replace(/asymetry/g, 'asym').replace(/[^a-z0-9]/g, '');
+        // Helpers de normalización y extracción
+        const normalize = (s: string) => s.toLowerCase()
+            .replace(/asymmetry/g, 'asym')
+            .replace(/asymetry/g, 'asym')
+            .replace(/ï»¿/g, '') // Eliminar BOM
+            .replace(/["']/g, '') // Eliminar comillas
+            .replace(/[^a-z0-9]/g, '');
 
         const getVal = (row: any, ...patterns: string[]) => {
             const keys = Object.keys(row);
@@ -141,31 +146,19 @@ export async function importVALDData(
 
         const getRawStr = (row: any, ...patterns: string[]) => {
             const keys = Object.keys(row);
-            const simpleNorm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
             for (const p of patterns) {
-                const normP = simpleNorm(p);
-                const foundKey = keys.find(k => simpleNorm(k) === normP);
+                const normP = normalize(p);
+                const foundKey = keys.find(k => normalize(k) === normP);
                 if (foundKey) return String(row[foundKey] || '').trim();
             }
             return '';
         }
 
-        // 1. Obtener mapeos de jugadores (sin filtrar por org obligatoriamente si falla)
-        const { data: mappings, error: mapErr } = await supabase
-            .from('player_external_mapping')
-            .select('player_id, external_id, external_name')
-            .eq('platform_name', 'vald')
-        // .eq('organization_id', organizationId) // Quitamos el filtro de org aquí por ahora
-
-        if (mapErr) throw new Error(`Error Supabase (mappings): ${mapErr.message}`);
-
-        // Buscamos en TODA la tabla de jugadores para ser más flexibles
-        const { data: allPlayers, error: playersErr } = await supabase
-            .from('players')
-            .select('id, name, organization_id')
-        // .eq('organization_id', organizationId) // Quitamos el filtro de org para encontrarlo si está mal asignado
-
-        if (playersErr) throw new Error(`Error Supabase (players): ${playersErr.message}`);
+        // 1. Obtener mapeos y jugadores de toda la DB (flexibilidad total)
+        const [{ data: mappings }, { data: allPlayers }] = await Promise.all([
+            supabase.from('player_external_mapping').select('*').eq('platform_name', 'vald'),
+            supabase.from('players').select('id, name, organization_id')
+        ]);
 
         // LOG para depuración
         console.log(`[VALD IMPORT] Procesando ${data.length} filas. Total jugadores en DB: ${allPlayers?.length}`);
@@ -181,11 +174,12 @@ export async function importVALDData(
                 .trim();
 
         const findOptimalPlayer = (row: any) => {
-            const extId = row.ExternalId || row['External Id'] || row.ProfileId || row['Profile Id'] || '';
-            let name = row.Name || row.name || '';
+            const extId = getRawStr(row, 'ExternalId', 'External Id', 'ProfileId', 'Profile Id');
+            let name = getRawStr(row, 'Name', 'Nombre', 'Jugador');
+
             if (!name) {
-                const firstName = row['First Name'] || row.FirstName || '';
-                const lastName = row['Last Name'] || row.LastName || '';
+                const firstName = getRawStr(row, 'First Name', 'FirstName');
+                const lastName = getRawStr(row, 'Last Name', 'LastName');
                 name = `${firstName} ${lastName}`.trim();
             }
 
@@ -261,8 +255,8 @@ export async function importVALDData(
                 } else continue;
             }
 
-            const movement = row.Movement || row['Test Type'] || row.Test || 'General';
-            const region = row['Body Region'] || row['BodyRegion'] || row.Region || '';
+            const movement = getRawStr(row, 'Movement', 'Test Type', 'Test', 'Movimiento') || 'General';
+            const region = getRawStr(row, 'Body Region', 'BodyRegion', 'Region', 'Zona') || '';
             const typeTag = getRawStr(row, 'Type', 'Tipo', 'Test Type');
 
             const key = `${playerId}|${dateStr}|${movement}|${region}|${typeTag}`;
@@ -278,9 +272,9 @@ export async function importVALDData(
             const first = dayTests[0]
             const { playerId, testDate, movement, region } = first
 
-            const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force', 'Max Force', 'Force') > 0)
+            const forceValuesExist = dayTests.some(t => getVal(t, 'L Max Force', 'R Max Force', 'Peak Force', 'Left Peak Force', 'Right Peak Force', 'Max Force', 'Force', 'Peak Landing Force') > 0)
             const romValuesExist = dayTests.some(t => getVal(t, 'L Max ROM', 'R Max ROM', 'Peak ROM', 'Left Peak ROM', 'Right Peak ROM', 'Max ROM', 'ROM') > 0)
-            const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height', 'JumpHeight') > 0)
+            const jumpValuesExist = dayTests.some(t => getVal(t, 'Jump Height', 'JumpHeight', 'Jump Height (Imp-Mom) [cm]') > 0)
 
             if (!forceValuesExist && !romValuesExist && !jumpValuesExist) continue
             if (!datesToPurge.some(d => d.playerId === playerId && d.date === testDate)) {
