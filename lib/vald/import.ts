@@ -87,28 +87,39 @@ export async function importVALDData(
         const buffer = Buffer.from(arrayBuffer)
 
         if (file.name.toLowerCase().endsWith('.csv')) {
-            // Detección de codificación básica (Intenta UTF-8, si hay demasiados caracteres rotos, usa Latin1)
-            let text = buffer.toString('utf8')
-            if (text.includes('')) {
-                text = buffer.toString('latin1')
-            }
+            // Establecemos UTF-8 como estándar absoluto para evitar mojibake (GermÃ¡n)
+            let text = buffer.toString('utf8');
 
-            // Parseo robusto: Buscar la fila que contiene las columnas críticas
+            // Limpieza agresiva del BOM y posibles restos de codificación incorrecta
+            text = text.replace(/^\uFEFF/, '').replace(/^ï»¿/, '');
+
             const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
-            let headerIndex = 0;
+            let headerIndex = -1;
 
-            // Buscar la línea que probablemente sea el encabezado (contiene 'Name' o 'Date')
+            // Buscar la línea de encabezado de forma más precisa
             for (let i = 0; i < Math.min(lines.length, 20); i++) {
-                const lowerLine = lines[i].toLowerCase();
-                if ((lowerLine.includes('name') || lowerLine.includes('nombre')) &&
-                    (lowerLine.includes('date') || lowerLine.includes('fecha') || lowerLine.includes('trial'))) {
+                const l = lines[i].toLowerCase();
+                // VALD suele tener 'Name' y 'Date' o 'Test Type'
+                if ((l.includes('name') || l.includes('nombre')) &&
+                    (l.includes('date') || l.includes('fecha') || l.includes('test') || l.includes('trial'))) {
                     headerIndex = i;
                     break;
                 }
             }
 
-            const cleanText = lines.slice(headerIndex).join('\n');
-            const parsed = Papa.parse(cleanText, { header: true, skipEmptyLines: true })
+            // Si no encontramos cabecera clara, empezamos desde la 0
+            const cleanTextLines = lines.slice(headerIndex === -1 ? 0 : headerIndex);
+
+            // Limpiar comillas de la línea de cabeceras antes de pasar a PapaParse
+            if (cleanTextLines.length > 0) {
+                cleanTextLines[0] = cleanTextLines[0].replace(/["']/g, '');
+            }
+
+            const parsed = Papa.parse(cleanTextLines.join('\n'), {
+                header: true,
+                skipEmptyLines: true,
+                transformHeader: (h) => h.trim().replace(/["']/g, '').replace(/ï»¿/g, '')
+            })
             data = parsed.data
         } else {
             const workbook = XLSX.read(buffer, { type: 'buffer' })
