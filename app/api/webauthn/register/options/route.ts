@@ -22,10 +22,16 @@ export async function POST(request: NextRequest) {
         const supabase = createAdminClient()
 
         const rpName = 'MedSoccer Pro'
-        const rpID = process.env.NEXT_PUBLIC_RP_ID || 'localhost'
-        const origin = process.env.NEXT_PUBLIC_ORIGIN || `http://localhost:3000`
 
-        console.log('🔧 Configuration:', { rpName, rpID, origin })
+        // Detect rpID and origin from request
+        const host = request.headers.get('host') || 'localhost'
+        const domain = host.split(':')[0]
+        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain
+
+        const proto = request.headers.get('x-forwarded-proto') || 'http'
+        const origin = process.env.NEXT_PUBLIC_ORIGIN || `${proto}://${host}`
+
+        console.log('🔧 WebAuthn Config detected:', { rpName, rpID, origin })
 
         // Convert string userId to Uint8Array for SimpleWebAuthn
         const userID = new TextEncoder().encode(userId)

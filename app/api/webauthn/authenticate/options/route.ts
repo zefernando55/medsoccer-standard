@@ -33,7 +33,12 @@ export async function POST(request: NextRequest) {
 
         console.log(`📋 Found ${credentials.length} WebAuthn credentials`)
 
-        const rpID = process.env.NEXT_PUBLIC_RP_ID || 'localhost'
+        // Detect rpID from request host if not fixed in env
+        const host = request.headers.get('host') || 'localhost'
+        const domain = host.split(':')[0]
+        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain
+
+        console.log(`🔧 Using rpID: ${rpID} (detected from host: ${host})`)
 
         const opts: GenerateAuthenticationOptionsOpts = {
             rpID,
@@ -41,7 +46,7 @@ export async function POST(request: NextRequest) {
             userVerification: 'required',
             allowCredentials: credentials.map(cred => ({
                 id: cred.credential_id, // Already base64 string from DB
-                transports: ['internal', 'hybrid'] as AuthenticatorTransportFuture[],
+                transports: (cred as any).transports || ['internal', 'hybrid'],
             })),
         }
 

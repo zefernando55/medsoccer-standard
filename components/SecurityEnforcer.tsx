@@ -18,8 +18,15 @@ export default function SecurityEnforcer() {
     }, [pathname])
 
     async function checkSecurity() {
-        // Skip check for shared report pages or login/register
-        if (pathname.includes('/share/') || pathname.includes('/login') || pathname.includes('/register') || pathname.includes('/settings/security')) {
+        // Skip check for shared report pages, login, register, or security settings
+        const isWhitelisted =
+            pathname.includes('/share/') ||
+            pathname.includes('/login') ||
+            pathname.includes('/register') ||
+            pathname.includes('/security') ||
+            pathname.includes('/settings/security')
+
+        if (isWhitelisted) {
             setStatus('safe')
             return
         }

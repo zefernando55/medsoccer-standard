@@ -61,8 +61,17 @@ export async function POST(request: NextRequest) {
 
         console.log('✅ Credential found for user:', dbCredential.user_id)
 
-        const rpID = process.env.NEXT_PUBLIC_RP_ID || 'localhost'
-        const origin = process.env.NEXT_PUBLIC_ORIGIN || `http://localhost:3000`
+        // Detect rpID and origin from request
+        const host = request.headers.get('host') || 'localhost'
+        const domain = host.split(':')[0]
+        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain
+
+        // Origin can be tricky in proxy/vercel scenarios
+        const proto = request.headers.get('x-forwarded-proto') || 'http'
+        const detectedOrigin = `${proto}://${host}`
+        const origin = process.env.NEXT_PUBLIC_ORIGIN || detectedOrigin
+
+        console.log(`🔧 Verification params - rpID: ${rpID}, origin: ${origin}`)
 
         const opts: VerifyAuthenticationResponseOpts = {
             response: credential,
