@@ -713,7 +713,15 @@ export const es = {
             no_tests: 'Sin pruebas adjuntas',
             uploading: 'Subiendo...',
             delete_record_confirm: '¿Estás seguro de eliminar este registro?',
-            progress_readaptation: 'Progreso Readaptación'
+            progress_readaptation: 'Progreso Readaptación',
+            criteria: {
+                template_label: 'Plantilla',
+                load_template: 'Cargar Plantilla',
+                save_template: 'Guardar como plantilla',
+                template_name_placeholder: 'Nombre de la nueva plantilla...',
+                confirm_overwrite: '¿Sobrescribir los criterios actuales con esta plantilla?',
+                template_saved: 'Plantilla guardada correctamente'
+            }
         }
     },
     treatments: {
@@ -2084,7 +2092,7 @@ export const es = {
             carga_interna: 'Carga Interna (Rpe)',
             carga_externa: 'Carga Externa',
             valoraciones: 'Valoraciones',
-            camposicion: 'Composición Corporal',
+            composicion: 'Composición Corporal',
             nutricion: 'Nutrición',
             suplementacion: 'Suplementación'
         },

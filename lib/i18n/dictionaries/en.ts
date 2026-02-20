@@ -713,7 +713,15 @@ export const en: Dictionary = {
             no_tests: 'No tests attached',
             uploading: 'Uploading...',
             delete_record_confirm: 'Are you sure you want to delete this record?',
-            progress_readaptation: 'Readaptation Progress'
+            progress_readaptation: 'Readaptation Progress',
+            criteria: {
+                template_label: 'Template',
+                load_template: 'Load Template',
+                save_template: 'Save as template',
+                template_name_placeholder: 'New template name...',
+                confirm_overwrite: 'Overwrite current criteria with this template?',
+                template_saved: 'Template saved successfully'
+            }
         }
     },
     treatments: {
@@ -1844,7 +1852,8 @@ export const en: Dictionary = {
                 readaptador: 'Readaptation',
                 preparador: 'Fitness Coach',
                 nutricionista: 'Nutritionist',
-                analista: 'Analist',
+                podologo: 'Podiatrist',
+                analista: 'Analyst',
                 jugador: 'Player',
                 superadmin: 'Super Admin (Platform)'
             }
@@ -2082,7 +2091,7 @@ export const en: Dictionary = {
             carga_interna: 'Internal Load (Rpe)',
             carga_externa: 'External Load',
             valoraciones: 'Assessments',
-            camposicion: 'Body Composition',
+            composicion: 'Body Composition',
             nutricion: 'Nutrition',
             suplementacion: 'Supplementation'
         },

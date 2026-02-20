@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2 } from 'lucide-react'
+import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2, Edit2 } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -99,6 +99,9 @@ export default function AssessmentsTeamDashboard({
                                     if (modalData.type === 'body') tableName = 'body_composition'
                                     if (modalData.type === 'mobility') tableName = 'mobility_assessments'
 
+                                    const itemDate = item.date || item.assessment_date || item.test_date || item.created_at
+                                    const dateValue = itemDate ? (typeof itemDate === 'string' ? itemDate.split('T')[0] : new Date(itemDate).toISOString().split('T')[0]) : ''
+
                                     return (
                                         <div key={item.id} className="flex items-center justify-between p-4 rounded-2xl bg-muted/30 hover:bg-muted/50 border border-transparent hover:border-border transition-all group">
                                             <div className="flex items-center gap-4">
@@ -122,15 +125,26 @@ export default function AssessmentsTeamDashboard({
                                                 </div>
                                             </div>
 
-                                            {can('assessments', 'delete') && (
-                                                <button
-                                                    onClick={() => handleDelete(item.id, tableName)}
-                                                    className="opacity-0 group-hover:opacity-100 p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all"
-                                                    title="Eliminar"
-                                                >
-                                                    <Trash2 size={18} />
-                                                </button>
-                                            )}
+                                            <div className="flex items-center gap-1">
+                                                {can('assessments', 'update') && (
+                                                    <button
+                                                        onClick={() => router.push(`/assessments/new?player=${item.player_id}&type=${modalData.type}&date=${dateValue}`)}
+                                                        className="opacity-0 group-hover:opacity-100 p-2 text-primary hover:bg-primary/10 rounded-xl transition-all"
+                                                        title="Editar"
+                                                    >
+                                                        <Edit2 size={18} />
+                                                    </button>
+                                                )}
+                                                {can('assessments', 'delete') && (
+                                                    <button
+                                                        onClick={() => handleDelete(item.id, tableName)}
+                                                        className="opacity-0 group-hover:opacity-100 p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all"
+                                                        title="Eliminar"
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     )
                                 })

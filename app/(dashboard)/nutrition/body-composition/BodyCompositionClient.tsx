@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Scale, TrendingUp, User, Plus, UploadCloud, Edit2, AlertTriangle, AlertCircle, CheckCircle2, X } from 'lucide-react'
+import { Scale, TrendingUp, User, Plus, UploadCloud, Edit2, Trash2, AlertTriangle, AlertCircle, CheckCircle2, X, Loader2 } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useRouter } from 'next/navigation'
 import ImportBodyCompositionModal from '@/components/ImportBodyCompositionModal'
+import { createClient } from '@/lib/supabase/client'
 
 interface Props {
     bodyComposition: any[]
@@ -15,10 +16,33 @@ interface Props {
 
 export default function BodyCompositionClient({ bodyComposition, players }: Props) {
     const router = useRouter()
+    const supabase = createClient()
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
     const [isPlayerModalOpen, setIsPlayerModalOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
+    const [loadingId, setLoadingId] = useState<string | null>(null)
 
+    const handleDelete = async (id: string) => {
+        if (!confirm('¿Estás seguro de que deseas eliminar esta valoración? Esta acción no se puede deshacer.')) return
+
+        setLoadingId(id)
+        try {
+            const { error } = await supabase
+                .from('body_composition')
+                .delete()
+                .eq('id', id)
+
+            if (error) throw error
+
+            router.refresh()
+        } catch (error: any) {
+            console.error('Error deleting record:', error)
+            alert('Error al eliminar: ' + error.message)
+        } finally {
+            setLoadingId(null)
+        }
+    }
+    // ... (rest of useMemos omitted for brevity in instruction, but keep them in final)
     // --- Latest record per player ---
     const latestPerPlayer = useMemo(() => {
         const map: Record<string, any> = {}
@@ -177,20 +201,40 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                         <div className="flex-1 overflow-y-auto space-y-2 max-h-[180px] pr-1">
                             {alerts
                                 .sort((a, b) => b.pct - a.pct)
-                                .map(({ player, level, pct }) => (
+                                .map(({ player, level, pct, record }) => (
                                     <div
                                         key={player.id}
-                                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ${level === 'red'
-                                                ? 'bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-400'
-                                                : 'bg-yellow-500/10 border-yellow-500/20 text-yellow-700 dark:text-yellow-400'
+                                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-bold group relative ${level === 'red'
+                                            ? 'bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-400'
+                                            : 'bg-yellow-500/10 border-yellow-500/20 text-yellow-700 dark:text-yellow-400'
                                             }`}
                                     >
-                                        {level === 'red'
-                                            ? <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                            : <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-                                        }
-                                        <span className="flex-1 truncate">{player.name.split(' ')[0]}</span>
-                                        <span className="font-black tabular-nums">{pct.toFixed(1)}%</span>
+                                        <div className="flex flex-1 items-center gap-2 truncate">
+                                            {level === 'red'
+                                                ? <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                                                : <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                                            }
+                                            <span className="truncate">{player.name.split(' ')[0]}</span>
+                                            <span className="font-black tabular-nums">{pct.toFixed(1)}%</span>
+                                        </div>
+
+                                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button
+                                                onClick={() => router.push(`/assessments/new?player=${player.id}&type=body&date=${record.assessment_date}`)}
+                                                className="p-1 hover:bg-black/10 rounded-md"
+                                                title="Editar"
+                                            >
+                                                <Edit2 size={12} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(record.id)}
+                                                className="p-1 hover:bg-black/10 rounded-md text-red-600"
+                                                disabled={loadingId === record.id}
+                                                title="Eliminar"
+                                            >
+                                                {loadingId === record.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                                            </button>
+                                        </div>
                                     </div>
                                 ))
                             }
@@ -209,7 +253,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
             </div>
 
             {/* TABLE: Player list */}
-            <div className="bg-card border border-border rounded-[1.5rem] overflow-hidden shadow-soft">
+            <div className="bg-card border border-border rounded-[2rem] overflow-hidden shadow-soft">
                 <div className="px-6 py-4 border-b border-border bg-muted/20 flex items-center justify-between">
                     <h3 className="font-black text-sm text-foreground flex items-center gap-2">
                         <User className="w-4 h-4 text-muted-foreground" /> Última Valoración por Jugador
@@ -235,7 +279,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                     <th className="px-4 py-3 text-center">% Carter</th>
                                     <th className="px-4 py-3 text-center">% Faulkner</th>
                                     <th className="px-4 py-3 text-center">% Muscular</th>
-                                    <th className="px-4 py-3 text-center">Acciones</th>
+                                    <th className="px-6 py-3 text-center">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -289,10 +333,10 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                             {/* Faulkner % */}
                                             <td className="px-4 py-3 text-center">
                                                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-black text-xs ${alertLevel === 'red'
-                                                        ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                                                        : alertLevel === 'yellow'
-                                                            ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'
-                                                            : 'text-emerald-600 dark:text-emerald-400'
+                                                    ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                                                    : alertLevel === 'yellow'
+                                                        ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'
+                                                        : 'text-emerald-600 dark:text-emerald-400'
                                                     }`}>
                                                     {alertLevel === 'red' && <AlertCircle className="w-3 h-3" />}
                                                     {alertLevel === 'yellow' && <AlertTriangle className="w-3 h-3" />}
@@ -307,15 +351,25 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                                 </span>
                                             </td>
 
-                                            {/* Edit */}
-                                            <td className="px-4 py-3 text-center">
-                                                <button
-                                                    onClick={() => router.push(`/assessments/new?player=${player.id}&type=body`)}
-                                                    className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-colors"
-                                                    title="Nueva valoración"
-                                                >
-                                                    <Edit2 size={14} />
-                                                </button>
+                                            {/* Actions */}
+                                            <td className="px-6 py-3 text-center">
+                                                <div className="flex justify-center items-center gap-1">
+                                                    <button
+                                                        onClick={() => router.push(`/assessments/new?player=${player.id}&type=body&date=${record.assessment_date}`)}
+                                                        className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-colors"
+                                                        title="Editar valoración"
+                                                    >
+                                                        <Edit2 size={14} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(record.id)}
+                                                        className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-red-500 transition-colors"
+                                                        disabled={loadingId === record.id}
+                                                        title="Eliminar valoración"
+                                                    >
+                                                        {loadingId === record.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     )

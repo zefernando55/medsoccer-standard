@@ -167,29 +167,30 @@ export default function ImportGPSClient() {
                         hsrTotal = hsr21 + hsr24 + hsr28
                     }
 
-                    uniquePayloadMap[playerId] = {
+                    const startTime = row[mapping['start_time']] || '00:00:00'
+                    // Use a composite key for deduplication to avoid "ON CONFLICT DO UPDATE cannot affect row a second time"
+                    // while still allowing multiple sessions if they have different start times.
+                    const key = `${playerId}_${uploadDate}_${startTime}`
+
+                    uniquePayloadMap[key] = {
                         player_id: playerId,
                         date: uploadDate,
-                        start_time: row[mapping['start_time']] || '00:00:00',
+                        start_time: startTime,
                         session_type: sessionType,
-
+                        // ... (rest of the fields as before)
                         total_distance: parseFloat(row[mapping['total_distance']] || 0),
                         total_distance_min: parseFloat(row[mapping['total_distance_min']] || 0),
                         max_speed: parseFloat(row[mapping['max_speed']] || 0),
-
                         hsr_total: hsrTotal,
                         hsr_21_24: hsr21,
                         hsr_24_28: hsr24,
                         hsr_plus_28: hsr28,
                         hsr_efforts: parseInt(row[mapping['hsr_efforts']] || 0),
-
                         player_load: parseFloat(row[mapping['player_load']] || 0),
                         hmld: parseFloat(row[mapping['hmld']] || 0),
                         explosive_efforts: parseInt(row[mapping['explosive_efforts']] || 0),
-
                         accelerations: parseInt(row[mapping['accelerations']] || 0),
                         decelerations: parseInt(row[mapping['decelerations']] || 0),
-
                         hr_max: parseInt(row[mapping['hr_max']] || 0),
                         hr_max_percent: parseFloat(row[mapping['hr_max_percent']] || 0),
                         red_zone: parseFloat(row[mapping['red_zone']] || 0),

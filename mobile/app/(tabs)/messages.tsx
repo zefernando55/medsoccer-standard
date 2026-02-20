@@ -36,7 +36,7 @@ export default function HistorialScreen() {
         carga_interna: { avg_rpe: '0.0', trend: 'stable', variation: '0' },
         carga_externa: { distancia: `0.0${t('mobile.history.units.kmh').replace('/h', '')}`, hsr: `0.0${t('mobile.history.units.m')}`, sprints: 0, velocidad_max: `0.0 ${t('mobile.history.units.kmh')}`, trend: 'stable' },
         valoraciones: { latest_name: '-', latest_value: '-', status: '-' },
-        camposicion: { grasa_pct: '-', pliegues: '-', evolucion: '-', trend: 'stable' },
+        composicion: { grasa_pct: '-', pliegues: '-', evolucion: '-', trend: 'stable' },
         suplementacion: { last: '-', status: '-' }
     });
 
@@ -187,7 +187,7 @@ export default function HistorialScreen() {
                         : '-',
                     status: lastAlert?.severity === 'high' ? t('mobile.history.alert_status') : t('mobile.history.optimal')
                 },
-                camposicion: {
+                composicion: {
                     grasa_pct: bodyComp?.faulkner_fat_percent ? `${Number(bodyComp.faulkner_fat_percent).toFixed(1)}%` : (bodyComp?.body_fat_percentage ? `${Number(bodyComp.body_fat_percentage).toFixed(1)}%` : '-'),
                     pliegues: bodyComp?.skinfold_sum ? `${Number(bodyComp.skinfold_sum).toFixed(1)}mm` : '-',
                     evolucion: bodyComp?.weight ? `${Number(bodyComp.weight).toFixed(1)}kg` : '-',
@@ -392,13 +392,13 @@ export default function HistorialScreen() {
                             onPress={() => navigateToDetail('composicion')}
                         >
                             <View className="flex-row items-center justify-between">
-                                <StatItem label={t('mobile.history.stats.fat')} value={summaryData.camposicion.grasa_pct} />
-                                <StatItem label={t('mobile.history.stats.skinfolds')} value={summaryData.camposicion.pliegues} />
+                                <StatItem label={t('mobile.history.stats.fat')} value={summaryData.composicion.grasa_pct} />
+                                <StatItem label={t('mobile.history.stats.skinfolds')} value={summaryData.composicion.pliegues} />
                                 <View className="w-[1px] h-8 bg-slate-100 mx-4 dark:bg-slate-800" />
                                 <View className="flex-1">
                                     <Text className="text-[10px] font-black text-slate-400 tracking-wider mb-1 dark:text-slate-500">{t('mobile.history.stats.evolution')}</Text>
                                     <View className="flex-row items-center">
-                                        <Text className="text-sm font-black text-pink-500">{summaryData.camposicion.evolucion}</Text>
+                                        <Text className="text-sm font-black text-pink-500">{summaryData.composicion.evolucion}</Text>
                                         <TrendingDown size={14} color="#EC4899" style={{ marginLeft: 4 }} />
                                     </View>
                                 </View>

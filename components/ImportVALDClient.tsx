@@ -165,10 +165,18 @@ export default function ImportVALDClient() {
                 }
             }).filter(Boolean)
 
-            if (payload.length === 0) throw new Error('No hay datos válidos para subir (asegúrate de vincular los jugadores).')
+            // Deduplicate payload to avoid "ON CONFLICT DO UPDATE command cannot affect row a second time"
+            const deduplicatedMap = new Map();
+            payload.forEach(item => {
+                const key = `${item.player_id}_${item.test_date}_${item.test_time || '00:00:00'}_${item.movement || 'default'}`;
+                deduplicatedMap.set(key, item);
+            });
+            const finalPayload = Array.from(deduplicatedMap.values());
 
-            const { error } = await supabase.from('vald_tests').upsert(payload, {
-                onConflict: 'player_id,test_date,test_type,device'
+            if (finalPayload.length === 0) throw new Error('No hay datos válidos para subir (asegúrate de vincular los jugadores).')
+
+            const { error } = await supabase.from('vald_tests').upsert(finalPayload, {
+                onConflict: 'player_id,test_date,test_time,movement'
             })
             if (error) {
                 console.error('Error de Supabase al insertar:', error)

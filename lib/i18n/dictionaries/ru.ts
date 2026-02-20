@@ -233,9 +233,13 @@ export const ru: Dictionary = {
         pre_weight: 'Вес До (кг)',
         post_weight: 'Вес После (кг)',
         fluid_intake: 'Потребление (мл)',
+        fluid_intake_l: 'Потребленная жидкость (л)',
+        urine_output: 'Выделенная моча (л)',
+        training_duration: 'Длительность тренировки (ч)',
         urine_color: 'Цвет мочи',
         dehydration: 'Обезвоживание',
         sweat_loss: 'Потеря пота',
+        sweat_rate: 'Скорость потоотделения (л/ч)',
         weekly_plan: 'Еженедельный план',
         send_survey: 'Отправить опрос',
         active_pautas: 'Активные протоколы',
@@ -709,7 +713,15 @@ export const ru: Dictionary = {
             no_tests: 'Тесты не прикреплены',
             uploading: 'Загрузка...',
             delete_record_confirm: 'Вы уверены, что хотите удалить эту запись?',
-            progress_readaptation: 'Прогресс Реадаптации'
+            progress_readaptation: 'Прогресс Реадаптации',
+            criteria: {
+                template_label: 'Шаблон',
+                load_template: 'Загрузить шаблон',
+                save_template: 'Сохранить как шаблон',
+                template_name_placeholder: 'Название шаблона...',
+                confirm_overwrite: 'Заменить текущие критерии этим шаблоном?',
+                template_saved: 'Шаблон успешно сохранен'
+            }
         }
     },
     treatments: {
@@ -1839,6 +1851,7 @@ export const ru: Dictionary = {
                 readaptador: 'Реадаптация',
                 preparador: 'Тренер по физподготовке',
                 nutricionista: 'Диетолог',
+                podologo: 'Подолог',
                 analista: 'Аналитик',
                 jugador: 'Игрок',
                 superadmin: 'Супер Администратор (Платформа)'
@@ -2077,7 +2090,7 @@ export const ru: Dictionary = {
             carga_interna: 'Внутренняя Нагрузка (Rpe)',
             carga_externa: 'Внешняя Нагрузка',
             valoraciones: 'Оценки',
-            camposicion: 'Состав Тела',
+            composicion: 'Состав Тела',
             nutricion: 'Питание',
             suplementacion: 'Добавки'
         },

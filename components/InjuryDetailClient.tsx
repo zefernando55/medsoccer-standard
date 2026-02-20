@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer, TrendingUp, X, ChevronDown } from 'lucide-react'
+import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer, TrendingUp, X, ChevronDown, LayoutTemplate, FolderPlus, Download } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import BodyMap from './BodyMap'
@@ -12,6 +12,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { compressImage } from '@/lib/utils/image-compression'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 import InjuryReport from './injuries/InjuryReport'
 
 interface InjuryDetailClientProps {
@@ -27,6 +28,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     const supabase = createClient()
     const router = useRouter()
     const { t } = useI18n()
+    const { organizationId } = useOrganizationId()
     const [loading, setLoading] = useState(false)
     const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
     const [showReport, setShowReport] = useState(false)
@@ -147,6 +149,24 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         }
     })
 
+    // Templates State
+    const [templates, setTemplates] = useState<any[]>([])
+    const [templateToSave, setTemplateToSave] = useState<{ mode: string | null, name: string }>({ mode: null, name: '' })
+
+    // Fetch templates
+    useEffect(() => {
+        const fetchTemplates = async () => {
+            if (!organizationId) return
+            const { data } = await supabase
+                .from('criteria_templates')
+                .select('*')
+                .eq('organization_id', organizationId)
+                .order('name')
+            if (data) setTemplates(data)
+        }
+        fetchTemplates()
+    }, [organizationId])
+
     // UI States for Media & Criteria Input
     const [newCriteria, setNewCriteria] = useState<{ mode: string | null, text: string }>({ mode: null, text: '' })
     const [uploading, setUploading] = useState(false)
@@ -196,6 +216,59 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             ...prev,
             [type]: (prev[type] || []).filter(c => c.id !== id)
         }))
+    }
+
+    const loadTemplate = (type: 'medical' | 'sport' | 'competitive', templateId: string) => {
+        const template = templates.find(t => t.id === templateId)
+        if (!template) return
+
+        if (criteria[type].length > 0) {
+            if (!confirm(t('injuries.form.criteria.confirm_overwrite' as any))) return
+        }
+
+        const newCriteriaItems = template.criteria.map((label: string) => ({
+            id: Math.random().toString(36).substring(7),
+            label,
+            checked: false
+        }))
+
+        setCriteria(prev => ({
+            ...prev,
+            [type]: newCriteriaItems
+        }))
+    }
+
+    const saveAsTemplate = async (type: 'medical' | 'sport' | 'competitive') => {
+        if (!templateToSave.name.trim()) return
+        if (!organizationId) return
+
+        const criteriaList = criteria[type].map(c => c.label)
+
+        try {
+            const { error } = await supabase
+                .from('criteria_templates')
+                .insert({
+                    organization_id: organizationId,
+                    name: templateToSave.name,
+                    type,
+                    criteria: criteriaList
+                })
+
+            if (error) throw error
+
+            const { data } = await supabase
+                .from('criteria_templates')
+                .select('*')
+                .eq('organization_id', organizationId)
+                .order('name')
+            if (data) setTemplates(data)
+
+            setTemplateToSave({ mode: null, name: '' })
+            alert(t('injuries.form.criteria.template_saved' as any))
+        } catch (error: any) {
+            console.error('Error saving template:', error)
+            alert(`Error al guardar plantilla: ${error.message}`)
+        }
     }
 
 
@@ -350,72 +423,133 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         type: 'medical' | 'sport' | 'competitive',
         dateField: 'medical_discharge_date' | 'sport_discharge_date' | 'competitive_discharge_date',
         color: string
-    ) => (
-        <div className="border-b border-gray-100 last:border-0 pb-6 mb-6 last:pb-0 last:mb-0">
-            <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-4">
-                    <h4 className={`font-bold ${color} uppercase tracking-wider text-xs`}>{title}</h4>
-                    <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-lg border border-border">
-                        <Calendar className="w-3 h-3 text-muted-foreground" />
-                        <input
-                            type="date"
-                            className="bg-transparent text-xs font-bold text-gray-700 outline-none w-24"
-                            value={formData[dateField] || ''}
-                            onChange={(e) => setFormData({ ...formData, [dateField]: e.target.value })}
-                        />
-                    </div>
-                </div>
-                <button
-                    onClick={() => setNewCriteria({ mode: type, text: '' })}
-                    className="w-6 h-6 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors"
-                >
-                    <Plus className="w-4 h-4" />
-                </button>
-            </div>
-            <div className="space-y-2">
-                {criteria[type] && criteria[type].length > 0 ? (
-                    criteria[type].map(item => (
-                        <div key={item.id} className="flex items-start gap-3 group">
-                            <div
-                                onClick={() => toggleCriteria(type, item.id)}
-                                className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer mt-0.5 flex-shrink-0 ${item.checked ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300'}`}
-                            >
-                                {item.checked && <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>}
+    ) => {
+        const sectionTemplates = templates.filter(t => t.type === type)
+
+        return (
+            <div className="border-b border-gray-100 last:border-0 pb-6 mb-6 last:pb-0 last:mb-0">
+                <div className="flex flex-col gap-3 mb-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <h4 className={`font-bold ${color} uppercase tracking-wider text-xs`}>{title}</h4>
+                            <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-lg border border-border">
+                                <Calendar className="w-3 h-3 text-muted-foreground" />
+                                <input
+                                    type="date"
+                                    className="bg-transparent text-xs font-bold text-gray-700 outline-none w-24"
+                                    value={formData[dateField] || ''}
+                                    onChange={(e) => setFormData({ ...formData, [dateField]: e.target.value })}
+                                />
                             </div>
-                            <input
-                                type="text"
-                                className={`flex-1 bg-transparent text-sm outline-none border-b border-transparent focus:border-border transition-all ${item.checked ? 'text-muted-foreground line-through' : 'text-gray-700'}`}
-                                value={item.label}
-                                onChange={(e) => {
-                                    const newLabel = e.target.value;
-                                    setCriteria(prev => ({ ...prev, [type]: prev[type].map(c => c.id === item.id ? { ...c, label: newLabel } : c) }))
-                                }}
-                            />
-                            <button onClick={() => deleteCriteria(type, item.id)} className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 transition-opacity">
-                                <Trash2 className="w-3 h-3" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {/* Template Loader */}
+                            {sectionTemplates.length > 0 && (
+                                <div className="relative group/tpl">
+                                    <button className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition-colors" title={t('injuries.form.criteria.load_template' as any)}>
+                                        <Download className="w-4 h-4" />
+                                    </button>
+                                    <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-border rounded-xl shadow-xl opacity-0 group-hover/tpl:opacity-100 pointer-events-none group-hover/tpl:pointer-events-auto transition-all z-[10]">
+                                        <div className="p-2 border-b border-border bg-muted/30"><p className="text-[10px] font-bold uppercase text-muted-foreground">{t('injuries.form.criteria.load_template' as any)}</p></div>
+                                        <div className="max-h-40 overflow-y-auto p-1">
+                                            {sectionTemplates.map(tpl => (
+                                                <button
+                                                    key={tpl.id}
+                                                    onClick={() => loadTemplate(type, tpl.id)}
+                                                    className="w-full text-left px-3 py-2 text-xs hover:bg-muted rounded-md transition-colors truncate font-medium"
+                                                >
+                                                    {tpl.name}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Save as Template Toggle */}
+                            {criteria[type].length > 0 && (
+                                <button
+                                    onClick={() => setTemplateToSave({ mode: type, name: '' })}
+                                    className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                                    title={t('injuries.form.criteria.save_template' as any)}
+                                >
+                                    <FolderPlus className="w-4 h-4" />
+                                </button>
+                            )}
+
+                            <button
+                                onClick={() => setNewCriteria({ mode: type, text: '' })}
+                                className="w-8 h-8 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors"
+                                title="Añadir criterio"
+                            >
+                                <Plus className="w-4 h-4" />
                             </button>
                         </div>
-                    ))
-                ) : <p className="text-xs text-muted-foreground italic">Sin criterios definidos</p>}
-            </div>
-            {newCriteria.mode === type && (
-                <div className="mt-2 flex gap-2 animate-fade-in bg-muted p-2 rounded-lg">
-                    <input
-                        autoFocus
-                        type="text"
-                        placeholder="Nuevo criterio..."
-                        className="flex-1 text-sm border-b-2 border-primary/50 outline-none bg-transparent"
-                        value={newCriteria.text}
-                        onChange={(e) => setNewCriteria({ ...newCriteria, text: e.target.value })}
-                        onKeyDown={(e) => e.key === 'Enter' && addCriteria(type)}
-                        disabled={readOnly}
-                    />
-                    <button onClick={() => addCriteria(type)} className="text-primary font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>Añadir</button>
-                    <button onClick={() => setNewCriteria({ mode: null, text: '' })} className="text-muted-foreground text-xs uppercase hover:bg-gray-200 px-2 rounded">Cancelar</button>
+                    </div>
+
+                    {/* Template Saving Input */}
+                    {templateToSave.mode === type && (
+                        <div className="bg-blue-50/50 p-3 rounded-xl border border-blue-100 flex gap-2 animate-fade-in">
+                            <input
+                                autoFocus
+                                type="text"
+                                className="flex-1 bg-white border border-blue-200 rounded-lg px-3 py-1 text-xs outline-none focus:ring-2 focus:ring-blue-100"
+                                placeholder={t('injuries.form.criteria.template_name_placeholder' as any)}
+                                value={templateToSave.name}
+                                onChange={(e) => setTemplateToSave({ ...templateToSave, name: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && saveAsTemplate(type)}
+                            />
+                            <button onClick={() => saveAsTemplate(type)} className="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold shadow-sm hover:bg-blue-700">{t('common.save')}</button>
+                            <button onClick={() => setTemplateToSave({ mode: null, name: '' })} className="text-slate-500 text-xs px-2">{t('common.cancel')}</button>
+                        </div>
+                    )}
                 </div>
-            )}
-        </div>
-    )
+
+                <div className="space-y-2">
+                    {criteria[type] && criteria[type].length > 0 ? (
+                        criteria[type].map(item => (
+                            <div key={item.id} className="flex items-start gap-3 group">
+                                <div
+                                    onClick={() => toggleCriteria(type, item.id)}
+                                    className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer mt-0.5 flex-shrink-0 ${item.checked ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300'}`}
+                                >
+                                    {item.checked && <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>}
+                                </div>
+                                <input
+                                    type="text"
+                                    className={`flex-1 bg-transparent text-sm outline-none border-b border-transparent focus:border-border transition-all ${item.checked ? 'text-muted-foreground line-through' : 'text-gray-700'}`}
+                                    value={item.label}
+                                    onChange={(e) => {
+                                        const newLabel = e.target.value;
+                                        setCriteria(prev => ({ ...prev, [type]: prev[type].map(c => c.id === item.id ? { ...c, label: newLabel } : c) }))
+                                    }}
+                                />
+                                <button onClick={() => deleteCriteria(type, item.id)} className="opacity-0 group-hover:opacity-100 text-gray-300 hover:text-red-400 transition-opacity">
+                                    <Trash2 className="w-3 h-3" />
+                                </button>
+                            </div>
+                        ))
+                    ) : <p className="text-xs text-muted-foreground italic">Sin criterios definidos</p>}
+                </div>
+                {newCriteria.mode === type && (
+                    <div className="mt-2 flex gap-2 animate-fade-in bg-muted p-2 rounded-lg">
+                        <input
+                            autoFocus
+                            type="text"
+                            placeholder="Nuevo criterio..."
+                            className="flex-1 text-sm border-b-2 border-primary/50 outline-none bg-transparent"
+                            value={newCriteria.text}
+                            onChange={(e) => setNewCriteria({ ...newCriteria, text: e.target.value })}
+                            onKeyDown={(e) => e.key === 'Enter' && addCriteria(type)}
+                            disabled={readOnly}
+                        />
+                        <button onClick={() => addCriteria(type)} className="text-primary font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>Añadir</button>
+                        <button onClick={() => setNewCriteria({ mode: null, text: '' })} className="text-muted-foreground text-xs uppercase hover:bg-gray-200 px-2 rounded">Cancelar</button>
+                    </div>
+                )}
+            </div>
+        )
+    }
 
     return (
         <div className="min-h-screen bg-muted/50 pb-20 space-y-6">

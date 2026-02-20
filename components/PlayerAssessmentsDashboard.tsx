@@ -5,7 +5,9 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Plus, Activity, Target, Zap, TrendingUp, Heart, Scale, Gauge } from 'lucide-react'
+import { ArrowLeft, Plus, Activity, Target, Zap, TrendingUp, Heart, Scale, Gauge, Trash2, Edit2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
     AreaChart, Area
@@ -38,9 +40,37 @@ export default function PlayerAssessmentsDashboard({
 }: PlayerAssessmentsDashboardProps) {
     const { t } = useI18n()
     const { can } = usePermissions()
+    const router = useRouter()
+    const supabase = createClient()
     const [selectedHistory, setSelectedHistory] = useState<{ type: string, data: any[] } | null>(null)
     const [selectedAssessment, setSelectedAssessment] = useState<{ type: string, data: any } | null>(null)
     const [mounted, setMounted] = useState(false)
+
+    const handleDelete = async (id: string, type: string) => {
+        if (!confirm(t('common.confirm_delete'))) return
+
+        try {
+            // Map type to table name
+            let tableName = ''
+            if (type === 'field') tableName = 'field_tests'
+            if (type === 'strength') tableName = 'performance_test_results' // simplified for now as per main dashboard
+            if (type === 'jump') tableName = 'jump_tests'
+            if (type === 'body') tableName = 'body_composition'
+            if (type === 'mobility') tableName = 'mobility_assessments'
+
+            if (!tableName) return
+
+            const { error } = await supabase.from(tableName).delete().eq('id', id)
+            if (error) throw error
+
+            router.refresh()
+            setSelectedAssessment(null)
+            setSelectedHistory(null)
+        } catch (err) {
+            console.error(err)
+            alert('Error al eliminar')
+        }
+    }
 
     useEffect(() => {
         setMounted(true)
@@ -875,10 +905,13 @@ export default function PlayerAssessmentsDashboard({
                                     variation = Number(item.carter_fat_percent) - Number(selectedHistory.data[idx + 1].carter_fat_percent);
                                 }
 
+                                const itemDate = item.assessment_date || item.test_date || item.created_at
+                                const dateValue = itemDate ? (typeof itemDate === 'string' ? itemDate.split('T')[0] : new Date(itemDate).toISOString().split('T')[0]) : ''
+
                                 return (
                                     <div
                                         key={idx}
-                                        className="p-4 bg-muted rounded-2xl border border-border/50 flex flex-col md:flex-row md:items-center justify-between cursor-pointer hover:bg-muted/80 transition-all gap-4"
+                                        className="p-4 bg-muted rounded-2xl border border-border/50 flex flex-col md:flex-row md:items-center justify-between cursor-pointer hover:bg-muted/80 transition-all gap-4 group"
                                         onClick={() => {
                                             setSelectedAssessment({ type: selectedHistory.type, data: item });
                                             setSelectedHistory(null);
@@ -922,8 +955,35 @@ export default function PlayerAssessmentsDashboard({
                                                 )}
                                             </div>
                                         )}
+
+                                        <div className="flex items-center gap-1">
+                                            {can('assessments', 'update') && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        router.push(`/assessments/new?player=${player.id}&type=${selectedHistory.type}&date=${dateValue}`);
+                                                    }}
+                                                    className="opacity-0 group-hover:opacity-100 p-2 text-primary hover:bg-primary/10 rounded-xl transition-all"
+                                                    title="Editar"
+                                                >
+                                                    <Edit2 size={16} />
+                                                </button>
+                                            )}
+                                            {can('assessments', 'delete') && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDelete(item.id, selectedHistory.type);
+                                                    }}
+                                                    className="opacity-0 group-hover:opacity-100 p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all"
+                                                    title="Eliminar"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
-                                );
+                                )
                             })}
                         </div>
                         <button

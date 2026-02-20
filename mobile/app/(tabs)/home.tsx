@@ -238,40 +238,40 @@ export default function HomeScreen() {
                     <View className="flex-row gap-3">
                         <TouchableOpacity
                             onPress={() => setActiveModal('wellness')}
-                            className="flex-1 bg-blue-500 p-4 rounded-[28px] min-h-[144px] justify-between shadow-lg shadow-blue-200 dark:shadow-none"
+                            className="flex-1 bg-white p-4 rounded-[32px] min-h-[150px] items-center justify-center border-b-4 border-slate-200"
                         >
-                            <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center">
-                                <Thermometer color="white" size={20} />
+                            <View className="w-12 h-12 bg-slate-100 rounded-full items-center justify-center mb-3">
+                                <Thermometer color="#0f172a" size={22} />
                             </View>
-                            <View>
-                                <Text className="text-white font-black text-lg">{t('mobile.wellness.title')}</Text>
-                                <Text className="text-blue-100 text-[10px] font-bold uppercase tracking-wider">{t('mobile.home.wellness_desc')}</Text>
+                            <View className="items-center">
+                                <Text className="text-slate-900 font-black text-sm text-center">{t('mobile.wellness.title')}</Text>
+                                <Text className="text-slate-400 text-[8px] font-black uppercase tracking-wider text-center mt-1">{t('mobile.home.wellness_desc')}</Text>
                             </View>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                             onPress={() => setActiveModal('rpe')}
-                            className="flex-1 bg-red-500 p-4 rounded-[28px] min-h-[144px] justify-between shadow-lg shadow-red-200 dark:shadow-none"
+                            className="flex-1 bg-blue-600 p-4 rounded-[32px] min-h-[150px] items-center justify-center border-b-4 border-blue-800"
                         >
-                            <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center">
-                                <ActivityIcon color="white" size={20} />
+                            <View className="w-12 h-12 bg-white/20 rounded-full items-center justify-center mb-3">
+                                <ActivityIcon color="white" size={22} />
                             </View>
-                            <View>
-                                <Text className="text-white font-black text-lg">{t('mobile.rpe.title')}</Text>
-                                <Text className="text-red-100 text-[10px] font-bold uppercase tracking-wider">{t('mobile.home.rpe_desc')}</Text>
+                            <View className="items-center">
+                                <Text className="text-white font-black text-sm text-center">{t('mobile.rpe.title')}</Text>
+                                <Text className="text-blue-100 text-[8px] font-black uppercase tracking-wider text-center mt-1">{t('mobile.home.rpe_desc')}</Text>
                             </View>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                             onPress={() => setActiveModal('incident')}
-                            className="flex-1 bg-slate-800 p-4 rounded-[28px] min-h-[144px] justify-between shadow-lg shadow-slate-300 dark:bg-slate-800 dark:shadow-none"
+                            className="flex-1 bg-red-600 p-4 rounded-[32px] min-h-[150px] items-center justify-center border-b-4 border-red-800"
                         >
-                            <View className="w-10 h-10 bg-white/10 rounded-full items-center justify-center">
-                                <AlertCircle color="white" size={20} />
+                            <View className="w-12 h-12 bg-white/20 rounded-full items-center justify-center mb-3">
+                                <AlertCircle color="white" size={22} />
                             </View>
-                            <View>
-                                <Text className="text-white font-black text-lg">{t('mobile.home.incident_title')}</Text>
-                                <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">{t('mobile.home.incident_desc')}</Text>
+                            <View className="items-center">
+                                <Text className="text-white font-black text-sm text-center">{t('mobile.home.incident_title')}</Text>
+                                <Text className="text-red-100 text-[8px] font-black uppercase tracking-wider text-center mt-1">{t('mobile.home.incident_desc')}</Text>
                             </View>
                         </TouchableOpacity>
                     </View>

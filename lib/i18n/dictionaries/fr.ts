@@ -233,9 +233,13 @@ export const fr: Dictionary = {
         pre_weight: 'Poids Avant (kg)',
         post_weight: 'Poids Après (kg)',
         fluid_intake: 'Apport (ml)',
+        fluid_intake_l: 'Liquide Ingéré (L)',
+        urine_output: 'Urine Excrétée (L)',
+        training_duration: 'Durée Entraînement (H)',
         urine_color: 'Couleur Urine',
         dehydration: 'Déshydratation',
         sweat_loss: 'Perte de Sueur',
+        sweat_rate: 'Taux de Sudation (L/H)',
         weekly_plan: 'Plan Hebdomadaire',
         send_survey: 'Envoyer Enquête',
         active_pautas: 'Protocoles Actifs',
@@ -709,7 +713,15 @@ export const fr: Dictionary = {
             no_tests: 'Aucun test joint',
             uploading: 'Chargement...',
             delete_record_confirm: 'Êtes-vous sûr de vouloir supprimer cet enregistrement ?',
-            progress_readaptation: 'Progrès de Réadaptation'
+            progress_readaptation: 'Progrès de Réadaptation',
+            criteria: {
+                template_label: 'Modèle',
+                load_template: 'Charger Modèle',
+                save_template: 'Enregistrer comme modèle',
+                template_name_placeholder: 'Nom du nouveau modèle...',
+                confirm_overwrite: 'Remplacer les critères actuels par ce modèle ?',
+                template_saved: 'Modèle enregistré avec succès'
+            }
         }
     },
     treatments: {
@@ -1839,6 +1851,7 @@ export const fr: Dictionary = {
                 readaptador: 'Réadaptation',
                 preparador: 'Préparateur Physique',
                 nutricionista: 'Nutritionniste',
+                podologo: 'Podologue',
                 analista: 'Analyste',
                 jugador: 'Joueur',
                 superadmin: 'Super Admin (Plateforme)'
@@ -2077,7 +2090,7 @@ export const fr: Dictionary = {
             carga_interna: 'Charge Interne (Rpe)',
             carga_externa: 'Charge Externe',
             valoraciones: 'Évaluations',
-            camposicion: 'Composition Corporelle',
+            composicion: 'Composition Corporelle',
             nutricion: 'Nutrition',
             suplementacion: 'Supplémentation'
         },

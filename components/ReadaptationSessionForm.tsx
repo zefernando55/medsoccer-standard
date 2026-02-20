@@ -7,7 +7,7 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor, ChevronDown, ChevronUp,
     Calendar, Clock, Target, Box, Activity, Eye, X, Bell, TrendingUp, Flame,
     Scale, Heart, Zap, Gauge, BarChart3, FileText, Printer, Weight, Users,
-    Link as LinkIcon, Image as ImageIcon
+    Link as LinkIcon, Image as ImageIcon, Copy
 } from 'lucide-react'
 import Image from 'next/image'
 import SessionReport from './SessionReport'
@@ -294,6 +294,11 @@ export default function ReadaptationSessionForm({
 
     const showGym = formData.work_type === 'gym' || formData.work_type === 'mixed'
     const showField = formData.work_type === 'field' || formData.work_type === 'mixed'
+
+    const handleDuplicate = () => {
+        if (!initialData?.id) return
+        router.push(`/sessions/new?copy_from=${initialData.id}`)
+    }
 
     // --- Helpers ---
     const toggleFacility = (item: string) => {
@@ -1200,6 +1205,17 @@ export default function ReadaptationSessionForm({
                                     >
                                         <Trash2 className="w-6 h-6 group-hover:rotate-12 transition-transform" />
                                         <span>{t('session_form.delete_session').toUpperCase()}</span>
+                                    </button>
+                                )}
+
+                                {initialData?.id && (
+                                    <button
+                                        type="button"
+                                        onClick={handleDuplicate}
+                                        className="w-full md:w-auto flex items-center justify-center gap-3 bg-blue-50 text-blue-600 hover:bg-blue-100 px-8 py-5 h-16 rounded-2xl transition-all border border-blue-100 font-black text-lg group hover:scale-[1.05] active:scale-95"
+                                    >
+                                        <Copy className="w-6 h-6 group-hover:scale-110 transition-transform" />
+                                        <span>DUPLICAR</span>
                                     </button>
                                 )}
 

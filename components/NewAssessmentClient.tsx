@@ -47,16 +47,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const [loading, setLoading] = useState(false)
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
 
-    // Read query params to pre-select player and type (e.g. from nutrition page)
-    useEffect(() => {
-        const playerParam = searchParams.get('player')
-        const typeParam = searchParams.get('type')
-        if (playerParam) setSelectedPlayer(playerParam)
-        if (typeParam) {
-            setSelectedType(typeParam)
-            if (playerParam) setStep(2) // Jump directly to form if both are provided
-        }
-    }, [])
+    // Intentionally blank line. The useEffect was moved down for correct state closure
 
     // Form data states
     const [fieldData, setFieldData] = useState({ sprint_10m: '', sprint_20m: '', sprint_30m: '', yo_yo_ir1_distance: '', yo_yo_ir2_distance: '', ift_30_15_speed: '', ift_30_15_vo2max: '', rsa_best_time: '', rsa_worst_time: '', rsa_mean_time: '', rsa_fatigue_index: '', cod_505_left: '', cod_505_right: '', cod_illinois: '', notes: '' })
@@ -201,6 +192,86 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         lee_muscle_kg: '0.00', notes: ''
     })
 
+    // Read query params to pre-select player and type (e.g. from nutrition page or edit)
+    useEffect(() => {
+        const playerParam = searchParams.get('player')
+        const typeParam = searchParams.get('type')
+        const dateParam = searchParams.get('date')
+
+        if (playerParam) setSelectedPlayer(playerParam)
+        if (dateParam) setSelectedDate(dateParam)
+        if (typeParam) {
+            setSelectedType(typeParam)
+            if (playerParam) {
+                setStep(2) // Jump directly to form if both are provided
+
+                if (dateParam) {
+                    const fetchAssessmentData = async () => {
+                        setLoading(true)
+                        try {
+                            if (typeParam === 'body') {
+                                const { data } = await supabase.from('body_composition').select('*').eq('player_id', playerParam).eq('assessment_date', dateParam).maybeSingle()
+                                if (data) {
+                                    setBodyData({
+                                        weight: data.weight?.toString() || '', height: data.height?.toString() || '', race: data.race || t('assessments.races.caucasian'), bmi: data.bmi?.toString() || '', ponderal_index: data.ponderal_index?.toString() || '', kg_to_lose: data.kg_to_lose?.toString() || '0', mm_to_lose: data.mm_to_lose?.toString() || '0',
+                                        tri_1: data.skinfold_triceps_1?.toString() || '', tri_2: data.skinfold_triceps_2?.toString() || '', tri_3: data.skinfold_triceps_3?.toString() || '', tri_mean: data.skinfold_triceps_mean?.toString() || '',
+                                        sub_1: data.skinfold_subscapular_1?.toString() || '', sub_2: data.skinfold_subscapular_2?.toString() || '', sub_3: data.skinfold_subscapular_3?.toString() || '', sub_mean: data.skinfold_subscapular_mean?.toString() || '',
+                                        sup_1: data.skinfold_suprailiac_1?.toString() || '', sup_2: data.skinfold_suprailiac_2?.toString() || '', sup_3: data.skinfold_suprailiac_3?.toString() || '', sup_mean: data.skinfold_suprailiac_mean?.toString() || '',
+                                        abd_1: data.skinfold_abdominal_1?.toString() || '', abd_2: data.skinfold_abdominal_2?.toString() || '', abd_3: data.skinfold_abdominal_3?.toString() || '', abd_mean: data.skinfold_abdominal_mean?.toString() || '',
+                                        thi_1: data.skinfold_thigh_anterior_1?.toString() || '', thi_2: data.skinfold_thigh_anterior_2?.toString() || '', thi_3: data.skinfold_thigh_anterior_3?.toString() || '', thi_mean: data.skinfold_thigh_anterior_mean?.toString() || '',
+                                        calf_1: data.skinfold_medial_calf_1?.toString() || '', calf_2: data.skinfold_medial_calf_2?.toString() || '', calf_3: data.skinfold_medial_calf_3?.toString() || '', calf_mean: data.skinfold_medial_calf_mean?.toString() || '',
+                                        iliac_1: data.skinfold_iliac_crest_1?.toString() || '', iliac_2: data.skinfold_iliac_crest_2?.toString() || '', iliac_3: data.skinfold_iliac_crest_3?.toString() || '', iliac_mean: data.skinfold_iliac_crest_mean?.toString() || '',
+                                        sum_6_folds: data.skinfold_sum?.toString() || '0.00', diam_humerus: data.diam_humerus?.toString() || '', diam_wrist: data.diam_wrist?.toString() || '', diam_femur: data.diam_femur?.toString() || '',
+                                        perim_arm_relaxed: data.perim_arm_relaxed?.toString() || '', perim_arm_flexed: data.perim_arm_flexed?.toString() || '', perim_calf: data.perim_calf?.toString() || '', perim_thigh: data.perim_thigh_right?.toString() || '',
+                                        carter_fat_kg: data.carter_fat_kg?.toString() || '0.00', carter_fat_percent: data.carter_fat_percent?.toString() || '0.00', carter_muscle_kg: data.carter_muscle_kg?.toString() || '0.00', carter_muscle_percent: data.carter_muscle_percent?.toString() || '0.00',
+                                        carter_bone_kg: data.carter_bone_kg?.toString() || '0.00', carter_bone_percent: data.carter_bone_percent?.toString() || '0.00', carter_residual_kg: data.carter_residual_kg?.toString() || '0.00', carter_residual_percent: data.carter_residual_percent?.toString() || '0.00',
+                                        faulkner_fat_kg: data.faulkner_fat_kg?.toString() || '0.00', faulkner_fat_percent: data.faulkner_fat_percent?.toString() || '0.00', faulkner_muscle_kg: data.faulkner_muscle_kg?.toString() || '0.00', faulkner_muscle_percent: data.faulkner_muscle_percent?.toString() || '0.00',
+                                        faulkner_bone_kg: data.faulkner_bone_kg?.toString() || '0.00', faulkner_bone_percent: data.faulkner_bone_percent?.toString() || '0.00', faulkner_residual_kg: data.faulkner_residual_kg?.toString() || '0.00', faulkner_residual_percent: data.faulkner_residual_percent?.toString() || '0.00',
+                                        lee_muscle_kg: data.lee_muscle_kg?.toString() || '0.00', notes: data.notes || ''
+                                    })
+                                }
+                            } else if (typeParam === 'strength') {
+                                const { data } = await supabase.from('performance_test_results').select('*').eq('player_id', playerParam).eq('assessment_date', dateParam)
+                                if (data && data.length > 0) {
+                                    const maxTests = data.filter(d => d.category === 'max_strength').map(d => ({ name: d.test_type_name, value_bilateral: d.value_bilateral?.toString() || '', value_left: d.value_left?.toString() || '', value_right: d.value_right?.toString() || '', is_unilateral: d.is_unilateral }))
+                                    const isoTests = data.filter(d => d.category === 'isometric').map(d => ({ name: d.test_type_name, value_bilateral: d.value_bilateral?.toString() || '', value_left: d.value_left?.toString() || '', value_right: d.value_right?.toString() || '', is_unilateral: d.is_unilateral }))
+                                    if (maxTests.length > 0) setMaxStrengthTests(maxTests)
+                                    if (isoTests.length > 0) setIsometricTests(isoTests)
+                                }
+                            } else {
+                                const tableMap: Record<string, string> = { field: 'field_tests', sprint: 'sprint_kinematics', jump: 'jump_tests', mobility: 'mobility_assessments', vald: 'vald_tests' }
+                                const table = tableMap[typeParam]
+                                if (table) {
+                                    const dateField = table === 'vald_tests' ? 'test_date' : 'assessment_date'
+                                    const { data } = await supabase.from(table).select('*').eq('player_id', playerParam).eq(dateField, dateParam).maybeSingle()
+                                    if (data) {
+                                        if (typeParam === 'field') {
+                                            const st = { ...fieldData }; Object.keys(st).forEach(k => { if (data[k] !== undefined && data[k] !== null) st[k as keyof typeof st] = String(data[k]) }); setFieldData(st)
+                                        } else if (typeParam === 'sprint') {
+                                            const st = { ...sprintData }; Object.keys(st).forEach(k => { if (data[k] !== undefined && data[k] !== null) st[k as keyof typeof st] = String(data[k]) }); setSprintData(st)
+                                        } else if (typeParam === 'jump') {
+                                            const st = { ...jumpData }; Object.keys(st).forEach(k => { if (data[k] !== undefined && data[k] !== null) st[k as keyof typeof st] = String(data[k]) }); setJumpData(st)
+                                        } else if (typeParam === 'mobility') {
+                                            const st = { ...mobilityData }; Object.keys(st).forEach(k => { if (data[k] !== undefined && data[k] !== null) st[k as keyof typeof st] = String(data[k]) }); setMobilityData(st)
+                                        } else if (typeParam === 'vald') {
+                                            const st = { ...valdData }; Object.keys(st).forEach(k => { if (data[k] !== undefined && data[k] !== null) st[k as keyof typeof st] = String(data[k]) }); setValdData(st)
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (err) {
+                            console.error('Error fetching assessment data:', err)
+                        } finally {
+                            setLoading(false)
+                        }
+                    }
+                    fetchAssessmentData()
+                }
+            }
+        }
+    }, [])
+
+
     const calculateBodyStats = () => {
         const w = parseFloat(bodyData.weight)
         const h = parseFloat(bodyData.height)
@@ -335,7 +406,9 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 payload.assessment_date = selectedDate
             }
 
-            const { error } = await supabase.from(table).insert(payload)
+            const { error } = await supabase.from(table).upsert(payload, {
+                onConflict: table === 'vald_tests' ? 'player_id, test_date' : 'player_id, assessment_date'
+            })
             if (error) throw error
             alert('Valoración guardada correctamente')
             router.push(`/assessments/player/${selectedPlayer}`)

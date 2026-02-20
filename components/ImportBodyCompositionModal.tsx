@@ -144,9 +144,17 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                 }
             }).filter(Boolean)
 
-            if (payload.length === 0) throw new Error('No hay datos válidos para importar.')
+            // Deduplicate payload to avoid "ON CONFLICT DO UPDATE command cannot affect row a second time"
+            const deduplicatedMap = new Map();
+            payload.forEach(item => {
+                const key = `${item.player_id}_${item.assessment_date}`;
+                deduplicatedMap.set(key, item);
+            });
+            const finalPayload = Array.from(deduplicatedMap.values());
 
-            const { error } = await supabase.from('body_composition').upsert(payload, {
+            if (finalPayload.length === 0) throw new Error('No hay datos válidos para importar.')
+
+            const { error } = await supabase.from('body_composition').upsert(finalPayload, {
                 onConflict: 'player_id, assessment_date'
             })
 

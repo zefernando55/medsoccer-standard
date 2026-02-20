@@ -178,7 +178,7 @@ export default function HistoryDetailScreen() {
                     combined.sort((a, b) => new Date(b.assessment_date).getTime() - new Date(a.assessment_date).getTime());
                     response = { data: combined, error: null };
                     break;
-                case 'camposicion':
+                case 'composicion':
                     response = await supabase
                         .from('body_composition')
                         .select('*')
