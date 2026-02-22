@@ -30,6 +30,12 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
     const canUpdate = can('exercises', 'update')
     const canDelete = can('exercises', 'delete')
 
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
     // Body scroll lock
     useEffect(() => {
         if (isModalOpen) {
@@ -59,14 +65,20 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
 
         // 3. Most used (Bar Chart)
         const usageCounts: { [name: string]: number } = {}
-        sessions.forEach(s => {
-            const sessExs = Array.isArray(s.exercises) ? s.exercises : (typeof s.exercises === 'string' ? JSON.parse(s.exercises) : [])
-            sessExs.forEach((e: any) => {
-                if (e.name) {
-                    usageCounts[e.name] = (usageCounts[e.name] || 0) + 1
+        try {
+            sessions.forEach(s => {
+                const sessExs = Array.isArray(s.exercises) ? s.exercises : (typeof s.exercises === 'string' ? JSON.parse(s.exercises) : [])
+                if (Array.isArray(sessExs)) {
+                    sessExs.forEach((e: any) => {
+                        if (e && e.name) {
+                            usageCounts[e.name] = (usageCounts[e.name] || 0) + 1
+                        }
+                    })
                 }
             })
-        })
+        } catch (err) {
+            console.error('Error parsing exercise usage:', err)
+        }
         const barData = Object.entries(usageCounts)
             .map(([name, value]) => ({ name, value }))
             .sort((a, b) => b.value - a.value)
@@ -160,7 +172,7 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
     const getTypeColor = (type: string) => {
         // HSL Semantic Colors for Dark Mode Compatibility
         const colors = [
-            'bg-blue-100 dark:bg-primary/50/20 text-primary dark:text-blue-300',
+            'bg-blue-100 dark:bg-primary/20 text-primary dark:text-blue-300',
             'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
             'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300',
             'bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300',
@@ -230,52 +242,54 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
                         </h3>
                         <div className="flex-1 min-h-0 flex flex-row items-center gap-4">
                             <div className="flex-[1.5] h-full relative">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <defs>
-                                            {stats.pieData.map((_, index) => (
-                                                <linearGradient key={`pie-grad-${index}`} id={`pie-grad-${index}`} x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="0%" stopColor={stats.COLORS[index % stats.COLORS.length]} stopOpacity={1} />
-                                                    <stop offset="100%" stopColor={stats.COLORS[index % stats.COLORS.length]} stopOpacity={0.6} />
-                                                </linearGradient>
-                                            ))}
-                                        </defs>
-                                        <Pie
-                                            data={stats.pieData}
-                                            cx="50%"
-                                            cy="50%"
-                                            innerRadius="65%"
-                                            outerRadius="95%"
-                                            paddingAngle={6}
-                                            cornerRadius={20}
-                                            dataKey="value"
-                                            stroke="none"
-                                        >
-                                            {stats.pieData.map((_, index) => (
-                                                <Cell key={`cell-${index}`} fill={`url(#pie-grad-${index})`} className="outline-none hover:opacity-80 transition-opacity" />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip
-                                            offset={20}
-                                            content={({ active, payload }) => {
-                                                if (active && payload && payload.length) {
-                                                    return (
-                                                        <div className="bg-background border border-border p-3 rounded-2xl shadow-xl pointer-events-none">
-                                                            <p className="text-[10px] font-black text-muted-foreground uppercase mb-1 tracking-[0.2em]">{payload[0].name}</p>
-                                                            <div className="flex items-center gap-2">
-                                                                <div className="w-2 h-2 rounded-full shadow-sm" style={{ backgroundColor: payload[0].payload.fill?.split('(')[1]?.split(')')[0] || stats.COLORS[0] }} />
-                                                                <p className="text-lg font-black tracking-tight text-foreground">
-                                                                    {payload[0].value}
-                                                                </p>
+                                {mounted && (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <defs>
+                                                {stats.pieData.map((_, index) => (
+                                                    <linearGradient key={`pie-grad-${index}`} id={`pie-grad-${index}`} x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stopColor={stats.COLORS[index % stats.COLORS.length]} stopOpacity={1} />
+                                                        <stop offset="100%" stopColor={stats.COLORS[index % stats.COLORS.length]} stopOpacity={0.6} />
+                                                    </linearGradient>
+                                                ))}
+                                            </defs>
+                                            <Pie
+                                                data={stats.pieData}
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius="65%"
+                                                outerRadius="95%"
+                                                paddingAngle={6}
+                                                cornerRadius={20}
+                                                dataKey="value"
+                                                stroke="none"
+                                            >
+                                                {stats.pieData.map((_, index) => (
+                                                    <Cell key={`cell-${index}`} fill={`url(#pie-grad-${index})`} className="outline-none hover:opacity-80 transition-opacity" />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip
+                                                offset={20}
+                                                content={({ active, payload }) => {
+                                                    if (active && payload && payload.length) {
+                                                        return (
+                                                            <div className="bg-background border border-border p-3 rounded-2xl shadow-xl pointer-events-none">
+                                                                <p className="text-[10px] font-black text-muted-foreground uppercase mb-1 tracking-[0.2em]">{payload[0].name}</p>
+                                                                <div className="flex items-center gap-2">
+                                                                    <div className="w-2 h-2 rounded-full shadow-sm" style={{ backgroundColor: payload[0].payload.fill?.split('(')[1]?.split(')')[0] || stats.COLORS[0] }} />
+                                                                    <p className="text-lg font-black tracking-tight text-foreground">
+                                                                        {payload[0].value}
+                                                                    </p>
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    )
-                                                }
-                                                return null
-                                            }}
-                                        />
-                                    </PieChart>
-                                </ResponsiveContainer>
+                                                        )
+                                                    }
+                                                    return null
+                                                }}
+                                            />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                )}
                                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
                                     <span className="block text-3xl font-black text-foreground tracking-tighter leading-none">{stats.total}</span>
                                 </div>
@@ -307,43 +321,45 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
                             {t('library.top_used') || 'Más Utilizados'}
                         </h3>
                         <div className="flex-1 min-h-0">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={stats.barData} layout="vertical" margin={{ left: -20, right: 20 }}>
-                                    <defs>
-                                        <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
-                                            <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.6} />
-                                            <stop offset="100%" stopColor="#3b82f6" stopOpacity={1} />
-                                        </linearGradient>
-                                    </defs>
-                                    <XAxis type="number" hide />
-                                    <YAxis
-                                        dataKey="name"
-                                        type="category"
-                                        width={100}
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fontSize: 10, fill: 'hsl(var(--foreground))', fontWeight: 800 }}
-                                    />
-                                    <Tooltip
-                                        cursor={{ fill: 'transparent' }}
-                                        content={({ active, payload }) => {
-                                            if (active && payload && payload.length) {
-                                                return (
-                                                    <div className="bg-background border border-border p-3 rounded-2xl shadow-2xl pointer-events-none">
-                                                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">{payload[0].payload.name}</p>
-                                                        <p className="text-lg font-black text-primary flex items-center gap-2">
-                                                            {payload[0].value}
-                                                            <span className="text-[10px] font-bold text-muted-foreground uppercase">{t('common.uses' as any)}</span>
-                                                        </p>
-                                                    </div>
-                                                )
-                                            }
-                                            return null
-                                        }}
-                                    />
-                                    <Bar dataKey="value" fill="url(#barGrad)" radius={[0, 20, 20, 0]} barSize={20} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                            {mounted && (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={stats.barData} layout="vertical" margin={{ left: -20, right: 20 }}>
+                                        <defs>
+                                            <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
+                                                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.6} />
+                                                <stop offset="100%" stopColor="#3b82f6" stopOpacity={1} />
+                                            </linearGradient>
+                                        </defs>
+                                        <XAxis type="number" hide />
+                                        <YAxis
+                                            dataKey="name"
+                                            type="category"
+                                            width={100}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            tick={{ fontSize: 10, fill: 'hsl(var(--foreground))', fontWeight: 800 }}
+                                        />
+                                        <Tooltip
+                                            cursor={{ fill: 'transparent' }}
+                                            content={({ active, payload }) => {
+                                                if (active && payload && payload.length) {
+                                                    return (
+                                                        <div className="bg-background border border-border p-3 rounded-2xl shadow-2xl pointer-events-none">
+                                                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">{payload[0].payload.name}</p>
+                                                            <p className="text-lg font-black text-primary flex items-center gap-2">
+                                                                {payload[0].value}
+                                                                <span className="text-[10px] font-bold text-muted-foreground uppercase">{t('common.uses' as any)}</span>
+                                                            </p>
+                                                        </div>
+                                                    )
+                                                }
+                                                return null
+                                            }}
+                                        />
+                                        <Bar dataKey="value" fill="url(#barGrad)" radius={[0, 20, 20, 0]} barSize={20} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
                 </div>

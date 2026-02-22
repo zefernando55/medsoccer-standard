@@ -303,39 +303,41 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                             {t('treatments.charts.volume')}
                         </h3>
                         <div className="flex-1 min-h-0">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                                    <defs>
-                                        <linearGradient id="volGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor="#3b82f6" stopOpacity={1} />
-                                            <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.6} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
-                                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} interval={0} dy={5} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
-                                    <Tooltip
-                                        cursor={{ fill: 'transparent' }}
-                                        content={({ active, payload, label }) => {
-                                            if (active && payload && payload.length) {
-                                                return (
-                                                    <div className="bg-background/90 backdrop-blur-2xl border border-white/20 p-4 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] animate-in zoom-in duration-300">
-                                                        <p className="text-[10px] font-black text-muted-foreground uppercase mb-2 tracking-[0.2em]">{label}</p>
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-3 h-3 rounded-full bg-primary shadow-[0_0_12px_rgba(59,130,246,0.8)] animate-pulse" />
-                                                            <p className="text-xl font-black tracking-tight text-foreground">
-                                                                {payload[0].value} <span className="text-[10px] uppercase text-muted-foreground font-bold">{t('treatments.label' as any)}</span>
-                                                            </p>
+                            {mounted && (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="volGrad" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor="#3b82f6" stopOpacity={1} />
+                                                <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.6} />
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
+                                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} interval={0} dy={5} />
+                                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
+                                        <Tooltip
+                                            cursor={{ fill: 'transparent' }}
+                                            content={({ active, payload, label }) => {
+                                                if (active && payload && payload.length) {
+                                                    return (
+                                                        <div className="bg-background/90 backdrop-blur-2xl border border-white/20 p-4 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] animate-in zoom-in duration-300">
+                                                            <p className="text-[10px] font-black text-muted-foreground uppercase mb-2 tracking-[0.2em]">{label}</p>
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="w-3 h-3 rounded-full bg-primary shadow-[0_0_12px_rgba(59,130,246,0.8)] animate-pulse" />
+                                                                <p className="text-xl font-black tracking-tight text-foreground">
+                                                                    {payload[0].value} <span className="text-[10px] uppercase text-muted-foreground font-bold">{t('treatments.label' as any)}</span>
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                )
-                                            }
-                                            return null
-                                        }}
-                                    />
-                                    <Bar dataKey="value" fill="url(#volGrad)" radius={[6, 6, 2, 2]} barSize={24} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                                                    )
+                                                }
+                                                return null
+                                            }}
+                                        />
+                                        <Bar dataKey="value" fill="url(#volGrad)" radius={[6, 6, 2, 2]} barSize={24} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
 
@@ -345,36 +347,38 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                             {t('treatments.charts.zones')}
                         </h3>
                         <div className="flex-1 min-h-0">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={pieData}
-                                        innerRadius={60}
-                                        outerRadius={85}
-                                        paddingAngle={8}
-                                        dataKey="value"
-                                        stroke="none"
-                                    >
-                                        {pieData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} className="hover:opacity-80 transition-opacity outline-none" />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip
-                                        content={({ active, payload }) => {
-                                            if (active && payload && payload.length) {
-                                                return (
-                                                    <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-2 rounded-xl shadow-xl">
-                                                        <p className="text-[9px] font-black uppercase text-muted-foreground mb-1 tracking-widest">{payload[0].name}</p>
-                                                        <p className="text-sm font-black text-primary">{payload[0].value}</p>
-                                                    </div>
-                                                )
-                                            }
-                                            return null
-                                        }}
-                                    />
-                                    <Legend verticalAlign="bottom" align="center" iconType="circle" formatter={(value) => <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest opacity-60 ml-1">{value}</span>} />
-                                </PieChart>
-                            </ResponsiveContainer>
+                            {mounted && (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={pieData}
+                                            innerRadius={60}
+                                            outerRadius={85}
+                                            paddingAngle={8}
+                                            dataKey="value"
+                                            stroke="none"
+                                        >
+                                            {pieData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} className="hover:opacity-80 transition-opacity outline-none" />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip
+                                            content={({ active, payload }) => {
+                                                if (active && payload && payload.length) {
+                                                    return (
+                                                        <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-2 rounded-xl shadow-xl">
+                                                            <p className="text-[9px] font-black uppercase text-muted-foreground mb-1 tracking-widest">{payload[0].name}</p>
+                                                            <p className="text-sm font-black text-primary">{payload[0].value}</p>
+                                                        </div>
+                                                    )
+                                                }
+                                                return null
+                                            }}
+                                        />
+                                        <Legend verticalAlign="bottom" align="center" iconType="circle" formatter={(value) => <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest opacity-60 ml-1">{value}</span>} />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
 
