@@ -297,7 +297,7 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
 
                             {/* Vertical Custom Legend */}
                             <div className="flex-1 flex flex-col gap-y-2 justify-center max-h-full overflow-y-auto no-scrollbar pr-2">
-                                {stats.pieData.sort((a, b) => b.value - a.value).map((entry, index) => {
+                                {[...stats.pieData].sort((a, b) => b.value - a.value).map((entry, index) => {
                                     // Find original index for color
                                     const colorIndex = stats.pieData.findIndex(item => item.name === entry.name);
                                     return (
