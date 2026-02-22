@@ -1652,9 +1652,37 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
     const filteredLib = library.filter((e: any) => {
         const matchesText = e.name.toLowerCase().includes(value.toLowerCase())
         const [filterType, filterSubtype] = (category || '').split(':')
-        const matchesCategory = !filterType || (e.type === filterType && (!filterSubtype || e.subtype === filterSubtype))
+
+        const exerciseType = (e.type || '').trim().toLowerCase()
+        const exerciseSubtype = (e.subtype || '').trim().toLowerCase()
+        const targetType = (filterType || '').trim().toLowerCase()
+        const targetSubtype = (filterSubtype || '').trim().toLowerCase()
+
+        // Mapping for legacy/translated types/subtypes
+        const commonMappings: { [key: string]: string[] } = {
+            'fuerza': ['fuerza', 'strength'],
+            'strength': ['fuerza', 'strength'],
+            'movilidad': ['movilidad', 'mobility'],
+            'mobility': ['movilidad', 'mobility'],
+            'propiocepción': ['propiocepción', 'propiocepcion', 'proprioception'],
+            'propiocepcion': ['propiocepción', 'propiocepcion', 'propiocepción'],
+            'proprioception': ['propiocepción', 'propiocepcion', 'proprioception'],
+            'técnica': ['técnica', 'tecnica', 'technical'],
+            'tecnica': ['técnica', 'tecnica', 'technical'],
+            'technical': ['técnica', 'tecnica', 'technical'],
+            'cardio': ['cardio'],
+            'estructural': ['estructural', 'structural'],
+            'structural': ['estructural', 'structural'],
+            'funcional': ['funcional', 'functional'],
+            'functional': ['funcional', 'functional']
+        }
+
+        const typeMatches = exerciseType === targetType || (commonMappings[targetType] || []).includes(exerciseType)
+        const subtypeMatches = !targetSubtype || exerciseSubtype === targetSubtype || (commonMappings[targetSubtype] || []).includes(exerciseSubtype)
+
+        const matchesCategory = !targetType || (typeMatches && subtypeMatches)
         return matchesText && matchesCategory
-    }).slice(0, 15)
+    }).slice(0, 100)
 
     return (
         <div className="relative flex-1" ref={wrapperRef}>

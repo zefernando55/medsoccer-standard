@@ -38,7 +38,16 @@ export default async function LibraryPage() {
         .eq('organization_id', organizationId)
         .order('name')
 
+    // Fetch sessions to calculate exercise usage
+    const { data: sessions } = await supabase
+        .from('sessions')
+        .select('exercises')
+        .eq('organization_id', organizationId)
+
     return (
-        <ExerciseLibraryClient exercises={exercises || []} />
+        <ExerciseLibraryClient
+            exercises={exercises || []}
+            sessions={sessions || []}
+        />
     )
 }

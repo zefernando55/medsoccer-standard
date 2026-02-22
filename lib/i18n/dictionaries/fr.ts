@@ -25,6 +25,7 @@ export const fr: Dictionary = {
         required: 'Obligatoire',
         optional: 'Optionnel',
         pending: 'En attente',
+        other: 'Autre',
         active: 'Actif',
         body_zones: {
             Cabeza: 'Tête',
@@ -95,6 +96,7 @@ export const fr: Dictionary = {
         days: 'jours',
         players_treated: 'joueurs traités',
         period: 'Période',
+        uses: 'Utilisations',
     },
     nav: {
         dashboard: 'Accueil',
@@ -1503,6 +1505,9 @@ export const fr: Dictionary = {
         confirm_delete: 'Êtes-vous sûr de vouloir supprimer cet exercice?',
         delete_error: 'Erreur lors de la suppression',
         no_image: 'Aucune Image',
+        total_exercises: 'Total Exercices',
+        dist_by_type: 'Distribution par Type',
+        top_used: 'Les Plus Utilisés',
     },
     calendar: {
         title: 'Calendrier',

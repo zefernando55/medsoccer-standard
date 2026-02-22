@@ -23,6 +23,7 @@ export const es = {
         required: 'Requerido',
         optional: 'Opcional',
         pending: 'Pendiente',
+        other: 'Otro',
         active: 'Activos',
         body_zones: {
             Cabeza: 'Cabeza',
@@ -93,6 +94,7 @@ export const es = {
         days: 'días',
         players_treated: 'jugadores tratados',
         period: 'Periodo',
+        uses: 'Usos',
     },
     nav: {
         dashboard: 'Inicio',
@@ -1520,6 +1522,9 @@ export const es = {
         confirm_delete: '¿Estás seguro de que quieres eliminar este ejercicio?',
         delete_error: 'Error al eliminar',
         no_image: 'Sin Imagen',
+        total_exercises: 'Total Ejercicios',
+        dist_by_type: 'Distribución por Tipo',
+        top_used: 'Más Utilizados',
     },
     calendar: {
         title: 'Calendario',

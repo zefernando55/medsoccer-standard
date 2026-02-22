@@ -25,6 +25,7 @@ export const ru: Dictionary = {
         required: 'Обязательно',
         optional: 'Необязательно',
         pending: 'Ожидается',
+        other: 'Другое',
         active: 'Активные',
         body_zones: {
             Cabeza: 'Голова',
@@ -95,6 +96,7 @@ export const ru: Dictionary = {
         days: 'дней',
         players_treated: 'игроков',
         period: 'Период',
+        uses: 'Использования',
     },
     nav: {
         dashboard: 'Главная',
@@ -1503,6 +1505,9 @@ export const ru: Dictionary = {
         confirm_delete: 'Вы уверены, что хотите удалить это упражнение?',
         delete_error: 'Ошибка удаления',
         no_image: 'Нет Изображения',
+        total_exercises: 'Всего Упражнений',
+        dist_by_type: 'Распределение по Типам',
+        top_used: 'Самые Используемые',
     },
     calendar: {
         title: 'Календарь',
