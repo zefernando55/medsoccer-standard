@@ -56,7 +56,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         const totalSessions = sessions.length
 
         // Phase breakdown (Iterate through ALL methodology phases to ensure colors and order)
-        const phaseItems = phases.sort((a, b) => a.sort_order - b.sort_order).map(p => {
+        const phaseItems = [...phases].sort((a, b) => a.sort_order - b.sort_order).map(p => {
             const pName = getTranslatedName(p)
             const count = sessions.filter(s => {
                 const sPhaseName = s.phase || s.readaptation_phase || (s.session_type === 'prevention' ? 'Prevention' : 'Sin fase');
