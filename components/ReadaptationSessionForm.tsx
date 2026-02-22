@@ -329,8 +329,8 @@ export default function ReadaptationSessionForm({
             reps: '10',
             rest: '60s',
             type,
-            kg: type === 'gym' ? '' : undefined,
-            duration: type === 'field' ? '' : undefined,
+            kg: '',
+            duration: '',
             session_part: 'Parte Principal',
             photo_url: '',
             media_url: ''
@@ -1056,6 +1056,7 @@ export default function ReadaptationSessionForm({
                                                 <div className="w-2 h-2 rounded-full bg-primary" /> {t('session_form.gym_label')}
                                             </div>
                                             <div className="p-3 space-y-2">
+                                                <ExerciseHeader />
                                                 {gymExercises.map((ex, idx) => (
                                                     <ExerciseRow
                                                         key={ex.id}
@@ -1080,6 +1081,7 @@ export default function ReadaptationSessionForm({
                                                 <div className="w-2 h-2 rounded-full bg-emerald-600" /> {t('session_form.field_label')}
                                             </div>
                                             <div className="p-3 space-y-2">
+                                                <ExerciseHeader />
                                                 {fieldExercises.map((ex, idx) => (
                                                     <ExerciseRow
                                                         key={ex.id}
@@ -1521,6 +1523,23 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 
 // --- Components ---
 
+function ExerciseHeader() {
+    const { t } = useI18n()
+    return (
+        <div className="hidden lg:grid grid-cols-12 gap-2 px-2 pb-1 text-[10px] font-black uppercase text-slate-400 tracking-wider text-center">
+            <div className="col-span-1 text-left">{t('session_form.part_label')}</div>
+            <div className="col-span-2 text-left">{t('session_form.category_label')}</div>
+            <div className="col-span-3">{t('session_form.exercise_label')}</div>
+            <div className="col-span-1">{t('session_form.sets_label')}</div>
+            <div className="col-span-1">{t('session_form.reps_label')}</div>
+            <div className="col-span-1">{t('session_form.kg_label')}</div>
+            <div className="col-span-1">{t('session_form.duration_label')}</div>
+            <div className="col-span-1">{t('session_form.rest_label')}</div>
+            <div className="col-span-1" />
+        </div>
+    )
+}
+
 function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exerciseTypes = [], getTranslatedName = () => '' }: {
     ex: Exercise,
     onUpdate: (field: keyof Exercise, val: any) => void,
@@ -1535,7 +1554,7 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exercise
     return (
         <div className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-slate-200 dark:border-zinc-700 group relative">
             {/* Parte Sesion */}
-            <div className="col-span-12 lg:col-span-2">
+            <div className="col-span-12 lg:col-span-1">
                 <select
                     value={ex.session_part || ''}
                     onChange={e => onUpdate('session_part', e.target.value)}
@@ -1579,21 +1598,24 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exercise
             </div>
 
             {/* Parámetros */}
-            <div className="col-span-3 lg:col-span-1">
+            <div className="col-span-2 lg:col-span-1">
                 <input type="number" value={ex.sets} onChange={e => onUpdate('sets', parseInt(e.target.value) || 0)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="S" />
             </div>
-            <div className="col-span-3 lg:col-span-1">
+            <div className="col-span-2 lg:col-span-1">
                 <input type="text" value={ex.reps} onChange={e => onUpdate('reps', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="R" />
             </div>
-            <div className="col-span-3 lg:col-span-1">
-                <input type="text" value={type === 'gym' ? ex.kg : ex.duration} onChange={e => onUpdate(type === 'gym' ? ('kg' as any) : ('duration' as any), e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder={type === 'gym' ? 'Kg' : 'Dur'} />
+            <div className="col-span-2 lg:col-span-1">
+                <input type="text" value={ex.kg || ''} onChange={e => onUpdate('kg', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="Kg" />
+            </div>
+            <div className="col-span-2 lg:col-span-1">
+                <input type="text" value={ex.duration || ''} onChange={e => onUpdate('duration', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder={t('session_form.duration_label')} />
             </div>
             <div className="col-span-2 lg:col-span-1">
                 <input type="text" value={ex.rest} onChange={e => onUpdate('rest', e.target.value)} className="h-8 w-full bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 rounded-lg text-center text-xs font-bold" placeholder="Rec" />
             </div>
 
             {/* Eliminar */}
-            <div className="col-span-1 flex justify-end">
+            <div className="col-span-2 lg:col-span-1 flex justify-center lg:justify-end">
                 <button type="button" onClick={onRemove} className="text-slate-400 hover:text-red-500 transition-colors">
                     <Trash2 className="w-3.5 h-3.5" />
                 </button>

@@ -1030,6 +1030,13 @@ export const fr: Dictionary = {
         field_label: 'Terrain',
         no_exercises: 'Ajouter des exercices pour commencer la planification',
         register_session: 'ENREGISTRER LA SÉANCE',
+        part_label: 'Partie',
+        exercise_label: 'Exercice',
+        sets_label: 'S',
+        reps_label: 'R',
+        kg_label: 'Kg',
+        duration_label: 'Dur (s)',
+        rest_label: 'Rec',
         // Work types
         work_gym: 'Gym',
         work_field: 'Terrain',

@@ -1030,6 +1030,13 @@ export const ru: Dictionary = {
         field_label: 'Поле',
         no_exercises: 'Добавьте упражнения чтобы начать планирование',
         register_session: 'ЗАРЕГИСТРИРОВАТЬ СЕАНС',
+        part_label: 'Часть',
+        exercise_label: 'Упражнение',
+        sets_label: 'С',
+        reps_label: 'П',
+        kg_label: 'Кг',
+        duration_label: 'Вр (с)',
+        rest_label: 'Отд',
         // Work types
         work_gym: 'Зал',
         work_field: 'Поле',

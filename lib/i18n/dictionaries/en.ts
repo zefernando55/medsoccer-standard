@@ -1030,6 +1030,13 @@ export const en: Dictionary = {
         field_label: 'Field',
         no_exercises: 'Add exercises to start planning',
         register_session: 'REGISTER SESSION',
+        part_label: 'Part',
+        exercise_label: 'Exercise',
+        sets_label: 'S',
+        reps_label: 'R',
+        kg_label: 'Kg',
+        duration_label: 'Dur (s)',
+        rest_label: 'Rest',
         // Work types
         work_gym: 'Gym',
         work_field: 'Field',

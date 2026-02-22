@@ -1030,6 +1030,13 @@ export const es = {
         field_label: 'Campo',
         no_exercises: 'Añade ejercicios para empezar la planificación',
         register_session: 'REGISTRAR SESIÓN',
+        part_label: 'Parte',
+        exercise_label: 'Ejercicio',
+        sets_label: 'S',
+        reps_label: 'R',
+        kg_label: 'Kg',
+        duration_label: 'Dur (s)',
+        rest_label: 'Rec',
         // Work types
         work_gym: 'Gimnasio',
         work_field: 'Campo',
