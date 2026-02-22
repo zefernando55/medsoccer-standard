@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Search, Filter, Dumbbell, PlayCircle, Image as ImageIcon, X, Edit2, Trash2, ChartPie, ChartBar, Activity } from 'lucide-react'
+import { Plus, Search, Filter, Dumbbell, PlayCircle, Image as ImageIcon, X, Edit2, Trash2, PieChart as PieChartIcon, BarChart as BarChartIcon, Activity } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts'
 import ExerciseForm from './ExerciseForm'
 import { createClient } from '@/lib/supabase/client'
@@ -237,7 +237,7 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
                     {/* Distribution Pie Chart */}
                     <div className="bg-card rounded-2xl flex flex-col p-6 border border-border transition-shadow duration-200 hover:shadow-md h-[260px]">
                         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.15em] mb-4 flex items-center gap-2 opacity-80">
-                            <ChartPie className="w-4 h-4 text-primary/60" />
+                            <PieChartIcon className="w-4 h-4 text-primary/60" />
                             {t('library.dist_by_type') || 'Distribución por Tipo'}
                         </h3>
                         <div className="flex-1 min-h-0 flex flex-row items-center gap-4">
@@ -317,7 +317,7 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
                     {/* Top Used Bar Chart */}
                     <div className="bg-card rounded-2xl flex flex-col p-6 border border-border transition-shadow duration-200 hover:shadow-md h-[260px]">
                         <h3 className="text-xs font-black text-muted-foreground uppercase tracking-[0.15em] mb-6 flex items-center gap-2 opacity-80">
-                            <ChartBar className="w-4 h-4 text-primary/60" />
+                            <BarChartIcon className="w-4 h-4 text-primary/60" />
                             {t('library.top_used') || 'Más Utilizados'}
                         </h3>
                         <div className="flex-1 min-h-0">
