@@ -73,6 +73,22 @@ export default async function SessionsPage() {
         .eq('organization_id', organizationId)
         .order('name')
 
+    // Get Staff filtered by organization
+    const { data: staff } = await supabase
+        .from('staff')
+        .select('id, first_name, last_name, role')
+        .eq('organization_id', organizationId)
+        .eq('active', true)
+        .order('first_name')
+
+    // Get today's wellness logs
+    const today = new Date().toLocaleDateString('en-CA')
+    const { data: wellness } = await supabase
+        .from('wellness_logs')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .eq('log_date', today)
+
     return (
         <SessionsPageClient
             sessions={sessions || []}
@@ -80,6 +96,8 @@ export default async function SessionsPage() {
             activeInjuries={activeInjuries || []}
             canManage={canManage}
             exercises={exercises || []}
+            staff={staff || []}
+            wellness={wellness || []}
         />
     )
 }

@@ -55,6 +55,7 @@ interface ReadaptationSessionFormProps {
     isEditing?: boolean
     externalLoad?: any
     readOnly?: boolean
+    wellness?: any[]
 }
 
 // Constants imported from @/lib/constants
@@ -68,7 +69,8 @@ export default function ReadaptationSessionForm({
     initialData,
     isEditing = false,
     externalLoad,
-    readOnly = false
+    readOnly = false,
+    wellness = []
 }: ReadaptationSessionFormProps) {
     const [loading, setLoading] = useState(false)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -359,39 +361,10 @@ export default function ReadaptationSessionForm({
     }
 
 
-    // --- Fetch RPE Logs for Readaptation (Fix for missing internal load) ---
+    // --- RPE Logs logic removed to prevent auto-filling with past values ---
     useEffect(() => {
-        const fetchRpeLogs = async () => {
-            if (!selectedPlayerId) return
-
-            // 1. Check rpe_logs table (Player App logs)
-            const startOfDay = new Date(formData.session_date)
-            startOfDay.setHours(0, 0, 0, 0)
-            const endOfDay = new Date(formData.session_date)
-            endOfDay.setHours(23, 59, 59, 999)
-
-            const { data: logs } = await supabase
-                .from('rpe_logs')
-                .select('rpe_value')
-                .eq('player_id', selectedPlayerId)
-                .gte('created_at', startOfDay.toISOString())
-                .lte('created_at', endOfDay.toISOString())
-                .gt('rpe_value', 0)
-                .order('created_at', { ascending: false })
-                .limit(1)
-
-            if (logs && logs.length > 0) {
-                const logRpe = logs[0].rpe_value
-                // Only update if current RPE is empty/0 to avoid overwriting manual changes
-                // unless we just loaded the form or changed date
-                setFormData(prev => {
-                    if (!prev.rpe || prev.rpe === 0) return { ...prev, rpe: logRpe }
-                    return prev
-                })
-            }
-        }
-
-        fetchRpeLogs()
+        // We no longer auto-fill RPE from previous logs as requested.
+        // This ensures the warning bell is shown for new sessions.
     }, [selectedPlayerId, formData.session_date])
 
     const handleDelete = async () => {
@@ -503,7 +476,7 @@ export default function ReadaptationSessionForm({
                 material: formData.material.join(', '),
 
                 duration_minutes: formData.duration_minutes || 60,
-                rpe: formData.rpe || 0,
+                rpe: formData.rpe,
                 intensity: formData.intensity,
                 observations: formData.observations,
 
@@ -673,14 +646,79 @@ export default function ReadaptationSessionForm({
 
                                     {/* --- PLAYER INFO --- */}
                                     <div className="flex items-center gap-4">
-                                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/20 backdrop-blur border-2 border-white/50 overflow-hidden shadow-inner shrink-0 text-white">
-                                            {selectedPlayer?.photo_url ? (
-                                                <Image src={selectedPlayer.photo_url} alt={selectedPlayer.name} width={80} height={80} className="object-cover w-full h-full" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-xl font-bold">
-                                                    {selectedPlayer?.name?.charAt(0)}
-                                                </div>
-                                            )}
+                                        <div className="relative group/wellness-info shrink-0">
+                                            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/20 backdrop-blur border-2 border-white/50 overflow-hidden shadow-inner shrink-0 text-white">
+                                                {selectedPlayer?.photo_url ? (
+                                                    <Image src={selectedPlayer.photo_url} alt={selectedPlayer.name} width={80} height={80} className="object-cover w-full h-full" />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center text-xl font-bold">
+                                                        {selectedPlayer?.name?.charAt(0)}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Wellness Indicator Over Avatar */}
+                                            {(() => {
+                                                const todayWellness = wellness.find(w => w.player_id === selectedPlayerId)
+                                                if (!todayWellness) return (
+                                                    <div className="absolute -top-1 -left-1 w-8 h-8 rounded-xl flex items-center justify-center bg-black/40 border border-white/20 text-white/40 text-[10px] font-bold z-10">
+                                                        ?
+                                                    </div>
+                                                )
+
+                                                const sleep = todayWellness.sleep_quality || 3
+                                                const stress = 6 - (todayWellness.stress_level || 3)
+                                                const fatigue = 6 - (todayWellness.fatigue_level || 3)
+                                                const pain = 6 - (todayWellness.pain_level || 3)
+                                                const mood = todayWellness.mood_level || 3
+                                                const avg = (sleep + stress + fatigue + pain + mood) / 5
+                                                const score = avg.toFixed(1)
+
+                                                let colorClass = 'bg-rose-500/80 text-white'
+                                                if (avg >= 4) colorClass = 'bg-emerald-500/80 text-white'
+                                                else if (avg >= 3) colorClass = 'bg-amber-500/80 text-white'
+
+                                                return (
+                                                    <>
+                                                        <div className={`absolute -top-1 -left-1 w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-black border border-white/40 backdrop-blur-md shadow-lg ${colorClass} cursor-help transition-all hover:scale-110 z-10`}>
+                                                            {score}
+                                                        </div>
+
+                                                        {/* Tooltip */}
+                                                        <div className="absolute left-0 bottom-full mb-3 w-56 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-[2rem] p-4 text-[10px] opacity-0 group-hover/wellness-info:opacity-100 transition-all z-[100] pointer-events-none scale-95 group-hover/wellness-info:scale-100 origin-bottom-left duration-200">
+                                                            <h4 className="font-black text-white mb-3 border-b border-white/5 pb-2 flex items-center gap-2 uppercase tracking-widest text-[8px]">
+                                                                <Activity className="w-3 h-3 text-primary" />
+                                                                {t('players.card.wellness_today') || 'Wellness'}
+                                                            </h4>
+                                                            <div className="space-y-2.5">
+                                                                {[
+                                                                    { label: t('players.card.sleep'), value: todayWellness.sleep_quality },
+                                                                    { label: t('players.card.stress'), value: todayWellness.stress_level },
+                                                                    { label: t('players.card.fatigue'), value: todayWellness.fatigue_level },
+                                                                    { label: t('players.card.pain'), value: todayWellness.pain_level },
+                                                                    { label: 'Humor', value: todayWellness.mood_level || 3 }
+                                                                ].map((stat) => (
+                                                                    <div key={stat.label} className="flex flex-col gap-1">
+                                                                        <div className="flex justify-between items-center">
+                                                                            <span className="text-white/40 font-black uppercase tracking-tighter text-[7.5px]">{stat.label}</span>
+                                                                            <span className="font-black text-[7.5px] text-white">{stat.value}/5</span>
+                                                                        </div>
+                                                                        <div className="w-full h-0.5 bg-white/10 rounded-full overflow-hidden">
+                                                                            <div
+                                                                                className={`h-full rounded-full transition-all duration-500 ${stat.label === 'Sueño' || stat.label === 'Humor' || stat.label === 'Ánimo'
+                                                                                    ? (stat.value >= 4 ? 'bg-emerald-500' : stat.value >= 3 ? 'bg-amber-500' : 'bg-rose-500')
+                                                                                    : (stat.value <= 2 ? 'bg-emerald-500' : stat.value <= 3 ? 'bg-amber-500' : 'bg-rose-500')
+                                                                                    }`}
+                                                                                style={{ width: `${(stat.value / 5) * 100}%` }}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    </>
+                                                )
+                                            })()}
                                         </div>
                                         <div className="text-left">
                                             <p className="text-white/80 font-bold text-xs md:text-sm uppercase tracking-wider">#{selectedPlayer?.number || '-'}</p>
@@ -928,7 +966,7 @@ export default function ReadaptationSessionForm({
                                 {/* TARJETA 4: Métricas de Carga (lg:col-span-3 - NUEVA) */}
                                 <div className="lg:col-span-3 card bg-slate-100 dark:bg-zinc-900 p-5 border border-slate-200 dark:border-zinc-800 rounded-[2rem] shadow-xl h-full flex flex-col relative overflow-hidden group">
                                     {/* ... (contenido existente de tarjeta 4) ... */}
-                                    {!formData.rpe && (
+                                    {formData.rpe === null && (
                                         <div className="absolute top-4 right-4 animate-bounce">
                                             <div className="relative">
                                                 <Bell className="w-5 h-5 text-red-500 fill-red-500/10" />
@@ -945,20 +983,20 @@ export default function ReadaptationSessionForm({
                                             <div className="flex justify-between items-center mb-2">
                                                 <span className="text-[10px] font-bold text-muted-foreground">RPE Percibido</span>
                                                 <div className={`
-                                            px-2 py-0.5 rounded-full text-[10px] font-black
-                                            ${!formData.rpe ? 'bg-slate-100 text-slate-400' :
+                                                    px-2 py-0.5 rounded-full text-[10px] font-black
+                                                    ${formData.rpe === null ? 'bg-slate-100 text-slate-400' :
                                                         formData.rpe <= 3 ? 'bg-green-100 text-green-700' :
                                                             formData.rpe <= 6 ? 'bg-yellow-100 text-yellow-700' :
                                                                 'bg-red-100 text-red-700'}
-                                        `}>
-                                                    {!formData.rpe ? t('session_form.pending') || 'PENDIENTE' : `${formData.rpe}/10`}
+                                                `}>
+                                                    {formData.rpe === null ? t('session_form.pending') || 'PENDIENTE' : `${formData.rpe}/10`}
                                                 </div>
                                             </div>
                                             <input
                                                 type="range" min="0" max="10" step="1"
-                                                value={formData.rpe || 0}
+                                                value={formData.rpe ?? 0}
                                                 onChange={e => setFormData({ ...formData, rpe: parseInt(e.target.value) })}
-                                                className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-primary ${!formData.rpe ? 'opacity-50' : ''}`}
+                                                className={`w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-primary ${formData.rpe === null ? 'opacity-50' : ''}`}
                                             />
                                         </div>
 

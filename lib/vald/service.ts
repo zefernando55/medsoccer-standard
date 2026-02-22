@@ -54,8 +54,8 @@ export async function runVALDSync(organizationId: string, days: number = 2000, e
     let totalSaved = 0
     const summary: any = { ForceFrame: 0, ForceDecks: 0, Dynamo: 0 }
 
-    // Ventana de búsqueda: desde el 01/07/2025
-    const modifiedFrom = `2025-07-01T00:00:00.000Z`
+    // Ventana de búsqueda: desde el 01/01/2024
+    const modifiedFrom = `2024-01-01T00:00:00.000Z`
 
     for (const mapping of mappings) {
         const athleteId = mapping.external_id

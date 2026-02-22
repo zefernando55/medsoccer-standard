@@ -23,6 +23,7 @@ export default function SecurityEnforcer() {
             pathname.includes('/share/') ||
             pathname.includes('/login') ||
             pathname.includes('/register') ||
+            pathname.includes('/verify-2fa') ||
             pathname.includes('/security') ||
             pathname.includes('/settings/security')
 
@@ -82,13 +83,26 @@ export default function SecurityEnforcer() {
                 .eq('user_id', user.id)
                 .limit(1)
 
-            const hasAnyMFA = twoFA?.enabled || (webAuthn && webAuthn.length > 0)
-            console.log('🛡️ SecurityEnforcer: User has MFA set up?', hasAnyMFA)
+            // 3.1 Also check Native Supabase MFA Factors
+            const { data: nativeFactors } = await supabase.auth.mfa.listFactors()
+            const hasNativeMFA = nativeFactors?.all?.some(f => f.status === 'verified')
+
+            const hasAnyMFA = !!(twoFA?.enabled || (webAuthn && webAuthn.length > 0) || hasNativeMFA)
+
+            console.log('🛡️ SecurityEnforcer Diagnostic:', {
+                role: profile?.role,
+                isRequired,
+                hasAnyMFA,
+                custom2FA: twoFA?.enabled,
+                customWebAuthn: webAuthn && webAuthn.length > 0,
+                nativeMFA: hasNativeMFA,
+                nativeFactorCount: nativeFactors?.all?.length
+            })
 
             if (hasAnyMFA) {
                 // Check for verification cookie
-                const isVerified = document.cookie.split('; ').find(row => row.startsWith('2fa_verified='))
-                console.log('🛡️ SecurityEnforcer: 2FA verified in this session?', !!isVerified)
+                const isVerified = /2fa_verified=true/.test(document.cookie)
+                console.log('🛡️ SecurityEnforcer: 2FA verified in this session?', isVerified)
 
                 if (isVerified) {
                     setStatus('safe')

@@ -69,36 +69,60 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
     const parseFile = (file: File) => {
         const reader = new FileReader()
         reader.onload = (e) => {
-            const data = e.target?.result
-            const workbook = XLSX.read(data, { type: 'binary' })
-            const sheetName = workbook.SheetNames[0]
-            const sheet = workbook.Sheets[sheetName]
-            const parsedData = XLSX.utils.sheet_to_json<ParsedRow>(sheet)
+            try {
+                const data = e.target?.result
+                const workbook = XLSX.read(data, { type: 'array' })
+                const sheetName = workbook.SheetNames[0]
+                const sheet = workbook.Sheets[sheetName]
+                const parsedData = XLSX.utils.sheet_to_json<ParsedRow>(sheet)
 
-            if (parsedData.length > 0) {
-                setRawData(parsedData)
-                autoMatchPlayers(parsedData)
-                setStep(2)
+                if (parsedData.length > 0) {
+                    setRawData(parsedData)
+                    autoMatchPlayers(parsedData)
+                    setStep(2)
+                } else {
+                    alert('El archivo parece estar vacío.')
+                }
+            } catch (err: any) {
+                alert('Error al procesar el archivo: ' + err.message)
             }
         }
-        reader.readAsBinaryString(file)
+        reader.readAsArrayBuffer(file)
+    }
+
+    const getRowValue = (row: ParsedRow, keys: string[]) => {
+        const normalize = (s: string) =>
+            String(s).toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+        const rowKeys = Object.keys(row);
+        for (const k of keys) {
+            const normalizedK = normalize(k);
+            const match = rowKeys.find(rk => normalize(rk) === normalizedK);
+            if (match !== undefined) return row[match];
+        }
+        return null;
+    }
+
+    const getRowName = (row: ParsedRow) => {
+        return getRowValue(row, ['Name', 'Jugador', 'Player', 'Nombre', 'f_name', 'Full Name', 'Nombre de Jugador', 'Athlete'])
     }
 
     const autoMatchPlayers = (data: ParsedRow[]) => {
         const map: Record<string, string> = {}
-        const uniqueNames = Array.from(new Set(data.map(r => r.Name || r.name || r.Jugador || r.f_name).filter(Boolean)))
+        const uniqueNames = Array.from(new Set(data.map(getRowName).filter(Boolean))) as string[]
 
         let matched = 0
         uniqueNames.forEach(name => {
             const nameStr = String(name).toLowerCase().trim()
             // Try Direct Name matching in DB
             const playerMatch = dbPlayers.find(p =>
+                p.name.toLowerCase() === nameStr ||
                 p.name.toLowerCase().includes(nameStr) ||
                 nameStr.includes(p.name.toLowerCase())
             )
 
             if (playerMatch) {
-                map[String(name)] = playerMatch.id
+                map[name] = playerMatch.id
                 matched++
             }
         })
@@ -112,13 +136,14 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
         setLoading(true)
         try {
             const payload = rawData.map(row => {
-                const nameInCsv = row.Name || row.name || row.Jugador || row.f_name
+                const nameInCsv = getRowName(row)
+                if (!nameInCsv) return null
                 const playerId = playersMap[nameInCsv]
 
                 if (!playerId) return null
 
                 // Format Date
-                const rawDate = row.Date || row.date || row.Fecha || row.b_date
+                const rawDate = getRowValue(row, ['Date', 'Fecha', 'assessment_date', 'b_date'])
                 let formattedDate = new Date().toISOString().split('T')[0]
 
                 if (rawDate) {
@@ -133,16 +158,115 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                     }
                 }
 
+                // 1. Data extraction
+                const normalizeVal = (val: any) => parseFloat(String(val || 0).replace(',', '.'));
+                const weight = normalizeVal(getRowValue(row, ['peso', 'weight', 'b_weight', 'Masa Corporal']));
+                const height = normalizeVal(getRowValue(row, ['altura', 'talla', 'height', 'estatura', 'b_height']));
+                const getFold = (keys: string[]) => normalizeVal(getRowValue(row, keys));
+                const tri = getFold(['tricipital', 'triceps', 'tri']);
+                const sub = getFold(['subescapular', 'sub', 'subscapular']);
+                const sup = getFold(['suprailiaco', 'suprailiaco pliegue', 'sup', 'suprailiac']);
+                const abd = getFold(['abdominal', 'abdomen', 'abd']);
+                const thi = getFold(['muslo anterior', 'muslo', 'thigh', 'thi']);
+                const calf = getFold(['pierna media', 'pierna medial', 'pierna pliegue', 'pliegue pierna', 'pantorrilla', 'calf skinfold', 'calf']);
+                const iliac = getFold(['cresta iliaca', 'cresta', 'iliac crest', 'iliac']);
+                const humSyns = ['biepincondileo de humero', 'biepicondileo de humero', 'biepincondileo humero', 'biepicondileo humero', 'humero', 'humerus', 'diametro humero', 'biepicondilar humero']
+                const wristSyns = ['biestiloideo de muñeca', 'biestiloideo muñeca', 'muñeca', 'wrist', 'biestiloideo', 'diametro muñeca']
+                const femSyns = ['bicondileo de femur', 'bicondileo femur', 'femur', 'femur diameter', 'bicondilar femur', 'bicondilar de femur', 'diametro femur']
+
+                const humerus = normalizeVal(getRowValue(row, humSyns));
+                const wrist = normalizeVal(getRowValue(row, wristSyns));
+                const femur = normalizeVal(getRowValue(row, femSyns));
+                const armRel = normalizeVal(getRowValue(row, ['brazo relajado', 'brazo relax', 'arm relaxed']));
+                const armFlex = normalizeVal(getRowValue(row, ['brazo contraido', 'brazo flex', 'arm flexed']));
+                const calfPerim = normalizeVal(getRowValue(row, ['pierna', 'pierna perimetro', 'calf perimeter']));
+                const thighPerim = normalizeVal(getRowValue(row, ['muslo derecho', 'muslo perimetro', 'thigh perimeter']));
+
+                // 2. Automated Calculations
+                const hM = height / 100;
+                const bmiValue = weight && hM ? weight / (hM * hM) : null;
+                const piValue = weight && hM ? weight / (hM ** 3) : null;
+                const sum6Val = tri + sub + sup + abd + thi + calf;
+                const sum4 = tri + sub + sup + abd;
+
+                // Fat % (Carter/Yuhasz and Faulkner)
+                const fatPctCY = (sum6Val * 0.1051) + 2.585;
+                const fatKgCY = weight * (fatPctCY / 100);
+                const fatPctF = (sum4 * 0.153) + 5.783;
+                const fatKgF = weight * (fatPctF / 100);
+
+                // Bone & Residual
+                const dHum = humerus / 100;
+                const dFem = femur / 100;
+                let boneKgVal = 0;
+                if (dHum && dFem && hM) boneKgVal = 3.02 * Math.pow((hM * hM * dHum * dFem * 400), 0.712);
+                const bonePctVal = weight ? (boneKgVal / weight) * 100 : 0;
+                const resPctVal = 24.1;
+                const resKgVal = weight * (resPctVal / 100);
+
+                // Muscle
+                const musKgCYVal = Math.max(0, weight - fatKgCY - boneKgVal - resKgVal);
+                const musPctCYVal = weight ? (musKgCYVal / weight) * 100 : 0;
+                const musKgFVal = Math.max(0, weight - fatKgF - boneKgVal - resKgVal);
+                const musPctFVal = weight ? (musKgFVal / weight) * 100 : 0;
+                const leeMuscleKg = tri + sub + thi; // Formula simplified from NewAssessment
+
+                // Targets (standard 10% fat)
+                const targetPct = 10;
+                const targetWeight = weight && fatKgCY ? (weight - fatKgCY) / (1 - (targetPct / 100)) : weight;
+                const kgToLose = Math.max(0, weight - targetWeight);
+                const mmToLose = Math.max(0, sum6Val - 40);
+
                 return {
                     player_id: playerId,
                     assessment_date: formattedDate,
-                    weight: parseFloat(row.Weight || row.weight || row.Peso || row.b_weight || 0),
-                    faulkner_fat_percent: parseFloat(row.Faulkner || row.faulkner || row['% Fat'] || row['% Grasa'] || 0),
-                    skinfold_sum: parseFloat(row.Sum || row.sum || row.Sumatoria || row['Skinfold Sum'] || 0),
-                    notes: row.Notes || row.notes || row.Notas || null,
+                    weight: weight || null,
+                    height: height || null,
+                    race: getRowValue(row, ['race', 'raza', 'etnia']) || 'Caucásica',
+                    bmi: bmiValue ? parseFloat(bmiValue.toFixed(2)) : null,
+                    ponderal_index: piValue ? parseFloat(piValue.toFixed(2)) : null,
+
+                    // Triple-fill skinfolds as requested
+                    skinfold_triceps_1: tri || null, skinfold_triceps_2: tri || null, skinfold_triceps_3: tri || null, skinfold_triceps_mean: tri || null,
+                    skinfold_subscapular_1: sub || null, skinfold_subscapular_2: sub || null, skinfold_subscapular_3: sub || null, skinfold_subscapular_mean: sub || null,
+                    skinfold_suprailiac_1: sup || null, skinfold_suprailiac_2: sup || null, skinfold_suprailiac_3: sup || null, skinfold_suprailiac_mean: sup || null,
+                    skinfold_abdominal_1: abd || null, skinfold_abdominal_2: abd || null, skinfold_abdominal_3: abd || null, skinfold_abdominal_mean: abd || null,
+                    skinfold_thigh_anterior_1: thi || null, skinfold_thigh_anterior_2: thi || null, skinfold_thigh_anterior_3: thi || null, skinfold_thigh_anterior_mean: thi || null,
+                    skinfold_medial_calf_1: calf || null, skinfold_medial_calf_2: calf || null, skinfold_medial_calf_3: calf || null, skinfold_medial_calf_mean: calf || null,
+                    skinfold_iliac_crest_1: iliac || null, skinfold_iliac_crest_2: iliac || null, skinfold_iliac_crest_3: iliac || null, skinfold_iliac_crest_mean: iliac || null,
+
+                    skinfold_sum: parseFloat(sum6Val.toFixed(2)) || null,
+                    diam_humerus: humerus || null,
+                    diam_wrist: wrist || null,
+                    diam_femur: femur || null,
+                    perim_arm_relaxed: armRel || null,
+                    perim_arm_flexed: armFlex || null,
+                    perim_calf: calfPerim || null,
+                    perim_thigh_right: thighPerim || null,
+
+                    // Auto-calculated Metrics
+                    carter_fat_percent: parseFloat(fatPctCY.toFixed(2)) || null,
+                    carter_fat_kg: parseFloat(fatKgCY.toFixed(2)) || null,
+                    carter_muscle_percent: parseFloat(musPctCYVal.toFixed(2)) || null,
+                    carter_muscle_kg: parseFloat(musKgCYVal.toFixed(2)) || null,
+                    carter_bone_percent: parseFloat(bonePctVal.toFixed(2)) || null,
+                    carter_bone_kg: parseFloat(boneKgVal.toFixed(2)) || null,
+                    carter_residual_percent: resPctVal,
+                    carter_residual_kg: parseFloat(resKgVal.toFixed(2)) || null,
+
+                    faulkner_fat_percent: parseFloat(fatPctF.toFixed(2)) || null,
+                    faulkner_fat_kg: parseFloat(fatKgF.toFixed(2)) || null,
+                    faulkner_muscle_percent: parseFloat(musPctFVal.toFixed(2)) || null,
+                    faulkner_muscle_kg: parseFloat(musKgFVal.toFixed(2)) || null,
+
+                    lee_muscle_kg: parseFloat(leeMuscleKg.toFixed(2)) || null,
+                    kg_to_lose: parseFloat(kgToLose.toFixed(2)) || 0,
+                    mm_to_lose: parseFloat(mmToLose.toFixed(2)) || 0,
+
+                    notes: getRowValue(row, ['Notes', 'Notas', 'Observaciones']),
                     organization_id: organizationId
                 }
-            }).filter(Boolean)
+            }).filter(Boolean) as any[]
 
             // Deduplicate payload to avoid "ON CONFLICT DO UPDATE command cannot affect row a second time"
             const deduplicatedMap = new Map();
@@ -198,7 +322,9 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                             <input {...getInputProps()} />
                             <UploadCloud className="w-24 h-24 text-emerald-500 mx-auto mb-6 opacity-80" />
                             <h3 className="text-2xl font-black text-foreground mb-2">Arrastra tu archivo CSV o Excel</h3>
-                            <p className="text-muted-foreground font-medium">Soporta columnas: Nombre, Peso, % Grasa (Faulkner), Sumatoria, Fecha</p>
+                            <p className="text-muted-foreground font-medium text-sm max-w-lg">
+                                Detecta automáticamente: Jugador, Fecha, Peso, Talla, % Grasa, % Muscular y Sumatoria de pliegues.
+                            </p>
                         </div>
                     ) : (
                         <div className="space-y-8">
@@ -213,7 +339,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                                 </div>
                                 <div className="bg-orange-500/10 p-6 rounded-3xl border border-orange-500/20">
                                     <p className="text-[10px] font-black uppercase text-orange-600 mb-1">Sin Vincular</p>
-                                    <p className="text-3xl font-black text-orange-600">{Array.from(new Set(rawData.map(r => r.Name || r.name || r.Jugador || r.f_name))).length - Object.keys(playersMap).length}</p>
+                                    <p className="text-3xl font-black text-orange-600">{Array.from(new Set(rawData.map(getRowName).filter(Boolean))).length - Object.keys(playersMap).length}</p>
                                 </div>
                             </div>
 
@@ -223,15 +349,19 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                                         <tr>
                                             <th className="p-4">Nombre (CSV)</th>
                                             <th className="p-4">Jugador (DB)</th>
+                                            <th className="p-4 text-center">Fecha</th>
                                             <th className="p-4 text-center">Peso</th>
-                                            <th className="p-4 text-center">% Grasa</th>
-                                            <th className="p-4 text-center">Sumatoria</th>
+                                            <th className="p-4 text-center">Alt.</th>
+                                            <th className="p-4 text-center">Pliegues (7)</th>
+                                            <th className="p-4 text-center">Diám. (3)</th>
+                                            <th className="p-4 text-center">Perím. (4)</th>
+                                            <th className="p-4 text-center">Sum.</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border/50">
-                                        {Array.from(new Set(rawData.map(r => r.Name || r.name || r.Jugador || r.f_name))).map((csvName, idx) => {
+                                        {Array.from(new Set(rawData.map(getRowName).filter(Boolean))).map((csvName, idx) => {
                                             const nameKey = String(csvName)
-                                            const row = rawData.find(r => (r.Name || r.name || r.Jugador || r.f_name) === nameKey) || {}
+                                            const row = rawData.find(r => getRowName(r) === nameKey) || {}
                                             return (
                                                 <tr key={idx} className="hover:bg-muted/20">
                                                     <td className="p-4 font-bold text-sm">{nameKey}</td>
@@ -247,9 +377,55 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                                                             ))}
                                                         </select>
                                                     </td>
-                                                    <td className="p-4 text-center font-mono text-xs">{row.Weight || row.weight || row.Peso || '-'}</td>
-                                                    <td className="p-4 text-center font-mono text-xs">{row.Faulkner || row.faulkner || row['% Fat'] || row['% Grasa'] || '-'}</td>
-                                                    <td className="p-4 text-center font-mono text-xs">{row.Sum || row.sum || row.Sumatoria || '-'}</td>
+                                                    <td className="p-4 text-center font-mono text-xs text-indigo-600 font-bold">
+                                                        {(() => {
+                                                            const rd = getRowValue(row, ['Date', 'Fecha', 'assessment_date', 'b_date'])
+                                                            if (!rd) return '-';
+                                                            if (!isNaN(Number(rd)) && Number(rd) > 40000) {
+                                                                return new Date((Number(rd) - 25569) * 86400 * 1000).toLocaleDateString('es-ES');
+                                                            }
+                                                            const d = new Date(rd);
+                                                            return isNaN(d.getTime()) ? String(rd) : d.toLocaleDateString('es-ES');
+                                                        })()}
+                                                    </td>
+                                                    <td className="p-4 text-center font-mono text-xs">{getRowValue(row, ['peso', 'weight']) || '-'}</td>
+                                                    <td className="p-4 text-center font-mono text-xs">{getRowValue(row, ['altura', 'height']) || '-'}</td>
+                                                    <td className="p-4 text-center font-mono text-[9px] text-emerald-600">
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <span>Tri: {getRowValue(row, ['tricipital', 'triceps']) || '-'}</span>
+                                                            <span>Sub: {getRowValue(row, ['subescapular']) || '-'}</span>
+                                                            <span>Sup: {getRowValue(row, ['suprailiaco']) || '-'}</span>
+                                                            <span>Abd: {getRowValue(row, ['abdominal']) || '-'}</span>
+                                                            <span>Mus: {getRowValue(row, ['muslo anterior']) || '-'}</span>
+                                                            <span>Pie: {getRowValue(row, ['pierna media', 'pierna medial', 'pliegue pierna', 'pantorrilla', 'calf']) || '-'}</span>
+                                                            <span>Cre: {getRowValue(row, ['cresta iliaca']) || '-'}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-4 text-center font-mono text-[9px] text-indigo-600">
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <span>Hum: {getRowValue(row, ['biepincondileo de humero', 'biepicondileo de humero', 'biepincondileo humero', 'biepicondileo humero', 'humero', 'humerus', 'diametro humero', 'biepicondilar humero']) || '-'}</span>
+                                                            <span>Muñ: {getRowValue(row, ['biestiloideo de muñeca', 'biestiloideo muñeca', 'muñeca', 'wrist', 'biestiloideo', 'diametro muñeca']) || '-'}</span>
+                                                            <span>Fém: {getRowValue(row, ['bicondileo de femur', 'bicondileo femur', 'femur', 'femur diameter', 'bicondilar femur', 'bicondilar de femur', 'diametro femur']) || '-'}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-4 text-center font-mono text-[9px] text-violet-600">
+                                                        <div className="flex flex-col gap-0.5">
+                                                            <span>B.Rel: {getRowValue(row, ['brazo relajado']) || '-'}</span>
+                                                            <span>B.Con: {getRowValue(row, ['brazo contraido']) || '-'}</span>
+                                                            <span>Pie: {getRowValue(row, ['pierna']) || '-'}</span>
+                                                            <span>Mus.D: {getRowValue(row, ['muslo derecho']) || '-'}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-4 text-center font-mono text-xs font-black">
+                                                        {parseFloat(String(getRowValue(row, ['Sum', 'Sumatoria']) || 0)) || (
+                                                            (parseFloat(String(getRowValue(row, ['tricipital']) || 0)) +
+                                                                parseFloat(String(getRowValue(row, ['subescapular']) || 0)) +
+                                                                parseFloat(String(getRowValue(row, ['suprailiaco']) || 0)) +
+                                                                parseFloat(String(getRowValue(row, ['abdominal']) || 0)) +
+                                                                parseFloat(String(getRowValue(row, ['muslo anterior']) || 0)) +
+                                                                parseFloat(String(getRowValue(row, ['pierna media']) || 0))).toFixed(1)
+                                                        )}
+                                                    </td>
                                                 </tr>
                                             )
                                         })}
@@ -278,7 +454,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                         </button>
                     )}
                 </div>
-            </div>
-        </div>
+            </div >
+        </div >
     )
 }

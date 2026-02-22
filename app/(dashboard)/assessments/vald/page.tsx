@@ -34,7 +34,7 @@ export default async function VALDHubPage() {
             .select('id, player_id, test_date, test_time, device, test_type, movement, left_value, right_value, left_avg, right_avg, max_value, mean_value, imbalance_pct, l_max_rom, r_max_rom, l_avg_rom, r_avg_rom, rom_asymmetry, body_region, is_aggregated')
             .eq('organization_id', organizationId)
             .order('test_date', { ascending: false })
-            .limit(500)
+            .limit(2500)
 
         if (valdError) {
             console.error('VALDHubPage: tests fetch error', valdError)

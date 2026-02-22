@@ -91,7 +91,7 @@ export default function LoginPage() {
             if (error) throw error
 
             if (user) {
-                // Check if user has 2FA enabled
+                // Check if user has 2FA enabled (custom or native)
                 const { data: twoFactorData } = await supabase
                     .from('user_2fa')
                     .select('enabled')
@@ -104,7 +104,11 @@ export default function LoginPage() {
                     .eq('user_id', user.id)
                     .limit(1)
 
-                const hasAnyMFA = twoFactorData?.enabled || (webAuthnCredentials && webAuthnCredentials.length > 0)
+                const { data: nativeFactors } = await supabase.auth.mfa.listFactors()
+                const hasNativeMFA = nativeFactors?.all?.some(f => f.status === 'verified')
+
+                const hasAnyMFA = twoFactorData?.enabled || (webAuthnCredentials && webAuthnCredentials.length > 0) || hasNativeMFA
+                console.log('🔍 Estado MFA en Login:', { custom2FA: twoFactorData?.enabled, customWebAuthn: !!webAuthnCredentials?.length, nativeMFA: hasNativeMFA })
 
                 if (hasAnyMFA) {
                     // Check if device is trusted (async check)
@@ -113,7 +117,7 @@ export default function LoginPage() {
                     console.log('🔍 Resultado de verificación:', isTrusted)
 
                     // Check for verification cookie
-                    const isVerified = document.cookie.split('; ').find(row => row.startsWith('2fa_verified='))
+                    const isVerified = /2fa_verified=true/.test(document.cookie)
 
                     if (isTrusted || isVerified) {
                         // Skip 2FA for trusted device or if already verified in session

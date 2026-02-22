@@ -391,7 +391,7 @@ export default function HistoryDetailScreen() {
             case 'lesiones':
             case 'lesión':
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="bg-blue-50 px-3 py-1 rounded-lg dark:bg-blue-900/30">
                                 <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{item.status ? t(`mobile.history.statuses.${item.status.toLowerCase()}` as any) : t('mobile.history.details.in_progress')}</Text>
@@ -410,7 +410,7 @@ export default function HistoryDetailScreen() {
             case 'tratamientos':
             case 'tratamiento':
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <ActivityIcon size={16} color={iconColor} />
@@ -446,7 +446,7 @@ export default function HistoryDetailScreen() {
                         key={index}
                         onPress={() => setExpandedItem(isSessionExpanded ? null : index)}
                         activeOpacity={0.9}
-                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800"
                     >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
@@ -536,7 +536,7 @@ export default function HistoryDetailScreen() {
             case 'rpe':
             case 'carga_interna':
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between">
                             <View className="flex-row items-center gap-3">
                                 <View className={`w-12 h-12 rounded-2xl items-center justify-center ${item.rpe_value > 7 ? 'bg-red-50 dark:bg-red-900/20' : 'bg-blue-50 dark:bg-blue-900/20'}`}>
@@ -570,7 +570,7 @@ export default function HistoryDetailScreen() {
 
                 const typeLabel = isJump ? t('mobile.history.details.jump_short') : isField ? t('mobile.history.details.field_short') : isPerf ? t('mobile.history.details.perf_short') : isMobility ? t('mobile.history.details.mob_short') : isVald ? t('mobile.history.details.vald_short') : isSprint ? t('mobile.history.details.biomech_short') : t('mobile.history.details.strength_short');
                 return (
-                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                    <View key={index} className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <ClipboardCheck size={16} color={iconColor} />
@@ -702,7 +702,7 @@ export default function HistoryDetailScreen() {
                         key={index}
                         onPress={() => setExpandedItem(isExpanded ? null : index)}
                         activeOpacity={0.9}
-                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800"
                     >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
@@ -727,15 +727,15 @@ export default function HistoryDetailScreen() {
 
                         {isExpanded && (
                             <View className="flex-row gap-2 mt-4 animate-fade-in">
-                                <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
+                                <View className="bg-white border border-slate-200 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
                                     <Text className="text-[9px] font-black text-slate-400 uppercase">{t('mobile.history.details.weight')}</Text>
                                     <Text className="text-xs font-black text-slate-700 dark:text-slate-300">{formatValue(item.weight)} kg</Text>
                                 </View>
-                                <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
+                                <View className="bg-white border border-slate-200 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
                                     <Text className="text-[9px] font-black text-slate-400 uppercase">Carter %</Text>
                                     <Text className="text-xs font-black text-pink-500">{item.carter_fat_percent ? `${formatValue(item.carter_fat_percent)}%` : '-'}</Text>
                                 </View>
-                                <View className="bg-white border border-slate-100 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
+                                <View className="bg-white border border-slate-200 p-2 rounded-xl flex-1 items-center dark:bg-slate-900 dark:border-slate-800">
                                     <Text className="text-[9px] font-black text-slate-400 uppercase">{t('mobile.history.details.muscle')}</Text>
                                     <Text className="text-xs font-black text-slate-700 dark:text-slate-300">{formatValue(item.muscle_mass || item.carter_muscle_kg)} kg</Text>
                                 </View>
@@ -753,7 +753,7 @@ export default function HistoryDetailScreen() {
                         key={index}
                         onPress={() => setExpandedItem(isCargaExpanded ? null : index)}
                         activeOpacity={0.9}
-                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800"
                     >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
@@ -835,14 +835,16 @@ export default function HistoryDetailScreen() {
                         key={index}
                         onPress={() => fetchMenuOptions(item)}
                         activeOpacity={0.8}
-                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800"
                     >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <Apple size={16} color={iconColor} />
                                 <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t('mobile.history.nutricion')}</Text>
                             </View>
-                            <Text className="text-xs font-bold text-slate-400">{new Date(item.week_start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
+                            <View className="bg-slate-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-100 dark:border-slate-700">
+                                <Text className="text-[10px] font-bold text-slate-500 dark:text-slate-400">{new Date(item.week_start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
+                            </View>
                         </View>
                         <Text className="text-lg font-black text-slate-900 dark:text-white mb-1">
                             {item.title || `${t('mobile.history.nutricion')} - ${new Date(item.week_start_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}`}
@@ -884,7 +886,7 @@ export default function HistoryDetailScreen() {
                         key={index}
                         onPress={() => setExpandedItem(isSupExpanded ? null : index)}
                         activeOpacity={0.9}
-                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800"
+                        className="bg-white p-5 rounded-[32px] mb-4 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800"
                     >
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
@@ -929,7 +931,7 @@ export default function HistoryDetailScreen() {
 
                                         const timingStyles = {
                                             pre: { bg: 'bg-emerald-500', text: 'text-white', sub: 'text-emerald-100', dosageBg: 'bg-white/20', dosageText: 'text-white' },
-                                            during: { bg: 'bg-white border border-slate-100', text: 'text-slate-800', sub: 'text-slate-500', dosageBg: 'bg-slate-100', dosageText: 'text-slate-700' },
+                                            during: { bg: 'bg-white border border-slate-200', text: 'text-slate-800', sub: 'text-slate-500', dosageBg: 'bg-slate-100', dosageText: 'text-slate-700' },
                                             post: { bg: 'bg-red-500', text: 'text-white', sub: 'text-red-100', dosageBg: 'bg-white/20', dosageText: 'text-white' }
                                         }[timing as 'pre' | 'during' | 'post'] || { bg: 'bg-slate-50', text: 'text-slate-800', sub: 'text-slate-500', dosageBg: 'bg-white', dosageText: 'text-blue-600' };
 
@@ -998,7 +1000,7 @@ export default function HistoryDetailScreen() {
                 );
             default:
                 return (
-                    <View key={index} className="bg-white p-4 rounded-2xl mb-3 border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                    <View key={index} className="bg-white p-4 rounded-2xl mb-3 border border-slate-200 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
                         <Text className="text-slate-900 font-bold dark:text-white">{item.description || item.title || t('mobile.history.details.result')}</Text>
                         <Text className="text-slate-400 text-xs mt-1">{new Date(item.created_at || item.date || item.onset_date).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')))}</Text>
                     </View>
@@ -1011,7 +1013,7 @@ export default function HistoryDetailScreen() {
 
     return (
         <View className="flex-1 bg-slate-50 dark:bg-slate-950">
-            <View className="bg-white absolute top-0 left-0 right-0 z-10 pb-4 border-b border-slate-100 dark:bg-slate-900 dark:border-slate-800">
+            <View className="bg-white absolute top-0 left-0 right-0 z-10 pb-4 border-b border-slate-200 dark:bg-slate-900 dark:border-slate-800">
                 <SafeAreaView edges={['top']}>
                     <View className="px-5 pt-2 flex-row items-center justify-between">
                         <TouchableOpacity
@@ -1060,7 +1062,7 @@ export default function HistoryDetailScreen() {
                 onRequestClose={() => setIsMenuModalVisible(false)}
             >
                 <View className="flex-1 bg-slate-50 dark:bg-slate-950">
-                    <View className="p-5 border-b border-slate-100 dark:border-slate-800 flex-row justify-between items-center bg-white dark:bg-slate-900">
+                    <View className="p-5 border-b border-slate-200 dark:border-slate-800 flex-row justify-between items-center bg-white dark:bg-slate-900">
                         <View>
                             <Text className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Selección de Menú</Text>
                             <Text className="text-xs font-bold text-slate-400">{selectedMenu?.title || 'Menú Semanal'}</Text>
@@ -1097,17 +1099,23 @@ export default function HistoryDetailScreen() {
 
                                 return (
                                     <View key={dayIdx} className="mb-8">
-                                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize mb-4">{dayName} {dayDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</Text>
+                                        <View className="flex-row items-center mb-6">
+                                            <View className="bg-slate-900 dark:bg-blue-600 px-5 py-2.5 rounded-2xl shadow-lg shadow-slate-200 dark:shadow-none">
+                                                <Text className="text-base font-black text-white capitalize">
+                                                    {dayName} <Text className="text-slate-400 dark:text-blue-100 font-bold">{dayDate.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</Text>
+                                                </Text>
+                                            </View>
+                                        </View>
 
                                         {(['lunch', 'dinner'] as const).map(meal => {
                                             const mealData = dayOptions.find(o => o.meal_type === meal);
                                             if (!mealData || !mealData.options || mealData.options.length === 0) return null;
 
                                             return (
-                                                <View key={meal} className="mb-4">
-                                                    <View className="flex-row items-center gap-2 mb-2 ml-1">
-                                                        <Clock size={12} color="#94A3B8" />
-                                                        <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{meal === 'lunch' ? 'Almuerzo' : 'Cena'}</Text>
+                                                <View key={meal} className="mb-6">
+                                                    <View className="flex-row items-center bg-blue-50 dark:bg-blue-900/20 self-start px-3 py-1.5 rounded-xl gap-2 mb-3 ml-1 border border-blue-100 dark:border-blue-800">
+                                                        <Clock size={12} color="#3B82F6" />
+                                                        <Text className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{meal === 'lunch' ? 'Almuerzo' : 'Cena'}</Text>
                                                     </View>
                                                     <View className="gap-2">
                                                         {mealData.options.map((opt: any) => {
@@ -1116,7 +1124,7 @@ export default function HistoryDetailScreen() {
                                                                 <TouchableOpacity
                                                                     key={opt.id}
                                                                     onPress={() => handleSelectOption(dateStr, meal, opt.id)}
-                                                                    className={`p-4 rounded-2xl border ${isSelected ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'bg-white border-slate-100 dark:bg-slate-900 dark:border-slate-800'}`}
+                                                                    className={`p-4 rounded-2xl border ${isSelected ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800'}`}
                                                                 >
                                                                     <View className="flex-row justify-between items-center">
                                                                         <View className="flex-1">
@@ -1143,7 +1151,7 @@ export default function HistoryDetailScreen() {
                         <View className="h-20" />
                     </ScrollView>
 
-                    <View className="p-5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <View className="p-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                         <TouchableOpacity
                             onPress={handleSaveSelections}
                             disabled={submittingMenu}

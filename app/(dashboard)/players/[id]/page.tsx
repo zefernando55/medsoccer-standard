@@ -18,18 +18,35 @@ export default async function PlayerPage(props: any) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) redirect('/login')
 
-    // 0. Get user role
+    // 0. Get user profile and organization
     const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, current_organization_id')
         .eq('id', user.id)
         .single()
+
+    let organizationId = profile?.current_organization_id
+
+    // Superadmin fallback
+    if (!organizationId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com')) {
+        const { data: firstOrg } = await supabase
+            .from('organizations')
+            .select('id')
+            .limit(1)
+            .single()
+        organizationId = firstOrg?.id
+    }
+
+    if (!organizationId) {
+        return <div className="p-8 text-center text-muted-foreground">No se ha seleccionado ninguna organización.</div>
+    }
 
     // 1. Fetch Player
     const { data: player } = await supabase
         .from('players')
         .select('*')
         .eq('id', id)
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .single()
 
@@ -37,7 +54,7 @@ export default async function PlayerPage(props: any) {
 
     // Restriction: Player can only see their own profile
     if (profile?.role === 'jugador' && player.user_id !== user.id) {
-        redirect('/players') // Or notFound()
+        redirect('/players')
     }
 
     // 2. Fetch Injuries
@@ -45,6 +62,7 @@ export default async function PlayerPage(props: any) {
         .from('injuries')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('injury_date', { ascending: false })
 
     // 3. Fetch Treatments (include staff info)
@@ -56,6 +74,7 @@ export default async function PlayerPage(props: any) {
             staff(first_name, last_name)
         `)
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('treatment_date', { ascending: false })
 
     // 4. Fetch Sessions (include staff info)
@@ -66,6 +85,7 @@ export default async function PlayerPage(props: any) {
             staff(first_name, last_name)
         `)
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('session_date', { ascending: false })
 
     // 5. Fetch Wellness & RPE Logs for Load Metrics
@@ -73,11 +93,11 @@ export default async function PlayerPage(props: any) {
         .from('wellness_logs')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('log_date', { ascending: false })
-        .limit(90) // Enough for chronic load
+        .limit(90)
 
     const { data: rpeLogs } = await supabase
-
         .from('rpe_logs')
         .select(`
             *,
@@ -89,6 +109,7 @@ export default async function PlayerPage(props: any) {
             )
         `)
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('created_at', { ascending: false })
         .limit(90)
 
@@ -97,6 +118,7 @@ export default async function PlayerPage(props: any) {
         .from('external_load')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('date', { ascending: false })
         .limit(30)
 
@@ -105,11 +127,11 @@ export default async function PlayerPage(props: any) {
         .from('vald_tests')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('test_date', { ascending: false })
         .limit(50)
 
-    // 8. Fetch Medical Consultations (Strict Access)
-    // Even though RLS protects this, we only fetch if role is medico, owner, admin or it's the player's own profile
+    // 8. Fetch Medical Consultations
     let consultations: any[] = []
     const isDoctor = profile?.role === 'medico'
     const isStaffAdmin = profile?.role === 'admin' || profile?.role === 'owner' || profile?.role === 'superadmin'
@@ -120,6 +142,7 @@ export default async function PlayerPage(props: any) {
             .from('medical_consultations')
             .select('*')
             .eq('player_id', id)
+            .eq('organization_id', organizationId)
             .order('consultation_date', { ascending: false })
         consultations = data || []
     }
@@ -129,6 +152,7 @@ export default async function PlayerPage(props: any) {
         .from('blood_analytics')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('test_date', { ascending: false })
 
     // 10. Fetch CPK Controls
@@ -136,6 +160,7 @@ export default async function PlayerPage(props: any) {
         .from('cpk_controls')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('test_date', { ascending: false })
 
     // 10b. Fetch Calendar Events
@@ -143,6 +168,7 @@ export default async function PlayerPage(props: any) {
         .from('calendar_events')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .order('event_date', { ascending: false })
 
@@ -151,6 +177,7 @@ export default async function PlayerPage(props: any) {
         .from('nutrition_supplements')
         .select('*')
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .order('time_of_day')
 
     // Fetch latest active menu
@@ -158,7 +185,7 @@ export default async function PlayerPage(props: any) {
         .from('weekly_menus')
         .select('*')
         .eq('status', 'sent')
-        .eq('organization_id', player.organization_id)
+        .eq('organization_id', organizationId)
         .order('week_start_date', { ascending: false })
         .limit(1)
         .maybeSingle()
@@ -195,6 +222,7 @@ export default async function PlayerPage(props: any) {
         .from('sessions')
         .select('*', { count: 'exact' })
         .eq('player_id', id)
+        .eq('organization_id', organizationId)
         .gte('session_date', firstDay)
 
     const totalGymVolume = monthlySessionsData?.reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0) || 0
@@ -203,14 +231,11 @@ export default async function PlayerPage(props: any) {
 
     return (
         <div className="space-y-6 animate-fade-in pb-12">
-            {/* Header / Profile Card */}
             <div className="bg-card rounded-2xl p-6 shadow-soft flex flex-col md:flex-row gap-6 md:gap-8 items-start relative box-border border border-border">
-                {/* Actions (Absolute Top Right) */}
                 <div className="absolute top-4 right-4">
                     <PlayerHeaderActions playerId={player.id} userId={player.user_id} userRole={profile?.role} />
                 </div>
 
-                {/* Avatar */}
                 <div className="w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden bg-muted border-4 border-card shadow-md flex-shrink-0 flex items-center justify-center">
                     {player.photo_url ? (
                         <Image src={player.photo_url} alt={player.name} width={128} height={128} className="object-cover w-full h-full" />
@@ -219,7 +244,6 @@ export default async function PlayerPage(props: any) {
                     )}
                 </div>
 
-                {/* Info */}
                 <div className="flex-1 space-y-4 pt-1">
                     <div>
                         <h1 className="text-3xl font-bold text-foreground pr-20">{player.name}</h1>
@@ -230,7 +254,6 @@ export default async function PlayerPage(props: any) {
                         </div>
                     </div>
 
-                    {/* Status Badge */}
                     <div className="flex flex-wrap gap-3">
                         <div className={`px-4 py-1.5 rounded-full text-sm font-semibold flex items-center gap-2
                              ${['disponible', 'return_to_play', 'return_to_performance', 'alta_competitiva'].includes(player.status) ? 'bg-success/10 text-success' :
@@ -267,7 +290,6 @@ export default async function PlayerPage(props: any) {
                 </div>
             </div>
 
-            {/* Metrics Cards */}
             <PlayerMetricsCards
                 wellness={wellnessScore}
                 acuteChronicRatio={mockRatio}
@@ -275,10 +297,8 @@ export default async function PlayerPage(props: any) {
                 gymVolume={totalGymVolume}
             />
 
-            {/* Quick Actions (Wellness, RPE, Incident) */}
             <PlayerActionButtons playerId={player.id} />
 
-            {/* Weekly Calendar Agenda */}
             <PlayerWeeklyCalendar
                 playerId={player.id}
                 sessions={sessions || []}
@@ -286,7 +306,6 @@ export default async function PlayerPage(props: any) {
                 calendarEvents={calendarEvents || []}
             />
 
-            {/* Client Side Tabs for History */}
             <PlayerDetailClient
                 injuries={injuries || []}
                 treatments={treatments || []}

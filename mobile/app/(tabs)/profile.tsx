@@ -231,7 +231,7 @@ export default function ProfileScreen() {
                     {menuItems.map((item, index) => (
                         <TouchableOpacity
                             key={index}
-                            className={`flex-row items-center py-[18px] px-2 ${index !== menuItems.length - 1 ? 'border-b border-slate-100 dark:border-slate-700' : ''}`}
+                            className={`flex-row items-center py-[18px] px-2 ${index !== menuItems.length - 1 ? 'border-b border-slate-200 dark:border-slate-700' : ''}`}
                             onPress={() => setActiveModal(item.id)}
                         >
                             <View style={{ backgroundColor: item.bgColor, width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
@@ -266,7 +266,7 @@ export default function ProfileScreen() {
                 onClose={() => setActiveModal(null)}
                 title={t('mobile.profile.notifications.title')}
             >
-                <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl mb-6 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
+                <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl mb-6 border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
                     <View className="flex-1 mr-4">
                         <Text className="text-base font-bold text-slate-900 dark:text-white">{t('mobile.profile.notifications.enable_push')}</Text>
                         <Text className="text-sm text-slate-500 mt-1 dark:text-slate-400">{t('mobile.profile.notifications.enable_push_desc')}</Text>
@@ -364,7 +364,7 @@ export default function ProfileScreen() {
                 <Text className="text-[11px] font-black text-slate-400 tracking-[1.5px] mb-4 ml-1 dark:text-slate-500">{t('mobile.profile.security.biometric_title')}</Text>
 
                 {isCompatible ? (
-                    <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl mb-8 border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
+                    <View className="flex-row justify-between items-center bg-slate-50 p-4 rounded-2xl mb-8 border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
                         <View className="flex-1 pr-4">
                             <Text className="text-base font-bold text-slate-900 dark:text-white">{t('mobile.profile.security.biometric_access')}</Text>
                             <Text className="text-sm text-slate-500 mt-1 dark:text-slate-400">

@@ -500,7 +500,7 @@ export default function NotificationsScreen() {
                                         return (
                                             <TouchableOpacity
                                                 key={notification.id}
-                                                className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
+                                                className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
                                                 onPress={() => handleAction(notification)}
                                                 activeOpacity={0.7}
                                             >
@@ -567,7 +567,7 @@ export default function NotificationsScreen() {
                                         return (
                                             <TouchableOpacity
                                                 key={notification.id}
-                                                className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
+                                                className={`flex-row bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm ${isUnread ? 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30' : ''}`}
                                                 onPress={() => handleAction(notification)}
                                                 activeOpacity={0.7}
                                             >
@@ -620,7 +620,7 @@ export default function NotificationsScreen() {
 
                                 {historyNotifications.length > 6 && !showMore && (
                                     <TouchableOpacity
-                                        className="flex-row items-center justify-center py-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 mt-4"
+                                        className="flex-row items-center justify-center py-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 mt-4"
                                         onPress={() => setShowMore(true)}
                                     >
                                         <Text className="text-sm font-black text-blue-600 dark:text-blue-400 mr-2">{t('mobile.notifications.show_all').replace('{count}', historyNotifications.length.toString())}</Text>
@@ -654,7 +654,7 @@ export default function NotificationsScreen() {
                     className="flex-1 bg-black/50 justify-end"
                 >
                     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                        <View className="bg-white dark:bg-slate-900 rounded-t-[40px] p-6 pb-12 shadow-2xl border-t border-slate-100 dark:border-slate-800">
+                        <View className="bg-white dark:bg-slate-900 rounded-t-[40px] p-6 pb-12 shadow-2xl border-t border-slate-200 dark:border-slate-800">
                             <View className="flex-row justify-between items-center mb-6">
                                 <Text className="text-xl font-black text-slate-900 dark:text-white">{t('mobile.notifications.compose_title')}</Text>
                                 <TouchableOpacity
@@ -742,7 +742,7 @@ export default function NotificationsScreen() {
                             </View>
 
                             {replyModal && (
-                                <View className="bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-5 mb-6 border border-slate-100 dark:border-slate-800">
+                                <View className="bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-5 mb-6 border border-slate-200 dark:border-slate-800">
                                     <View className="flex-row items-center mb-3">
                                         <View className="w-8 h-8 rounded-xl bg-blue-500 items-center justify-center mr-3">
                                             <User size={16} color="#FFF" />

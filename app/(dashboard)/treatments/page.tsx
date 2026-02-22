@@ -70,6 +70,7 @@ export default async function TreatmentsPage() {
             treatments={treatments || []}
             activeInjuries={activeInjuries || []}
             players={players || []}
+            organizationId={organizationId}
         />
     )
 }

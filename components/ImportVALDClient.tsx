@@ -57,31 +57,50 @@ export default function ImportVALDClient() {
     const parseFile = (file: File) => {
         const reader = new FileReader()
         reader.onload = (e) => {
-            const data = e.target?.result
-            const workbook = XLSX.read(data, { type: 'binary' })
-            const sheetName = workbook.SheetNames[0]
-            const sheet = workbook.Sheets[sheetName]
-            const parsedData = XLSX.utils.sheet_to_json<ParsedRow>(sheet)
+            try {
+                const data = e.target?.result
+                const workbook = XLSX.read(data, { type: 'array' })
+                const sheetName = workbook.SheetNames[0]
+                const sheet = workbook.Sheets[sheetName]
+                const parsedData = XLSX.utils.sheet_to_json<ParsedRow>(sheet)
 
-            if (parsedData.length > 0) {
-                setHeaders(Object.keys(parsedData[0]))
-                setRawData(parsedData)
-                autoMatchPlayers(parsedData)
-                setStep(2)
+                if (parsedData.length > 0) {
+                    setHeaders(Object.keys(parsedData[0]))
+                    setRawData(parsedData)
+                    autoMatchPlayers(parsedData)
+                    setStep(2)
+                } else {
+                    alert('El archivo parece estar vacío.')
+                }
+            } catch (err: any) {
+                alert('Error al procesar el archivo: ' + err.message)
             }
         }
-        reader.readAsBinaryString(file)
+        reader.readAsArrayBuffer(file)
+    }
+
+    const getRowValue = (row: ParsedRow, keys: string[]) => {
+        const rowKeys = Object.keys(row);
+        for (const k of keys) {
+            const match = rowKeys.find(rk => rk.toLowerCase().trim() === k.toLowerCase());
+            if (match !== undefined) return row[match];
+        }
+        return null;
+    }
+
+    const getRowName = (row: ParsedRow) => {
+        return getRowValue(row, ['Name', 'Jugador', 'Player', 'Nombre', 'f_name', 'Full Name', 'Nombre de Jugador', 'Athlete'])
     }
 
     const autoMatchPlayers = (data: ParsedRow[]) => {
         const map: Record<string, string> = {}
-        const uniqueNames = Array.from(new Set(data.map(r => r.Name || r.name).filter(Boolean)))
+        const uniqueNames = Array.from(new Set(data.map(getRowName).filter(Boolean))) as string[]
 
         let matched = 0
         uniqueNames.forEach(name => {
             // 1. Try via mappings (ExternalId or Name matching Mapping table)
-            const row = data.find(r => (r.Name || r.name) === name)
-            const extId = row?.ExternalId || row?.['External Id']
+            const row = data.find(r => getRowName(r) === name)
+            const extId = getRowValue(row || {}, ['ExternalId', 'External Id', 'ID Externo'])
 
             let playerMatch = null
 
@@ -92,9 +111,11 @@ export default function ImportVALDClient() {
 
             // 2. Try via Direct Name matching in DB
             if (!playerMatch) {
+                const nameStr = name.toString().toLowerCase().trim()
                 playerMatch = dbPlayers.find(p =>
-                    p.name.toLowerCase() === name.toString().toLowerCase() ||
-                    p.name.toLowerCase().includes(name.toString().toLowerCase())
+                    p.name.toLowerCase() === nameStr ||
+                    p.name.toLowerCase().includes(nameStr) ||
+                    nameStr.includes(p.name.toLowerCase())
                 )
             }
 
@@ -113,23 +134,23 @@ export default function ImportVALDClient() {
             alert('Error: No se ha detectado tu organización. Por favor, recarga la página.')
             return
         }
-        console.log('Iniciando carga de datos VALD...', { playersMap, rows: rawData.length, organizationId })
         setLoading(true)
         try {
             const payload = rawData.map(row => {
-                const nameInCsv = row.Name || row.name
+                const nameInCsv = getRowName(row)
+                if (!nameInCsv) return null
                 const playerId = playersMap[nameInCsv]
 
                 if (!playerId) return null
 
                 // Format Date (VALD can export DD/MM/YYYY or MM/DD/YYYY)
-                const rawDate = row.Date || row.date
+                const rawDate = getRowValue(row, ['Date', 'Fecha', 'test_date'])
                 let formattedDate = rawDate
 
                 if (rawDate) {
                     const dateStr = String(rawDate)
 
-                    // Handle Excel numeric date serials (e.g., 46234.99)
+                    // Handle Excel numeric date serials
                     if (!isNaN(Number(rawDate)) && Number(rawDate) > 40000) {
                         const excelDate = new Date((Number(rawDate) - 25569) * 86400 * 1000)
                         formattedDate = excelDate.toISOString().split('T')[0]
@@ -140,7 +161,6 @@ export default function ImportVALDClient() {
                             formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`
                         }
                     } else if (dateStr.includes('-')) {
-                        // Already in YYYY-MM-DD or similar
                         formattedDate = dateStr
                     }
                 }
@@ -148,22 +168,22 @@ export default function ImportVALDClient() {
                 return {
                     player_id: playerId,
                     test_date: formattedDate,
-                    test_time: row.Time || null,
-                    device: row.Device || 'VALD',
-                    test_type: row.Type || (row.Test ? 'Strength' : 'Unknown'),
-                    movement: row.Movement || row.Test || null,
-                    position: row.Position || null,
-                    direction: row.Direction || null,
-                    left_value: parseFloat(row['L Max Force (N)'] || row['L Max ROM (°)'] || row['Left Max Force (N)'] || 0),
-                    right_value: parseFloat(row['R Max Force (N)'] || row['R Max ROM (°)'] || row['Right Max Force (N)'] || 0),
-                    imbalance_pct: parseFloat(row['Force Asymmetry (%)'] || row['ROM Asymmetry (%)'] || row['Max Imbalance'] || row['Asymmetry'] || 0),
-                    left_rfd: parseFloat(row['L Max RFD (N/s)'] || row['L RFD (N/s)'] || 0),
-                    right_rfd: parseFloat(row['R Max RFD (N/s)'] || row['R RFD (N/s)'] || 0),
-                    notes: row.Notes || row.notes || null,
-                    raw_metrics: row, // Keep original row data for later high-precision analysis
+                    test_time: getRowValue(row, ['Time', 'Hora']) || null,
+                    device: getRowValue(row, ['Device', 'Dispositivo', 'Plataforma']) || 'VALD',
+                    test_type: getRowValue(row, ['Type', 'Tipo']) || (getRowValue(row, ['Test']) ? 'Strength' : 'Unknown'),
+                    movement: getRowValue(row, ['Movement', 'Test', 'Movimiento']) || null,
+                    position: getRowValue(row, ['Position', 'Posición']) || null,
+                    direction: getRowValue(row, ['Direction', 'Dirección']) || null,
+                    left_value: parseFloat(getRowValue(row, ['L Max Force (N)', 'L Max ROM (°)', 'Left Max Force (N)', 'Izq']) || 0),
+                    right_value: parseFloat(getRowValue(row, ['R Max Force (N)', 'R Max ROM (°)', 'Right Max Force (N)', 'Der']) || 0),
+                    imbalance_pct: parseFloat(getRowValue(row, ['Force Asymmetry (%)', 'ROM Asymmetry (%)', 'Max Imbalance', 'Asymmetry', 'Asimetría']) || 0),
+                    left_rfd: parseFloat(getRowValue(row, ['L Max RFD (N/s)', 'L RFD (N/s)', 'RFD Izq']) || 0),
+                    right_rfd: parseFloat(getRowValue(row, ['R Max RFD (N/s)', 'R RFD (N/s)', 'RFD Der']) || 0),
+                    notes: getRowValue(row, ['Notes', 'notes', 'Notas', 'Observaciones']) || null,
+                    raw_metrics: row,
                     organization_id: organizationId
                 }
-            }).filter(Boolean)
+            }).filter(Boolean) as any[]
 
             // Deduplicate payload to avoid "ON CONFLICT DO UPDATE command cannot affect row a second time"
             const deduplicatedMap = new Map();
@@ -237,7 +257,7 @@ export default function ImportVALDClient() {
                         </div>
                         <div className="bg-card p-6 rounded-3xl border border-border shadow-md">
                             <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Pendientes de Mapeo</p>
-                            <p className="text-3xl font-black text-orange-500">{Array.from(new Set(rawData.map(r => r.Name || r.name))).length - matchedCount}</p>
+                            <p className="text-3xl font-black text-orange-500">{Array.from(new Set(rawData.map(getRowName).filter(Boolean))).length - matchedCount}</p>
                         </div>
                     </div>
 
@@ -262,8 +282,8 @@ export default function ImportVALDClient() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border/50">
-                                    {Array.from(new Set(rawData.map(r => r.Name || r.name))).map((csvName, idx) => {
-                                        const rows = rawData.filter(r => (r.Name || r.name) === csvName)
+                                    {Array.from(new Set(rawData.map(getRowName).filter(Boolean))).map((csvName, idx) => {
+                                        const rows = rawData.filter(r => getRowName(r) === csvName)
                                         const firstRow = rows[0]
                                         const dbId = playersMap[csvName]
                                         const dbPlayer = dbPlayers.find(p => p.id === dbId)
@@ -272,7 +292,7 @@ export default function ImportVALDClient() {
                                             <tr key={idx} className={`hover:bg-muted/20 transition-colors ${!dbId ? 'bg-orange-500/5' : ''}`}>
                                                 <td className="p-4">
                                                     <p className="font-bold text-sm">{csvName}</p>
-                                                    <p className="text-[10px] text-muted-foreground">{firstRow.ExternalId || 'Sin ID Externo'}</p>
+                                                    <p className="text-[10px] text-muted-foreground">{getRowValue(firstRow, ['ExternalId', 'External Id', 'ID Externo']) || 'Sin ID Externo'}</p>
                                                 </td>
                                                 <td className="p-4">
                                                     {dbId ? (
@@ -291,18 +311,18 @@ export default function ImportVALDClient() {
                                                     )}
                                                 </td>
                                                 <td className="p-4">
-                                                    <p className="text-xs font-bold">{firstRow.Movement || firstRow.Test || 'Varios'}</p>
+                                                    <p className="text-xs font-bold">{getRowValue(firstRow, ['Movement', 'Test', 'Movimiento']) || 'Varios'}</p>
                                                     <p className="text-[10px] text-muted-foreground italic">{rows.length} ejecuciones</p>
                                                 </td>
                                                 <td className="p-4 text-center font-mono font-bold text-xs">
-                                                    {parseFloat(firstRow['L Max Force (N)'] || firstRow['L Max ROM (°)'] || 0).toFixed(1)}
+                                                    {parseFloat(getRowValue(firstRow, ['L Max Force (N)', 'L Max ROM (°)', 'Left Max Force (N)', 'Izq']) || 0).toFixed(1)}
                                                 </td>
                                                 <td className="p-4 text-center font-mono font-bold text-xs">
-                                                    {parseFloat(firstRow['R Max Force (N)'] || firstRow['R Max ROM (°)'] || 0).toFixed(1)}
+                                                    {parseFloat(getRowValue(firstRow, ['R Max Force (N)', 'R Max ROM (°)', 'Right Max Force (N)', 'Der']) || 0).toFixed(1)}
                                                 </td>
                                                 <td className="p-4 text-center">
                                                     <div className="inline-block px-2 py-1 bg-muted rounded font-mono text-xs font-black">
-                                                        {firstRow['Force Asymmetry (%)'] || firstRow['ROM Asymmetry (%)'] || firstRow['Max Imbalance'] || '--'}
+                                                        {getRowValue(firstRow, ['Force Asymmetry (%)', 'ROM Asymmetry (%)', 'Max Imbalance', 'Asymmetry', 'Asimetría']) || '--'}
                                                     </div>
                                                 </td>
                                             </tr>

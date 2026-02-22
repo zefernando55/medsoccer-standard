@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { Bell, Clock, AlertTriangle, X, ChevronRight } from 'lucide-react'
-
 import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface Alert {
@@ -31,29 +30,36 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
 
     return (
         <>
-            <div className="card p-0 overflow-hidden flex flex-col h-full bg-card border-border">
-                <div className="p-4 border-b border-border flex justify-between items-center bg-muted/30">
-                    <h3 className="font-semibold text-foreground flex items-center gap-2">
-                        <Bell className="w-4 h-4 text-warning" />
-                        {showHistory ? t('alerts.history_title' as any) : t('alerts.today_title' as any)}
-                    </h3>
-                    {!showHistory && todayAlerts.length > 0 && (
-                        <span className="flex h-2 w-2 rounded-full bg-danger animate-pulse"></span>
-                    )}
+            <div className="premium-card p-0 overflow-hidden flex flex-col h-full bg-card/60 backdrop-blur-sm border-white/10">
+                <div className="p-6 border-b border-border/50 flex justify-between items-center bg-muted/20">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-amber-500/10 rounded-xl relative">
+                            <Bell className="w-5 h-5 text-amber-500" />
+                            {!showHistory && todayAlerts.length > 0 && (
+                                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-zinc-900 animate-pulse"></span>
+                            )}
+                        </div>
+                        <h3 className="text-sm font-black text-foreground uppercase tracking-widest opacity-80">
+                            {showHistory ? t('alerts.history_title' as any) : t('alerts.today_title' as any)}
+                        </h3>
+                    </div>
                     {showHistory && (
                         <button
                             onClick={() => setShowHistory(false)}
-                            className="text-[10px] font-bold text-primary uppercase tracking-wider hover:underline"
+                            className="text-[10px] font-black text-primary uppercase tracking-[0.2em] hover:text-primary/70 transition-colors"
                         >
                             {t('alerts.back_to_today' as any)}
                         </button>
                     )}
                 </div>
 
-                <div className="divide-y divide-border overflow-y-auto flex-1 h-[300px]">
+                <div className="divide-y divide-border/50 overflow-y-auto flex-1 h-[680px] custom-scrollbar">
                     {listToDisplay.length === 0 ? (
-                        <div className="p-8 text-center text-muted-foreground text-sm">
-                            {showHistory ? t('alerts.no_history' as any) : t('alerts.no_today' as any)}
+                        <div className="p-20 text-center text-muted-foreground flex flex-col items-center">
+                            <Bell className="w-20 h-20 mb-6 opacity-10" />
+                            <p className="text-sm font-black uppercase tracking-widest opacity-40">
+                                {showHistory ? t('alerts.no_history' as any) : t('alerts.no_today' as any)}
+                            </p>
                         </div>
                     ) : (
                         listToDisplay.map((alert, i) => {
@@ -61,15 +67,15 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                                 switch (type) {
                                     case 'discomfort':
                                     case 'injury':
-                                        return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-900/50'
+                                        return 'bg-red-500/10 text-red-600 border-red-500/20'
                                     case 'illness':
-                                        return 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 border-violet-200 dark:border-violet-900/50'
+                                        return 'bg-violet-500/10 text-violet-600 border-violet-500/20'
                                     case 'treatment_request':
-                                        return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-900/50'
+                                        return 'bg-amber-500/10 text-amber-600 border-amber-500/20'
                                     case 'training_request':
-                                        return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-900/50'
+                                        return 'bg-blue-500/10 text-blue-600 border-blue-500/20'
                                     default:
-                                        return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400 border-gray-200 dark:border-gray-700'
+                                        return 'bg-slate-500/10 text-slate-600 border-slate-500/20'
                                 }
                             }
 
@@ -77,34 +83,39 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                                 <div
                                     key={`${alert.id}-${i}`}
                                     onClick={() => setSelectedAlert(alert)}
-                                    className="p-4 flex gap-4 hover:bg-muted/50 transition-colors cursor-pointer group items-start"
+                                    className="p-6 flex gap-5 hover:bg-primary/5 transition-all cursor-pointer group items-center relative"
                                 >
-                                    <div className={`w-2 h-2 mt-2 rounded-full flex-shrink-0 ${alert.priority === 'high' ? 'bg-danger' :
-                                        alert.active === false ? 'bg-gray-300' : 'bg-warning'
+                                    <div className={`absolute left-0 w-1 h-0 group-hover:h-1/2 bg-primary transition-all duration-300 rounded-r-full`} />
+
+                                    <div className={`w-2.5 h-2.5 rounded-full shrink-0 shadow-sm ${alert.priority === 'high' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' :
+                                        alert.active === false ? 'bg-slate-300' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]'
                                         }`} />
+
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex justify-between items-start">
-                                            <div className="flex flex-col gap-1">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <div className="flex flex-col gap-2">
                                                 <div className="flex items-center gap-2">
-                                                    <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${getTypeStyle(alert.type)}`}>
+                                                    <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border shadow-sm ${getTypeStyle(alert.type)}`}>
                                                         {alert.title}
                                                     </span>
                                                     {alert.active === false && (
-                                                        <span className="text-[9px] uppercase font-bold text-success">{t('common.completed')}</span>
+                                                        <span className="text-[9px] uppercase font-black text-emerald-600 tracking-widest">{t('common.completed')}</span>
                                                     )}
                                                 </div>
-                                                <h4 className={`text-sm font-bold transition-colors truncate pr-2 ${alert.active === false ? 'text-muted-foreground font-medium' : 'text-foreground group-hover:text-primary'
+                                                <h4 className={`text-lg font-black tracking-tight transition-colors truncate pr-4 ${alert.active === false ? 'text-muted-foreground opacity-60' : 'text-foreground group-hover:text-primary'
                                                     }`}>
                                                     {alert.player}
                                                 </h4>
                                             </div>
-                                            <span className="text-[10px] text-muted-foreground flex items-center gap-1 flex-shrink-0 whitespace-nowrap font-bold">
-                                                <Clock className="w-3 h-3" /> {alert.date}
-                                            </span>
+                                            <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 shrink-0 font-black uppercase tracking-widest opacity-40">
+                                                <Clock className="w-3.5 h-3.5" /> {alert.date}
+                                            </div>
                                         </div>
-                                        <p className="text-xs text-muted-foreground mt-1 truncate font-medium">{alert.msg}</p>
+                                        <p className="text-xs text-muted-foreground line-clamp-1 font-medium opacity-70 group-hover:opacity-100 transition-opacity">{alert.msg}</p>
                                     </div>
-                                    <ChevronRight className="w-4 h-4 text-gray-300 self-center opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:bg-primary group-hover:text-white transition-all transform translate-x-2 group-hover:translate-x-0 duration-300">
+                                        <ChevronRight className="w-5 h-5" />
+                                    </div>
                                 </div>
                             )
                         })
@@ -112,62 +123,64 @@ export default function DashboardAlerts({ todayAlerts, historyAlerts }: Dashboar
                 </div>
 
                 {!showHistory ? (
-                    <div className="p-3 bg-muted/30 border-t border-border text-center">
+                    <div className="p-4 bg-muted/20 border-t border-border/50 text-center">
                         <button
                             onClick={() => setShowHistory(true)}
-                            className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+                            className="text-[10px] font-black text-primary uppercase tracking-[0.2em] hover:bg-primary/10 px-6 py-2 rounded-xl transition-all"
                         >
                             {t('alerts.view_full_history' as any)}
                         </button>
                     </div>
                 ) : (
-                    <div className="p-3 bg-muted/30 border-t border-border text-center">
-                        <p className="text-[10px] text-muted-foreground font-medium">{t('alerts.showing_last' as any)}</p>
+                    <div className="p-4 bg-muted/20 border-t border-border/50 text-center">
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] opacity-40">{t('alerts.showing_last' as any)}</p>
                     </div>
                 )}
             </div>
 
             {/* DETAIL MODAL */}
             {selectedAlert && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-                    <div className="bg-card text-card-foreground border border-border rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in-95">
-                        <div className="flex justify-between items-start mb-4">
-                            <div className="flex items-center gap-3">
-                                <div className={`p-2 rounded-lg 
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in" onClick={() => setSelectedAlert(null)}>
+                    <div className="bg-card text-card-foreground border border-white/10 rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-300 relative overflow-hidden" onClick={e => e.stopPropagation()}>
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-2xl pointer-events-none" />
+
+                        <div className="flex justify-between items-start mb-8 relative z-10">
+                            <div className="flex items-center gap-4">
+                                <div className={`p-4 rounded-[1.25rem] shadow-inner
                                     ${selectedAlert.type === 'discomfort' || selectedAlert.type === 'injury' ? 'bg-red-500/10 text-red-500' :
                                         selectedAlert.type === 'illness' ? 'bg-violet-500/10 text-violet-500' :
                                             selectedAlert.type === 'treatment_request' ? 'bg-amber-500/10 text-amber-500' :
                                                 selectedAlert.type === 'training_request' ? 'bg-blue-500/10 text-blue-500' :
                                                     'bg-slate-500/10 text-slate-500'}
                                 `}>
-                                    <AlertTriangle className="w-5 h-5" />
+                                    <AlertTriangle className="w-8 h-8" />
                                 </div>
                                 <div>
-                                    <h3 className="font-bold text-lg text-foreground">{selectedAlert.title}</h3>
-                                    <p className="text-sm text-muted-foreground font-bold">{selectedAlert.date}</p>
+                                    <h3 className="font-black text-2xl text-foreground tracking-tight">{selectedAlert.title}</h3>
+                                    <p className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-black opacity-40 mt-1">{selectedAlert.date}</p>
                                 </div>
                             </div>
-                            <button onClick={() => setSelectedAlert(null)} className="p-1 hover:bg-muted rounded-full">
-                                <X className="w-5 h-5 text-muted-foreground" />
+                            <button onClick={() => setSelectedAlert(null)} className="p-2 hover:bg-muted rounded-2xl transition-all">
+                                <X className="w-6 h-6 text-muted-foreground" />
                             </button>
                         </div>
 
-                        <div className="space-y-4">
-                            <div className="bg-muted/30 p-3 rounded-xl border border-border">
-                                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1">{t('common.player')}</p>
-                                <p className="font-bold text-foreground">{selectedAlert.player}</p>
+                        <div className="space-y-6 relative z-10">
+                            <div className="bg-primary/5 p-5 rounded-[1.5rem] border border-primary/10 shadow-inner">
+                                <p className="text-[10px] text-primary uppercase font-black tracking-[0.2em] mb-2 opacity-60 italic">{t('common.player')}</p>
+                                <p className="font-black text-xl text-foreground tracking-tight">{selectedAlert.player}</p>
                             </div>
 
-                            <div>
-                                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-2">{t('common.details')}</p>
-                                <div className="text-sm text-foreground leading-relaxed bg-muted/10 p-4 border border-border rounded-xl">
+                            <div className="bg-muted/30 p-6 rounded-[1.5rem] border border-border/50">
+                                <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em] mb-3 opacity-60 italic">{t('common.details')}</p>
+                                <div className="text-sm text-foreground leading-relaxed font-medium">
                                     {selectedAlert.fullDescription || selectedAlert.msg}
                                 </div>
                             </div>
 
                             <button
                                 onClick={() => setSelectedAlert(null)}
-                                className="w-full h-11 bg-primary text-primary-foreground rounded-xl font-bold transition-all hover:scale-[1.02] shadow-lg shadow-primary/20"
+                                className="w-full py-4 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-[1.02] shadow-xl shadow-primary/20 active:scale-95"
                             >
                                 {t('common.understood')}
                             </button>

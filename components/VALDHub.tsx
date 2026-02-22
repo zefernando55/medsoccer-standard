@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { useI18n } from '@/lib/i18n/I18nContext'
 import Link from 'next/link'
 import {
     Activity, ArrowLeft, TrendingUp, Shield,
@@ -56,16 +57,17 @@ interface VALDHubProps {
 }
 
 export default function VALDHub({ valdTests, players, organizationId }: VALDHubProps) {
+    const { t } = useI18n()
     const router = useRouter()
     const { can } = usePermissions()
     const [selectedMetric, setSelectedMetric] = useState<'max' | 'avg' | 'rfd' | 'impulse'>('max')
     const [aggMode, setAggMode] = useState<'max' | 'mean'>('max')
 
     const VALD_METRICS = [
-        { id: 'max', label: 'Pico / Max', key_l: 'left_value', key_r: 'right_value', team_key_l: 'left', team_key_r: 'right' },
-        { id: 'avg', label: 'Media', key_l: 'left_avg', key_r: 'right_avg', team_key_l: 'avg_left', team_key_r: 'avg_right' },
-        { id: 'rfd', label: 'RFD', key_l: 'left_rfd', key_r: 'right_rfd', team_key_l: 'avg_rfd_l', team_key_r: 'avg_rfd_r' },
-        { id: 'impulse', label: 'Impulso', key_l: 'left_impulse', key_r: 'right_impulse', team_key_l: 'avg_imp_l', team_key_r: 'avg_imp_r' },
+        { id: 'max', label: t('vald.peak_max'), key_l: 'left_value', key_r: 'right_value', team_key_l: 'left', team_key_r: 'right' },
+        { id: 'avg', label: t('vald.mean_mode'), key_l: 'left_avg', key_r: 'right_avg', team_key_l: 'avg_left', team_key_r: 'avg_right' },
+        { id: 'rfd', label: t('vald.rfd'), key_l: 'left_rfd', key_r: 'right_rfd', team_key_l: 'avg_rfd_l', team_key_r: 'avg_rfd_r' },
+        { id: 'impulse', label: t('vald.impulse'), key_l: 'left_impulse', key_r: 'right_impulse', team_key_l: 'avg_imp_l', team_key_r: 'avg_imp_r' },
     ]
 
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
@@ -157,12 +159,12 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
 
     const getMetricLabel = (test?: any) => {
         if (selectedMetric !== 'max') return VALD_METRICS.find(m => m.id === selectedMetric)?.label || ''
-        if (!test) return 'Pico / Max'
+        if (!test) return t('vald.peak_max')
         const type = (test.test_type || '').toUpperCase()
         const move = (test.movement || '').toUpperCase()
-        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => move.includes(m))) return 'Altura Salto'
-        if (type === 'ROM' || move.includes('ROM')) return 'Movilidad'
-        return 'Pico / Máximo'
+        if (type === 'JUMP' || ['CMJ', 'SJ', 'ABALAKOV', 'ABCMJ', 'SLDJ', 'DJ', 'DROP'].some(m => move.includes(m))) return t('vald.jump_height')
+        if (type === 'ROM' || move.includes('ROM')) return t('vald.mobility')
+        return t('vald.peak_max_short')
     }
 
     if (selectedMovement && movementDetails) {
@@ -190,7 +192,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-bold group"
                     >
                         <ArrowLeft className="group-hover:-translate-x-1 transition-transform" />
-                        Volver al Hub
+                        {t('vald.back_to_hub')}
                     </button>
 
                     {/* Parameter Selector */}
@@ -217,7 +219,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     <div>
                         <h1 className="text-4xl font-black text-foreground tracking-tight">{selectedMovement}</h1>
                         <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs mt-2">
-                            Análisis detallado de evolución y asimetrías
+                            {t('vald.detailed_analysis')}
                         </p>
                     </div>
                 </div>
@@ -228,20 +230,20 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                         <div className="flex items-center justify-between mb-8">
                             <h3 className="text-lg font-black flex items-center gap-2">
                                 <TrendingUp className="text-indigo-600" />
-                                Evolución del Equipo ({unit})
+                                {t('vald.team_evolution')} ({unit})
                             </h3>
                             <div className="flex gap-1 p-1 bg-muted rounded-xl">
                                 <button
                                     onClick={() => setAggMode('max')}
                                     className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-lg transition-all ${aggMode === 'max' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}
                                 >
-                                    Máximos
+                                    {t('vald.max_mode')}
                                 </button>
                                 <button
                                     onClick={() => setAggMode('mean')}
                                     className={`px-3 py-1.5 text-[10px] font-black uppercase rounded-lg transition-all ${aggMode === 'mean' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}
                                 >
-                                    Medios
+                                    {t('vald.mean_mode')}
                                 </button>
                             </div>
                         </div>
@@ -265,7 +267,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                             <Tooltip
                                                 contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
                                             />
-                                            <Bar dataKey="val" fill="#f97316" radius={[10, 10, 0, 0]} name={aggMode === 'max' ? "Máximo Equipo" : "Media Equipo"} />
+                                            <Bar dataKey="val" fill="#f97316" radius={[10, 10, 0, 0]} name={aggMode === 'max' ? t('vald.team_max') : t('vald.team_mean')} />
                                         </BarChart>
                                     ) : (
                                         <LineChart data={movementDetails.evolution}>
@@ -285,9 +287,9 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                                 contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
                                             />
                                             <Legend />
-                                            <Line type="monotone" dataKey="left" stroke="#3b82f6" strokeWidth={4} dot={{ r: 6 }} name="Promedio Izq" />
-                                            <Line type="monotone" dataKey="right" stroke="#f97316" strokeWidth={4} dot={{ r: 6 }} name="Promedio Der" />
-                                            <Line type="monotone" dataKey="val" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 4 }} name={aggMode === 'max' ? "Máximo Día" : "Media Día"} />
+                                            <Line type="monotone" dataKey="left" stroke="#3b82f6" strokeWidth={4} dot={{ r: 6 }} name={t('vald.avg_left')} />
+                                            <Line type="monotone" dataKey="right" stroke="#f97316" strokeWidth={4} dot={{ r: 6 }} name={t('vald.avg_right')} />
+                                            <Line type="monotone" dataKey="val" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 4 }} name={aggMode === 'max' ? t('vald.day_max') : t('vald.day_mean')} />
                                         </LineChart>
                                     )}
                                 </ResponsiveContainer>
@@ -302,30 +304,30 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     {/* Resumen Lateral */}
                     <div className="space-y-6">
                         <div className={`card p-6 rounded-[2rem] shadow-lg text-white ${isJump ? 'bg-blue-600 shadow-blue-500/20' : 'bg-orange-600 shadow-orange-500/20'}`}>
-                            <p className="text-[10px] font-black uppercase opacity-70 mb-1">Última Media Equipo</p>
+                            <p className="text-[10px] font-black uppercase opacity-70 mb-1">{t('vald.last_team_mean')}</p>
                             <p className="text-4xl font-black">{lastEvolution.right} {unit}</p>
                             {!isJump && (
                                 <div className="mt-4 flex items-center gap-2 text-xs font-bold bg-white/10 w-fit px-3 py-1 rounded-full">
-                                    <Activity size={14} /> Pierna Derecha
+                                    <Activity size={14} /> {t('vald.right_leg')}
                                 </div>
                             )}
                         </div>
 
                         {isJump && (
                             <div className="card bg-white p-6 rounded-[2rem] shadow-xl border border-border/50">
-                                <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Total Saltos / Mes</p>
+                                <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">{t('vald.total_jumps_month')}</p>
                                 <p className="text-4xl font-black text-foreground">{monthlyTestsCount}</p>
                                 <div className="mt-4 flex items-center gap-2 text-xs font-bold text-indigo-600 bg-indigo-50 w-fit px-3 py-1 rounded-full border border-indigo-100/50">
-                                    <Zap size={14} className="fill-indigo-600" /> Rendimiento Grupal
+                                    <Zap size={14} className="fill-indigo-600" /> {t('vald.group_performance')}
                                 </div>
                             </div>
                         )}
                         {!isJump && (
                             <div className="card bg-blue-600 text-white p-6 rounded-[2rem] shadow-lg shadow-blue-500/20">
-                                <p className="text-[10px] font-black uppercase opacity-70 mb-1">Asimetría Media</p>
+                                <p className="text-[10px] font-black uppercase opacity-70 mb-1">{t('vald.avg_asymmetry')}</p>
                                 <p className="text-4xl font-black">{lastEvolution.imbalance}%</p>
                                 <div className="mt-4 flex items-center gap-2 text-xs font-bold bg-white/10 w-fit px-3 py-1 rounded-full">
-                                    <Shield size={14} /> Alerta {lastEvolution.imbalance > 15 ? 'Crítica' : 'Normal'}
+                                    <Shield size={14} /> {t('vald.alert')} {lastEvolution.imbalance > 15 ? t('vald.critical') : t('vald.normal')}
                                 </div>
                             </div>
                         )}
@@ -337,30 +339,30 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     <div className="p-8 border-b border-border flex justify-between items-center bg-muted/30">
                         <h3 className="text-xl font-black flex items-center gap-3">
                             <LayoutGrid className="text-indigo-600" />
-                            Resultados Individuales
+                            {t('vald.individual_results')}
                         </h3>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
                             <thead className="bg-slate-50 dark:bg-slate-900/50 text-[10px] font-black uppercase tracking-widest text-slate-400 border-b border-border">
                                 <tr>
-                                    <th className="p-6 text-left">Jugador</th>
-                                    <th className="p-6 text-center">Fecha</th>
-                                    <th className="p-6 text-center">Movimiento</th>
+                                    <th className="p-6 text-left">{t('vald.player')}</th>
+                                    <th className="p-6 text-center">{t('vald.date')}</th>
+                                    <th className="p-6 text-center">{t('vald.movement')}</th>
                                     {isJump ? (
                                         <>
-                                            <th className="p-6 text-center">Pico (cm)</th>
-                                            <th className="p-6 text-center">Media (cm)</th>
+                                            <th className="p-6 text-center">{t('vald.peak')} (cm)</th>
+                                            <th className="p-6 text-center">{t('vald.mean')} (cm)</th>
                                         </>
                                     ) : (
                                         <>
-                                            <th className="p-6 text-center">Región / Tipo</th>
-                                            <th className="p-6 text-center">L / R (Pico)</th>
-                                            <th className="p-6 text-center">L / R (Media)</th>
-                                            <th className="p-6 text-center">Asimetría</th>
+                                            <th className="p-6 text-center">{t('vald.region_type')}</th>
+                                            <th className="p-6 text-center">{t('vald.l_r_peak')}</th>
+                                            <th className="p-6 text-center">{t('vald.l_r_mean')}</th>
+                                            <th className="p-6 text-center">{t('vald.asymmetry_short')}</th>
                                         </>
                                     )}
-                                    <th className="p-6 text-center">Dispositivo</th>
+                                    <th className="p-6 text-center">{t('vald.device_short')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/50">
@@ -381,7 +383,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                                         {player?.number || '?'}
                                                     </div>
                                                     <div>
-                                                        <p className="font-black text-sm group-hover:text-indigo-600 transition-colors uppercase">{player?.name || 'Desconocido'}</p>
+                                                        <p className="font-black text-sm group-hover:text-indigo-600 transition-colors uppercase">{player?.name || t('vald.unknown')}</p>
                                                     </div>
                                                 </div>
                                             </td>
@@ -455,7 +457,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                 <div>
                                     <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
                                         <Activity className="text-indigo-600" />
-                                        FICHA VALD - {selectedTest.device}
+                                        {t('vald.vald_record')} - {selectedTest.device}
                                     </h2>
                                     <p className="text-sm font-bold text-slate-500 uppercase tracking-widest mt-1">
                                         {new Date(selectedTest.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -472,7 +474,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                             <div className="flex-1 overflow-y-auto p-10 space-y-8">
                                 <div className="bg-slate-50 dark:bg-slate-900/50 p-8 rounded-[2rem] border border-border">
                                     <h3 className="text-xs font-black uppercase text-indigo-600 mb-6 flex items-center gap-2 tracking-widest">
-                                        Resultados Detallados - {selectedTest.movement}
+                                        {t('vald.detailed_results')} - {selectedTest.movement}
                                     </h3>
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                                         {selectedTest.raw_metrics ? (
@@ -505,7 +507,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                     onClick={() => setSelectedTest(null)}
                                     className="px-8 py-3 bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-sm hover:scale-105 transition-all"
                                 >
-                                    Cerrar Ficha
+                                    {t('vald.close_record')}
                                 </button>
                             </div>
                         </div>
@@ -524,7 +526,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                     </div>
                     <div>
                         <h1 className="text-5xl font-black text-foreground tracking-tighter">VALD HUB</h1>
-                        <p className="text-muted-foreground font-semibold text-lg">Central de Inteligencia Bio-mecánica</p>
+                        <p className="text-muted-foreground font-semibold text-lg">{t('vald.hub_title')}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -542,7 +544,7 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-bold group bg-card px-6 py-3 rounded-2xl border border-border shadow-sm hover:shadow-md"
                     >
                         <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-                        Valoraciones
+                        {t('vald.back_to_assessments')}
                     </Link>
                 </div>
             </div>
@@ -583,16 +585,16 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                 </div>
                                 <div className={lastTest.device === 'Dynamo' ? '' : 'text-white'}>
                                     <p className="text-sm font-black">{tests.length} </p>
-                                    <p className={`text-[10px] font-bold uppercase ${lastTest.device === 'Dynamo' ? 'text-muted-foreground' : 'text-white/60'}`}>Registros</p>
+                                    <p className={`text-[10px] font-bold uppercase ${lastTest.device === 'Dynamo' ? 'text-muted-foreground' : 'text-white/60'}`}>{t('vald.records')}</p>
                                 </div>
                                 <div className={`ml-auto flex items-center gap-1 text-xs font-black group-hover:translate-x-1 transition-transform ${lastTest.device === 'Dynamo' ? 'text-indigo-600' : 'text-white'}`}>
-                                    VER <ChevronRight size={14} />
+                                    {t('vald.view')} <ChevronRight size={14} />
                                 </div>
                             </div>
 
                             <div className={`mt-6 pt-6 border-t ${lastTest.device === 'Dynamo' ? 'border-border/50' : 'border-white/10'}`}>
                                 <div className="flex justify-between items-center">
-                                    <p className={`text-[10px] font-black uppercase ${lastTest.device === 'Dynamo' ? 'text-muted-foreground' : 'text-white/60'}`}>Asimetría Media</p>
+                                    <p className={`text-[10px] font-black uppercase ${lastTest.device === 'Dynamo' ? 'text-muted-foreground' : 'text-white/60'}`}>{t('vald.avg_asymmetry')}</p>
                                     <span className={`text-sm font-black ${avgImbalance > 15 ? (lastTest.device === 'Dynamo' ? 'text-red-500' : 'text-rose-200') : (lastTest.device === 'Dynamo' ? 'text-emerald-500' : 'text-white')}`}>
                                         {avgImbalance.toFixed(2)}%
                                     </span>
@@ -605,11 +607,11 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                 {movements.length === 0 && (
                     <div className="col-span-full py-20 text-center bg-card rounded-[3rem] border-2 border-dashed border-border">
                         <Activity className="w-16 h-16 text-muted mx-auto mb-4" />
-                        <h3 className="text-xl font-black text-foreground">No hay datos de VALD sincronizados</h3>
-                        <p className="text-muted-foreground mt-2">Configura la API o importa tests mediante CSV para empezar.</p>
+                        <h3 className="text-xl font-black text-foreground">{t('vald.no_sync_data')}</h3>
+                        <p className="text-muted-foreground mt-2">{t('vald.config_desc')}</p>
                         {can('settings', 'read') && (
                             <Link href="/settings/integrations" className="inline-block mt-8 bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black text-sm">
-                                Configurar Integración
+                                {t('vald.config_btn')}
                             </Link>
                         )}
                     </div>

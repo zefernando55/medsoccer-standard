@@ -1,13 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Filter, X, Activity, Calendar } from 'lucide-react'
+import { Plus, Filter, X, Activity, Calendar, FileText, TrendingUp, PieChart as PieChartIcon, Search, User } from 'lucide-react'
 import Image from 'next/image'
 import TreatmentForm from './TreatmentForm'
 import TreatmentCalendar from './TreatmentCalendar'
 import { formatTime } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, CartesianGrid } from 'recharts'
 import { PermissionGate } from '@/components/PermissionGate'
 import PhysioReport from '@/components/physiotherapy/PhysioReport'
 import { useI18n } from '@/lib/i18n/I18nContext'
@@ -16,9 +16,10 @@ interface TreatmentsPageClientProps {
     treatments: any[]
     activeInjuries: any[]
     players: any[]
+    organizationId: string
 }
 
-export default function TreatmentsPageClient({ treatments, activeInjuries, players }: TreatmentsPageClientProps) {
+export default function TreatmentsPageClient({ treatments, activeInjuries, players, organizationId }: TreatmentsPageClientProps) {
     const { t } = useI18n()
     const [filter, setFilter] = useState<'day' | 'week' | 'month' | 'all'>('week')
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
@@ -28,35 +29,29 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
     const [editingTreatment, setEditingTreatment] = useState<any>(null)
     const [initialDate, setInitialDate] = useState<string | undefined>(undefined)
     const [staffList, setStaffList] = useState<any[]>([])
+    const [mounted, setMounted] = useState(false)
 
     const supabase = createClient()
 
     useEffect(() => {
+        setMounted(true)
         loadStaff()
     }, [])
 
     const loadStaff = async () => {
         try {
-            console.log('Loading staff list...')
             const { data, error } = await supabase
                 .from('staff')
                 .select('id, first_name, last_name, role, photo_url')
+                .eq('organization_id', organizationId)
                 .eq('active', true)
                 .order('first_name')
-
-            if (error) {
-                console.error('Error loading staff:', error)
-                return
-            }
-
-            console.log('Staff loaded:', data?.length || 0, 'records')
             if (data) setStaffList(data)
         } catch (err) {
             console.error('Unexpected error loading staff:', err)
         }
     }
 
-    // --- Filter Logic ---
     const getFilteredTreatments = () => {
         const now = new Date()
         const todayStr = now.toISOString().split('T')[0]
@@ -64,69 +59,57 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
         return treatments.filter(t => {
             const matchesPlayer = !selectedPlayerId || t.player_id === selectedPlayerId;
             if (!matchesPlayer) return false;
-
             const matchesPhysio = !selectedPhysioId || t.staff_id === selectedPhysioId || t.fisio_id === selectedPhysioId;
             if (!matchesPhysio) return false;
 
             const tDate = new Date(t.treatment_date)
-            const tDateStr = t.treatment_date.split('T')[0] // Assuming YYYY-MM-DD
+            const tDateStr = t.treatment_date.split('T')[0]
 
-            if (filter === 'day') {
-                return tDateStr === todayStr
-            }
+            if (filter === 'day') return tDateStr === todayStr
             if (filter === 'week') {
                 const oneWeekAgo = new Date()
                 oneWeekAgo.setDate(now.getDate() - 7)
                 return tDate >= oneWeekAgo
             }
-            if (filter === 'month') {
-                return tDate.getMonth() === now.getMonth() && tDate.getFullYear() === now.getFullYear()
-            }
+            if (filter === 'month') return tDate.getMonth() === now.getMonth() && tDate.getFullYear() === now.getFullYear()
             return true
         })
     }
 
     const filteredData = getFilteredTreatments()
 
-    // --- Chart Data Preparation ---
-    const getBarData = () => {
+    const barData = (() => {
         const counts: Record<string, number> = {}
         filteredData.forEach(t => {
             const date = new Date(t.treatment_date)
-            let key = ''
-            if (filter === 'all' || filter === 'month') {
-                key = date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-            } else {
-                key = date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' })
-            }
+            const key = (filter === 'all' || filter === 'month')
+                ? date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+                : date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' })
             counts[key] = (counts[key] || 0) + 1
         })
         return Object.entries(counts).map(([name, value]) => ({ name, value }))
-    }
-    const barData = getBarData()
+    })()
 
-    // 2. Zone Distribution (Pie)
-    const getZoneData = () => {
+    const pieData = (() => {
         const counts: Record<string, number> = {}
         filteredData.forEach(t => {
             const zone = t.body_zone || 'General'
             counts[zone] = (counts[zone] || 0) + 1
         })
-        return Object.entries(counts)
-            .map(([name, value]) => ({ name, value }))
-            .sort((a, b) => b.value - a.value)
-            .slice(0, 5) // Top 5
-    }
-    const pieData = getZoneData()
-    const PIE_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
+        return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5)
+    })()
 
-    // --- Formatters ---
+    const PIE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+
     const IntensityBadge = ({ intensity }: { intensity: string }) => {
-        const colors = { baja: 'bg-emerald-500/10 text-emerald-500', media: 'bg-yellow-500/10 text-yellow-500', alta: 'bg-red-500/10 text-red-500' }
-        return <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${colors[intensity as keyof typeof colors] || 'bg-muted'}`}>{intensity}</span>
+        const colors = {
+            baja: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+            media: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+            alta: 'bg-red-500/10 text-red-500 border-red-500/20'
+        }
+        return <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border shadow-sm ${colors[intensity as keyof typeof colors] || 'bg-slate-500/10 text-slate-500 border-slate-500/20'}`}>{intensity}</span>
     }
 
-    // --- Handlers ---
     const handleAdd = (date?: string) => {
         setEditingTreatment(null)
         setInitialDate(date || new Date().toISOString().split('T')[0])
@@ -139,12 +122,8 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
         setIsModalOpen(true)
     }
 
-
-    // --- Alerts Logic ---
     const alerts = (() => {
         const result: Array<{ type: 'warning' | 'info'; message: string }> = []
-
-        // Rule 1: > 4 players treated for same zone
         const zonePlayerCounts: Record<string, Set<string>> = {}
         filteredData.forEach(t => {
             const zone = t.body_zone
@@ -152,206 +131,204 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
             if (!zonePlayerCounts[zone]) zonePlayerCounts[zone] = new Set()
             zonePlayerCounts[zone].add(t.player_id)
         })
-
         Object.entries(zonePlayerCounts).forEach(([zone, pSet]) => {
-            if (pSet.size > 4) {
-                result.push({
-                    type: 'warning',
-                    message: `${t('common.alert') || 'Alerta'}: >4 tratados de ${zone} (${pSet.size})`
-                })
-            }
+            if (pSet.size > 4) result.push({ type: 'warning', message: `${t('common.alert') || 'Alerta'}: >4 tratados de ${zone} (${pSet.size})` })
         })
-
-        // Rule 2: Player treated for same zone 3+ days
         const playerZoneDays: Record<string, Record<string, Set<string>>> = {}
-
         filteredData.forEach(t => {
             if (!t.player_id || !t.body_zone) return
             const dateStr = t.treatment_date.split('T')[0]
-
             if (!playerZoneDays[t.player_id]) playerZoneDays[t.player_id] = {}
             if (!playerZoneDays[t.player_id][t.body_zone]) playerZoneDays[t.player_id][t.body_zone] = new Set()
-
             playerZoneDays[t.player_id][t.body_zone].add(dateStr)
         })
-
         Object.entries(playerZoneDays).forEach(([playerId, zones]) => {
             const player = players.find(p => p.id === playerId)
-            const playerName = player ? player.name.split(' ')[0] : 'Unknown'
-
+            const playerName = player ? player.name.split(' ')[0] : 'Jugador'
             Object.entries(zones).forEach(([zone, days]) => {
-                if (days.size >= 3) {
-                    result.push({
-                        type: 'info',
-                        message: `${playerName}: ${days.size} días con ${zone}`
-                    })
-                }
+                if (days.size >= 3) result.push({ type: 'info', message: `${playerName}: ${days.size} días con ${zone}` })
             })
         })
-
         return result
     })()
 
     return (
-        <div className="space-y-8 animate-fade-in pb-10">
+        <div className="space-y-8 animate-fade-in pb-12">
+            {/* Header */}
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6 glass p-8 rounded-[2.5rem] shadow-xl border-white/20 dark:border-white/5 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -mr-32 -mt-32 blur-3xl pointer-events-none" />
 
-            {/* Header & Filter */}
-            <div className="flex flex-col gap-4">
-                {/* Title and New Button */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-3xl font-bold text-foreground">{t('treatments.page_title')}</h1>
-                        <p className="text-muted-foreground mt-1">{t('treatments.subtitle')}</p>
+                <div className="relative z-10">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-primary/10 rounded-xl">
+                            <Activity className="text-primary w-6 h-6" />
+                        </div>
+                        <h1 className="text-3xl font-black text-foreground tracking-tight">{t('treatments.page_title')}</h1>
                     </div>
+                    <p className="text-muted-foreground text-sm font-medium mt-1 ml-11 opacity-80">
+                        {t('treatments.subtitle')}
+                    </p>
+                </div>
 
+                <div className="relative z-10 flex gap-4">
+                    <button
+                        onClick={() => setIsReportOpen(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-white/50 dark:bg-zinc-800/50 backdrop-blur-md text-foreground border border-white/20 rounded-xl font-black text-[9px] uppercase tracking-widest hover:bg-white/80 dark:hover:bg-zinc-800 transition-all shadow-sm active:scale-95"
+                    >
+                        <FileText className="w-4 h-4 text-primary" />
+                        {t('treatments.reports_btn')}
+                    </button>
                     <PermissionGate resource="treatments" action="create">
                         <button
                             onClick={() => handleAdd()}
-                            className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-8 py-3.5 h-14 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-semibold text-lg"
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white rounded-xl transition-all shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 font-black text-[10px] uppercase tracking-widest"
                         >
-                            <Plus className="w-6 h-6" />
-                            <span className="hidden sm:inline">{t('treatments.list.new_record')}</span>
+                            <Plus className="h-4 w-4" />
+                            {t('treatments.list.new_record')}
                         </button>
                     </PermissionGate>
                 </div>
-
-                {/* Centered Filters */}
-                <div className="flex flex-col md:flex-row items-center justify-center gap-3">
-                    {/* Physiotherapist Filter */}
-                    <div className="bg-card p-1 rounded-xl shadow-sm border border-border flex overflow-x-auto">
-                        <button
-                            onClick={() => setSelectedPhysioId(null)}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 ${!selectedPhysioId
-                                ? 'bg-purple-600 text-white shadow-md'
-                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                                }`}
-                        >
-                            <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden">
-                                <Activity className="w-4 h-4" />
-                            </div>
-                            <span>{t('common.all')}</span>
-                        </button>
-                        {staffList.filter(s => s.role?.toLowerCase().includes('fisio')).map(physio => (
-                            <button
-                                key={physio.id}
-                                onClick={() => setSelectedPhysioId(physio.id === selectedPhysioId ? null : physio.id)}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 ${selectedPhysioId === physio.id
-                                    ? 'bg-purple-600 text-white shadow-md'
-                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                                    }`}
-                            >
-                                <div className="w-6 h-6 rounded-full overflow-hidden border-2 border-border shadow-sm bg-muted relative">
-                                    {physio.photo_url ? (
-                                        <Image src={physio.photo_url} alt={physio.first_name} fill className="object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-muted-foreground font-bold text-[10px]">
-                                            {physio.first_name.charAt(0)}{physio.last_name.charAt(0)}
-                                        </div>
-                                    )}
-                                </div>
-                                <span>{physio.first_name}</span>
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Filter Tabs */}
-                    <div className="bg-card p-1 rounded-xl shadow-sm border border-border flex overflow-x-auto">
-                        {[
-                            { id: 'day', label: t('treatments.filters.today') },
-                            { id: 'week', label: t('treatments.filters.week') },
-                            { id: 'month', label: t('treatments.filters.month') },
-                            { id: 'all', label: t('treatments.filters.all') }
-                        ].map((tab) => (
-                            <button
-                                key={tab.id}
-                                onClick={() => setFilter(tab.id as any)}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${filter === tab.id
-                                    ? 'bg-primary text-white shadow-md'
-                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                                    }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Report Button */}
-                    <button
-                        onClick={() => setIsReportOpen(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg text-slate-600 dark:text-slate-300 font-bold text-sm hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all shadow-sm"
-                    >
-                        <Activity className="w-4 h-4 text-primary/50" />
-                        {t('treatments.reports_btn')}
-                    </button>
-                </div>
             </div>
 
-            {/* Player Filter Bar */}
-            <div className="flex flex-col gap-3">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-2">{t('players.filter_by_player')}</p>
-                <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
-                    <button
-                        onClick={() => setSelectedPlayerId(null)}
-                        className={`flex flex-col items-center gap-2 min-w-[80px] p-2 rounded-2xl transition-all border-2 ${!selectedPlayerId ? 'bg-primary/5 border-primary shadow-sm' : 'bg-card border-transparent hover:bg-muted'}`}
-                    >
-                        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
-                            <Activity className="w-6 h-6 rotate-45" />
+            {/* Filter Section */}
+            <div className="flex flex-col gap-6">
+                <div className="flex flex-col md:flex-row items-center justify-between gap-6 px-2">
+                    {/* Time Tabs */}
+                    <div className="bg-muted/30 p-1.5 rounded-2xl border border-border/50 shadow-inner flex overflow-x-auto no-scrollbar">
+                        {['day', 'week', 'month', 'all'].map((tab) => (
+                            <button
+                                key={tab}
+                                onClick={() => setFilter(tab as any)}
+                                className={`px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${filter === tab
+                                    ? 'bg-white dark:bg-zinc-800 text-primary shadow-lg scale-105'
+                                    : 'text-muted-foreground hover:text-foreground opacity-60'}`}
+                            >
+                                {t(`treatments.filters.${tab}` as any)}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 px-2">
+                    {/* Staff Filter */}
+                    <div className="premium-card p-4 bg-card/40 backdrop-blur-sm shadow-sm overflow-hidden flex flex-col h-[140px]">
+                        <div className="flex items-center gap-2 mb-4 px-2">
+                            <User className="w-3.5 h-3.5 text-primary/50" />
+                            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-40">{t('staff.filters_title' as any) || "STAFF"}</span>
                         </div>
-                        <span className="text-[10px] font-bold uppercase truncate w-full text-center">{t('common.all')}</span>
-                    </button>
-                    {players.map(player => (
-                        <button
-                            key={player.id}
-                            onClick={() => setSelectedPlayerId(player.id === selectedPlayerId ? null : player.id)}
-                            className={`flex flex-col items-center gap-2 min-w-[80px] p-2 rounded-2xl transition-all border-2 ${selectedPlayerId === player.id ? 'bg-primary/5 border-primary shadow-sm' : 'bg-card border-transparent hover:bg-muted'}`}
-                        >
-                            <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-border shadow-sm bg-muted relative">
-                                {player.photo_url ? (
-                                    <Image src={player.photo_url} alt={player.name} fill className="object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground font-bold text-sm">
-                                        {player.name.charAt(0)}
+                        <div className="flex-1 overflow-x-auto no-scrollbar flex items-center gap-3 px-1">
+                            <button
+                                onClick={() => setSelectedPhysioId(null)}
+                                className={`flex flex-col items-center gap-2 min-w-[70px] p-2 rounded-2xl transition-all duration-300 border-2 ${!selectedPhysioId ? 'bg-primary/5 border-primary shadow-lg' : 'bg-transparent border-transparent hover:bg-muted/40'}`}
+                            >
+                                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                                    <Activity className="w-6 h-6" />
+                                </div>
+                                <span className="text-[9px] font-black uppercase tracking-tight">{t('common.all')}</span>
+                            </button>
+                            {staffList.filter(s => s.role?.toLowerCase().includes('fisio') || s.role?.toLowerCase().includes('staff')).map(physio => (
+                                <button
+                                    key={physio.id}
+                                    onClick={() => setSelectedPhysioId(physio.id === selectedPhysioId ? null : physio.id)}
+                                    className={`flex flex-col items-center gap-2 min-w-[70px] p-2 rounded-2xl transition-all duration-300 border-2 ${selectedPhysioId === physio.id ? 'bg-primary/5 border-primary shadow-lg' : 'bg-transparent border-transparent hover:bg-muted/40'}`}
+                                >
+                                    <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white dark:border-zinc-800 shadow-sm relative">
+                                        {physio.photo_url ? (
+                                            <Image src={physio.photo_url} alt={physio.first_name} fill className="object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full bg-muted flex items-center justify-center text-primary/40 font-black text-[10px]">
+                                                {physio.first_name.charAt(0)}{physio.last_name.charAt(0)}
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
-                            <span className="text-[10px] font-bold uppercase truncate w-full text-center leading-tight">
-                                {player.name.split(' ')[0]}
-                            </span>
-                        </button>
-                    ))}
+                                    <span className="text-[9px] font-black uppercase tracking-tight w-full text-center truncate">{physio.first_name}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Player Filter */}
+                    <div className="premium-card p-4 bg-card/40 backdrop-blur-sm shadow-sm overflow-hidden flex flex-col h-[140px]">
+                        <div className="flex items-center gap-2 mb-4 px-2">
+                            <Search className="w-3.5 h-3.5 text-primary/50" />
+                            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-40">{t('players.filter_by_player')}</span>
+                        </div>
+                        <div className="flex-1 overflow-y-auto no-scrollbar grid grid-cols-4 sm:grid-cols-6 gap-2 px-1 pb-2">
+                            <button
+                                onClick={() => setSelectedPlayerId(null)}
+                                className={`flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl transition-all duration-300 border ${!selectedPlayerId ? 'bg-primary/10 border-primary/40' : 'bg-transparent border-transparent hover:bg-muted/40'}`}
+                            >
+                                <Activity className="w-4 h-4 text-primary/50" />
+                                <span className="text-[8px] font-black uppercase tracking-tight">{t('common.all')}</span>
+                            </button>
+                            {players.map(player => (
+                                <button
+                                    key={player.id}
+                                    onClick={() => setSelectedPlayerId(player.id === selectedPlayerId ? null : player.id)}
+                                    className={`flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl transition-all duration-300 border ${selectedPlayerId === player.id ? 'bg-primary/10 border-primary/40' : 'bg-transparent border-transparent hover:bg-muted/40'}`}
+                                >
+                                    <div className="w-10 h-10 rounded-full overflow-hidden border border-white dark:border-zinc-700 shadow-sm bg-muted relative">
+                                        {player.photo_url ? (
+                                            <Image src={player.photo_url} alt={player.name} fill className="object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center text-muted-foreground font-black text-xs">{player.name.charAt(0)}</div>
+                                        )}
+                                    </div>
+                                    <span className="text-[8px] font-black uppercase tracking-tight w-full text-center truncate">{player.name.split(' ')[0]}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            {/* Charts Section */}
+            {/* Charts Row */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                {/* Chart 1: Volume */}
-                <div className="card bg-card text-card-foreground p-6 shadow-sm rounded-xl border border-border flex flex-col h-80">
-                    <h3 className="font-bold mb-6 flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-primary/50" />
+                <div className="premium-card p-6 h-80 flex flex-col bg-card/60 backdrop-blur-sm">
+                    <h3 className="text-[10px] font-black text-muted-foreground mb-6 uppercase tracking-[0.2em] flex items-center gap-2 opacity-40">
+                        <TrendingUp className="w-4 h-4 text-primary" />
                         {t('treatments.charts.volume')}
                     </h3>
                     <div className="flex-1 min-h-0">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={barData}>
-                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} interval={0} />
-                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
+                            <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="volGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="#3b82f6" stopOpacity={1} />
+                                        <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.6} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
+                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} interval={0} dy={5} />
+                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
                                 <Tooltip
-                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
-                                    itemStyle={{ color: '#0f172a' }}
-                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
-                                    cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
+                                    cursor={{ fill: 'transparent' }}
+                                    content={({ active, payload, label }) => {
+                                        if (active && payload && payload.length) {
+                                            return (
+                                                <div className="bg-background/90 backdrop-blur-2xl border border-white/20 p-4 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] animate-in zoom-in duration-300">
+                                                    <p className="text-[10px] font-black text-muted-foreground uppercase mb-2 tracking-[0.2em]">{label}</p>
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-3 h-3 rounded-full bg-primary shadow-[0_0_12px_rgba(59,130,246,0.8)] animate-pulse" />
+                                                        <p className="text-xl font-black tracking-tight text-foreground">
+                                                            {payload[0].value} <span className="text-[10px] uppercase text-muted-foreground font-bold">{t('treatments.label' as any)}</span>
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )
+                                        }
+                                        return null
+                                    }}
                                 />
-                                <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} barSize={20} />
+                                <Bar dataKey="value" fill="url(#volGrad)" radius={[6, 6, 2, 2]} barSize={24} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
-                {/* Chart 2: Zones */}
-                <div className="card bg-card text-card-foreground p-6 shadow-sm rounded-xl border border-border flex flex-col h-80">
-                    <h3 className="font-bold mb-6 flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-purple-500" />
+                <div className="premium-card p-6 h-80 flex flex-col bg-card/60 backdrop-blur-sm">
+                    <h3 className="text-[10px] font-black text-muted-foreground mb-6 uppercase tracking-[0.2em] flex items-center gap-2 opacity-40">
+                        <PieChartIcon className="w-4 h-4 text-purple-500" />
                         {t('treatments.charts.zones')}
                     </h3>
                     <div className="flex-1 min-h-0">
@@ -359,48 +336,56 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                             <PieChart>
                                 <Pie
                                     data={pieData}
-                                    innerRadius={50}
-                                    outerRadius={70}
-                                    paddingAngle={5}
+                                    innerRadius={60}
+                                    outerRadius={85}
+                                    paddingAngle={8}
                                     dataKey="value"
+                                    stroke="none"
                                 >
                                     {pieData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} className="hover:opacity-80 transition-opacity outline-none" />
                                     ))}
                                 </Pie>
                                 <Tooltip
-                                    contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', backgroundColor: 'white', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '12px' }}
-                                    itemStyle={{ color: '#0f172a' }}
-                                    labelStyle={{ color: '#0f172a', fontWeight: 'bold', marginBottom: '4px' }}
+                                    content={({ active, payload }) => {
+                                        if (active && payload && payload.length) {
+                                            return (
+                                                <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-2 rounded-xl shadow-xl">
+                                                    <p className="text-[9px] font-black uppercase text-muted-foreground mb-1 tracking-widest">{payload[0].name}</p>
+                                                    <p className="text-sm font-black text-primary">{payload[0].value}</p>
+                                                </div>
+                                            )
+                                        }
+                                        return null
+                                    }}
                                 />
-                                <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px' }} />
+                                <Legend verticalAlign="bottom" align="center" iconType="circle" formatter={(value) => <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest opacity-60 ml-1">{value}</span>} />
                             </PieChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
-                {/* New: Alerts Card */}
-                <div className="card bg-card text-card-foreground p-6 shadow-sm rounded-xl border border-border flex flex-col h-80">
-                    <h3 className="font-bold mb-4 flex items-center gap-2 text-red-500">
-                        <Activity className="w-4 h-4" />
+                <div className="premium-card p-6 h-80 flex flex-col bg-card/60 backdrop-blur-sm border-red-500/10 hover:border-red-500/20 shadow-red-500/5">
+                    <h3 className="text-[10px] font-black mb-6 flex items-center gap-2 text-red-500 uppercase tracking-[0.2em]">
+                        <Activity className="w-4 h-4 animate-bell" />
                         {t('common.alerts')}
                     </h3>
-                    <div className="flex-1 overflow-y-auto pr-2 space-y-3 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto pr-1 space-y-3 custom-scrollbar">
                         {alerts.length > 0 ? (
                             alerts.map((alert, idx) => (
-                                <div key={idx} className={`p-3 rounded-lg border flex items-start gap-3 ${alert.type === 'warning' ? 'bg-red-50 border-red-100 text-red-700 dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300' : 'bg-blue-50 border-blue-100 text-blue-700 dark:bg-blue-900/20 dark:border-blue-900/50 dark:text-blue-300'}`}>
-                                    <div className={`mt-0.5 p-1 rounded-full ${alert.type === 'warning' ? 'bg-red-200 dark:bg-red-800' : 'bg-blue-200 dark:bg-blue-800'}`}>
-                                        <Activity className="w-3 h-3" />
+                                <div key={idx} className={`p-4 rounded-3xl border flex items-start gap-4 transition-all duration-300 ${alert.type === 'warning' ? 'bg-red-500/5 border-red-500/10 text-red-700 dark:text-red-300' : 'bg-blue-500/5 border-blue-500/10 text-blue-700 dark:text-blue-300'}`}>
+                                    <div className={`mt-0.5 p-2.5 rounded-2xl shadow-sm ${alert.type === 'warning' ? 'bg-white/80 dark:bg-red-900/30 text-red-500 shadow-red-500/10' : 'bg-white/80 dark:bg-blue-900/30 text-blue-500 shadow-blue-500/10'}`}>
+                                        <Activity className="w-3.5 h-3.5" />
                                     </div>
-                                    <p className="text-xs font-semibold leading-relaxed">
+                                    <p className="text-[11px] font-black leading-snug uppercase tracking-tight">
                                         {alert.message}
                                     </p>
                                 </div>
                             ))
                         ) : (
-                            <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50">
-                                <Activity className="w-8 h-8 mb-2 stroke-1" />
-                                <p className="text-xs">{t('common.no_alerts')}</p>
+                            <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-10">
+                                <Activity className="w-16 h-16 mb-4" />
+                                <p className="text-[10px] font-black uppercase tracking-[0.3em]">{t('common.no_alerts')}</p>
                             </div>
                         )}
                     </div>
@@ -408,63 +393,70 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
             </div>
 
             {/* Calendar Integration */}
-            <TreatmentCalendar
-                treatments={treatments}
-                view={filter} // Pass filter directly
-                onDateClick={(date) => handleAdd(date)}
-                onEventClick={(t) => handleEdit(t)}
-                onViewChange={(newView) => setFilter(newView)}
-            />
+            <div className="premium-card p-8 bg-card/60 backdrop-blur-sm">
+                <TreatmentCalendar
+                    treatments={treatments}
+                    view={filter}
+                    onDateClick={(date) => handleAdd(date)}
+                    onEventClick={(t) => handleEdit(t)}
+                    onViewChange={(newView) => setFilter(newView)}
+                />
+            </div>
 
-            {/* Latest Treatments List */}
-            <div className="card bg-card text-card-foreground shadow-sm rounded-xl border border-border relative overflow-hidden">
-                <div className="p-6 border-b border-border">
-                    <h2 className="text-xl font-bold text-foreground">{t('treatments.list.title')}</h2>
-                    <p className="text-xs text-muted-foreground mt-1">{filteredData.length} {t('treatments.list.records_found')}</p>
+            {/* Latest Treatments Table */}
+            <div className="premium-card overflow-hidden bg-white/60 dark:bg-zinc-900/60 backdrop-blur-xl border-white/20 dark:border-white/5">
+                <div className="p-8 border-b border-border/50 flex justify-between items-center bg-muted/20">
+                    <div>
+                        <h2 className="text-xl font-black text-foreground tracking-tight uppercase tracking-[0.05em]">{t('treatments.list.title')}</h2>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase opacity-40 mt-1 tracking-widest">{filteredData.length} {t('treatments.list.records_found')}</p>
+                    </div>
                 </div>
 
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead className="bg-muted/30">
                             <tr>
-                                <th className="py-4 px-6 text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('treatments.table.player')}</th>
-                                <th className="py-4 px-6 text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('treatments.table.type_technique')}</th>
-                                <th className="py-4 px-6 text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('treatments.table.zone')}</th>
-                                <th className="py-4 px-6 text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('treatments.table.date')}</th>
-                                <th className="py-4 px-6 text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('treatments.table.intensity')}</th>
+                                <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.player')}</th>
+                                <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.type_technique')}</th>
+                                <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.zone')}</th>
+                                <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.date')}</th>
+                                <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.intensity')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-border">
+                        <tbody className="divide-y divide-border/50">
                             {filteredData.length > 0 ? filteredData.map((treatment) => (
                                 <tr
                                     key={treatment.id}
-                                    className="hover:bg-gray-50 transition-colors group cursor-pointer"
+                                    className="hover:bg-primary/5 transition-colors group cursor-pointer"
                                     onClick={() => handleEdit(treatment)}
                                 >
-                                    <td className="py-4 px-6 text-foreground font-bold">{treatment.player?.name}</td>
-                                    <td className="py-4 px-6">
-                                        <div className="flex flex-col">
-                                            <span className={`text-[10px] font-bold uppercase mb-1 w-fit px-1.5 py-0.5 rounded bg-red-500/10 text-red-500`}>
+                                    <td className="py-5 px-8 font-black text-foreground group-hover:text-primary transition-colors tracking-tight">{treatment.player?.name}</td>
+                                    <td className="py-5 px-8">
+                                        <div className="flex flex-col gap-1.5">
+                                            <span className={`text-[8px] font-black uppercase tracking-[0.2em] w-fit px-2 py-0.5 rounded-lg border ${treatment.treatment_type === 'lesion' ? 'bg-red-500/10 text-red-600 border-red-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
                                                 {treatment.treatment_type === 'lesion' ? t('treatments.types.injury') : t('treatments.types.preventive')}
                                             </span>
-                                            <span className="text-sm text-foreground font-medium">{treatment.technique}</span>
+                                            <span className="text-sm text-foreground font-black tracking-tight opacity-80">{treatment.technique}</span>
                                         </div>
                                     </td>
-                                    <td className="py-4 px-6 text-sm text-muted-foreground">{treatment.body_zone}</td>
-                                    <td className="py-4 px-6">
-                                        <div className="text-sm font-medium text-foreground">
-                                            {new Date(treatment.treatment_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-                                        </div>
-                                        <div className="text-xs text-muted-foreground">{formatTime(treatment.treatment_time)}</div>
+                                    <td className="py-5 px-8">
+                                        <span className="text-[10px] font-black uppercase tracking-widest opacity-60 italic">{treatment.body_zone}</span>
                                     </td>
-                                    <td className="py-4 px-6">
+                                    <td className="py-5 px-8">
+                                        <div className="text-xs font-black text-foreground uppercase tracking-tight">
+                                            {mounted && new Date(treatment.treatment_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                        </div>
+                                        <div className="text-[10px] font-black text-muted-foreground opacity-40 uppercase tracking-widest mt-0.5">{formatTime(treatment.treatment_time)}</div>
+                                    </td>
+                                    <td className="py-5 px-8">
                                         <IntensityBadge intensity={treatment.intensity} />
                                     </td>
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan={5} className="py-12 text-center text-gray-400 italic">
-                                        {t('treatments.list.empty')}
+                                    <td colSpan={5} className="py-24 text-center">
+                                        <Activity className="w-16 h-16 mx-auto mb-4 text-muted-foreground/10" />
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-40 italic">{t('treatments.list.empty')}</p>
                                     </td>
                                 </tr>
                             )}
@@ -473,53 +465,37 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                 </div>
             </div>
 
-            {/* Report Modal */}
-            {isReportOpen && (
-                <PhysioReport
-                    treatments={treatments}
-                    onClose={() => setIsReportOpen(false)}
-                />
-            )}
-
-            {/* Modal for Edit/Add */}
+            {/* Modals */}
+            {isReportOpen && <PhysioReport treatments={treatments} onClose={() => setIsReportOpen(false)} />}
             {isModalOpen && (
-                // ... existing modal content ...
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-blue-900/40 backdrop-blur-md animate-fade-in" onClick={() => setIsModalOpen(false)}>
-                    <div className="bg-white dark:bg-zinc-900 rounded-[3rem] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-blue-100 dark:border-zinc-800" onClick={e => e.stopPropagation()}>
-                        {/* ... modal inner ... */}
-                        <div className="p-8 bg-primary text-white flex justify-between items-center sticky top-0 z-10 rounded-t-[3rem]">
-                            <div className="flex items-center gap-4">
-                                <div className="p-2 bg-white/20 rounded-xl">
-                                    <Activity className="w-6 h-6" />
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in" onClick={() => setIsModalOpen(false)}>
+                    <div className="bg-card text-card-foreground border border-white/10 rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col relative animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
+                        <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full -mr-24 -mt-24 blur-3xl pointer-events-none" />
+
+                        <div className="p-10 bg-primary text-white flex justify-between items-center relative z-10 shrink-0">
+                            <div className="flex items-center gap-5">
+                                <div className="p-4 bg-white/20 backdrop-blur-xl rounded-[1.25rem] shadow-inner">
+                                    <Activity className="w-8 h-8" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100/60 mb-0.5">{t('treatments.form.subtitle')}</p>
-                                    <h2 className="text-xl font-black tracking-tight">{editingTreatment ? t('treatments.form.title_edit') : t('treatments.form.title_new')}</h2>
+                                    <p className="text-[10px] font-black uppercase tracking-[0.25em] text-white/50 mb-1.5 italic">{t('treatments.form.subtitle')}</p>
+                                    <h2 className="text-2xl font-black tracking-tight uppercase tracking-widest">{editingTreatment ? t('treatments.form.title_edit') : t('treatments.form.title_new')}</h2>
                                 </div>
                             </div>
-                            <button onClick={() => setIsModalOpen(false)} className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full transition-all">
-                                <X className="w-5 h-5" />
+                            <button onClick={() => setIsModalOpen(false)} className="w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-2xl transition-all active:scale-95 shadow-lg">
+                                <X className="w-6 h-6" />
                             </button>
                         </div>
-                        <div className="p-8">
-                            <PermissionGate resource="treatments" action="update" fallback={
-                                <TreatmentForm
-                                    activeInjuries={activeInjuries}
-                                    staffList={staffList}
-                                    onSuccess={() => setIsModalOpen(false)}
-                                    initialDate={initialDate}
-                                    initialData={editingTreatment}
-                                    readOnly={true}
-                                />
-                            }>
-                                <TreatmentForm
-                                    activeInjuries={activeInjuries}
-                                    staffList={staffList}
-                                    onSuccess={() => setIsModalOpen(false)}
-                                    initialDate={initialDate}
-                                    initialData={editingTreatment}
-                                />
-                            </PermissionGate>
+
+                        <div className="p-10 overflow-y-auto flex-1 custom-scrollbar relative z-10">
+                            <TreatmentForm
+                                activeInjuries={activeInjuries}
+                                staffList={staffList}
+                                onSuccess={() => setIsModalOpen(false)}
+                                initialDate={initialDate}
+                                initialData={editingTreatment}
+                                readOnly={false}
+                            />
                         </div>
                     </div>
                 </div>

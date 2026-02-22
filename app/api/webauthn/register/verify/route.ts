@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
             expectedChallenge,
             expectedOrigin: origin,
             expectedRPID: rpID,
-            requireUserVerification: true,
+            requireUserVerification: false,
         }
 
         const verification = await verifyRegistrationResponse(opts)

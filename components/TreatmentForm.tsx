@@ -48,8 +48,10 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
     const { organizationId } = useOrganizationId()
 
     useEffect(() => {
-        loadPlayers()
-    }, [])
+        if (organizationId) {
+            loadPlayers()
+        }
+    }, [organizationId])
 
     // Load Initial Data or Date
     useEffect(() => {
@@ -73,9 +75,11 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
     }, [initialData, initialDate])
 
     const loadPlayers = async () => {
+        if (!organizationId) return
         const { data } = await supabase
             .from('players')
             .select('id, name, number')
+            .eq('organization_id', organizationId)
             .is('deleted_at', null)
             .order('name')
         setPlayers(data || [])

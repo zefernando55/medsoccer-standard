@@ -299,7 +299,7 @@ export default function CalendarScreen() {
                     </Text>
 
                     {filteredEvents.length === 0 ? (
-                        <View className="items-center justify-center py-16 bg-slate-50 rounded-[40px] border border-slate-100 border-dashed dark:bg-slate-900/50 dark:border-slate-800">
+                        <View className="items-center justify-center py-16 bg-slate-50 rounded-[40px] border border-slate-200 border-dashed dark:bg-slate-900/50 dark:border-slate-800">
                             <View className="bg-white p-6 rounded-full mb-5 shadow-sm dark:bg-slate-800">
                                 <CalendarIcon size={40} color="#94A3B8" />
                             </View>
@@ -325,7 +325,7 @@ export default function CalendarScreen() {
                                             )}
                                         </View>
 
-                                        <View className="flex-1 bg-white rounded-[32px] p-5 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                                        <View className="flex-1 bg-white rounded-[32px] p-5 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                                             <View className="flex-row justify-between items-center mb-4">
                                                 <View className={`px-2.5 py-1 rounded-lg ${styles.bg}`}>
                                                     <Text className={`text-[9px] font-black ${styles.text}`}>

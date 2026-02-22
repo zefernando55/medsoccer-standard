@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
             timeout: 60000,
             attestationType: 'none',
             authenticatorSelection: {
-                userVerification: 'required',
+                userVerification: 'preferred',
             },
             supportedAlgorithmIDs: [-7, -257], // ES256 and RS256
         }
@@ -58,9 +58,11 @@ export async function POST(request: NextRequest) {
         // Store challenge in a cookie instead of DB to avoid migration issues
         const response = NextResponse.json(options)
 
+        const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+
         response.cookies.set('webauthn_registration_challenge', options.challenge, {
             httpOnly: true,
-            secure: true,
+            secure: !isLocalhost, // Localhost might not be HTTPS
             sameSite: 'lax',
             maxAge: 300, // 5 minutes
             path: '/',

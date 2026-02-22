@@ -98,7 +98,11 @@ export function useWebAuthn() {
                 })
             })
 
-            if (!verifyResponse.ok) throw new Error('Error al verificar credencial')
+            if (!verifyResponse.ok) {
+                const errorData = await verifyResponse.json().catch(() => ({ error: 'Error desconocido' }))
+                console.error('❌ [WebAuthn] Error en verificación:', errorData)
+                throw new Error(errorData.details || errorData.error || 'Error al verificar credencial')
+            }
 
             await checkCredentials()
             return true
@@ -117,25 +121,38 @@ export function useWebAuthn() {
 
         setLoading(true)
         try {
-            console.log('🔐 Iniciando autenticación WebAuthn...')
+            console.log('🔐 [WebAuthn] Solicitando opciones de autenticación...')
 
             // 1. Get authentication options
+            // We do this inside the same user gesture context. 
+            // Most browsers allow this fetch as long as it's fast (< 1-2s).
             const response = await fetch('/api/webauthn/authenticate/options', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             })
 
-            if (!response.ok) throw new Error('Error al obtener opciones de autenticación')
+            if (!response.ok) {
+                const errText = await response.text()
+                console.error('❌ [WebAuthn] Error al obtener opciones:', errText)
+                throw new Error('Error al obtener opciones de autenticación')
+            }
 
             const optionsData = await response.json()
             const { challengeId, ...options } = optionsData
 
-            console.log('📋 Opciones recibidas', challengeId ? `(challengeId: ${challengeId})` : '(usando cookies)')
+            console.log('📋 [WebAuthn] Opciones recibidas:', {
+                rpId: options.rpId,
+                challengeId: challengeId || 'cookie',
+                allowCredentialsCount: options.allowCredentials?.length
+            })
+
+            console.log('📋 [WebAuthn] Lanzando prompt del sistema...')
 
             // 2. Trigger browser's WebAuthn flow
+            // CRITICAL: This must be called as close to the user gesture as possible.
             const credential = await startAuthentication({ optionsJSON: options })
 
-            console.log('✅ Credencial obtenida del navegador')
+            console.log('✅ [WebAuthn] Credencial obtenida')
 
             // 3. Verify credential and get session
             const verifyResponse = await fetch('/api/webauthn/authenticate/verify', {

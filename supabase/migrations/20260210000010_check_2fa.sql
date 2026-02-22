@@ -12,7 +12,7 @@ BEGIN
 
     IF v_user_id IS NOT NULL THEN
         -- Ensure record exists in user_2fa
-        INSERT INTO public.user_2fa (user_id, is_enabled, secret, recovery_codes)
+        INSERT INTO public.user_2fa (user_id, enabled, secret, backup_codes)
         VALUES (
             v_user_id, 
             false,  -- We set it to FALSE initially so you can set it up again properly if it was broken

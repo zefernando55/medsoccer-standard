@@ -15,11 +15,19 @@ interface NewSessionClientProps {
     exercises: any[]
     staff: any[]
     initialData?: any
+    wellness?: any[]
 }
 
 import { usePermissions } from '@/hooks/usePermissions'
 
-export default function NewSessionClient({ players, activeInjuries, exercises, staff, initialData: propInitialData }: NewSessionClientProps) {
+export default function NewSessionClient({
+    players,
+    activeInjuries,
+    exercises,
+    staff,
+    initialData: propInitialData,
+    wellness = []
+}: NewSessionClientProps) {
     const { can, loading: permissionsLoading } = usePermissions()
     const { t } = useI18n()
     const searchParams = useSearchParams()

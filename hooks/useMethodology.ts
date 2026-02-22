@@ -52,7 +52,7 @@ export function useMethodology() {
 
             setLoading(true)
             try {
-                // 1. Try fetching Organization Specific Config
+                // 1. Fetch Organization Specific Config
                 const [pRes, eRes, tRes] = await Promise.all([
                     supabase.from('methodology_phases').select('*').eq('organization_id', organizationId).order('sort_order'),
                     supabase.from('methodology_exercise_types').select('*').eq('organization_id', organizationId).order('sort_order'),
@@ -63,29 +63,20 @@ export function useMethodology() {
                 let eData = eRes.data || []
                 let tData = tRes.data || []
 
-                // 2. Fallback to Global Defaults (null organization_id)
-                if (pData.length === 0 && eData.length === 0 && tData.length === 0) {
-                    const [pDef, eDef, tDef] = await Promise.all([
-                        supabase.from('methodology_phases').select('*').is('organization_id', null).order('sort_order'),
-                        supabase.from('methodology_exercise_types').select('*').is('organization_id', null).order('sort_order'),
-                        supabase.from('methodology_treatment_techniques').select('*').is('organization_id', null).order('sort_order')
-                    ])
+                // 2. Fallback to Global Defaults (null organization_id) independently
+                if (pData.length === 0) {
+                    const { data } = await supabase.from('methodology_phases').select('*').is('organization_id', null).order('sort_order')
+                    pData = data || []
+                }
 
-                    pData = pDef.data || []
-                    eData = eDef.data || []
-                    tData = tDef.data || []
+                if (eData.length === 0) {
+                    const { data } = await supabase.from('methodology_exercise_types').select('*').is('organization_id', null).order('sort_order')
+                    eData = data || []
+                }
 
-                    // 3. Fallback to Specific Default Org if globals are empty (Edge case)
-                    if (pData.length === 0) {
-                        const [pDeportivo, eDeportivo, tDeportivo] = await Promise.all([
-                            supabase.from('methodology_phases').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
-                            supabase.from('methodology_exercise_types').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order'),
-                            supabase.from('methodology_treatment_techniques').select('*').eq('organization_id', '00000000-0000-0000-0000-000000000001').order('sort_order')
-                        ]);
-                        pData = pDeportivo.data || []
-                        eData = eDeportivo.data || []
-                        tData = tDeportivo.data || []
-                    }
+                if (tData.length === 0) {
+                    const { data } = await supabase.from('methodology_treatment_techniques').select('*').is('organization_id', null).order('sort_order')
+                    tData = data || []
                 }
 
                 setPhases(pData)

@@ -55,6 +55,7 @@ interface SessionFormProps {
     initialData?: any
     externalLoad?: any
     readOnly?: boolean
+    wellness?: any[]
 }
 
 export default function SessionForm({
@@ -66,7 +67,8 @@ export default function SessionForm({
     onSuccess,
     initialData,
     externalLoad,
-    readOnly = false
+    readOnly = false,
+    wellness = []
 }: SessionFormProps) {
     const { t } = useI18n()
     const { phases, exerciseTypes, getTranslatedName } = useMethodology()
@@ -136,6 +138,8 @@ export default function SessionForm({
     })
 
     const [showReportPreview, setShowReportPreview] = useState(false)
+    const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false)
+    const [siblingIds, setSiblingIds] = useState<string[]>([])
 
     const supabase = createClient()
     const router = useRouter()
@@ -583,12 +587,33 @@ export default function SessionForm({
 
             if (initialData?.id) {
                 // UPDATE
+                if (!showBulkUpdateModal) {
+                    // Check if this session has "siblings" created together
+                    const { data: siblings } = await supabase
+                        .from('sessions')
+                        .select('id')
+                        .eq('session_date', initialData.session_date)
+                        .eq('session_time', initialData.session_time)
+                        .eq('session_type', type)
+                        .eq('objective', initialData.objective)
+                        .neq('id', initialData.id)
+                        .eq('organization_id', organizationId)
+
+                    if (siblings && siblings.length > 0) {
+                        setSiblingIds(siblings.map(s => s.id))
+                        setShowBulkUpdateModal(true)
+                        setLoading(false)
+                        return
+                    }
+                }
+
+                // If user chose current or no siblings found
                 const { error } = await supabase
                     .from('sessions')
                     .update({
                         ...commonData,
-                        player_id: type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0],
-                        injury_id: type === 'readaptation' ? (selectedInjuryId || null) : null
+                        player_id: initialData.player_id, // Keep original player
+                        injury_id: initialData.injury_id // Keep original injury
                     })
                     .eq('id', initialData.id)
                 if (error) throw error
@@ -654,6 +679,62 @@ export default function SessionForm({
             onSuccess()
         } catch (error: any) {
             alert('Error: ' + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleBulkUpdate = async (updateAll: boolean) => {
+        setLoading(true)
+        setShowBulkUpdateModal(false)
+
+        try {
+            // Re-calculate common data
+            let finalExercises: Exercise[] = []
+            if (formData.work_type === 'gym') finalExercises = gymExercises
+            else if (formData.work_type === 'field') finalExercises = fieldExercises
+            else finalExercises = [...gymExercises, ...fieldExercises]
+
+            const commonData = {
+                session_type: type,
+                session_date: formData.session_date,
+                session_time: formData.session_time,
+                session_number: formData.session_number,
+                microcycle: formData.microcycle,
+                objective: formData.objective,
+                work_type: formData.work_type,
+                phase: formData.phase,
+                facility: formData.facility.join(', '),
+                material: formData.material.join(', '),
+                duration_minutes: formData.duration_minutes,
+                rpe: formData.rpe,
+                observations: formData.observations,
+                exercises: JSON.stringify(finalExercises),
+                gym_volume: gymVolume,
+                staff_id: formData.staff_id || null
+            }
+
+            if (updateAll) {
+                // Update both current and siblings
+                const idsToUpdate = [initialData.id, ...siblingIds]
+                const { error } = await supabase
+                    .from('sessions')
+                    .update(commonData)
+                    .in('id', idsToUpdate)
+                if (error) throw error
+            } else {
+                // Update only current
+                const { error } = await supabase
+                    .from('sessions')
+                    .update(commonData)
+                    .eq('id', initialData.id)
+                if (error) throw error
+            }
+
+            router.refresh()
+            onSuccess()
+        } catch (error: any) {
+            alert('Error updating: ' + error.message)
         } finally {
             setLoading(false)
         }
@@ -725,20 +806,85 @@ export default function SessionForm({
                                             : selectedPlayerIds.includes(player.id)
                                         const missingRpe = type === 'prevention' && isSelected && !hasPlayerLoggedRpe(player.id)
 
+                                        // Wellness logic
+                                        const todayWellness = wellness.find(w => w.player_id === player.id)
+                                        let wellnessScore = null
+                                        let wellnessColorClass = 'bg-slate-100 text-slate-400'
+
+                                        if (todayWellness) {
+                                            const sleep = todayWellness.sleep_quality || 3
+                                            const stress = 6 - (todayWellness.stress_level || 3)
+                                            const fatigue = 6 - (todayWellness.fatigue_level || 3)
+                                            const pain = 6 - (todayWellness.pain_level || 3)
+                                            const mood = todayWellness.mood_level || 3
+                                            const avg = (sleep + stress + fatigue + pain + mood) / 5
+                                            wellnessScore = avg.toFixed(1)
+
+                                            if (avg >= 4) wellnessColorClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                                            else if (avg >= 3) wellnessColorClass = 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                                            else wellnessColorClass = 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+                                        }
+
                                         return (
                                             <div
                                                 key={player.id}
                                                 onClick={() => togglePlayerSelection(player.id)}
                                                 className={`
-                                                cursor-pointer rounded-xl border p-2 flex items-center gap-2 transition-all text-xs relative
-                                                ${isSelected
+                                                    cursor-pointer rounded-xl border p-2 flex items-center gap-2 transition-all text-xs relative group/player
+                                                    ${isSelected
                                                         ? 'bg-primary text-white border-primary/50 shadow-lg scale-[1.02] font-bold'
                                                         : 'bg-white/5 border-white/10 hover:bg-white/10'
                                                     }
-                                            `}
+                                                `}
                                             >
-                                                <div className={`w-2 h-2 rounded-full ${isSelected ? 'bg-zinc-900' : 'bg-white/20'}`} />
-                                                <span className="truncate">{player.name}</span>
+                                                {/* Wellness Circle with Tooltip */}
+                                                <div className="relative group/wellness shrink-0">
+                                                    {todayWellness ? (
+                                                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center text-[8px] font-black border backdrop-blur-md ${wellnessColorClass}`}>
+                                                            {wellnessScore}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="w-5 h-5 rounded-lg flex items-center justify-center bg-white/5 border border-white/10 text-white/20">
+                                                            ?
+                                                        </div>
+                                                    )}
+
+                                                    {todayWellness && (
+                                                        <div className="absolute left-0 bottom-full mb-2 w-48 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl p-3 text-[10px] opacity-0 group-hover/wellness:opacity-100 transition-all z-[100] pointer-events-none scale-90 group-hover/wellness:scale-100 origin-bottom-left duration-200">
+                                                            <h4 className="font-black text-white mb-2 border-b border-white/5 pb-2 flex items-center gap-2 uppercase tracking-widest text-[8px]">
+                                                                <Activity className="w-3 h-3 text-primary" />
+                                                                Wellness
+                                                            </h4>
+                                                            <div className="space-y-2">
+                                                                {[
+                                                                    { label: t('players.card.sleep'), value: todayWellness.sleep_quality },
+                                                                    { label: t('players.card.stress'), value: todayWellness.stress_level },
+                                                                    { label: t('players.card.fatigue'), value: todayWellness.fatigue_level },
+                                                                    { label: t('players.card.pain'), value: todayWellness.pain_level },
+                                                                    { label: 'Humor', value: todayWellness.mood_level || 3 }
+                                                                ].map((stat) => (
+                                                                    <div key={stat.label} className="flex flex-col gap-1">
+                                                                        <div className="flex justify-between items-center">
+                                                                            <span className="text-white/40 font-black uppercase tracking-tighter text-[7px]">{stat.label}</span>
+                                                                            <span className="font-black text-[7px] text-white">{stat.value}/5</span>
+                                                                        </div>
+                                                                        <div className="w-full h-0.5 bg-white/10 rounded-full overflow-hidden">
+                                                                            <div
+                                                                                className={`h-full rounded-full transition-all duration-500 ${stat.label === 'Sueño' || stat.label === 'Humor' || stat.label === 'Ánimo'
+                                                                                    ? (stat.value >= 4 ? 'bg-emerald-500' : stat.value >= 3 ? 'bg-amber-500' : 'bg-rose-500')
+                                                                                    : (stat.value <= 2 ? 'bg-emerald-500' : stat.value <= 3 ? 'bg-amber-500' : 'bg-rose-500')
+                                                                                    }`}
+                                                                                style={{ width: `${(stat.value / 5) * 100}%` }}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <span className="truncate flex-1">{player.name}</span>
                                                 {missingRpe && (
                                                     <div className="absolute -top-1 -right-1 bg-red-500 p-1 rounded-full animate-pulse border-2 border-white dark:border-zinc-900 shadow-sm z-20">
                                                         <Bell className="w-2.5 h-2.5 text-white fill-white" />
@@ -906,13 +1052,15 @@ export default function SessionForm({
                                     className="input w-full bg-white dark:bg-zinc-800 border-slate-200 rounded-xl px-3 h-10 text-sm font-bold"
                                 >
                                     <option value="">{t('session_form.select_objective')}</option>
-                                    <option value="Movilidad">{t('session_form.objectives.mobility')}</option>
-                                    <option value="CORE">{t('session_form.objectives.core')}</option>
-                                    <option value="T. Superior">{t('session_form.objectives.upper')}</option>
-                                    <option value="Fuerza Estructural">{t('session_form.objectives.structural')}</option>
-                                    <option value="Fuerza Funcional">{t('session_form.objectives.functional')}</option>
-                                    <option value="Prevencion individual">{t('session_form.objectives.individual')}</option>
-                                    <option value="Combinada">{t('session_form.objectives.combined')}</option>
+                                    {exerciseTypes.map((et) => {
+                                        const label = et.subtype_es
+                                            ? `${getTranslatedName(et, 'type')} - ${getTranslatedName(et, 'subtype')}`
+                                            : getTranslatedName(et, 'type');
+                                        const value = et.subtype_es || et.type_es;
+                                        return (
+                                            <option key={et.id} value={value}>{label}</option>
+                                        );
+                                    })}
                                 </select>
                                 <textarea
                                     value={formData.observations}
@@ -942,7 +1090,14 @@ export default function SessionForm({
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
                                     <label className="text-[9px] uppercase font-black text-muted-foreground ml-1 flex justify-between items-center">
-                                        <span>{t('session_form.rpe_label')} {type === 'prevention' && t('session_form.rpe_auto')}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span>{t('session_form.rpe_label')} {type === 'prevention' && t('session_form.rpe_auto')}</span>
+                                            {formData.rpe === null && (
+                                                <div className="animate-bounce">
+                                                    <Bell className="w-3 h-3 text-red-500 fill-red-500/10" />
+                                                </div>
+                                            )}
+                                        </div>
                                         {formData.rpe !== null && formData.rpe > 0 && (
                                             <span className={`px-2 py-0.5 rounded-full text-[8px] text-white font-bold ${formData.rpe <= 3 ? 'bg-emerald-500' :
                                                 formData.rpe <= 7 ? 'bg-amber-500' : 'bg-red-500'
@@ -955,9 +1110,9 @@ export default function SessionForm({
                                         type="number"
                                         min="0"
                                         max="10"
-                                        value={formData.rpe || 0}
+                                        value={formData.rpe ?? ''}
                                         onChange={e => setFormData({ ...formData, rpe: Math.min(10, Math.max(0, parseInt(e.target.value) || 0)) })}
-                                        className={`w-full h-16 text-3xl text-center rounded-2xl border-4 font-black transition-all ${!formData.rpe ? 'bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700' :
+                                        className={`w-full h-16 text-3xl text-center rounded-2xl border-4 font-black transition-all ${formData.rpe === null ? 'bg-white dark:bg-zinc-800 border-slate-200 dark:border-zinc-700' :
                                             formData.rpe <= 3 ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-600' :
                                                 formData.rpe <= 7 ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-600' :
                                                     'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-600'
@@ -1464,7 +1619,47 @@ export default function SessionForm({
                 getTranslatedName={getTranslatedName}
                 organizationId={organizationId}
             />
-        </form >
+            {/* BULK UPDATE MODAL */}
+            {showBulkUpdateModal && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+                    <div className="relative bg-white dark:bg-zinc-950 rounded-[2.5rem] p-10 max-w-lg w-full shadow-2xl border border-white/10">
+                        <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mb-8 mx-auto border border-primary/20">
+                            <Users className="w-10 h-10 text-primary" />
+                        </div>
+                        <h3 className="text-2xl font-black text-center mb-4 tracking-tight uppercase">Actualización Grupal</h3>
+                        <p className="text-muted-foreground text-center mb-10 leading-relaxed font-bold">
+                            Esta sesión fue creada originalmente para varios jugadores. ¿Deseas aplicar estos cambios a <span className="text-primary font-black">TODAS</span> las sesiones de este grupo o <span className="text-foreground font-black">SOLO</span> a la de este jugador?
+                        </p>
+                        <div className="grid grid-cols-1 gap-4">
+                            <button
+                                type="button"
+                                onClick={() => handleBulkUpdate(true)}
+                                className="w-full bg-primary text-white py-5 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-xl flex items-center justify-center gap-3"
+                            >
+                                <Check className="w-5 h-5" />
+                                Actualizar todas las sesiones
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleBulkUpdate(false)}
+                                className="w-full bg-slate-100 dark:bg-zinc-800 text-foreground py-5 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3"
+                            >
+                                <User className="w-5 h-5" />
+                                Sólo esta sesión
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowBulkUpdateModal(false)}
+                                className="w-full py-3 text-muted-foreground font-bold text-xs uppercase tracking-widest hover:text-foreground transition-all"
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </form>
     )
 }
 

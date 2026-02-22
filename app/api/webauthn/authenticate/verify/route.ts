@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
                 counter: dbCredential.counter,
                 transports: dbCredential.transports as AuthenticatorTransportFuture[],
             },
-            requireUserVerification: true,
+            requireUserVerification: false,
         }
 
         console.log('🔐 Verifying authentication...')

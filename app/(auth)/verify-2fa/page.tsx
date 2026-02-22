@@ -44,12 +44,15 @@ export default function Verify2FAPage() {
         checkPasskeys()
     }, [supabase, hasCustomPasskeys])
 
+    /* 
     useEffect(() => {
-        // Auto-trigger Passkey verification if it exists
+        // Auto-trigger Passkey verification if it exists. 
+        // DISABLED: Browsers block WebAuthn calls without direct user gesture (NotAllowedError).
         if (hasPasskeys && !isVerifyingPasskey) {
             handlePasskeyVerify()
         }
     }, [hasPasskeys])
+    */
 
     const handlePasskeyVerify = async () => {
         setIsVerifyingPasskey(true)
@@ -126,8 +129,16 @@ export default function Verify2FAPage() {
             router.refresh()
 
         } catch (error: any) {
-            console.error(error)
-            setError(error.message || 'Error al verificar Passkey')
+            console.error('❌ Error en verificación Passkey:', error)
+
+            // Helpful error messages for common WebAuthn issues
+            if (error.name === 'NotAllowedError') {
+                setError('Acceso denegado: El navegador bloqueó la solicitud. Esto ocurre si cancelas el prompt o si estás usando una Passkey registrada en otra dirección (ej: de Vercel en Local).')
+            } else if (error.name === 'SecurityError') {
+                setError('Error de seguridad: El dominio no coincide con el registrado en la Passkey.')
+            } else {
+                setError(error.message || 'Error al verificar Passkey')
+            }
         } finally {
             setIsVerifyingPasskey(false)
         }

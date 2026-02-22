@@ -101,6 +101,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                 .from('medical_consultations')
                 .select('*')
                 .eq('id', id)
+                .eq('organization_id', organizationId)
                 .single()
 
             if (error) throw error

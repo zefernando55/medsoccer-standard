@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 import NewSessionClient from './NewSessionClient'
 
 export default async function NewSessionPage({
@@ -7,6 +8,37 @@ export default async function NewSessionPage({
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
     const supabase = await createClient()
+    const {
+        data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+        redirect('/login')
+    }
+
+    // Get user profile and organization
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, current_organization_id')
+        .eq('id', user.id)
+        .single()
+
+    let organizationId = profile?.current_organization_id
+
+    // Superadmin fallback
+    if (!organizationId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com')) {
+        const { data: firstOrg } = await supabase
+            .from('organizations')
+            .select('id')
+            .limit(1)
+            .single()
+        organizationId = firstOrg?.id
+    }
+
+    if (!organizationId) {
+        return <div className="p-8 text-center text-muted-foreground">No se ha seleccionado ninguna organización.</div>
+    }
+
     const { copy_from } = await searchParams
 
     let initialSessionData = null
@@ -18,19 +50,10 @@ export default async function NewSessionPage({
             .single()
 
         if (data) {
-            // Remove ID and dates to avoid confusion, though NewSessionClient handles ID removal too.
             const { id, created_at, updated_at, session_date, ...rest } = data
-            // We keep session_date? Or set to today? Usually duplication implies setting a new date.
-            // But NewSessionClient might want to use the old date as a reference or default to today.
-            // Let's pass it as is, and let NewSessionClient decide (it defaults to today if not provided, usually).
-            // Actually SessionForm defaults session_date to initialData.session_date if present.
-            // For duplication, we probably want TODAY's date, not the old date.
-            // So let's override session_date to null or today.
-
             initialSessionData = {
                 ...rest,
-                session_date: new Date().toISOString().split('T')[0], // Default to today for duplicate
-                // exercises is string or JSON, SessionForm handles it.
+                session_date: new Date().toISOString().split('T')[0],
             }
         }
     }
@@ -39,6 +62,7 @@ export default async function NewSessionPage({
     const { data: players } = await supabase
         .from('players')
         .select('id, name, number, photo_url, status')
+        .eq('organization_id', organizationId)
         .is('deleted_at', null)
         .order('name')
 
@@ -46,6 +70,7 @@ export default async function NewSessionPage({
     const { data: activeInjuries } = await supabase
         .from('injuries')
         .select('*')
+        .eq('organization_id', organizationId)
         .is('actual_recovery_date', null)
         .order('injury_date', { ascending: false })
 
@@ -53,14 +78,24 @@ export default async function NewSessionPage({
     const { data: exercises } = await supabase
         .from('exercises')
         .select('*')
+        .eq('organization_id', organizationId)
         .order('name')
 
     // 4. Fetch Staff
     const { data: staff } = await supabase
         .from('staff')
         .select('*')
+        .eq('organization_id', organizationId)
         .eq('active', true)
         .order('first_name')
+
+    // 5. Fetch Today's Wellness
+    const today = new Date().toLocaleDateString('en-CA')
+    const { data: wellness } = await supabase
+        .from('wellness_logs')
+        .select('*')
+        .eq('organization_id', organizationId)
+        .eq('log_date', today)
 
     return (
         <NewSessionClient
@@ -69,6 +104,7 @@ export default async function NewSessionPage({
             exercises={exercises || []}
             staff={staff || []}
             initialData={initialSessionData || undefined}
+            wellness={wellness || []}
         />
     )
 }

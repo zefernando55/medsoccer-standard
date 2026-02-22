@@ -12,9 +12,18 @@ interface EditSessionClientProps {
     exercises: any[]
     staff: any[]
     externalLoad?: any
+    wellness?: any[]
 }
 
-export default function EditSessionClient({ session, players, activeInjuries, exercises, staff, externalLoad }: EditSessionClientProps) {
+export default function EditSessionClient({
+    session,
+    players,
+    activeInjuries,
+    exercises,
+    staff,
+    externalLoad,
+    wellness = []
+}: EditSessionClientProps) {
     const { can } = usePermissions()
 
     const isReadaptation = session.session_type === 'readaptation'
@@ -41,6 +50,7 @@ export default function EditSessionClient({ session, players, activeInjuries, ex
                     isEditing={true}
                     externalLoad={externalLoad}
                     readOnly={readOnly}
+                    wellness={wellness}
                 />
             ) : (
                 <SessionForm
@@ -53,6 +63,7 @@ export default function EditSessionClient({ session, players, activeInjuries, ex
                     onSuccess={() => window.location.href = '/sessions'}
                     externalLoad={externalLoad}
                     readOnly={readOnly}
+                    wellness={wellness}
                 />
             )}
         </div>

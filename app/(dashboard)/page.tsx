@@ -113,11 +113,51 @@ export default async function DashboardPage() {
         injuryTypeCounts[type] = (injuryTypeCounts[type] || 0) + 1
     })
 
+    // --- NEW: DAILY AVAILABILITY (SEMAFORO) ---
+    let todayStr = new Date().toLocaleDateString('en-CA')
+    const { data: todayAvailability } = await supabase
+        .from('daily_availability')
+        .select('player_id, manual_status')
+        .eq('report_date', todayStr)
+        .eq('organization_id', organizationId)
+
+    const availabilityMap: Record<string, string> = {}
+    todayAvailability?.forEach(a => {
+        availabilityMap[a.player_id] = a.manual_status
+    })
+
+    let disponiblesCount = 0
+    let dudaCount = 0
+    let lesionadosCount = 0
+
+    players?.forEach(p => {
+        const manualStatus = availabilityMap[p.id]
+        const hasActiveInjury = activeInjuries.some(i => i.player_id === p.id && !i.competitive_discharge_date)
+
+        if (manualStatus === 'lesionado' || (hasActiveInjury && manualStatus !== 'disponible' && manualStatus !== 'duda')) {
+            lesionadosCount++
+        } else if (manualStatus === 'duda') {
+            dudaCount++
+        } else if (manualStatus === 'disponible') {
+            disponiblesCount++
+        } else {
+            // Fallback: No manual status
+            if (hasActiveInjury) {
+                const injury = activeInjuries.find(i => i.player_id === p.id)
+                const isDuda = injury?.medical_discharge_date && !injury?.sport_discharge_date
+                if (isDuda) dudaCount++
+                else lesionadosCount++
+            } else {
+                disponiblesCount++
+            }
+        }
+    })
+
     const stats: DashboardStats = {
         totalPlayers: players?.length || 0,
-        disponibles: (players?.length || 0) - injuredPlayerIds.size,
-        enTratamiento: activeInjuries.filter(i => i.medical_discharge_date && !i.sport_discharge_date).length,
-        lesionados: activeInjuries.length,
+        disponibles: disponiblesCount,
+        enTratamiento: dudaCount,
+        lesionados: lesionadosCount,
         totalTreatments: 0,
         totalInjuries: allInjuries?.length || 0,
         totalDaysLost,
@@ -135,6 +175,7 @@ export default async function DashboardPage() {
     const sevenDaysAgo = new Date(today)
     sevenDaysAgo.setDate(today.getDate() - 6)
 
+    // Reuse todayStr for consistency
     const { data: logs } = await supabase
         .from('wellness_logs')
         .select('log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level')
@@ -359,7 +400,7 @@ export default async function DashboardPage() {
 
     // Filter Incidents: Logic changed to only show TODAY's incidents as "Alerts"
     // Older active incidents remain in DB/History but don't show as a daily alert bell
-    const todayStr = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in local time
+    todayStr = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in local time
 
     // We need to fetch created_at timestamp to filter inside JS or DB
     // Since we need to match local "today", it's safer to fetch active ones and filter in JS if timezone is tricky,
@@ -415,10 +456,11 @@ export default async function DashboardPage() {
     }))
 
     // --- PIE CHART DATA ---
+    // Using manual status labels with proper translations from dictionaries
     const statusData = [
         { name: 'Disponibles', value: stats.disponibles, color: '#10B981' },
-        { name: 'Readaptación', value: stats.enTratamiento, color: '#F59E0B' }, // Yellow group
-        { name: 'Rehabilitación', value: stats.lesionados, color: '#EF4444' } // Red group
+        { name: 'Dudas', value: stats.enTratamiento, color: '#F59E0B' }, // Yellow group
+        { name: 'Lesionados', value: stats.lesionados, color: '#EF4444' } // Red group
     ].filter(d => d.value > 0)
     return (
         <DashboardClient

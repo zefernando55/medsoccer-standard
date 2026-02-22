@@ -294,10 +294,19 @@ export default function MedicalDashboardClient({
     return (
         <div className="space-y-8 animate-in fade-in duration-500 pb-20">
             {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-3xl font-black text-foreground">{t('medical.title')}</h1>
-                    <p className="text-sm text-muted-foreground mt-1 text-primary font-bold">{t('medical.subtitle')}</p>
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6 glass p-8 rounded-[2.5rem] shadow-xl border-white/20 dark:border-white/5 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -mr-32 -mt-32 blur-3xl pointer-events-none" />
+
+                <div className="relative z-10 w-full">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-primary/10 rounded-xl">
+                            <Stethoscope className="text-primary w-6 h-6" />
+                        </div>
+                        <h1 className="text-3xl font-black text-foreground tracking-tight">{t('medical.title')}</h1>
+                    </div>
+                    <p className="text-muted-foreground text-sm font-medium mt-1 ml-11 opacity-80">
+                        {t('medical.subtitle')}
+                    </p>
                 </div>
             </div>
 

@@ -238,7 +238,7 @@ export default function HomeScreen() {
                     <View className="flex-row gap-3">
                         <TouchableOpacity
                             onPress={() => setActiveModal('wellness')}
-                            className="flex-1 bg-white p-4 rounded-[32px] min-h-[150px] items-center justify-center border-b-4 border-slate-200"
+                            className="flex-1 bg-white p-4 rounded-[32px] min-h-[150px] items-center justify-center border border-slate-200 border-b-4"
                         >
                             <View className="w-12 h-12 bg-slate-100 rounded-full items-center justify-center mb-3">
                                 <Thermometer color="#0f172a" size={22} />
@@ -290,7 +290,7 @@ export default function HomeScreen() {
                         <ActivityIndicator color={colorScheme === 'dark' ? "#FFFFFF" : "#0033CC"} style={{ marginTop: 20 }} />
                     ) : sessions.length === 0 ? (
                         <View className="items-center justify-center py-12 bg-slate-50 rounded-[32px] border border-slate-200 border-dashed dark:bg-slate-900/50 dark:border-slate-800">
-                            <View className="w-16 h-16 bg-white rounded-full items-center justify-center mb-4 shadow-sm dark:bg-slate-800">
+                            <View className="w-16 h-16 bg-white rounded-full items-center justify-center mb-4 shadow-sm border border-slate-100 dark:bg-slate-800 dark:border-slate-700">
                                 <CalendarIcon size={32} color="#94A3B8" />
                             </View>
                             <Text className="text-lg font-black text-slate-900 mb-1 dark:text-white">{t('mobile.home.rest_day')}</Text>
@@ -302,7 +302,7 @@ export default function HomeScreen() {
                             return (
                                 <TouchableOpacity
                                     key={session.id}
-                                    className="mb-4 bg-white rounded-[32px] p-5 border border-slate-100 shadow-sm flex-row relative overflow-hidden dark:bg-slate-900 dark:border-slate-800"
+                                    className="mb-4 bg-white rounded-[32px] p-5 border border-slate-200 shadow-sm flex-row relative overflow-hidden dark:bg-slate-900 dark:border-slate-800"
                                     onPress={() => router.push({ pathname: '/event/[id]', params: { id: session.id, from: 'home' } })}
                                 >
                                     <View className={`w-1.5 h-full absolute left-0 ${styles.border}`} />

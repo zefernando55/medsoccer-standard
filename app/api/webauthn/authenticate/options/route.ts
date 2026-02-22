@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
         const opts: GenerateAuthenticationOptionsOpts = {
             rpID,
             timeout: 60000,
-            userVerification: 'required',
+            userVerification: 'preferred',
             allowCredentials: credentials.map(cred => ({
                 id: cred.credential_id, // Already base64 string from DB
                 transports: (cred as any).transports || ['internal', 'hybrid'],
@@ -56,9 +56,11 @@ export async function POST(request: NextRequest) {
 
         const response = NextResponse.json(options)
 
+        const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+
         response.cookies.set('webauthn_auth_challenge', options.challenge, {
             httpOnly: true,
-            secure: true,
+            secure: !isLocalhost,
             sameSite: 'lax',
             maxAge: 300, // 5 minutes
             path: '/',

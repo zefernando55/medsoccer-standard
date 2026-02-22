@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/auth';
 import {
+    Bell,
     ChevronLeft,
     Clock,
     MapPin,
@@ -43,7 +44,7 @@ export default function EventDetailScreen() {
             // 1. Fetch Event Base Data
             const { data: eventData, error: eventError } = await supabase
                 .from('calendar_events')
-                .select('id, event_type, title, description, event_date, event_time, duration, location, staff_id, session_id, treatment_id, player_id')
+                .select('id, event_type, title, description, event_date, event_time, duration, location, staff_id, session_id, treatment_id, player_id, organization_id')
                 .eq('id', id)
                 .maybeSingle();
 
@@ -69,7 +70,7 @@ export default function EventDetailScreen() {
             if (eventData.session_id) {
                 const { data: sessionData, error: sessionError } = await supabase
                     .from('sessions')
-                    .select('id, objective, observations, rpe, exercises, staff_id, facility, gym_volume')
+                    .select('id, objective, observations, rpe, exercises, staff_id, facility, gym_volume, organization_id')
                     .eq('id', eventData.session_id)
                     .maybeSingle();
 
@@ -85,7 +86,7 @@ export default function EventDetailScreen() {
                     }
 
                     setSession(sessionData);
-                    if (sessionData.rpe) setRpeValue(sessionData.rpe);
+                    if (sessionData.rpe !== null) setRpeValue(sessionData.rpe);
 
                     // Fetch External Load
                     const { data: loadData } = await supabase
@@ -158,6 +159,7 @@ export default function EventDetailScreen() {
 
             const { error: logError } = await supabase.from('rpe_logs').insert({
                 player_id: event.player_id,
+                organization_id: session.organization_id || event.organization_id, // Ensure organization_id is passed
                 rpe_value: value,
                 notes: 'Recorded from event detail',
                 session_type: event.event_type || 'training',
@@ -261,7 +263,7 @@ export default function EventDetailScreen() {
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
                 {/* Event Main Info */}
-                <View className="bg-white rounded-[32px] p-6 mb-6 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                <View className="bg-white rounded-[32px] p-6 mb-6 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                     <View className={`self-start px-2.5 py-1 rounded-lg mb-4 ${colors.bg}`}>
                         <Text className={`text-[10px] font-black ${colors.text}`}>
                             {t(`mobile.calendar.types.${event.event_type}`)}
@@ -293,7 +295,7 @@ export default function EventDetailScreen() {
                             <User size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
                             <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.responsible')}</Text>
                         </View>
-                        <View className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                        <View className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                             <View className="flex-row items-center gap-4">
                                 <View className="w-12 h-12 rounded-2xl bg-slate-100 items-center justify-center border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
                                     <Text className="text-lg font-black text-blue-600 dark:text-blue-400">
@@ -320,7 +322,7 @@ export default function EventDetailScreen() {
                             <Info size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
                             <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.notes')}</Text>
                         </View>
-                        <View className="bg-white p-5 rounded-3xl border border-slate-100 dark:bg-slate-900 dark:border-slate-800">
+                        <View className="bg-white p-5 rounded-3xl border border-slate-200 dark:bg-slate-900 dark:border-slate-800">
                             <Text className="text-sm font-semibold text-slate-600 leading-6 dark:text-slate-400">{event.description || session?.observations}</Text>
                         </View>
                     </View>
@@ -348,7 +350,7 @@ export default function EventDetailScreen() {
                                         { label: t('mobile.event.sprint_distance'), value: `${externalLoad.sprint_distance?.toLocaleString() || 0} m` },
                                         { label: t('mobile.event.max_speed'), value: `${externalLoad.max_speed || 0} km/h` }
                                     ].map((stat, i) => (
-                                        <View key={i} className="w-[47.5%] bg-white p-4 rounded-2xl border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                                        <View key={i} className="w-[47.5%] bg-white p-4 rounded-2xl border border-slate-200 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
                                             <Text className="text-[10px] font-bold text-slate-400 uppercase mb-1 dark:text-slate-500">{stat.label}</Text>
                                             <Text className="text-base font-black text-slate-900 dark:text-white">{stat.value}</Text>
                                         </View>
@@ -367,7 +369,7 @@ export default function EventDetailScreen() {
                             <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.protocol')}</Text>
                         </View>
                         {exercises.map((ex: any, idx: number) => (
-                            <View key={idx} className="bg-white rounded-[28px] p-4 mb-3 border border-slate-100 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                            <View key={idx} className="bg-white rounded-[28px] p-4 mb-3 border border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800">
                                 <View className="flex-row items-center gap-3 mb-4">
                                     <View className="w-8 h-8 rounded-full bg-slate-900 items-center justify-center dark:bg-blue-600">
                                         <Text className="text-white text-xs font-black">{idx + 1}</Text>
@@ -395,11 +397,18 @@ export default function EventDetailScreen() {
                 {/* RPE Selector only for Prevention and Readaptation */}
                 {session && (event?.event_type === 'prevention' || event?.event_type === 'readaptation') && (
                     <View className="mb-8">
-                        <View className="flex-row items-center gap-2.5 mb-4">
-                            <Star size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
-                            <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.rpe_title')}</Text>
+                        <View className="flex-row items-center justify-between mb-4">
+                            <View className="flex-row items-center gap-2.5">
+                                <Star size={20} color={isDark ? '#E2E8F0' : '#0F172A'} />
+                                <Text className="text-lg font-black text-slate-900 dark:text-white">{t('mobile.event.rpe_title')}</Text>
+                            </View>
+                            {!rpeValue && (
+                                <View className="bg-red-500 rounded-full p-1 shadow-lg shadow-red-200">
+                                    <Bell size={12} color="white" />
+                                </View>
+                            )}
                         </View>
-                        <View className="bg-white p-6 rounded-[32px] border border-slate-100 items-center dark:bg-slate-900 dark:border-slate-800">
+                        <View className="bg-white p-6 rounded-[32px] border border-slate-200 items-center dark:bg-slate-900 dark:border-slate-800">
                             <Text className="text-sm font-semibold text-slate-500 mb-6 text-center dark:text-slate-400">{t('mobile.event.rpe_question')}</Text>
                             <View className="flex-row flex-wrap justify-center gap-2.5 mb-6">
                                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => (

@@ -33,7 +33,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
         }
         setSubmitting(true);
         try {
-            const today = new Date().toISOString().split('T')[0];
+            const today = new Date().toLocaleDateString('en-CA');
             const { error } = await supabase.from('wellness_logs').upsert({
                 player_id: playerId,
                 organization_id: player?.organization_id,
@@ -81,7 +81,7 @@ export const WellnessModal = ({ visible, onClose, playerId }: ModalProps) => {
                             justifyContent: 'center',
                             borderWidth: 2,
                             backgroundColor: data[key] === val ? '#2563EB' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
-                            borderColor: data[key] === val ? '#2563EB' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                            borderColor: data[key] === val ? '#2563EB' : colorScheme === 'dark' ? '#334155' : '#E2E8F0',
                             shadowColor: data[key] === val ? '#2563EB' : 'transparent',
                             shadowOffset: { width: 0, height: 4 },
                             shadowOpacity: data[key] === val ? 0.2 : 0,
@@ -141,7 +141,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
     const { t } = useI18n();
     const { player } = useAuth();
     const [submitting, setSubmitting] = useState(false);
-    const [rpe, setRpe] = useState(5);
+    const [rpe, setRpe] = useState(0);
     const [notes, setNotes] = useState('');
     const [sessions, setSessions] = useState<any[]>([]);
     const [selectedSession, setSelectedSession] = useState<any>(null);
@@ -153,7 +153,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
             fetchTodaySessions();
         } else {
             // Reset state when modal closes
-            setRpe(5);
+            setRpe(0);
             setNotes('');
             setSelectedSession(null);
         }
@@ -162,7 +162,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
     const fetchTodaySessions = async () => {
         setLoadingSessions(true);
         try {
-            const today = new Date().toISOString().split('T')[0];
+            const today = new Date().toLocaleDateString('en-CA');
 
             // Fetch today's sessions
             const { data: sessionsData, error: sessionsError } = await supabase
@@ -226,7 +226,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
             setRpe(existingRPE.rpe_value);
             setNotes(existingRPE.notes || '');
         } else {
-            setRpe(5);
+            setRpe(0);
             setNotes('');
         }
     };
@@ -372,7 +372,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                                                 marginBottom: 8,
                                                 borderWidth: 2,
                                                 backgroundColor: isSelected ? '#FEF2F2' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
-                                                borderColor: isSelected ? '#EF4444' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                                borderColor: isSelected ? '#EF4444' : colorScheme === 'dark' ? '#334155' : '#E2E8F0',
                                                 flexDirection: 'row',
                                                 alignItems: 'center',
                                                 gap: 8
@@ -428,7 +428,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                                         justifyContent: 'center',
                                         borderWidth: 2,
                                         backgroundColor: rpe === val ? '#DC2626' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
-                                        borderColor: rpe === val ? '#DC2626' : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                        borderColor: rpe === val ? '#DC2626' : colorScheme === 'dark' ? '#334155' : '#E2E8F0',
                                         shadowColor: rpe === val ? '#EF4444' : 'transparent',
                                         shadowOffset: { width: 0, height: 4 },
                                         shadowOpacity: rpe === val ? 0.2 : 0,
@@ -452,7 +452,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                             onChangeText={setNotes}
                             multiline
                             placeholderTextColor="#94A3B8"
-                            className="bg-slate-50 rounded-3xl p-5 text-base text-slate-900 h-32 border border-slate-100 mb-6 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                            className="bg-slate-50 rounded-3xl p-5 text-base text-slate-900 h-32 border border-slate-200 mb-6 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                             style={{ textAlignVertical: 'top' }}
                         />
 
@@ -553,7 +553,7 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                                         marginRight: 8,
                                         marginBottom: 8,
                                         backgroundColor: type === t.id ? t.color + '15' : colorScheme === 'dark' ? '#1E293B' : '#FFFFFF',
-                                        borderColor: type === t.id ? t.color : colorScheme === 'dark' ? '#334155' : '#F1F5F9',
+                                        borderColor: type === t.id ? t.color : colorScheme === 'dark' ? '#334155' : '#E2E8F0',
                                     }}
                                 >
                                     <View style={{
@@ -579,7 +579,7 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                             onChangeText={setDescription}
                             multiline
                             placeholderTextColor="#94A3B8"
-                            className="bg-slate-50 rounded-3xl p-5 text-base text-slate-900 h-44 border border-slate-100 mb-8 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                            className="bg-slate-50 rounded-3xl p-5 text-base text-slate-900 h-44 border border-slate-200 mb-8 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                             style={{ textAlignVertical: 'top' }}
                         />
 

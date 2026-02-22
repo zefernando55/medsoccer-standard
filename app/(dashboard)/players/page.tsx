@@ -65,7 +65,7 @@ export default async function PlayersPage() {
         .from('wellness_logs')
         .select('*')
         .eq('organization_id', organizationId)
-        .eq('log_date', new Date().toISOString().split('T')[0])
+        .eq('log_date', new Date().toLocaleDateString('en-CA'))
 
     return (
         <PlayersPageClient
