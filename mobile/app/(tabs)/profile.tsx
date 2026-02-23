@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/auth';
 import { useI18n } from '../../context/i18n';
 import { supabase } from '../../lib/supabase';
+import { router } from 'expo-router';
 import {
     LogOut,
     User,
@@ -124,11 +125,11 @@ export default function ProfileScreen() {
 
     // Club data
     const clubInfo = {
-        name: 'Sport Science Club',
-        address: 'Ciudad Deportiva, Calle Principal 1',
-        email: 'fisioterapia@club.com',
-        phone: '+34 900 000 000',
-        website: 'https://medsoccer.club'
+        name: 'Medsoccer Pro - Global Support',
+        address: 'Plataforma de Rendimiento Deportivo',
+        email: 'soporte@medsoccerpro.com',
+        phone: '+34 600 000 000',
+        website: 'https://medsoccerpro.com'
     };
 
     const updateProfile = async (updates: any) => {
@@ -179,7 +180,8 @@ export default function ProfileScreen() {
 
     const menuItems = [
         { id: 'notifications', icon: Bell, label: t('mobile.profile.sections.notifications'), color: '#3B82F6', bgColor: '#EFF6FF' },
-        { id: 'security', icon: Shield, label: t('mobile.profile.sections.security'), color: '#10B981', bgColor: '#ECFDF5' },
+        { id: 'security', icon: Lock, label: t('mobile.profile.sections.security'), color: '#10B981', bgColor: '#ECFDF5' },
+        { id: 'privacy', icon: Shield, label: t('mobile.profile.sections.privacy'), color: '#F43F5E', bgColor: '#FFF1F2' },
         { id: 'language', icon: Globe, label: t('mobile.profile.sections.language'), color: '#F59E0B', bgColor: '#FFFBEB' },
         { id: 'club', icon: CreditCard, label: t('mobile.profile.sections.club'), color: '#8B5CF6', bgColor: '#F5F3FF' },
         { id: 'help', icon: HelpCircle, label: t('mobile.profile.sections.help'), color: '#64748B', bgColor: '#F8FAFC' },
@@ -448,6 +450,58 @@ export default function ProfileScreen() {
                         </View>
                     </View>
                 </Modal>
+                <TouchableOpacity
+                    onPress={() => router.push('/security-settings' as any)}
+                    className="mt-6 flex-row items-center justify-between bg-slate-100 p-4 rounded-2xl dark:bg-slate-800"
+                >
+                    <View className="flex-row items-center">
+                        <Lock size={18} className="text-slate-600 dark:text-slate-400 mr-3" />
+                        <Text className="font-bold text-slate-800 dark:text-white">Ajustes Avanzados</Text>
+                    </View>
+                    <ChevronRight size={18} color="#94A3B8" />
+                </TouchableOpacity>
+            </ModalSettings>
+
+            {/* Privacy Modal */}
+            <ModalSettings
+                visible={activeModal === 'privacy'}
+                onClose={() => setActiveModal(null)}
+                title={t('mobile.profile.privacy.title')}
+            >
+                <View className="items-center mb-8 mt-4">
+                    <View className="w-20 h-20 bg-rose-50 rounded-full items-center justify-center mb-4 border-4 border-rose-100 dark:bg-slate-800 dark:border-slate-700">
+                        <Shield color="#F43F5E" size={32} />
+                    </View>
+                    <Text className="text-xl font-black text-slate-900 dark:text-white text-center">Protección de Datos</Text>
+                </View>
+
+                <Text className="text-sm text-slate-500 mb-6 text-center leading-5 dark:text-slate-400">
+                    {t('mobile.profile.privacy.desc')}
+                </Text>
+
+                <View className="gap-3">
+                    <TouchableOpacity
+                        onPress={() => Linking.openURL('https://medsoccerpro.com/privacy')}
+                        className="bg-white border border-slate-200 p-5 rounded-2xl flex-row items-center dark:bg-slate-800 dark:border-slate-700"
+                    >
+                        <View className="flex-1">
+                            <Text className="font-bold text-slate-900 dark:text-white">{t('mobile.profile.privacy.policy_btn')}</Text>
+                            <Text className="text-xs text-slate-400 mt-1">Cumplimiento RGPD (UE)</Text>
+                        </View>
+                        <ExternalLink size={20} color="#94A3B8" />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        onPress={() => Linking.openURL('https://medsoccerpro.com/terms')}
+                        className="bg-white border border-slate-200 p-5 rounded-2xl flex-row items-center dark:bg-slate-800 dark:border-slate-700"
+                    >
+                        <View className="flex-1">
+                            <Text className="font-bold text-slate-900 dark:text-white">{t('mobile.profile.privacy.terms_btn')}</Text>
+                            <Text className="text-xs text-slate-400 mt-1">Condiciones de uso de la plataforma</Text>
+                        </View>
+                        <ExternalLink size={20} color="#94A3B8" />
+                    </TouchableOpacity>
+                </View>
             </ModalSettings>
 
             {/* Language and other modals updates would follow similar pattern */}

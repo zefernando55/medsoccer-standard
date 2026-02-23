@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2, Edit2, ChevronRight, BarChart3, LineChart as LineChartIcon, ShieldAlert, Calendar } from 'lucide-react'
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell, ComposedChart, Area } from 'recharts'
+import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2, Edit2, ChevronRight, ShieldAlert, Calendar } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useRouter } from 'next/navigation'
@@ -177,9 +177,24 @@ export default function AssessmentsTeamDashboard({
         sprint20m: field20.length > 0 ? field20.reduce((acc, v) => acc + v, 0) / field20.length : 0,
         sprint30m: field30.length > 0 ? field30.reduce((acc, v) => acc + v, 0) / field30.length : 0,
     }
-    const sSquat = [...strengthTests.filter(t => t.squat_1rm).map(t => Number(t.squat_1rm)), ...genericAssessments.filter(t => t.fgen_rm_sq).map(t => Number(t.fgen_rm_sq))]
-    const sBench = [...strengthTests.filter(t => t.bench_press_1rm).map(t => Number(t.bench_press_1rm)), ...genericAssessments.filter(t => t.fgen_rm_bp).map(t => Number(t.fgen_rm_bp))]
-    const sDead = [...strengthTests.filter(t => t.deadlift_1rm).map(t => Number(t.deadlift_1rm)), ...genericAssessments.filter(t => t.fgen_rm_pd).map(t => Number(t.fgen_rm_pd))]
+    const sSquat = [
+        ...strengthTests.filter(t => t.squat_1rm).map(t => Number(t.squat_1rm)),
+        ...genericAssessments.filter(t => t.fgen_rm_sq).map(t => Number(t.fgen_rm_sq)),
+        ...performanceResults.filter(t => t.test_type_name?.toLowerCase().includes('squat') || t.test_type_name?.toLowerCase().includes('sentadilla')).map(t => Number(t.value_bilateral || t.value_left || t.value_right || 0))
+    ].filter(v => v > 0)
+
+    const sBench = [
+        ...strengthTests.filter(t => t.bench_press_1rm).map(t => Number(t.bench_press_1rm)),
+        ...genericAssessments.filter(t => t.fgen_rm_bp).map(t => Number(t.fgen_rm_bp)),
+        ...performanceResults.filter(t => t.test_type_name?.toLowerCase().includes('bench') || t.test_type_name?.toLowerCase().includes('banca')).map(t => Number(t.value_bilateral || t.value_left || t.value_right || 0))
+    ].filter(v => v > 0)
+
+    const sDead = [
+        ...strengthTests.filter(t => t.deadlift_1rm).map(t => Number(t.deadlift_1rm)),
+        ...genericAssessments.filter(t => t.fgen_rm_pd).map(t => Number(t.fgen_rm_pd)),
+        ...performanceResults.filter(t => t.test_type_name?.toLowerCase().includes('deadlift') || t.test_type_name?.toLowerCase().includes('peso muerto')).map(t => Number(t.value_bilateral || t.value_left || t.value_right || 0))
+    ].filter(v => v > 0)
+
     const strengthAvg = {
         squat: sSquat.length > 0 ? sSquat.reduce((acc, v) => acc + v, 0) / sSquat.length : 0,
         bench: sBench.length > 0 ? sBench.reduce((acc, v) => acc + v, 0) / sBench.length : 0,
@@ -348,6 +363,7 @@ export default function AssessmentsTeamDashboard({
                     color="#3b82f6"
                     data={speedChartData}
                     unit="s"
+                    mounted={mounted}
                 />
                 <MetricChart
                     title={t('assessments.chart_strength')}
@@ -355,6 +371,7 @@ export default function AssessmentsTeamDashboard({
                     color="#9333ea"
                     data={strengthChartData}
                     unit="kg"
+                    mounted={mounted}
                 />
                 <MetricChart
                     title={t('assessments.chart_jump')}
@@ -362,6 +379,7 @@ export default function AssessmentsTeamDashboard({
                     color="#10b981"
                     data={jumpChartData}
                     unit="cm"
+                    mounted={mounted}
                 />
 
                 {/* Critical Asymmetries VALD Chart */}
@@ -388,49 +406,53 @@ export default function AssessmentsTeamDashboard({
                         </div>
                     </div>
 
-                    <div className="h-80">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={valdAsymmetryData} layout="vertical" margin={{ left: 20 }}>
-                                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
-                                <XAxis type="number" hide />
-                                <YAxis
-                                    dataKey="name"
-                                    type="category"
-                                    tick={{ fill: 'hsl(var(--foreground))', fontSize: 10, fontWeight: 900 }}
-                                    width={100}
-                                    axisLine={false}
-                                    tickLine={false}
-                                />
-                                <Tooltip
-                                    cursor={{ fill: 'transparent' }}
-                                    content={({ active, payload, label }) => {
-                                        if (active && payload && payload.length) {
-                                            const item = payload[0].payload;
-                                            return (
-                                                <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-4 rounded-[1.5rem] shadow-2xl">
-                                                    <p className="text-[10px] font-black uppercase text-muted-foreground mb-2 tracking-widest">{label} • {item.test}</p>
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: payload[0].fill }} />
-                                                        <p className="text-2xl font-black" style={{ color: payload[0].fill }}>{payload[0].value}%</p>
+                    <div className="h-80 min-h-[320px]">
+                        {mounted ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={valdAsymmetryData} layout="vertical" margin={{ left: 20 }}>
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
+                                    <XAxis type="number" hide />
+                                    <YAxis
+                                        dataKey="name"
+                                        type="category"
+                                        tick={{ fill: 'hsl(var(--foreground))', fontSize: 10, fontWeight: 900 }}
+                                        width={100}
+                                        axisLine={false}
+                                        tickLine={false}
+                                    />
+                                    <Tooltip
+                                        cursor={{ fill: 'transparent' }}
+                                        content={({ active, payload, label }) => {
+                                            if (active && payload && payload.length) {
+                                                const item = payload[0].payload;
+                                                return (
+                                                    <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-4 rounded-[1.5rem] shadow-2xl">
+                                                        <p className="text-[10px] font-black uppercase text-muted-foreground mb-2 tracking-widest">{label} • {item.test}</p>
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: payload[0].fill }} />
+                                                            <p className="text-2xl font-black" style={{ color: payload[0].fill }}>{payload[0].value}%</p>
+                                                        </div>
+                                                        <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 mt-1 italic">{Number(payload[0].value) > 15 ? "RIESGO ALTÍSIMO" : "ASIMETRÍA MODERADA"}</p>
                                                     </div>
-                                                    <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 mt-1 italic">{Number(payload[0].value) > 15 ? "RIESGO ALTÍSIMO" : "ASIMETRÍA MODERADA"}</p>
-                                                </div>
-                                            )
-                                        }
-                                        return null
-                                    }}
-                                />
-                                <Bar
-                                    dataKey="asymmetry"
-                                    radius={[0, 10, 10, 0]}
-                                    barSize={24}
-                                >
-                                    {valdAsymmetryData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.asymmetry > 15 ? '#ef4444' : entry.asymmetry > 10 ? '#f59e0b' : '#6366f1'} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
+                                                )
+                                            }
+                                            return null
+                                        }}
+                                    />
+                                    <Bar
+                                        dataKey="asymmetry"
+                                        radius={[0, 10, 10, 0]}
+                                        barSize={24}
+                                    >
+                                        {valdAsymmetryData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.asymmetry > 15 ? '#ef4444' : entry.asymmetry > 10 ? '#f59e0b' : '#6366f1'} />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="w-full h-full bg-muted/5 animate-pulse rounded-3xl" />
+                        )}
                     </div>
                 </div>
             </div>
@@ -461,7 +483,7 @@ function SummaryCard({ title, count, icon: Icon, color, onClick }: any) {
     )
 }
 
-function MetricChart({ title, icon: Icon, color, data, unit }: any) {
+function MetricChart({ title, icon: Icon, color, data, unit, mounted }: any) {
     const { t } = useI18n()
     return (
         <div className="premium-card p-8 flex flex-col bg-card/60 backdrop-blur-md">
@@ -469,54 +491,58 @@ function MetricChart({ title, icon: Icon, color, data, unit }: any) {
                 <Icon className="w-4.5 h-4.5" style={{ color }} />
                 {title}
             </h3>
-            <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                        <defs>
-                            <linearGradient id={`chartGrad-${title}`} x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor={color} stopOpacity={1} />
-                                <stop offset="100%" stopColor={color} stopOpacity={0.6} />
-                            </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
-                        <XAxis
-                            dataKey="name"
-                            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 800 }}
-                            axisLine={false}
-                            tickLine={false}
-                            dy={10}
-                        />
-                        <YAxis
-                            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 9, fontWeight: 800 }}
-                            axisLine={false}
-                            tickLine={false}
-                        />
-                        <Tooltip
-                            cursor={{ fill: 'transparent' }}
-                            content={({ active, payload, label }) => {
-                                if (active && payload && payload.length) {
-                                    return (
-                                        <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-4 rounded-[1.5rem] shadow-2xl">
-                                            <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 tracking-widest">{label}</p>
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: color }} />
-                                                <p className="text-xl font-black" style={{ color }}>{Number(payload[0].value).toFixed(2)} {unit}</p>
+            <div className="h-60 min-h-[240px]">
+                {mounted ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                            <defs>
+                                <linearGradient id={`chartGrad-${title}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={color} stopOpacity={1} />
+                                    <stop offset="100%" stopColor={color} stopOpacity={0.6} />
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
+                            <XAxis
+                                dataKey="name"
+                                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 800 }}
+                                axisLine={false}
+                                tickLine={false}
+                                dy={10}
+                            />
+                            <YAxis
+                                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 9, fontWeight: 800 }}
+                                axisLine={false}
+                                tickLine={false}
+                            />
+                            <Tooltip
+                                cursor={{ fill: 'transparent' }}
+                                content={({ active, payload, label }) => {
+                                    if (active && payload && payload.length) {
+                                        return (
+                                            <div className="bg-background/80 backdrop-blur-xl border border-white/20 p-4 rounded-[1.5rem] shadow-2xl">
+                                                <p className="text-[10px] font-black uppercase text-muted-foreground mb-1 tracking-widest">{label}</p>
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: color }} />
+                                                    <p className="text-xl font-black" style={{ color }}>{Number(payload[0].value).toFixed(2)} {unit}</p>
+                                                </div>
                                             </div>
-                                        </div>
-                                    )
-                                }
-                                return null
-                            }}
-                        />
-                        <Bar
-                            dataKey="value"
-                            fill={`url(#chartGrad-${title})`}
-                            radius={[8, 8, 1, 1]}
-                            barSize={32}
-                            animationDuration={1500}
-                        />
-                    </BarChart>
-                </ResponsiveContainer>
+                                        )
+                                    }
+                                    return null
+                                }}
+                            />
+                            <Bar
+                                dataKey="value"
+                                fill={`url(#chartGrad-${title})`}
+                                radius={[8, 8, 1, 1]}
+                                barSize={32}
+                                animationDuration={1500}
+                            />
+                        </BarChart>
+                    </ResponsiveContainer>
+                ) : (
+                    <div className="w-full h-full bg-muted/5 animate-pulse rounded-2xl" />
+                )}
             </div>
         </div>
     )

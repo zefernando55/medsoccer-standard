@@ -559,7 +559,8 @@ export const es = {
             credits: 'DeepMind AI Assistant',
             sections: {
                 notifications: 'Notificaciones',
-                security: 'Seguridad y Privacidad',
+                security: 'Seguridad y Contraseña',
+                privacy: 'Privacidad y Legal',
                 language: 'Idioma / Language',
                 club: 'Datos del Club',
                 help: 'Centro de Ayuda'
@@ -590,7 +591,18 @@ export const es = {
                 confirm_modal_title: 'Confirmar Contraseña',
                 confirm_modal_desc: 'Para habilitar el acceso biométrico, necesitamos verificar y guardar tu contraseña de forma segura.',
                 current_password: 'Tu Contraseña Actual',
-                enable_faceid: 'Habilitar FaceID'
+                enable_faceid: 'Habilitar FaceID',
+                delete_account_title: 'ZONA DE PELIGRO',
+                delete_account_desc: 'Esta acción es irreversible y borrará todos tus datos personales, médicos e historial de forma permanente.',
+                delete_account_btn: 'ELIMINAR MI CUENTA DEFINITIVAMENTE',
+                delete_confirm_title: '¿Confirmar eliminación?',
+                delete_confirm_desc: 'Estás a punto de borrar permanentemente tu cuenta y todos tus datos. Esta acción no se puede deshacer.'
+            },
+            privacy: {
+                title: 'Privacidad y Legal',
+                desc: 'Cumplimos con el RGPD para garantizar que tus datos médicos están protegidos.',
+                policy_btn: 'Ver Política de Privacidad',
+                terms_btn: 'Términos de Servicio'
             },
             language: {
                 title: 'Idioma / Language',

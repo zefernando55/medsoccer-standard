@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Dimensions, Image, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Dimensions, Image, KeyboardAvoidingView, ScrollView, Platform, Linking } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { Mail, Lock, ArrowRight, ScanFace } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -199,10 +199,19 @@ export default function Login() {
                         </View>
 
                         {/* Test Account Helper */}
-                        <View className="mt-8 items-center mb-8">
+                        <View className="mt-8 items-center">
                             <Text className="text-slate-400 text-sm dark:text-slate-500">{t('auth.unknown_account')}</Text>
-                            <TouchableOpacity onPress={() => { setEmail('jugador@club.com'); setPassword('Jugador123!'); }}>
+                            <TouchableOpacity onPress={() => { setEmail('demo@medsoccerpro.com'); setPassword('Demo123!'); }}>
                                 <Text className="text-blue-500 font-extrabold mt-2 text-sm dark:text-blue-400">{t('auth.test_account')}</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Legal Links */}
+                        <View className="mt-12 mb-8 items-center">
+                            <TouchableOpacity onPress={() => Linking.openURL('https://medsoccerpro.com/privacy')}>
+                                <Text className="text-slate-400 text-xs dark:text-slate-500 underline">
+                                    {t('mobile.profile.privacy.policy_btn')}
+                                </Text>
                             </TouchableOpacity>
                         </View>
                     </View>

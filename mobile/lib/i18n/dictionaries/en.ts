@@ -52,7 +52,11 @@ export const en: Dictionary = {
         error_title: 'Authentication Error',
         network_error: 'Network Error',
         network_error_desc: 'Could not connect to the server. Check your internet connection.',
-        biometric_invalid: 'The saved credentials are no longer valid. Please log in manually.'
+        biometric_invalid: 'The saved credentials are no longer valid. Please log in manually.',
+        biometric_setup_title: '🔐 Enhanced Security',
+        biometric_setup_message: 'Do you want to enable Face ID/Touch ID for faster and secure access?',
+        enable_biometric: 'Enable',
+        biometric_enabled: 'Biometrics enabled. You can now use Face ID/Touch ID for your next login.',
     },
     dashboard: {
         welcome: 'Welcome',
@@ -557,7 +561,8 @@ export const en: Dictionary = {
             credits: 'DeepMind AI Assistant',
             sections: {
                 notifications: 'Notifications',
-                security: 'Security & Privacy',
+                security: 'Security & Password',
+                privacy: 'Privacy & Legal',
                 language: 'Language / Idioma',
                 club: 'Club Data',
                 help: 'Help Center'
@@ -588,7 +593,18 @@ export const en: Dictionary = {
                 confirm_modal_title: 'Confirm Password',
                 confirm_modal_desc: 'To enable biometric access, we need to verify and securely save your password.',
                 current_password: 'Your Current Password',
-                enable_faceid: 'Enable FaceID'
+                enable_faceid: 'Enable FaceID',
+                delete_account_title: 'DANGER ZONE',
+                delete_account_desc: 'This action is irreversible and will permanently delete all your personal and medical data.',
+                delete_account_btn: 'DELETE MY ACCOUNT PERMANENTLY',
+                delete_confirm_title: 'Confirm Deletion?',
+                delete_confirm_desc: 'You are about to permanently delete your account and all data. This action cannot be undone.'
+            },
+            privacy: {
+                title: 'Privacy & Legal',
+                desc: 'We comply with GDPR to ensure your medical data is protected.',
+                policy_btn: 'View Privacy Policy',
+                terms_btn: 'Terms of Service'
             },
             language: {
                 title: 'Language / Idioma',

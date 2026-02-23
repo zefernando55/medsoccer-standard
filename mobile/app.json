@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "Medsoccer Pro",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,11 +19,16 @@
     },
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.medsoccer.playerapp",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Permite usar FaceID para iniciar sesión rápidamente."
+        "NSFaceIDUsageDescription": "Permite usar FaceID para iniciar sesión rápidamente.",
+        "NSCameraUsageDescription": "Permite el acceso a la cámara para que el jugador pueda subir fotos de perfil y documentar su recuperación.",
+        "NSPhotoLibraryUsageDescription": "Permite el acceso a la galería para subir fotos de perfil y documentos médicos.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
+      "package": "com.medsoccer.playerapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"

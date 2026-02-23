@@ -500,14 +500,20 @@ export default function PlayerAssessmentsDashboard({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Tarjeta: Pruebas de Campo */}
                 {latestField && (
-                    <div className="card bg-gradient-to-br from-primary/5 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-6 rounded-2xl shadow-lg border-2 border-blue-200 dark:border-blue-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'field', data: latestField })}
+                        className="card bg-gradient-to-br from-primary/5 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-6 rounded-2xl shadow-lg border-2 border-blue-200 dark:border-blue-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Activity className="w-6 h-6 text-primary dark:text-blue-400" />
                                 <h3 className="text-lg font-black text-blue-900 dark:text-blue-100">{t('assessments.field_tests')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'field', data: fieldTests })}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'field', data: fieldTests });
+                                }}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -547,14 +553,20 @@ export default function PlayerAssessmentsDashboard({
 
                 {/* Tarjeta: Fuerza General */}
                 {latestStrength && (
-                    <div className="card bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-6 rounded-2xl shadow-lg border-2 border-purple-200 dark:border-purple-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'strength', data: latestStrength })}
+                        className="card bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-6 rounded-2xl shadow-lg border-2 border-purple-200 dark:border-purple-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
                                 <h3 className="text-lg font-black text-purple-900 dark:text-purple-100">{t('assessments.strength_tests')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'strength', data: strengthTests })}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'strength', data: strengthTests });
+                                }}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -588,14 +600,20 @@ export default function PlayerAssessmentsDashboard({
 
                 {/* Tarjeta: Cinemática de Sprint */}
                 {latestSprint && (
-                    <div className="card bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 p-6 rounded-2xl shadow-lg border-2 border-orange-200 dark:border-orange-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'sprint', data: latestSprint })}
+                        className="card bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 p-6 rounded-2xl shadow-lg border-2 border-orange-200 dark:border-orange-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Zap className="w-6 h-6 text-orange-600 dark:text-orange-400" />
                                 <h3 className="text-lg font-black text-orange-900 dark:text-orange-100">{t('assessments.sprint_kinematics')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'sprint', data: sprintKinematics })}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'sprint', data: sprintKinematics });
+                                }}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -626,14 +644,20 @@ export default function PlayerAssessmentsDashboard({
 
                 {/* Tarjeta: Pruebas de Salto */}
                 {latestJump && (
-                    <div className="card bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 p-6 rounded-2xl shadow-lg border-2 border-emerald-200 dark:border-emerald-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'jump', data: latestJump })}
+                        className="card bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900 p-6 rounded-2xl shadow-lg border-2 border-emerald-200 dark:border-emerald-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                                 <h3 className="text-lg font-black text-emerald-900 dark:text-emerald-100">{t('assessments.jump_tests')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'jump', data: jumpTests })}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'jump', data: jumpTests });
+                                }}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -667,14 +691,20 @@ export default function PlayerAssessmentsDashboard({
 
                 {/* Tarjeta: Movilidad */}
                 {latestMobility && (
-                    <div className="card bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950 dark:to-pink-900 p-6 rounded-2xl shadow-lg border-2 border-pink-200 dark:border-pink-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'mobility', data: latestMobility })}
+                        className="card bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950 dark:to-pink-900 p-6 rounded-2xl shadow-lg border-2 border-pink-200 dark:border-pink-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Heart className="w-6 h-6 text-pink-600 dark:text-pink-400" />
                                 <h3 className="text-lg font-black text-pink-900 dark:text-pink-100">{t('assessments.mobility_title')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'mobility', data: mobilityTests })}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'mobility', data: mobilityTests });
+                                }}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -690,10 +720,10 @@ export default function PlayerAssessmentsDashboard({
                                     <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.hip_flexion_left).toFixed(2)}°</span>
                                 </div>
                             )}
-                            {latestMobility.ankle_dorsiflexion_left && (
+                            {latestMobility.lunge_test_left && (
                                 <div className="flex justify-between items-center">
                                     <span className="text-sm text-pink-700 dark:text-pink-300">{t('assessments.dorsiflexion')}</span>
-                                    <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.ankle_dorsiflexion_left).toFixed(2)}°</span>
+                                    <span className="text-lg font-black text-pink-900 dark:text-pink-100">{Number(latestMobility.lunge_test_left).toFixed(2)}°</span>
                                 </div>
                             )}
                         </div>
@@ -755,14 +785,20 @@ export default function PlayerAssessmentsDashboard({
 
                 {/* Tarjeta: VALD Performance */}
                 {latestVald && (
-                    <div className="card bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950 dark:to-indigo-900 p-6 rounded-2xl shadow-lg border-2 border-indigo-200 dark:border-indigo-800">
+                    <div
+                        onClick={() => setSelectedAssessment({ type: 'vald', data: latestVald })}
+                        className="card bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950 dark:to-indigo-900 p-6 rounded-2xl shadow-lg border-2 border-indigo-200 dark:border-indigo-800 cursor-pointer hover:scale-[1.02] transition-all"
+                    >
                         <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center gap-2">
                                 <Gauge className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
                                 <h3 className="text-lg font-black text-indigo-900 dark:text-indigo-100">{t('assessments.vald_hub')}</h3>
                             </div>
                             <button
-                                onClick={() => setSelectedHistory({ type: 'vald', data: cleanValdTests })}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedHistory({ type: 'vald', data: cleanValdTests });
+                                }}
                                 className="px-3 py-1 bg-primary text-white rounded-lg text-[10px] font-black hover:bg-primary transition-colors uppercase"
                             >
                                 {t('assessments.view_history')}
@@ -1007,22 +1043,258 @@ export default function PlayerAssessmentsDashboard({
                         <div className="p-8 border-b border-border bg-gradient-to-r from-slate-50 to-white dark:from-slate-900 dark:to-slate-950 flex justify-between items-center">
                             <div>
                                 <h2 className="text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
-                                    {selectedAssessment.type === 'body' ? 'Ficha de Composición Corporal' : 'Detalle de Valoración'}
+                                    {selectedAssessment.type === 'body' ? 'Ficha de Composición Corporal' :
+                                        selectedAssessment.type === 'mobility' ? 'Valoración de Movilidad y ROM' : 'Detalle de Valoración'}
                                 </h2>
                                 <p className="text-sm font-bold text-slate-500 uppercase tracking-widest mt-1">
                                     {new Date(selectedAssessment.data.assessment_date || selectedAssessment.data.test_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                                 </p>
                             </div>
-                            <button
-                                onClick={() => setSelectedAssessment(null)}
-                                className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all text-slate-500"
-                            >
-                                <ArrowLeft className="rotate-180" />
-                            </button>
+                            <div className="flex items-center gap-3">
+                                {can('assessments', 'update') && (
+                                    <button
+                                        onClick={() => {
+                                            const itemDate = selectedAssessment.data.assessment_date || selectedAssessment.data.test_date || selectedAssessment.data.created_at;
+                                            const dateValue = itemDate ? (typeof itemDate === 'string' ? itemDate.split('T')[0] : new Date(itemDate).toISOString().split('T')[0]) : '';
+                                            router.push(`/assessments/new?player=${player.id}&type=${selectedAssessment.type}&date=${dateValue}`);
+                                        }}
+                                        className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center hover:scale-110 transition-all shadow-lg"
+                                        title="Editar"
+                                    >
+                                        <Edit2 size={20} />
+                                    </button>
+                                )}
+                                <button
+                                    onClick={() => setSelectedAssessment(null)}
+                                    className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all text-slate-500"
+                                >
+                                    <ArrowLeft className="rotate-180" />
+                                </button>
+                            </div>
                         </div>
 
                         {/* Content Scrollable */}
                         <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30 dark:bg-transparent">
+                            {selectedAssessment.type === 'mobility' && (
+                                <div className="space-y-8 pb-10">
+                                    {(() => {
+                                        const d = selectedAssessment.data;
+                                        const getMobilityColorClass = (baseId: string, value: any) => {
+                                            if (value === undefined || value === null || value === '') return 'bg-slate-100 dark:bg-slate-800/50';
+                                            const numValue = parseFloat(value);
+
+                                            if (['aspecto_postural', 'cinematic_lateral', 'cinematic_drop', 'cinematic_valgo', 'side_bend', 'cinematic_asimetria'].some(k => baseId.includes(k))) {
+                                                if (value === 'SÍ') return 'bg-green-500 text-white';
+                                                if (value === 'SÍ-') return 'bg-yellow-500 text-white';
+                                                if (value === 'NO') return 'bg-red-500 text-white';
+                                                return 'bg-slate-100 dark:bg-slate-800/50';
+                                            }
+
+                                            if (['toe_touch', 'global_extension', 'cinematic_single'].some(k => baseId.includes(k))) {
+                                                if (value === 'OK') return 'bg-green-500 text-white';
+                                                if (value === 'OK-') return 'bg-yellow-500 text-white';
+                                                if (value === 'KO') return 'bg-red-500 text-white';
+                                                return 'bg-slate-100 dark:bg-slate-800/50';
+                                            }
+
+                                            if (isNaN(numValue)) return 'bg-slate-100 dark:bg-slate-800/50';
+
+                                            if (baseId.includes('hip_flexion')) {
+                                                if (numValue < 90) return 'bg-red-500 text-white';
+                                                if (numValue < 105) return 'bg-orange-500 text-white';
+                                                if (numValue < 115) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('hip_ri_90') || baseId.includes('hip_re_90')) {
+                                                if (numValue < 25) return 'bg-red-500 text-white';
+                                                if (numValue < 30) return 'bg-orange-500 text-white';
+                                                if (numValue < 35) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('hip_total_90')) {
+                                                if (numValue < 60) return 'bg-red-500 text-white';
+                                                if (numValue < 70) return 'bg-orange-500 text-white';
+                                                if (numValue < 80) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('hip_kfot')) {
+                                                if (numValue < 35) return 'bg-red-500 text-white';
+                                                if (numValue < 40) return 'bg-orange-500 text-white';
+                                                if (numValue < 45) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('hip_adduction')) {
+                                                if (numValue < 10) return 'bg-red-500 text-white';
+                                                if (numValue < 15) return 'bg-orange-500 text-white';
+                                                if (numValue < 20) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('ake_test')) {
+                                                if (numValue < 45) return 'bg-red-500 text-white';
+                                                if (numValue < 55) return 'bg-orange-500 text-white';
+                                                if (numValue < 60) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('hip_jurdan')) {
+                                                if (numValue > 5) return 'bg-red-500 text-white';
+                                                if (numValue >= 0) return 'bg-orange-500 text-white';
+                                                if (numValue >= -10) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('knee_jurdan')) {
+                                                if (numValue > 135) return 'bg-red-500 text-white';
+                                                if (numValue > 125) return 'bg-orange-500 text-white';
+                                                if (numValue >= 115) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('angle_jurdan')) {
+                                                if (numValue < 45) return 'bg-red-500 text-white';
+                                                if (numValue < 55) return 'bg-orange-500 text-white';
+                                                if (numValue < 70) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('lunge_test')) {
+                                                if (numValue < 20) return 'bg-red-500 text-white';
+                                                if (numValue < 30) return 'bg-orange-500 text-white';
+                                                if (numValue < 40) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            if (baseId.includes('ankle_sdt')) {
+                                                if (numValue < 15) return 'bg-red-500 text-white';
+                                                if (numValue < 25) return 'bg-orange-500 text-white';
+                                                if (numValue < 30) return 'bg-yellow-500 text-white';
+                                                return 'bg-green-500 text-white';
+                                            }
+                                            return 'bg-slate-100 dark:bg-slate-800/50';
+                                        };
+
+                                        return (
+                                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                                {/* Postural & Others */}
+                                                <div className="space-y-6">
+                                                    <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                                        <h3 className="text-xs font-black uppercase text-pink-600 mb-4 tracking-widest flex items-center gap-2">
+                                                            <Target size={16} /> Aspectos Posturales
+                                                        </h3>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            {[
+                                                                { id: 'aspecto_postural_anterior_glide', name: t('assessments.mobility.anterior_glide') },
+                                                                { id: 'aspecto_postural_anteversion_pelvica', name: t('assessments.mobility.pelvic_anteversion') },
+                                                                { id: 'aspecto_postural_retroversion_pelvica', name: t('assessments.mobility.pelvic_retroversion') },
+                                                                { id: 'aspecto_postural_hiperextension_rodillas', name: t('assessments.mobility.knee_hyperextension') },
+                                                                { id: 'aspecto_postural_hipercifosis_toracica', name: t('assessments.mobility.thoracic_hyperkyphosis') },
+                                                                { id: 'aspecto_postural_alteracion_frontal', name: t('assessments.mobility.frontal_alteration') },
+                                                            ].map(item => (
+                                                                <div key={item.id} className={`p-2 rounded-xl border border-border/50 flex flex-col items-center justify-center text-center ${getMobilityColorClass(item.id, d[item.id])}`}>
+                                                                    <span className="text-[9px] font-bold uppercase opacity-70 mb-1">{item.name}</span>
+                                                                    <span className="text-xs font-black">{d[item.id] || '-'}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                                        <h3 className="text-xs font-black uppercase text-pink-600 mb-4 tracking-widest flex items-center gap-2">
+                                                            <Activity size={16} /> Otras Movilidades
+                                                        </h3>
+                                                        <div className="space-y-2">
+                                                            {[
+                                                                { name: t('assessments.mobility.ake_test'), id: 'ake_test' },
+                                                                { name: t('assessments.mobility.hip_jurdan'), id: 'hip_jurdan' },
+                                                                { name: t('assessments.mobility.knee_jurdan'), id: 'knee_jurdan' },
+                                                                { name: t('assessments.mobility.angle_jurdan'), id: 'angle_jurdan' },
+                                                                { name: t('assessments.mobility.lunge_test'), id: 'lunge_test' },
+                                                                { name: t('assessments.mobility.ankle_sdt'), id: 'ankle_sdt' },
+                                                            ].map(item => (
+                                                                <div key={item.id} className="grid grid-cols-3 gap-2 items-center">
+                                                                    <span className="text-[10px] font-bold text-slate-500 uppercase">{item.name}</span>
+                                                                    <div className={`p-2 rounded-xl text-center font-black text-xs ${getMobilityColorClass(`${item.id}_left`, d[`${item.id}_left`])}`}>
+                                                                        L: {d[`${item.id}_left`] || '-'}
+                                                                    </div>
+                                                                    <div className={`p-2 rounded-xl text-center font-black text-xs ${getMobilityColorClass(`${item.id}_right`, d[`${item.id}_right`])}`}>
+                                                                        R: {d[`${item.id}_right`] || '-'}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Hip Mobility & Cinematic */}
+                                                <div className="space-y-6">
+                                                    <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                                        <h3 className="text-xs font-black uppercase text-indigo-600 mb-4 tracking-widest flex items-center gap-2">
+                                                            <Heart size={16} /> Movilidad de Caderas
+                                                        </h3>
+                                                        <div className="space-y-2">
+                                                            {[
+                                                                { name: t('assessments.mobility.flexion'), id: 'hip_flexion' },
+                                                                { name: t('assessments.mobility.ri_90'), id: 'hip_ri_90' },
+                                                                { name: t('assessments.mobility.re_90'), id: 'hip_re_90' },
+                                                                { name: t('assessments.mobility.ri_prone'), id: 'hip_ri_prono' },
+                                                                { name: t('assessments.mobility.re_prone'), id: 'hip_re_prono' },
+                                                                { name: t('assessments.mobility.total_90'), id: 'hip_total_90' },
+                                                                { name: t('assessments.mobility.total_prone'), id: 'hip_total_prone' },
+                                                                { name: t('assessments.mobility.kfot'), id: 'hip_kfot' },
+                                                                { name: t('assessments.mobility.adduction'), id: 'hip_adduction' },
+                                                            ].map(item => (
+                                                                <div key={item.id} className="grid grid-cols-3 gap-2 items-center">
+                                                                    <span className="text-[10px] font-bold text-slate-500 uppercase">{item.name}</span>
+                                                                    <div className={`p-2 rounded-xl text-center font-black text-xs ${getMobilityColorClass(`${item.id}_left`, d[`${item.id}_left`])}`}>
+                                                                        {d[`${item.id}_left`] || '-'}°
+                                                                    </div>
+                                                                    <div className={`p-2 rounded-xl text-center font-black text-xs ${getMobilityColorClass(`${item.id}_right`, d[`${item.id}_right`])}`}>
+                                                                        {d[`${item.id}_right`] || '-'}°
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-border">
+                                                        <h3 className="text-xs font-black uppercase text-indigo-600 mb-4 tracking-widest flex items-center gap-2">
+                                                            <Zap size={16} /> Aspectos Cinemáticos
+                                                        </h3>
+                                                        <div className="grid grid-cols-2 gap-3">
+                                                            {[
+                                                                { id: 'cinematic_lateral_swift_sdt', name: 'Lat. Swift' },
+                                                                { id: 'cinematic_drop_pelvico_sdt', name: 'Pelvic Drop' },
+                                                                { id: 'cinematic_valgo_rodilla_sdt', name: 'Valgo Rod.' },
+                                                            ].map(item => (
+                                                                <div key={item.id} className="col-span-2 grid grid-cols-3 gap-2 items-center">
+                                                                    <span className="text-[9px] font-black uppercase text-slate-400">{item.name}</span>
+                                                                    <div className={`p-1.5 rounded-lg text-center font-black text-[10px] ${getMobilityColorClass(`${item.id}_left`, d[`${item.id}_left`])}`}>L: {d[`${item.id}_left`] || '-'}</div>
+                                                                    <div className={`p-1.5 rounded-lg text-center font-black text-[10px] ${getMobilityColorClass(`${item.id}_right`, d[`${item.id}_right`])}`}>R: {d[`${item.id}_right`] || '-'}</div>
+                                                                </div>
+                                                            ))}
+                                                            <div className="col-span-2 h-px bg-border my-1" />
+                                                            {[
+                                                                { id: 'toe_touch', name: t('assessments.mobility.toe_touch') },
+                                                                { id: 'global_extension', name: t('assessments.mobility.global_extension') },
+                                                                { id: 'cinematic_asimetria_side_bend', name: 'Asim. Side Bend' },
+                                                            ].map(item => (
+                                                                <div key={item.id} className={`p-2 rounded-xl border border-border/50 flex flex-col items-center justify-center text-center ${getMobilityColorClass(item.id, d[item.id])}`}>
+                                                                    <span className="text-[9px] font-bold uppercase opacity-70 mb-1">{item.name}</span>
+                                                                    <span className="text-xs font-black">{d[item.id] || '-'}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {/* Observaciones */}
+                                    {selectedAssessment.data.notes && (
+                                        <div className="bg-slate-100 dark:bg-slate-900 p-6 rounded-3xl border border-border">
+                                            <h3 className="text-[10px] font-black uppercase text-slate-400 mb-4 tracking-widest">Notas de valoración</h3>
+                                            <p className="text-sm text-slate-600 dark:text-slate-300 italic">"{selectedAssessment.data.notes}"</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {selectedAssessment.type === 'body' && (
                                 <div className="space-y-8 pb-10">
                                     {/* Grid Principal */}
@@ -1231,7 +1503,19 @@ export default function PlayerAssessmentsDashboard({
                         {/* Footer Ficha */}
                         <div className="p-6 border-t border-border bg-slate-50 dark:bg-slate-900 flex justify-between items-center px-10">
                             <button
-                                onClick={() => setSelectedHistory({ type: selectedAssessment.type, data: selectedAssessment.type === 'body' ? bodyComposition : [] })}
+                                onClick={() => {
+                                    const dataMap: Record<string, any[]> = {
+                                        body: bodyComposition,
+                                        mobility: mobilityTests,
+                                        field: fieldTests,
+                                        strength: strengthTests,
+                                        jump: jumpTests,
+                                        sprint: sprintKinematics,
+                                        vald: valdTests
+                                    };
+                                    setSelectedHistory({ type: selectedAssessment.type, data: dataMap[selectedAssessment.type] || [] });
+                                    setSelectedAssessment(null);
+                                }}
                                 className="text-xs font-black uppercase text-primary hover:underline"
                             >
                                 Ver Historial Completo

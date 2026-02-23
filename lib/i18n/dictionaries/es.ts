@@ -505,7 +505,17 @@ export const es = {
         movement: 'Movimiento',
         test_type: 'Tipo de Test',
         position: 'Posición',
-        direction: 'Dirección'
+        direction: 'Dirección',
+        position_direction: 'Posición / Dirección',
+        position_placeholder: 'Ej: Hip AD/AB - 45',
+        squeeze: 'Squeeze (Apretar)',
+        pull: 'Pull (Tirar)',
+        neutral: 'Neutral',
+        left_value: 'Valor Izquierda',
+        right_value: 'Valor Derecha',
+        asymmetry_pct: 'Asimetría (%)',
+        test_notes: 'Notas del Test',
+        notes_placeholder: 'Observaciones sobre el test...'
     },
     load: {
         // Page titles and headers

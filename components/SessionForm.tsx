@@ -140,6 +140,7 @@ export default function SessionForm({
     const [showReportPreview, setShowReportPreview] = useState(false)
     const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false)
     const [siblingIds, setSiblingIds] = useState<string[]>([])
+    const [pendingNewPlayerIds, setPendingNewPlayerIds] = useState<string[]>([])
 
     const supabase = createClient()
     const router = useRouter()
@@ -209,50 +210,71 @@ export default function SessionForm({
 
     // --- Load Initial Data --- (Keep as fallback for dynamic updates)
     useEffect(() => {
-        if (initialData) {
-            console.log('📡 SessionForm - Loading initialData:', initialData);
-            if (type === 'readaptation') {
-                setSelectedPlayerId(initialData.player_id || '')
-                setSelectedInjuryId(initialData.injury_id || '')
-            } else {
-                setSelectedPlayerIds([initialData.player_id].filter(Boolean))
-            }
+        const loadContext = async () => {
+            if (initialData) {
+                console.log('📡 SessionForm - Loading initialData:', initialData);
+                if (type === 'readaptation') {
+                    setSelectedPlayerId(initialData.player_id || '')
+                    setSelectedInjuryId(initialData.injury_id || '')
+                } else {
+                    // Fetch siblings to see who else is in this group
+                    const { data: siblings } = await supabase
+                        .from('sessions')
+                        .select('player_id')
+                        .eq('session_date', initialData.session_date)
+                        .eq('session_time', initialData.session_time)
+                        .eq('session_type', 'prevention')
+                        .eq('objective', initialData.objective)
+                        .eq('organization_id', organizationId)
 
-            setFormData(prev => ({
-                ...prev,
-                session_date: initialData.session_date?.split('T')[0] || prev.session_date,
-                session_time: initialData.session_time || '10:00',
-                session_number: initialData.session_number || 1,
-                microcycle: initialData.microcycle || '',
-                objective: initialData.objective || '',
-                work_type: initialData.work_type || 'mixed',
-                phase: initialData.phase || '',
-                facility: initialData.facility ? initialData.facility.split(', ').filter(Boolean) : [],
-                material: initialData.material ? initialData.material.split(', ').filter(Boolean) : [],
-                duration_minutes: initialData.duration_minutes || 60,
-                rpe: initialData.rpe ?? null,
-                intensity: initialData.intensity || 'medium',
-                observations: initialData.observations || '',
-                staff_id: initialData.staff_id || '',
-                photo_url: initialData.photo_url || '',
-            }))
-
-            if (initialData.exercises) {
-                try {
-                    const parsed = typeof initialData.exercises === 'string'
-                        ? JSON.parse(initialData.exercises)
-                        : initialData.exercises
-
-                    if (Array.isArray(parsed)) {
-                        setGymExercises(parsed.filter((e: Exercise) => e.type === 'gym'))
-                        setFieldExercises(parsed.filter((e: Exercise) => e.type === 'field'))
+                    if (siblings && siblings.length > 0) {
+                        const allPids = Array.from(new Set([
+                            initialData.player_id,
+                            ...siblings.map(s => s.player_id)
+                        ].filter(Boolean)))
+                        setSelectedPlayerIds(allPids)
+                    } else {
+                        setSelectedPlayerIds([initialData.player_id].filter(Boolean))
                     }
-                } catch (e) {
-                    console.error("❌ Error parsing exercises in useEffect", e)
+                }
+
+                setFormData(prev => ({
+                    ...prev,
+                    session_date: initialData.session_date?.split('T')[0] || prev.session_date,
+                    session_time: initialData.session_time || '10:00',
+                    session_number: initialData.session_number || 1,
+                    microcycle: initialData.microcycle || '',
+                    objective: initialData.objective || '',
+                    work_type: initialData.work_type || 'mixed',
+                    phase: initialData.phase || '',
+                    facility: initialData.facility ? initialData.facility.split(', ').filter(Boolean) : [],
+                    material: initialData.material ? initialData.material.split(', ').filter(Boolean) : [],
+                    duration_minutes: initialData.duration_minutes || 60,
+                    rpe: initialData.rpe ?? null,
+                    intensity: initialData.intensity || 'medium',
+                    observations: initialData.observations || '',
+                    staff_id: initialData.staff_id || '',
+                    photo_url: initialData.photo_url || '',
+                }))
+
+                if (initialData.exercises) {
+                    try {
+                        const parsed = typeof initialData.exercises === 'string'
+                            ? JSON.parse(initialData.exercises)
+                            : initialData.exercises
+
+                        if (Array.isArray(parsed)) {
+                            setGymExercises(parsed.filter((e: Exercise) => e.type === 'gym'))
+                            setFieldExercises(parsed.filter((e: Exercise) => e.type === 'field'))
+                        }
+                    } catch (e) {
+                        console.error("❌ Error parsing exercises in useEffect", e)
+                    }
                 }
             }
         }
-    }, [initialData, type])
+        loadContext()
+    }, [initialData, type, organizationId])
 
     useEffect(() => {
         setLocalLibrary(libraryExercises)
@@ -589,21 +611,40 @@ export default function SessionForm({
                 // UPDATE
                 if (!showBulkUpdateModal) {
                     // Check if this session has "siblings" created together
-                    const { data: siblings } = await supabase
+                    const { data: currentGroup } = await supabase
                         .from('sessions')
-                        .select('id')
+                        .select('id, player_id')
                         .eq('session_date', initialData.session_date)
                         .eq('session_time', initialData.session_time)
                         .eq('session_type', type)
                         .eq('objective', initialData.objective)
-                        .neq('id', initialData.id)
                         .eq('organization_id', organizationId)
 
-                    if (siblings && siblings.length > 0) {
+                    const existingPlayerIds = currentGroup?.map(s => s.player_id) || []
+                    const newPlayerIds = type === 'prevention' ? selectedPlayerIds.filter(pid => !existingPlayerIds.includes(pid)) : []
+                    const siblings = currentGroup?.filter(s => s.id !== initialData.id) || []
+
+                    if (siblings.length > 0) {
                         setSiblingIds(siblings.map(s => s.id))
+                        setPendingNewPlayerIds(newPlayerIds)
                         setShowBulkUpdateModal(true)
                         setLoading(false)
                         return
+                    }
+
+                    // If no siblings but new players exist
+                    if (newPlayerIds.length > 0) {
+                        const newNames = players.filter(p => newPlayerIds.includes(p.id)).map(p => p.name).join(', ')
+                        if (confirm(`Has añadido participantes nuevos (${newNames}). ¿Quieres crear sesiones para ellos?`)) {
+                            const records = newPlayerIds.map(pid => ({
+                                ...commonData,
+                                player_id: pid,
+                                injury_id: null,
+                                organization_id: organizationId
+                            }))
+                            const { error: insErr } = await supabase.from('sessions').insert(records)
+                            if (insErr) throw insErr
+                        }
                     }
                 }
 
@@ -731,6 +772,22 @@ export default function SessionForm({
                 if (error) throw error
             }
 
+            // Also check for pending new players
+            if (pendingNewPlayerIds.length > 0) {
+                const newNames = players.filter(p => pendingNewPlayerIds.includes(p.id)).map(p => p.name).join(', ')
+                if (confirm(`Has añadido participantes nuevos (${newNames}). ¿Quieres crear sesiones para ellos?`)) {
+                    const records = pendingNewPlayerIds.map(pid => ({
+                        ...commonData,
+                        player_id: pid,
+                        injury_id: null,
+                        organization_id: organizationId
+                    }))
+                    const { error: insErr } = await supabase.from('sessions').insert(records)
+                    if (insErr) throw insErr
+                }
+            }
+
+            setPendingNewPlayerIds([])
             router.refresh()
             onSuccess()
         } catch (error: any) {

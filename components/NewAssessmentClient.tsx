@@ -62,7 +62,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
         hip_ri_prono_left: '', hip_ri_prono_right: '',
         hip_re_prono_left: '', hip_re_prono_right: '',
         hip_total_90_left: '', hip_total_90_right: '',
-        hip_total_prono_left: '', hip_total_prono_right: '',
+        hip_total_prone_left: '', hip_total_prone_right: '',
         hip_kfot_left: '', hip_kfot_right: '',
         hip_adduction_left: '', hip_adduction_right: '',
         ake_test_left: '', ake_test_right: '',
@@ -906,31 +906,161 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     }
 
     if (selectedType === 'mobility') {
-        const toggleOKKO = (current: string) => current === 'OK' ? 'KO' : 'OK'
-        const toggleSINO = (current: string) => current === 'SÍ' ? 'NO' : 'SÍ'
+        const toggleOKKO = (current: string) => {
+            if (current === 'OK') return 'OK-'
+            if (current === 'OK-') return 'KO'
+            return 'OK'
+        }
+        const toggleSINO = (current: string) => {
+            if (current === 'SÍ') return 'SÍ-'
+            if (current === 'SÍ-') return 'NO'
+            return 'SÍ'
+        }
 
-        const SelectOKKO = ({ value, onChange, label }: { value: string, onChange: (v: string) => void, label?: string }) => (
-            <button
-                onClick={() => onChange(toggleOKKO(value))}
-                className={`w-full py-2 rounded-lg font-black text-xs transition-all shadow-sm border border-black/10 ${value === 'OK' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}
-            >
-                {label || value}
-            </button>
-        )
+        const getMobilityColorClass = (id: string, value: string) => {
+            if (!value || value === '') return 'bg-card';
+            const numValue = parseFloat(value);
+            if (isNaN(numValue)) return 'bg-card';
 
-        const SelectSINO = ({ value, onChange, label, inverse = false }: { value: string, onChange: (v: string) => void, label?: string, inverse?: boolean }) => {
-            // inverse = true means SÍ is good (green), false means SÍ is bad (red)
-            // Based on images: Anterior Glide SÍ is RED.
-            const isBad = value === 'SÍ'
-            const bgColor = isBad ? (inverse ? 'bg-green-500' : 'bg-red-500') : (inverse ? 'bg-red-500' : 'bg-green-500')
+            const baseId = id.replace('_left', '').replace('_right', '');
+
+            if (baseId === 'hip_flexion') {
+                if (numValue < 95) return 'bg-red-500 text-white';
+                if (numValue < 110) return 'bg-orange-500 text-white';
+                if (numValue < 115) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (['hip_ri_90', 'hip_re_90', 'hip_ri_prono', 'hip_re_prono', 'hip_total_90', 'hip_total_prone'].includes(baseId)) {
+                const thresholdAdjustedValue = baseId.startsWith('hip_total') ? numValue / 2 : numValue;
+                if (thresholdAdjustedValue < 20) return 'bg-red-500 text-white';
+                if (thresholdAdjustedValue < 30) return 'bg-orange-500 text-white';
+                if (thresholdAdjustedValue < 40) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'hip_kfot') {
+                if (numValue > 25) return 'bg-red-500 text-white';
+                if (numValue > 20) return 'bg-orange-500 text-white';
+                if (numValue >= 15) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'hip_adduction') {
+                if (numValue < 30) return 'bg-red-500 text-white';
+                if (numValue < 36) return 'bg-orange-500 text-white';
+                if (numValue < 40) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'ake_test') {
+                if (numValue < 45) return 'bg-red-500 text-white';
+                if (numValue < 55) return 'bg-orange-500 text-white';
+                if (numValue < 60) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'hip_jurdan') {
+                if (numValue > 5) return 'bg-red-500 text-white';
+                if (numValue >= 0) return 'bg-orange-500 text-white';
+                if (numValue >= -10) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'knee_jurdan') {
+                if (numValue > 135) return 'bg-red-500 text-white';
+                if (numValue > 125) return 'bg-orange-500 text-white';
+                if (numValue >= 115) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'angle_jurdan') {
+                if (numValue < 45) return 'bg-red-500 text-white';
+                if (numValue < 55) return 'bg-orange-500 text-white';
+                if (numValue < 70) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'lunge_test') {
+                if (numValue < 20) return 'bg-red-500 text-white';
+                if (numValue < 30) return 'bg-orange-500 text-white';
+                if (numValue < 40) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'ankle_sdt') {
+                if (numValue < 15) return 'bg-red-500 text-white';
+                if (numValue < 25) return 'bg-orange-500 text-white';
+                if (numValue < 30) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'cinematic_knee_flexion_sdt') {
+                if (numValue > 105) return 'bg-red-500 text-white';
+                if (numValue >= 96) return 'bg-orange-500 text-white';
+                if (numValue >= 90) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'cinematic_knee_flexion_sq') {
+                if (numValue > 100) return 'bg-red-500 text-white';
+                if (numValue >= 81) return 'bg-orange-500 text-white';
+                if (numValue >= 60) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+            if (baseId === 'cinematic_trunk_inclination_sq') {
+                if (numValue > 45) return 'bg-red-500 text-white';
+                if (numValue >= 40) return 'bg-orange-500 text-white';
+                if (numValue >= 35) return 'bg-yellow-500 text-white';
+                return 'bg-green-500 text-white';
+            }
+
+            return 'bg-card';
+        }
+
+        const SelectOKKO = ({ value, onChange, label }: { value: string, onChange: (v: string) => void, label?: string }) => {
+            const getColor = (v: string) => {
+                if (v === 'OK') return 'bg-green-500 text-white'
+                if (v === 'OK-') return 'bg-yellow-500 text-white'
+                return 'bg-red-500 text-white'
+            }
             return (
                 <button
-                    onClick={() => onChange(toggleSINO(value))}
-                    className={`w-full py-2 rounded-lg font-black text-xs transition-all shadow-sm border border-black/10 ${bgColor} text-white`}
+                    onClick={() => onChange(toggleOKKO(value))}
+                    className={`w-full py-2 rounded-lg font-black text-xs transition-all shadow-sm border border-black/10 ${getColor(value)}`}
                 >
                     {label || value}
                 </button>
             )
+        }
+
+        const SelectSINO = ({ value, onChange, label }: { value: string, onChange: (v: string) => void, label?: string }) => {
+            const getColor = (v: string) => {
+                if (v === 'SÍ') return 'bg-green-500 text-white'
+                if (v === 'SÍ-') return 'bg-yellow-500 text-white'
+                return 'bg-red-500 text-white'
+            }
+            return (
+                <button
+                    onClick={() => onChange(toggleSINO(value))}
+                    className={`w-full py-2 rounded-lg font-black text-xs transition-all shadow-sm border border-black/10 ${getColor(value)}`}
+                >
+                    {label || value}
+                </button>
+            )
+        }
+
+        const updateMobilityField = (id: string, value: string) => {
+            const newData: any = { ...mobilityData, [id]: value };
+
+            // Auto-calculate totals
+            if (id.includes('hip_ri_90') || id.includes('hip_re_90')) {
+                const side = id.includes('_left') ? '_left' : '_right';
+                const riVal = id.includes('ri_90') ? value : (mobilityData as any)[`hip_ri_90${side}`];
+                const reVal = id.includes('re_90') ? value : (mobilityData as any)[`hip_re_90${side}`];
+                const ri = parseFloat(riVal || '0');
+                const re = parseFloat(reVal || '0');
+                newData[`hip_total_90${side}`] = ((isNaN(ri) ? 0 : ri) + (isNaN(re) ? 0 : re)).toString();
+            }
+            if (id.includes('hip_ri_prono') || id.includes('hip_re_prono')) {
+                const side = id.includes('_left') ? '_left' : '_right';
+                const riVal = id.includes('ri_prono') ? value : (mobilityData as any)[`hip_ri_prono${side}`];
+                const reVal = id.includes('re_prono') ? value : (mobilityData as any)[`hip_re_prono${side}`];
+                const ri = parseFloat(riVal || '0');
+                const re = parseFloat(reVal || '0');
+                newData[`hip_total_prone${side}`] = ((isNaN(ri) ? 0 : ri) + (isNaN(re) ? 0 : re)).toString();
+            }
+
+            setMobilityData(newData);
         }
 
         return (
@@ -962,7 +1092,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground">{item.name}</span>
                                     <SelectSINO
                                         value={(mobilityData as any)[item.id]}
-                                        onChange={v => setMobilityData({ ...mobilityData, [item.id]: v })}
+                                        onChange={v => updateMobilityField(item.id, v)}
                                     />
                                 </div>
                             ))}
@@ -995,15 +1125,15 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     <input
                                         type="number"
                                         value={(mobilityData as any)[`${item.id}_left`]}
-                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_left`]: e.target.value })}
-                                        className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        onChange={e => updateMobilityField(`${item.id}_left`, e.target.value)}
+                                        className={`${getMobilityColorClass(`${item.id}_left`, (mobilityData as any)[`${item.id}_left`])} font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`}
                                         placeholder="L"
                                     />
                                     <input
                                         type="number"
                                         value={(mobilityData as any)[`${item.id}_right`]}
-                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_right`]: e.target.value })}
-                                        className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        onChange={e => updateMobilityField(`${item.id}_right`, e.target.value)}
+                                        className={`${getMobilityColorClass(`${item.id}_right`, (mobilityData as any)[`${item.id}_right`])} font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`}
                                         placeholder="R"
                                     />
                                 </div>
@@ -1034,15 +1164,15 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                     <input
                                         type="number"
                                         value={(mobilityData as any)[`${item.id}_left`]}
-                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_left`]: e.target.value })}
-                                        className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        onChange={e => updateMobilityField(`${item.id}_left`, e.target.value)}
+                                        className={`${getMobilityColorClass(`${item.id}_left`, (mobilityData as any)[`${item.id}_left`])} font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`}
                                         placeholder="L"
                                     />
                                     <input
                                         type="number"
                                         value={(mobilityData as any)[`${item.id}_right`]}
-                                        onChange={e => setMobilityData({ ...mobilityData, [`${item.id}_right`]: e.target.value })}
-                                        className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted transition-colors"
+                                        onChange={e => updateMobilityField(`${item.id}_right`, e.target.value)}
+                                        className={`${getMobilityColorClass(`${item.id}_right`, (mobilityData as any)[`${item.id}_right`])} font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`}
                                         placeholder="R"
                                     />
                                 </div>
@@ -1062,54 +1192,54 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                         <div className="p-3 space-y-2 bg-white/50 dark:bg-slate-900/50">
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.lateral_swift')}</span>
-                                <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_lateral_swift_sdt_left: v })} />
-                                <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_lateral_swift_sdt_right: v })} inverse={true} />
+                                <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_left} onChange={v => updateMobilityField('cinematic_lateral_swift_sdt_left', v)} />
+                                <SelectSINO value={mobilityData.cinematic_lateral_swift_sdt_right} onChange={v => updateMobilityField('cinematic_lateral_swift_sdt_right', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.pelvic_drop')}</span>
-                                <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_drop_pelvico_sdt_left: v })} />
-                                <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_drop_pelvico_sdt_right: v })} inverse={true} />
+                                <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_left} onChange={v => updateMobilityField('cinematic_drop_pelvico_sdt_left', v)} />
+                                <SelectSINO value={mobilityData.cinematic_drop_pelvico_sdt_right} onChange={v => updateMobilityField('cinematic_drop_pelvico_sdt_right', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.knee_valgus')}</span>
-                                <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_valgo_rodilla_sdt_left: v })} />
-                                <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_valgo_rodilla_sdt_right: v })} inverse={true} />
+                                <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_left} onChange={v => updateMobilityField('cinematic_valgo_rodilla_sdt_left', v)} />
+                                <SelectSINO value={mobilityData.cinematic_valgo_rodilla_sdt_right} onChange={v => updateMobilityField('cinematic_valgo_rodilla_sdt_right', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.knee_flexion_sdt')}</span>
-                                <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_left} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sdt_left: e.target.value })} className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted" />
-                                <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_right} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sdt_right: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_left} onChange={e => updateMobilityField('cinematic_knee_flexion_sdt_left', e.target.value)} className={`${getMobilityColorClass('cinematic_knee_flexion_sdt', mobilityData.cinematic_knee_flexion_sdt_left)} font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`} />
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sdt_right} onChange={e => updateMobilityField('cinematic_knee_flexion_sdt_right', e.target.value)} className={`${getMobilityColorClass('cinematic_knee_flexion_sdt', mobilityData.cinematic_knee_flexion_sdt_right)} font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.knee_flexion_sq')}</span>
-                                <input type="number" value={mobilityData.cinematic_knee_flexion_sq_left} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sq_left: e.target.value })} className="bg-card text-foreground font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:bg-muted" />
-                                <input type="number" value={mobilityData.cinematic_knee_flexion_sq_right} onChange={e => setMobilityData({ ...mobilityData, cinematic_knee_flexion_sq_right: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sq_left} onChange={e => updateMobilityField('cinematic_knee_flexion_sq_left', e.target.value)} className={`${getMobilityColorClass('cinematic_knee_flexion_sq', mobilityData.cinematic_knee_flexion_sq_left)} font-bold text-center h-full border-l border-r border-border text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`} />
+                                <input type="number" value={mobilityData.cinematic_knee_flexion_sq_right} onChange={e => updateMobilityField('cinematic_knee_flexion_sq_right', e.target.value)} className={`${getMobilityColorClass('cinematic_knee_flexion_sq', mobilityData.cinematic_knee_flexion_sq_right)} font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.trunk_inclination')}</span>
-                                <input type="number" value={mobilityData.cinematic_trunk_inclination_sq} onChange={e => setMobilityData({ ...mobilityData, cinematic_trunk_inclination_sq: e.target.value })} className="bg-card text-foreground font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:bg-muted" />
+                                <input type="number" value={mobilityData.cinematic_trunk_inclination_sq} onChange={e => updateMobilityField('cinematic_trunk_inclination_sq', e.target.value)} className={`${getMobilityColorClass('cinematic_trunk_inclination_sq', mobilityData.cinematic_trunk_inclination_sq)} font-bold text-center h-full text-xs py-2 w-full focus:outline-none focus:filter focus:brightness-95 transition-all`} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.toe_touch')}</span>
-                                <SelectOKKO value={mobilityData.toe_touch} onChange={v => setMobilityData({ ...mobilityData, toe_touch: v })} />
+                                <SelectOKKO value={mobilityData.toe_touch} onChange={v => updateMobilityField('toe_touch', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.global_extension')}</span>
-                                <SelectOKKO value={mobilityData.global_extension} onChange={v => setMobilityData({ ...mobilityData, global_extension: v })} />
+                                <SelectOKKO value={mobilityData.global_extension} onChange={v => updateMobilityField('global_extension', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.side_bend')}</span>
-                                <SelectSINO value={mobilityData.side_bend_left} onChange={v => setMobilityData({ ...mobilityData, side_bend_left: v })} />
-                                <SelectSINO value={mobilityData.side_bend_right} onChange={v => setMobilityData({ ...mobilityData, side_bend_right: v })} inverse={true} />
+                                <SelectSINO value={mobilityData.side_bend_left} onChange={v => updateMobilityField('side_bend_left', v)} />
+                                <SelectSINO value={mobilityData.side_bend_right} onChange={v => updateMobilityField('side_bend_right', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-3 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.side_bend_asymmetry')}</span>
-                                <SelectSINO value={mobilityData.cinematic_asimetria_side_bend} onChange={v => setMobilityData({ ...mobilityData, cinematic_asimetria_side_bend: v })} inverse={true} />
+                                <SelectSINO value={mobilityData.cinematic_asimetria_side_bend} onChange={v => updateMobilityField('cinematic_asimetria_side_bend', v)} />
                             </div>
                             <div className="grid grid-cols-4 items-center border border-border rounded-xl overflow-hidden bg-card shadow-sm">
                                 <span className="col-span-2 px-3 py-2 text-[11px] font-bold text-foreground uppercase">{t('assessments.mobility.single_leg_stand')}</span>
-                                <SelectOKKO value={mobilityData.cinematic_single_leg_stand_left} onChange={v => setMobilityData({ ...mobilityData, cinematic_single_leg_stand_left: v })} />
-                                <SelectOKKO value={mobilityData.cinematic_single_leg_stand_right} onChange={v => setMobilityData({ ...mobilityData, cinematic_single_leg_stand_right: v })} />
+                                <SelectOKKO value={mobilityData.cinematic_single_leg_stand_left} onChange={v => updateMobilityField('cinematic_single_leg_stand_left', v)} />
+                                <SelectOKKO value={mobilityData.cinematic_single_leg_stand_right} onChange={v => updateMobilityField('cinematic_single_leg_stand_right', v)} />
                             </div>
                         </div>
                     </div>
@@ -1161,10 +1291,10 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     </div>
 
                     <div className="bg-card p-6 rounded-[2rem] border border-border shadow-xl space-y-4">
-                        <h3 className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">{t('assessments.vald.position_direction')}</h3>
+                        <h3 className="text-[10px] font-black uppercase text-indigo-600 tracking-widest">{t('vald.position_direction')}</h3>
                         <div className="space-y-3">
                             <input
-                                placeholder={t('assessments.vald.position_placeholder')}
+                                placeholder={t('vald.position_placeholder')}
                                 value={valdData.position}
                                 onChange={e => setValdData({ ...valdData, position: e.target.value })}
                                 className="w-full bg-muted border-none rounded-xl p-3 text-sm font-bold"
@@ -1174,9 +1304,9 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                                 onChange={e => setValdData({ ...valdData, direction: e.target.value })}
                                 className="w-full bg-muted border-none rounded-xl p-3 font-bold text-sm"
                             >
-                                <option value="Squeeze">{t('assessments.vald.squeeze')}</option>
-                                <option value="Pull">{t('assessments.vald.pull')}</option>
-                                <option value="Neutral">{t('assessments.vald.neutral')}</option>
+                                <option value="Squeeze">{t('vald.squeeze')}</option>
+                                <option value="Pull">{t('vald.pull')}</option>
+                                <option value="Neutral">{t('vald.neutral')}</option>
                             </select>
                         </div>
                     </div>
@@ -1185,15 +1315,15 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 <div className="bg-card p-8 rounded-[2.5rem] border border-border shadow-2xl space-y-8">
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.left_value')}</label>
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('vald.left_value')}</label>
                             <input type="number" step="0.1" value={valdData.left_value} onChange={e => setValdData({ ...valdData, left_value: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-600" />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.right_value')}</label>
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('vald.right_value')}</label>
                             <input type="number" step="0.1" value={valdData.right_value} onChange={e => setValdData({ ...valdData, right_value: e.target.value })} className="w-full bg-muted border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-600" />
                         </div>
                         <div className="space-y-2 col-span-2 md:col-span-1">
-                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.asymmetry_pct')}</label>
+                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('vald.asymmetry_pct')}</label>
                             <input type="number" step="0.1" value={valdData.imbalance_pct} onChange={e => setValdData({ ...valdData, imbalance_pct: e.target.value })} className="w-full bg-indigo-50 dark:bg-indigo-900/20 border-none rounded-2xl p-4 font-black text-center text-xl text-indigo-700 dark:text-indigo-300" />
                         </div>
                     </div>
@@ -1201,19 +1331,19 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     {valdData.test_type === 'Strength' && (
                         <div className="grid grid-cols-2 gap-6 pt-4 border-t border-border">
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.rfd_left')}</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('vald.rfd_left')}</label>
                                 <input type="number" step="1" value={valdData.left_rfd} onChange={e => setValdData({ ...valdData, left_rfd: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-3 font-bold text-center" />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.rfd_right')}</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('vald.rfd_right')}</label>
                                 <input type="number" step="1" value={valdData.right_rfd} onChange={e => setValdData({ ...valdData, right_rfd: e.target.value })} className="w-full bg-muted/50 border-none rounded-xl p-3 font-bold text-center" />
                             </div>
                         </div>
                     )}
 
                     <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('assessments.vald.test_notes')}</label>
-                        <textarea value={valdData.notes} onChange={e => setValdData({ ...valdData, notes: e.target.value })} className="w-full bg-muted border-none rounded-xl p-4 text-sm font-medium min-h-[80px]" placeholder={t('assessments.vald.notes_placeholder')} />
+                        <label className="text-[10px] font-black uppercase text-muted-foreground block mb-1">{t('vald.test_notes')}</label>
+                        <textarea value={valdData.notes} onChange={e => setValdData({ ...valdData, notes: e.target.value })} className="w-full bg-muted border-none rounded-xl p-4 text-sm font-medium min-h-[80px]" placeholder={t('vald.notes_placeholder')} />
                     </div>
 
                     <button onClick={() => {
