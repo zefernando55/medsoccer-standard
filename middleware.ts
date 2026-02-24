@@ -40,7 +40,9 @@ export async function middleware(request: NextRequest) {
         !request.nextUrl.pathname.startsWith('/login') &&
         !request.nextUrl.pathname.startsWith('/register') &&
         !request.nextUrl.pathname.startsWith('/setup-password') &&
-        !request.nextUrl.pathname.startsWith('/forgot-password')
+        !request.nextUrl.pathname.startsWith('/forgot-password') &&
+        !request.nextUrl.pathname.startsWith('/privacy') &&
+        !request.nextUrl.pathname.startsWith('/terms')
     ) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
