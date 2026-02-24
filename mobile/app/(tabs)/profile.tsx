@@ -43,6 +43,7 @@ import {
 import { useBiometrics } from '../../hooks/useBiometrics';
 import { useColorScheme } from 'nativewind';
 import { getData, saveData, STORAGE_KEYS } from '../../utils/storage';
+import * as WebBrowser from 'expo-web-browser';
 
 export default function ProfileScreen() {
     const { signOut, user, profile, player } = useAuth();
@@ -481,7 +482,7 @@ export default function ProfileScreen() {
 
                 <View className="gap-3">
                     <TouchableOpacity
-                        onPress={() => Linking.openURL('https://medsoccerpro.com/privacy')}
+                        onPress={() => WebBrowser.openBrowserAsync('https://medsoccer-pro.vercel.app/privacy')}
                         className="bg-white border border-slate-200 p-5 rounded-2xl flex-row items-center dark:bg-slate-800 dark:border-slate-700"
                     >
                         <View className="flex-1">
@@ -492,7 +493,7 @@ export default function ProfileScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                        onPress={() => Linking.openURL('https://medsoccerpro.com/terms')}
+                        onPress={() => WebBrowser.openBrowserAsync('https://medsoccer-pro.vercel.app/terms')}
                         className="bg-white border border-slate-200 p-5 rounded-2xl flex-row items-center dark:bg-slate-800 dark:border-slate-700"
                     >
                         <View className="flex-1">
