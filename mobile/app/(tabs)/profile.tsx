@@ -125,13 +125,37 @@ export default function ProfileScreen() {
     };
 
     // Club data
-    const clubInfo = {
+    const [clubInfo, setClubInfo] = useState({
         name: 'Medsoccer Pro - Global Support',
         address: 'Plataforma de Rendimiento Deportivo',
         email: 'soporte@medsoccerpro.com',
         phone: '+34 600 000 000',
         website: 'https://medsoccerpro.com'
-    };
+    });
+
+    useEffect(() => {
+        const fetchOrgDetails = async () => {
+            if (!player?.organization_id) return;
+
+            const { data: org } = await supabase
+                .from('organizations')
+                .select('*')
+                .eq('id', player.organization_id)
+                .single();
+
+            if (org) {
+                setClubInfo({
+                    name: org.name || 'Medsoccer Pro',
+                    address: org.address || 'Plataforma de Rendimiento Deportivo',
+                    email: org.email || 'soporte@medsoccerpro.com',
+                    phone: org.phone || '---',
+                    website: org.website || 'https://medsoccerpro.com'
+                });
+            }
+        };
+
+        fetchOrgDetails();
+    }, [player?.organization_id]);
 
     const updateProfile = async (updates: any) => {
         if (!user) return;
@@ -177,6 +201,38 @@ export default function ProfileScreen() {
             setNewPassword('');
             setConfirmPassword('');
         }
+    };
+
+    const handleDeleteAccount = async () => {
+        Alert.alert(
+            t('mobile.profile.security.delete_confirm_title'),
+            t('mobile.profile.security.delete_confirm_desc'),
+            [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                    text: t('mobile.profile.security.delete_account_btn'),
+                    style: 'destructive',
+                    onPress: async () => {
+                        setLoading(true);
+                        try {
+                            const { error } = await supabase
+                                .from('profiles')
+                                .update({ deleted_at: new Date().toISOString() })
+                                .eq('id', user?.id);
+
+                            if (error) throw error;
+
+                            await signOut();
+                            Alert.alert(t('common.success'), t('mobile.profile.security.account_deleted' as any) || 'Cuenta eliminada correctamente.');
+                        } catch (err: any) {
+                            Alert.alert('Error', err.message);
+                        } finally {
+                            setLoading(false);
+                        }
+                    }
+                }
+            ]
+        );
     };
 
     const menuItems = [
@@ -461,6 +517,23 @@ export default function ProfileScreen() {
                     </View>
                     <ChevronRight size={18} color="#94A3B8" />
                 </TouchableOpacity>
+
+                <View className="h-[1px] bg-slate-100 my-8 dark:bg-slate-800" />
+
+                <View className="bg-red-50/50 p-6 rounded-3xl border border-red-100 dark:bg-red-900/10 dark:border-red-900/30">
+                    <Text className="text-[11px] font-black text-red-600 tracking-[1.5px] mb-3 uppercase dark:text-red-400">
+                        {t('mobile.profile.security.delete_account_title')}
+                    </Text>
+                    <Text className="text-xs text-red-700/60 leading-relaxed mb-6 dark:text-red-400/60 font-medium italic">
+                        {t('mobile.profile.security.delete_account_desc')}
+                    </Text>
+                    <TouchableOpacity
+                        onPress={handleDeleteAccount}
+                        className="bg-white border border-red-200 py-3 rounded-2xl items-center shadow-sm dark:bg-red-900/20 dark:border-red-900/40"
+                    >
+                        <Text className="text-red-600 font-black text-xs uppercase tracking-widest italic">{t('mobile.profile.security.delete_account_btn')}</Text>
+                    </TouchableOpacity>
+                </View>
             </ModalSettings>
 
             {/* Privacy Modal */}
