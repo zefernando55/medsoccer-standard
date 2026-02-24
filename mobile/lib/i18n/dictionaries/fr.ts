@@ -52,7 +52,13 @@ export const fr: Dictionary = {
         error_title: 'Erreur d\'authentification',
         network_error: 'Erreur réseau',
         network_error_desc: 'Impossible de se connecter au serveur. Vérifiez votre connexion internet.',
-        biometric_invalid: 'Les identifiants enregistrés ne sont plus valides. Veuillez vous connecter manuellement.'
+        biometric_invalid: 'Les identifiants enregistrés ne sont plus valides. Veuillez vous connecter manuellement.',
+        biometric_setup_title: '🔐 Sécurité Renforcée',
+        biometric_setup_message: 'Souhaitez-vous activer Face ID / Touch ID pour un accès plus rapide et sécurisé ?',
+        enable_biometric: 'Activer',
+        biometric_enabled: 'Biométrie activée. Vous pourrez utiliser Face ID / Touch ID lors de votre prochaine connexion.',
+        passwords_not_match: 'Les mots de passe ne correspondent pas.',
+        password_min_length: 'Le mot de passe doit contenir au moins 6 caractères.',
     },
     dashboard: {
         welcome: 'Bienvenue',
@@ -557,7 +563,8 @@ export const fr: Dictionary = {
             credits: 'DeepMind AI Assistant',
             sections: {
                 notifications: 'Notifications',
-                security: 'Sécurité et Confidentialité',
+                security: 'Sécurité et Mot de Passe',
+                privacy: 'Confidentialité et Légal',
                 language: 'Langue / Language',
                 club: 'Données du Club',
                 help: 'Centre d\'Aide'
@@ -588,7 +595,21 @@ export const fr: Dictionary = {
                 confirm_modal_title: 'Confirmer le Mot de Passe',
                 confirm_modal_desc: 'Pour activer l\'accès biométrique, nous devons vérifier votre mot de passe.',
                 current_password: 'Votre Mot de Passe Actuel',
-                enable_faceid: 'Activer FaceID'
+                enable_faceid: 'Activer FaceID',
+                delete_account_title: 'ZONE DE DANGER',
+                delete_account_desc: 'Cette action est irréversible et supprimera définitivement toutes vos données personnelles et médicales.',
+                delete_account_btn: 'SUPPRIMER MON COMPTE DÉFINITIVEMENT',
+                delete_confirm_title: 'Confirmer la suppression ?',
+                delete_confirm_desc: 'Vous êtes sur le point de supprimer définitivement votre compte et toutes vos données. Cette action est irréversible.',
+                password_updated: 'Mot de passe mis à jour avec succès.',
+                account_deleted: 'Votre compte a été supprimé. Nous sommes désolés de vous voir partir.',
+                biometric_success: 'Accès biométrique activé avec succès.',
+            },
+            privacy: {
+                title: 'Confidentialité et Légal',
+                desc: 'Nous respectons le RGPD pour garantir la protection de vos données médicales.',
+                policy_btn: 'Voir la Politique de Confidentialité',
+                terms_btn: 'Conditions d\'Utilisation'
             },
             language: {
                 title: 'Langue / Language',

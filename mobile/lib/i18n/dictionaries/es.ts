@@ -55,6 +55,8 @@ export const es = {
         biometric_setup_message: '¿Quieres habilitar Face ID/Touch ID para acceder más rápido y de forma segura?',
         enable_biometric: 'Habilitar',
         biometric_enabled: 'Biometría habilitada. La próxima vez podrás acceder con Face ID/Touch ID.',
+        passwords_not_match: 'Las contraseñas no coinciden.',
+        password_min_length: 'La contraseña debe tener al menos 6 caracteres.',
     },
     dashboard: {
         welcome: 'Bienvenido',
@@ -596,7 +598,10 @@ export const es = {
                 delete_account_desc: 'Esta acción es irreversible y borrará todos tus datos personales, médicos e historial de forma permanente.',
                 delete_account_btn: 'ELIMINAR MI CUENTA DEFINITIVAMENTE',
                 delete_confirm_title: '¿Confirmar eliminación?',
-                delete_confirm_desc: 'Estás a punto de borrar permanentemente tu cuenta y todos tus datos. Esta acción no se puede deshacer.'
+                delete_confirm_desc: 'Estás a punto de borrar permanentemente tu cuenta y todos tus datos. Esta acción no se puede deshacer.',
+                password_updated: 'Contraseña actualizada correctamente.',
+                account_deleted: 'Tu cuenta ha sido eliminada. Lamentamos verte partir.',
+                biometric_success: 'Acceso biométrico habilitado correctamente.',
             },
             privacy: {
                 title: 'Privacidad y Legal',

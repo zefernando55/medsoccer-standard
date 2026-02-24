@@ -57,6 +57,8 @@ export const en: Dictionary = {
         biometric_setup_message: 'Do you want to enable Face ID/Touch ID for faster and secure access?',
         enable_biometric: 'Enable',
         biometric_enabled: 'Biometrics enabled. You can now use Face ID/Touch ID for your next login.',
+        passwords_not_match: 'Passwords do not match.',
+        password_min_length: 'Password must be at least 6 characters.',
     },
     dashboard: {
         welcome: 'Welcome',
@@ -598,7 +600,10 @@ export const en: Dictionary = {
                 delete_account_desc: 'This action is irreversible and will permanently delete all your personal and medical data.',
                 delete_account_btn: 'DELETE MY ACCOUNT PERMANENTLY',
                 delete_confirm_title: 'Confirm Deletion?',
-                delete_confirm_desc: 'You are about to permanently delete your account and all data. This action cannot be undone.'
+                delete_confirm_desc: 'You are about to permanently delete your account and all data. This action cannot be undone.',
+                password_updated: 'Password updated successfully.',
+                account_deleted: 'Your account has been deleted. We are sorry to see you go.',
+                biometric_success: 'Biometric access enabled successfully.',
             },
             privacy: {
                 title: 'Privacy & Legal',

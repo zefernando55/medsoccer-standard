@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Dimensions, Image, KeyboardAvoidingView, ScrollView, Platform, Linking } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
 import { Mail, Lock, ArrowRight, ScanFace } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -208,7 +209,7 @@ export default function Login() {
 
                         {/* Legal Links */}
                         <View className="mt-12 mb-8 items-center">
-                            <TouchableOpacity onPress={() => Linking.openURL('https://medsoccerpro.com/privacy')}>
+                            <TouchableOpacity onPress={() => WebBrowser.openBrowserAsync('https://medsoccer-pro.vercel.app/privacy')}>
                                 <Text className="text-slate-400 text-xs dark:text-slate-500 underline">
                                     {t('mobile.profile.privacy.policy_btn')}
                                 </Text>

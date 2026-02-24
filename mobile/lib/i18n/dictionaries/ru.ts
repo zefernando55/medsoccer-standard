@@ -52,7 +52,13 @@ export const ru: Dictionary = {
         error_title: 'Ошибка аутентификации',
         network_error: 'Ошибка сети',
         network_error_desc: 'Не удалось подключиться к серверу. Проверьте подключение к интернету.',
-        biometric_invalid: 'Сохраненные учетные данные больше не действительны. Пожалуйста, войдите вручную.'
+        biometric_invalid: 'Сохраненные учетные данные больше не действительны. Пожалуйста, войдите вручную.',
+        biometric_setup_title: '🔐 Повышенная безопасность',
+        biometric_setup_message: 'Хотите включить Face ID / Touch ID для более быстрого и безопасного доступа?',
+        enable_biometric: 'Включить',
+        biometric_enabled: 'Биометрия включена. В следующий раз вы сможете войти с помощью Face ID / Touch ID.',
+        passwords_not_match: 'Пароли не совпадают.',
+        password_min_length: 'Пароль должен содержать не менее 6 символов.',
     },
     dashboard: {
         welcome: 'Добро пожаловать',
@@ -557,7 +563,8 @@ export const ru: Dictionary = {
             credits: 'DeepMind AI Assistant',
             sections: {
                 notifications: 'Уведомления',
-                security: 'Безопасность и конфиденциальность',
+                security: 'Безопасность и пароль',
+                privacy: 'Конфиденциальность и право',
                 language: 'Язык / Language',
                 club: 'Данные клуба',
                 help: 'Центр помощи'
@@ -588,7 +595,21 @@ export const ru: Dictionary = {
                 confirm_modal_title: 'Подтвердите пароль',
                 confirm_modal_desc: 'Чтобы включить биометрический доступ, нам нужно проверить ваш пароль.',
                 current_password: 'Ваш текущий пароль',
-                enable_faceid: 'Включить FaceID'
+                enable_faceid: 'Включить FaceID',
+                delete_account_title: 'ОПАСНАЯ ЗОНА',
+                delete_account_desc: 'Это действие необратимо и приведет к окончательному удалению всех ваших личных и медицинских данных.',
+                delete_account_btn: 'УДАЛИТЬ МОЙ АККАУНТ НАВСЕГДА',
+                delete_confirm_title: 'Подтвердить удаление?',
+                delete_confirm_desc: 'Вы собираетесь навсегда удалить свой аккаунт и все данные. Это действие нельзя отменить.',
+                password_updated: 'Пароль успешно обновлен.',
+                account_deleted: 'Ваш аккаунт был удален. Нам жаль, что вы уходите.',
+                biometric_success: 'Биометрический доступ успешно включен.',
+            },
+            privacy: {
+                title: 'Конфиденциальность и право',
+                desc: 'Мы соблюдаем GDPR, чтобы обеспечить защиту ваших медицинских данных.',
+                policy_btn: 'Посмотреть политику конфиденциальности',
+                terms_btn: 'Условия обслуживания'
             },
             language: {
                 title: 'Язык / Language',
