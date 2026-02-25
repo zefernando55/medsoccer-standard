@@ -116,7 +116,8 @@ export const fr: Dictionary = {
         nutrition: 'Nutrition',
         security: 'Sécurité',
         super_admin: 'Super Admin',
-        medical_dashboard: 'Tableau de Bord Médical'
+        medical_dashboard: 'Tableau de Bord Médical',
+        techniques: 'Techniques'
     },
     medical: {
         title: 'Tableau de Bord Médical',
@@ -506,7 +507,17 @@ export const fr: Dictionary = {
         movement: 'Mouvement',
         test_type: 'Type Test',
         position: 'Position',
-        direction: 'Direction'
+        direction: 'Direction',
+        position_direction: 'Position / Direction',
+        position_placeholder: 'Ex: Cal AD/AB - 45',
+        squeeze: 'Serrer',
+        pull: 'Tirer',
+        neutral: 'Neutre',
+        left_value: 'Valeur Gauche',
+        right_value: 'Valeur Droite',
+        asymmetry_pct: 'Asymétrie (%)',
+        test_notes: 'Notes de Test',
+        notes_placeholder: 'Observations sur le test...'
     },
     load: {
         // Page titles and headers
@@ -649,6 +660,8 @@ export const fr: Dictionary = {
         label: 'Blessures',
         estimated_cost: 'Coût Estimé',
         days: 'Jours',
+        generate_report: 'Générer Rapport',
+        report_date_range: 'Plage de Dates du Rapport',
         list_title: 'Registre des Blessures',
         new_injury: 'Nouvelle Blessure',
         title: 'Blessures',
@@ -722,6 +735,7 @@ export const fr: Dictionary = {
             default_diagnosis: 'Nouvelle Blessure',
             default_type: 'Musculaire',
             default_zone: 'Général',
+            no_leave: 'Blessure sans arrêt',
             // Detail page
             save_changes: 'Enregistrer les Modifications',
             saving: 'Enregistrement...',
@@ -852,7 +866,44 @@ export const fr: Dictionary = {
             error_type: 'Sélectionner un type',
             error_injury: 'Sélectionner une blessure active',
             error_technique: 'Sélectionner une technique',
-            error_zone: 'Sélectionner une zone corporelle'
+            error_zone: 'Sélectionner une zone corporelle',
+            momento: 'Moment',
+            lugar: 'Lieu',
+            laborable: 'Jour Ouvrable',
+            add_technique: 'Ajouter Technique',
+            technique_list_title: 'Techniques Appliquées',
+            momento_options: {
+                pre: 'Pré-Session',
+                post: 'Post-Session'
+            },
+            lugar_options: {
+                abegondo: 'Abegondo',
+                hotel: 'Hôtel',
+                otro: 'Autre'
+            },
+            laborable_options: {
+                si: 'Oui',
+                no: 'Jour de Congé'
+            }
+        }
+    },
+    techniques: {
+        title: 'Bibliothèque de Techniques',
+        subtitle: 'Gérer les techniques de physiothérapie et le matériel',
+        new_btn: 'Nouvelle Technique',
+        edit_title: 'Modifier la Technique',
+        new_title: 'Enregistrer la Technique',
+        total_count: 'Total Techniques',
+        most_used: 'Les Plus Utilisées',
+        usage_ranking: 'Classement d\'Utilisation',
+        search_placeholder: 'Rechercher une technique...',
+        form: {
+            name: 'Nom de la Technique',
+            material: 'Matériel requis',
+            photo: 'Image descriptive',
+            upload_photo: 'Télécharger Photo',
+            description: 'Description / Méthodologie',
+            save: 'Enregistrer la Technique'
         }
     },
     sessions: {

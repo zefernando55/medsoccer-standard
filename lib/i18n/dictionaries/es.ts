@@ -114,7 +114,8 @@ export const es = {
         nutrition: 'Nutrición',
         security: 'Seguridad',
         super_admin: 'Super Admin',
-        medical_dashboard: 'Dashboard Médico'
+        medical_dashboard: 'Dashboard Médico',
+        techniques: 'Técnicas'
     },
     medical: {
         title: 'Dashboard Médico',
@@ -659,6 +660,8 @@ export const es = {
         label: 'Lesiones',
         estimated_cost: 'Coste Estimado',
         days: 'Días',
+        generate_report: 'Generar Informe',
+        report_date_range: 'Rango del Informe',
         list_title: 'Registro de Lesiones',
         new_injury: 'Nueva Lesión',
         title: 'Lesiones',
@@ -732,6 +735,7 @@ export const es = {
             default_diagnosis: 'Nueva Lesión',
             default_type: 'Muscular',
             default_zone: 'General',
+            no_leave: 'Lesión sin baja',
             // Detail page
             save_changes: 'Guardar Cambios',
             saving: 'Guardando...',
@@ -862,7 +866,44 @@ export const es = {
             error_type: 'Selecciona un tipo',
             error_injury: 'Selecciona una lesión activa',
             error_technique: 'Selecciona una técnica',
-            error_zone: 'Selecciona una zona corporal'
+            error_zone: 'Selecciona una zona corporal',
+            momento: 'Momento',
+            lugar: 'Lugar',
+            laborable: 'Día Laborable',
+            add_technique: 'Añadir Técnica',
+            technique_list_title: 'Técnicas Aplicadas',
+            momento_options: {
+                pre: 'Pre-Sesión',
+                post: 'Post-Sesión'
+            },
+            lugar_options: {
+                abegondo: 'Abegondo',
+                hotel: 'Hotel',
+                otro: 'Otro'
+            },
+            laborable_options: {
+                si: 'Sí',
+                no: 'Día Libre'
+            }
+        }
+    },
+    techniques: {
+        title: 'Biblioteca de Técnicas',
+        subtitle: 'Gestión de técnicas de fisioterapia y materiales',
+        new_btn: 'Nueva Técnica',
+        edit_title: 'Editar Técnica',
+        new_title: 'Registrar Técnica',
+        total_count: 'Total Técnicas',
+        most_used: 'Más Utilizadas',
+        usage_ranking: 'Ranking de Uso',
+        search_placeholder: 'Buscar técnica...',
+        form: {
+            name: 'Nombre de la Técnica',
+            material: 'Material necesario',
+            photo: 'Imagen descriptiva',
+            upload_photo: 'Subir Foto',
+            description: 'Descripción / Metodología',
+            save: 'Guardar Técnica'
         }
     },
     sessions: {

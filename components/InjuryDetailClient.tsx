@@ -183,6 +183,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
     // Memoize progress calculation
     const progress = useMemo(() => {
+        if (formData.prognosis === '0 días') return 100
         const med = Array.isArray(criteria.medical) ? criteria.medical : []
         const spt = Array.isArray(criteria.sport) ? criteria.sport : []
         const comp = Array.isArray(criteria.competitive) ? criteria.competitive : []
@@ -190,7 +191,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         if (all.length === 0) return 0
         const completed = all.filter(c => c.checked).length
         return Math.round((completed / all.length) * 100)
-    }, [criteria])
+    }, [criteria, formData.prognosis])
 
     // --- CRITERIA LOGIC ---
     const addCriteria = (type: 'medical' | 'sport' | 'competitive') => {
@@ -352,6 +353,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             }
 
             // Lógica automática de recuperación
+            if (formData.prognosis === '0 días') {
+                const recoveryDate = formData.injury_date || new Date().toISOString().split('T')[0]
+                payload.actual_recovery_date = recoveryDate
+                payload.medical_discharge_date = recoveryDate
+                payload.sport_discharge_date = recoveryDate
+                payload.competitive_discharge_date = recoveryDate
+            }
+
             if (payload.competitive_discharge_date) {
                 if (!payload.actual_recovery_date) {
                     payload.actual_recovery_date = payload.competitive_discharge_date
@@ -598,6 +607,17 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
                         placeholder="Diagnóstico..."
                     />
+
+                    {formData.prognosis === '0 días' && (
+                        <div className="flex justify-end mb-2 animate-fade-in">
+                            <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-red-50 border border-red-200 shadow-sm shadow-red-100">
+                                <Activity className="w-3 h-3 text-red-500 mr-2" />
+                                <span className="text-red-600 font-extrabold text-[10px] uppercase tracking-[0.2em]">
+                                    ¡ {t('injuries.form.no_leave')} !
+                                </span>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Readaptation Progress Bar */}
                     <div className="flex flex-col items-end gap-1">

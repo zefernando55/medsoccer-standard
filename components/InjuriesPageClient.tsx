@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Activity, Stethoscope, Dumbbell, Calendar, Filter, Plus, X, Euro, PieChart as PieChartIcon, TrendingUp } from 'lucide-react'
+import { Activity, Stethoscope, Dumbbell, Calendar, Filter, Plus, X, Euro, PieChart as PieChartIcon, TrendingUp, FileText } from 'lucide-react'
 import Link from 'next/link'
 import InjuryChart from './InjuryChart'
 import BodyMap from './BodyMap'
@@ -12,6 +12,7 @@ import { PermissionGate } from '@/components/PermissionGate'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useMethodology } from '@/hooks/useMethodology'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 import { cn } from '@/lib/utils'
 
 interface InjuriesPageClientProps {
@@ -24,6 +25,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
     const { t, language } = useI18n()
     const { phases, getTranslatedName } = useMethodology()
     const { canCreate, canUpdate, role: userRole } = usePermissions()
+    const { organization } = useCurrentOrganization()
     const [mounted, setMounted] = useState(false)
 
     useEffect(() => {
@@ -33,6 +35,7 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
     const [filter, setFilter] = useState<'all' | 'active' | 'recovered'>('all')
     const [showHistory, setShowHistory] = useState(false)
     const [showTypeSelector, setShowTypeSelector] = useState(false)
+    const [showReportModal, setShowReportModal] = useState(false)
 
     // --- Statistics ---
     const active = injuries.filter(i => !i.competitive_discharge_date)
@@ -97,7 +100,14 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                     </p>
                 </div>
 
-                <div className="relative z-10">
+                <div className="relative z-10 flex items-center gap-3">
+                    <button
+                        onClick={() => setShowReportModal(true)}
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 text-foreground border border-border/50 rounded-xl transition-all shadow-sm hover:scale-105 active:scale-95 font-black text-[10px] uppercase tracking-widest"
+                    >
+                        <FileText className="h-4 w-4 text-primary" />
+                        {t('injuries.generate_report')}
+                    </button>
                     <PermissionGate resource="injuries" action="create">
                         <button
                             onClick={() => setShowTypeSelector(true)}
@@ -338,6 +348,338 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                     </div>
                 </div>
             )}
+
+            {/* REPORT MODAL */}
+            {showReportModal && (
+                <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fade-in" onClick={() => setShowReportModal(false)}>
+                    <div className="bg-card text-card-foreground border border-white/10 rounded-[2.5rem] p-10 max-w-5xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-300 relative print:fixed print:inset-0 print:z-[300] print:bg-white print:p-0 print:border-none print:shadow-none print:max-h-none print:max-w-none print:overflow-visible print:text-black" onClick={e => e.stopPropagation()}>
+                        <ReportContent
+                            injuries={injuries}
+                            sessions={sessions}
+                            phases={phases}
+                            getTranslatedName={getTranslatedName}
+                            t={t}
+                            organization={organization}
+                            onClose={() => setShowReportModal(false)}
+                        />
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}
+
+function ReportContent({ injuries, sessions, phases, getTranslatedName, t, onClose, organization }: any) {
+    const [startDate, setStartDate] = useState(
+        new Date(new Date().setMonth(new Date().getMonth() - 1)).toISOString().split('T')[0]
+    )
+    const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0])
+    const [showResults, setShowResults] = useState(false)
+
+    const filteredInjuries = injuries.filter(i => {
+        const date = i.injury_date
+        return date >= startDate && date <= endDate
+    }).sort((a, b) => {
+        if (!a.competitive_discharge_date && b.competitive_discharge_date) return -1
+        if (a.competitive_discharge_date && !b.competitive_discharge_date) return 1
+        return b.injury_date.localeCompare(a.injury_date)
+    })
+
+    // --- REPORT STATISTICS ---
+    const totalExposure = 8000 // Standard exposure for ratio calculation
+    const reportRatio = ((filteredInjuries.length / totalExposure) * 1000).toFixed(1)
+
+    const typeStats = filteredInjuries.reduce((acc, curr) => {
+        const type = curr.injury_type || 'Otro'
+        acc[type] = (acc[type] || 0) + 1
+        return acc
+    }, {} as Record<string, number>)
+
+    const typeChartData = Object.entries(typeStats).map(([name, value]) => ({ name, value: value as number }))
+        .sort((a, b) => (b.value as number) - (a.value as number)).slice(0, 5)
+
+    const zoneStats = filteredInjuries.reduce((acc, curr) => {
+        const zone = curr.body_zone || 'Sin especificar'
+        acc[zone] = (acc[zone] || 0) + 1
+        return acc
+    }, {} as Record<string, number>)
+
+    const zoneChartData = Object.entries(zoneStats).map(([name, value]) => ({ name, value: value as number }))
+        .sort((a, b) => (b.value as number) - (a.value as number)).slice(0, 5)
+
+    const CHART_COLORS = ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6']
+
+    if (!showResults) {
+        return (
+            <div className="relative z-10">
+                <div className="flex justify-between items-start mb-10">
+                    <div>
+                        <h2 className="text-3xl font-black text-foreground tracking-tight uppercase tracking-[0.05em]">{t('injuries.generate_report')}</h2>
+                        <p className="text-sm text-muted-foreground font-medium mt-1 opacity-60">{t('injuries.report_date_range')}</p>
+                    </div>
+                    <button onClick={onClose} className="p-3 hover:bg-muted rounded-2xl transition-all">
+                        <X className="w-6 h-6 text-muted-foreground" />
+                    </button>
+                </div>
+
+                <div className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha Inicio</label>
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="w-full bg-muted/50 border border-border rounded-2xl p-5 text-foreground focus:ring-2 focus:ring-primary/20 outline-none transition-all font-black text-sm uppercase"
+                            />
+                        </div>
+                        <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha Fin</label>
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                className="w-full bg-muted/50 border border-border rounded-2xl p-5 text-foreground focus:ring-2 focus:ring-primary/20 outline-none transition-all font-black text-sm uppercase"
+                            />
+                        </div>
+                    </div>
+                    <button
+                        onClick={() => setShowResults(true)}
+                        className="w-full py-5 bg-primary text-white rounded-[1.5rem] font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-primary/20 text-xs"
+                    >
+                        Generar Informe Detallado
+                    </button>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="relative z-10 print:static">
+            {/* Header Controls */}
+            <div className="flex justify-between items-center mb-10 print:hidden">
+                <div className="flex items-center gap-4">
+                    <button onClick={() => setShowResults(false)} className="p-3 hover:bg-muted rounded-2xl transition-all" title="Cambiar Filtros">
+                        <Filter className="w-5 h-5 text-primary" />
+                    </button>
+                    <div>
+                        <h2 className="text-2xl font-black text-foreground tracking-tight uppercase">Informe de Lesiones</h2>
+                        <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60">{startDate} al {endDate}</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <button
+                        onClick={() => window.print()}
+                        className="px-6 py-3 bg-primary text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20"
+                    >
+                        Imprimir Listado
+                    </button>
+                    <button onClick={onClose} className="p-3 hover:bg-muted rounded-2xl transition-all">
+                        <X className="w-6 h-6 text-muted-foreground" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Premium Report Header */}
+            <div className="mb-12 border-b-2 border-primary/20 pb-8 grid grid-cols-3 items-center w-full">
+                {/* Logo Software (Izquierda) */}
+                <div className="flex items-center gap-4">
+                    <div className="h-16 w-16 relative flex-shrink-0">
+                        <img
+                            src="/logo.png"
+                            alt="MedSoccer Pro"
+                            className="w-full h-full object-contain filter drop-shadow-md"
+                        />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-black uppercase tracking-tighter leading-none text-slate-900">MEDSOCCER<span className="text-primary">PRO</span></h1>
+                        <p className="text-[9px] font-bold text-primary uppercase tracking-[0.3em] mt-1.5 opacity-80">Smart Injury Management</p>
+                    </div>
+                </div>
+
+                {/* Título Central */}
+                <div className="text-center">
+                    <div className="inline-block bg-primary/5 px-6 py-2 rounded-full mb-2">
+                        <h2 className="text-xs font-black text-primary uppercase tracking-[0.2em]">{t('injuries.generate_report')}</h2>
+                    </div>
+                    <p className="text-sm font-black text-slate-800 uppercase tracking-tighter">{startDate} — {endDate}</p>
+                </div>
+
+                {/* Logo Organización (Derecha) */}
+                <div className="flex items-center gap-4 justify-end">
+                    <div className="text-right">
+                        <h2 className="text-lg font-black text-slate-900 uppercase leading-none">{organization?.name || 'Club de Fútbol'}</h2>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1.5">Servicios Médicos Oficiales</p>
+                    </div>
+                    <div className="h-20 w-20 rounded-2xl bg-white border border-slate-100 p-2 flex items-center justify-center shadow-sm">
+                        {organization?.logo_url ? (
+                            <img src={organization.logo_url} alt={organization.name} className="max-h-full max-w-full object-contain" />
+                        ) : (
+                            <FileText className="w-10 h-10 text-slate-200" />
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Summary Statistics Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 avoid-break">
+                {/* KPI Card */}
+                <div className="bg-slate-50/50 rounded-[2rem] border border-slate-200 p-8 flex flex-col justify-between relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-primary/10 transition-colors" />
+                    <div className="relative z-10">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Métricas de Exposición</p>
+                        <div className="space-y-6">
+                            <div>
+                                <h4 className="text-4xl font-black text-slate-900 leading-none">{filteredInjuries.length}</h4>
+                                <p className="text-[11px] font-bold text-slate-500 uppercase mt-2">Lesiones Registradas</p>
+                            </div>
+                            <div className="pt-6 border-t border-slate-200">
+                                <h4 className="text-3xl font-black text-primary leading-none">{reportRatio}</h4>
+                                <p className="text-[11px] font-bold text-primary/70 uppercase mt-2">Incidencia / 1000h</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Chart Type Card */}
+                <div className="bg-slate-50/50 rounded-[2rem] border border-slate-200 p-8 flex flex-col h-[300px]">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Distribución por Tipo</p>
+                    <div className="flex-1 min-h-0 relative">
+                        {typeChartData.length > 0 ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={typeChartData}
+                                        innerRadius={40}
+                                        outerRadius={70}
+                                        paddingAngle={5}
+                                        dataKey="value"
+                                        stroke="none"
+                                    >
+                                        {typeChartData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip
+                                        contentStyle={{ borderRadius: '15px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}
+                                    />
+                                    <Legend iconType="circle" layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: '9px', fontWeight: '800', textTransform: 'uppercase', paddingLeft: '10px' }} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="h-full flex items-center justify-center text-slate-300 italic text-[11px]">Sin datos</div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Chart Zone Card */}
+                <div className="bg-slate-50/50 rounded-[2rem] border border-slate-200 p-8 flex flex-col h-[300px]">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Distribución por Zona</p>
+                    <div className="flex-1 min-h-0">
+                        {zoneChartData.length > 0 ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={zoneChartData} layout="vertical" margin={{ left: -20 }}>
+                                    <XAxis type="number" hide />
+                                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 800, fill: '#64748b' }} width={80} />
+                                    <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '10px', border: 'none', fontSize: '9px' }} />
+                                    <Bar dataKey="value" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={15} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="h-full flex items-center justify-center text-slate-300 italic text-[11px]">Sin datos</div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="overflow-x-auto print:overflow-visible">
+                <table className="w-full text-left border-collapse">
+                    <thead>
+                        <tr className="border-b border-border print:border-black/10">
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black">Jugador</th>
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black">Fecha</th>
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black">Diagnóstico</th>
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black">Tipo</th>
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black">Zona</th>
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black">Progreso/Alta</th>
+                            <th className="py-5 px-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground print:text-black text-right">Días</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filteredInjuries.map((injury) => {
+                            const isRecovered = !!injury.competitive_discharge_date
+                            const days = Math.floor(
+                                ((isRecovered ? new Date(injury.competitive_discharge_date) : new Date()).getTime() - new Date(injury.injury_date).getTime())
+                                / (1000 * 60 * 60 * 24)
+                            )
+
+                            // Calculate progress for active
+                            let pct = 0
+                            if (!isRecovered) {
+                                let criteria = { medical: [], sport: [], competitive: [] }
+                                try { criteria = typeof injury.recovery_criteria === 'string' ? JSON.parse(injury.recovery_criteria) : (injury.recovery_criteria || criteria) } catch (e) { }
+                                const all = [...(Array.isArray(criteria.medical) ? criteria.medical : []), ...(Array.isArray(criteria.sport) ? criteria.sport : []), ...(Array.isArray(criteria.competitive) ? criteria.competitive : [])]
+                                const completed = all.filter((c: any) => c.checked).length
+                                pct = all.length > 0 ? Math.round((completed / all.length) * 100) : 0
+                            }
+
+                            return (
+                                <tr key={injury.id} className="border-b border-border/50 hover:bg-muted/5 transition-colors print:border-black/5">
+                                    <td className="py-5 px-3">
+                                        <p className="text-xs font-black text-foreground print:text-black">{injury.player?.name}</p>
+                                    </td>
+                                    <td className="py-5 px-3">
+                                        <p className="text-[10px] font-bold text-muted-foreground italic print:text-black">{new Date(injury.injury_date).toLocaleDateString()}</p>
+                                    </td>
+                                    <td className="py-5 px-3">
+                                        <p className="text-xs font-bold text-foreground print:text-black">{injury.diagnosis || 'Pendiente'}</p>
+                                    </td>
+                                    <td className="py-5 px-3">
+                                        <span className="text-[9px] font-black uppercase tracking-widest opacity-60 print:opacity-100 print:text-black">{injury.injury_type}</span>
+                                    </td>
+                                    <td className="py-5 px-3">
+                                        <span className="text-[9px] font-black uppercase tracking-widest opacity-60 print:opacity-100 print:text-black">{injury.body_zone?.replace(/_/g, ' ')}</span>
+                                    </td>
+                                    <td className="py-5 px-3">
+                                        {!isRecovered ? (
+                                            <div className="flex flex-col gap-1.5 min-w-[80px]">
+                                                <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest">
+                                                    <span className="text-red-500">ACTIVA</span>
+                                                    <span>{pct}%</span>
+                                                </div>
+                                                <div className="w-full h-1 bg-red-500/10 rounded-full overflow-hidden print:border print:border-red-500/20">
+                                                    <div className="h-full bg-red-500" style={{ width: `${pct}%` }} />
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col">
+                                                <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">ALTA</span>
+                                                <span className="text-[8px] text-muted-foreground opacity-60 italic print:text-black">{new Date(injury.competitive_discharge_date).toLocaleDateString()}</span>
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className="py-5 px-3 text-right">
+                                        <p className="text-sm font-black text-foreground print:text-black tracking-tighter">{days}</p>
+                                    </td>
+                                </tr>
+                            )
+                        })}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="print:block hidden mt-20 pt-12 border-t-2 border-black/5">
+                <div className="flex justify-between items-end">
+                    <div className="opacity-40">
+                        <p className="text-[8px] font-black uppercase tracking-widest">GENERADO POR</p>
+                        <p className="text-sm font-black mt-1 uppercase">SISTEMA MÉDICO MEDSOCCER PRO</p>
+                    </div>
+                    <div className="text-right opacity-40">
+                        <p className="text-[8px] font-black uppercase tracking-widest">FECHA IMPRESIÓN</p>
+                        <p className="text-sm font-black mt-1">{new Date().toLocaleString()}</p>
+                    </div>
+                </div>
+            </div>
         </div>
     )
 }

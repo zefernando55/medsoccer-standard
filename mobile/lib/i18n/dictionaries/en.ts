@@ -92,6 +92,11 @@ export const en: Dictionary = {
         not_available: 'NOT AVAILABLE',
     },
     injuries: {
+        label: 'Injuries',
+        estimated_cost: 'Estimated Cost',
+        days: 'Days',
+        generate_report: 'Generate Report',
+        report_date_range: 'Report Range',
         list_title: 'Injury Registry',
         new_injury: 'New Injury',
         title: 'Injuries',

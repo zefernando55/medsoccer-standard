@@ -110,11 +110,14 @@ export default function NotificationsScreen() {
     };
 
     const fetchStaffList = async () => {
+        if (!profile?.current_organization_id) return;
+
         try {
             const { data, error } = await supabase
                 .from('profiles')
                 .select('id, full_name, role')
-                .in('role', ['admin', 'fisio', 'medico', 'readaptador'])
+                .eq('current_organization_id', profile.current_organization_id)
+                .in('role', ['admin', 'fisio', 'medico', 'readaptador', 'owner'])
                 .order('full_name');
 
             if (error) throw error;

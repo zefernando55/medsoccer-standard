@@ -41,9 +41,12 @@ export default function HomeScreen() {
 
             if (isStaff) {
                 setPlayerName(t('mobile.home.staff'));
+                if (!profile?.current_organization_id) throw new Error('No organization ID found');
+
                 const { data: events, error } = await supabase
                     .from('calendar_events')
                     .select('*, player:players(name, number), staff:staff(first_name, last_name)')
+                    .eq('organization_id', profile.current_organization_id)
                     .eq('event_date', today)
                     .is('deleted_at', null)
                     .is('parent_event_id', null)

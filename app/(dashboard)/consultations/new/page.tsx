@@ -16,24 +16,36 @@ export default async function NewConsultationPage() {
     // Get user role - Only medico and admin (though admin won't see data, they can see the form if they want, but user said ONLY doctor)
     // Actually, user said "Solo el doctor puede verla, ademas de crear y editarla"
     // So let's check if role is medico.
+    // Get user profile - Only medico and admin
     const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, current_organization_id')
         .eq('id', user.id)
         .single()
 
     const role = profile?.role
+    const organizationId = profile?.current_organization_id
     const allowedRoles = ['medico', 'admin', 'owner', 'superadmin']
 
     if (!role || !allowedRoles.includes(role)) {
         redirect('/injuries')
     }
 
-    // Fetch players for the selector
-    const { data: players } = await supabase
+    if (!organizationId && role !== 'superadmin') {
+        return <div className="p-8 text-center text-muted-foreground">Debe seleccionar una organización para crear una consulta.</div>
+    }
+
+    // Fetch players for the selector, filtered by organization
+    let query = supabase
         .from('players')
         .select('id, name, number, photo_url')
         .order('name')
+
+    if (organizationId) {
+        query = query.eq('organization_id', organizationId)
+    }
+
+    const { data: players } = await query
 
     return (
         <div className="max-w-4xl mx-auto py-8 px-4">

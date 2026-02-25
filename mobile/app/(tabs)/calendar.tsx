@@ -30,6 +30,8 @@ export default function CalendarScreen() {
             const startDateStr = formatDateKey(startOfMonth);
             const endDateStr = formatDateKey(endOfMonth);
 
+            if (!profile?.current_organization_id) throw new Error('No organization ID found');
+
             let query = supabase
                 .from('calendar_events')
                 .select(`
@@ -37,6 +39,7 @@ export default function CalendarScreen() {
                     player:players(id, name, number),
                     staff:staff(id, first_name, last_name, role)
                 `)
+                .eq('organization_id', profile.current_organization_id)
                 .gte('event_date', startDateStr)
                 .lte('event_date', endDateStr)
                 .is('deleted_at', null);

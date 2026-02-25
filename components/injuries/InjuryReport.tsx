@@ -418,30 +418,32 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                 <div className="p-8 print:p-0">
 
                     {/* Header */}
-                    <div className="flex justify-between items-center mb-6 border-b border-gray-100 pb-4 print:mb-4 print:pb-3">
+                    {/* Encabezado Premium - Reporte Individual */}
+                    <div className="flex justify-between items-center mb-6 border-b-2 border-primary/20 pb-6 print:mb-4 print:pb-4">
+                        {/* Logo Software (Izquierda) */}
                         <div className="flex items-center gap-3">
-                            {organization?.logo_url ? (
-                                <img src={organization.logo_url} alt={organization.name} className="h-10 w-10 object-contain print:h-8" />
-                            ) : (
-                                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-white font-black text-xs print:h-8 print:w-8">
-                                    {organization?.name?.charAt(0).toUpperCase() || 'M'}
-                                </div>
-                            )}
+                            <div className="h-10 w-10 relative">
+                                <img src="/logo.png" alt="MedSoccer Pro" className="w-full h-full object-contain" />
+                            </div>
                             <div>
-                                <h2 className="text-base font-black text-slate-900 uppercase tracking-tight leading-none">{organization?.name || 'MedSoccer Pro'}</h2>
-                                <p className="text-slate-500 font-bold uppercase tracking-widest text-[8px] mt-0.5">Departamento Médico</p>
+                                <h1 className="text-xl font-black uppercase tracking-tighter leading-none">MEDSOCCER PRO</h1>
+                                <p className="text-[8px] font-bold text-primary uppercase tracking-[0.2em] mt-1">Smart Injury Management</p>
                             </div>
                         </div>
-                        <div className="flex flex-col items-end">
-                            <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{organization?.name}</span>
-                                {organization?.logo_url && (
-                                    <img src={organization.logo_url} alt="Org Logo" className="h-6 w-6 object-contain" />
-                                )}
+
+                        {/* Logo Organización (Derecha) - Solo para impresión o vista reporte */}
+                        <div className="flex items-center gap-3 text-right">
+                            <div>
+                                <h2 className="text-sm font-black text-slate-900 uppercase leading-none">{organization?.name || 'Club'}</h2>
+                                <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Departamento Médico</p>
                             </div>
-                            <p className="text-slate-400 text-[8px] font-mono uppercase tracking-tighter">
-                                Generado el {format(new Date(), "d MMM yyyy, HH:mm", { locale: es })}
-                            </p>
+                            {organization?.logo_url ? (
+                                <img src={organization.logo_url} alt={organization.name} className="h-12 w-12 object-contain" />
+                            ) : (
+                                <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center border-2 border-border/10">
+                                    <FileText className="w-6 h-6 text-muted-foreground/30" />
+                                </div>
+                            )}
                         </div>
                     </div>
 

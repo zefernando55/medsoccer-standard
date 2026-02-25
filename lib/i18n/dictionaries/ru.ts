@@ -116,7 +116,8 @@ export const ru: Dictionary = {
         nutrition: 'Питание',
         security: 'Безопасность',
         super_admin: 'Супер Админ',
-        medical_dashboard: 'Медицинская панель'
+        medical_dashboard: 'Медицинская панель',
+        techniques: 'Техники'
     },
     medical: {
         title: 'Медицинская панель',
@@ -506,7 +507,17 @@ export const ru: Dictionary = {
         movement: 'Движение',
         test_type: 'Тип Теста',
         position: 'Позиция',
-        direction: 'Направление'
+        direction: 'Направление',
+        position_direction: 'Позиция / Направление',
+        position_placeholder: 'Пример: Бедро AD/AB - 45',
+        squeeze: 'Сжатие',
+        pull: 'Тяга',
+        neutral: 'Нейтрально',
+        left_value: 'Значение Слева',
+        right_value: 'Значение Справа',
+        asymmetry_pct: 'Асимметрия (%)',
+        test_notes: 'Заметки к тесту',
+        notes_placeholder: 'Наблюдения по тесту...'
     },
     load: {
         // Page titles and headers
@@ -649,6 +660,8 @@ export const ru: Dictionary = {
         label: 'Травмы',
         estimated_cost: 'Оценочная стоимость',
         days: 'Дней',
+        generate_report: 'Создать Отчёт',
+        report_date_range: 'Диапазон дат отчёта',
         list_title: 'Реестр Травм',
         new_injury: 'Новая Травма',
         title: 'Травмы',
@@ -722,6 +735,7 @@ export const ru: Dictionary = {
             default_diagnosis: 'Новая Травма',
             default_type: 'Мышечная',
             default_zone: 'Общая',
+            no_leave: 'Травма без больничного',
             // Detail page
             save_changes: 'Сохранить Изменения',
             saving: 'Сохранение...',
@@ -852,7 +866,44 @@ export const ru: Dictionary = {
             error_type: 'Выберите тип',
             error_injury: 'Выберите активную травму',
             error_technique: 'Выберите технику',
-            error_zone: 'Выберите зону тела'
+            error_zone: 'Выберите зону тела',
+            momento: 'Момент',
+            lugar: 'Место',
+            laborable: 'Рабочий День',
+            add_technique: 'Добавить Технику',
+            technique_list_title: 'Примененные Техники',
+            momento_options: {
+                pre: 'До тренировки',
+                post: 'После тренировки'
+            },
+            lugar_options: {
+                abegondo: 'Абегондо',
+                hotel: 'Отель',
+                otro: 'Другое'
+            },
+            laborable_options: {
+                si: 'Да',
+                no: 'Выходной'
+            }
+        }
+    },
+    techniques: {
+        title: 'Библиотека Техник',
+        subtitle: 'Управление техниками физиотерапии и материалами',
+        new_btn: 'Новая Техника',
+        edit_title: 'Редактировать Технику',
+        new_title: 'Зарегистрировать Технику',
+        total_count: 'Всего Техник',
+        most_used: 'Самые Используемые',
+        usage_ranking: 'Рейтинг Использования',
+        search_placeholder: 'Поиск техники...',
+        form: {
+            name: 'Название Техники',
+            material: 'Необходимый материал',
+            photo: 'Изображение',
+            upload_photo: 'Загрузить Фото',
+            description: 'Описание / Методология',
+            save: 'Сохранить Технику'
         }
     },
     sessions: {

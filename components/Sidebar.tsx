@@ -147,6 +147,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         { name: t('nav.players'), href: '/players', icon: Users, resource: 'players' },
         { name: t('nav.injuries'), href: '/injuries', icon: Activity, resource: 'injuries' },
         { name: t('nav.treatments'), href: '/treatments', icon: Stethoscope, resource: 'treatments' },
+        { name: t('nav.techniques'), href: '/physio-techniques', icon: BookOpen, resource: 'treatments' },
         { name: t('nav.sessions'), href: '/sessions', icon: Dumbbell, resource: 'sessions_readaptation' },
         { name: t('nav.nutrition'), href: '/nutrition', icon: Utensils, resource: 'nutrition' },
         { name: t('nav.load_control'), href: '/load', icon: TrendingUp, resource: 'load' },
@@ -220,6 +221,11 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                             // Nutrition: Only Nutricionista and Medico (and Admins handled above)
                             if (item.href === '/nutrition') {
                                 return userRole === 'nutricionista' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin';
+                            }
+
+                            // Techniques: Only Fisio, Medico, Superadmin/Owner
+                            if (item.href === '/physio-techniques') {
+                                return userRole === 'fisio' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin' || isSuperAdmin;
                             }
 
                             // General canRead check for other roles

@@ -116,7 +116,8 @@ export const en: Dictionary = {
         nutrition: 'Nutrition',
         security: 'Security',
         super_admin: 'Super Admin',
-        medical_dashboard: 'Medical Dashboard'
+        medical_dashboard: 'Medical Dashboard',
+        techniques: 'Techniques'
     },
     medical: {
         title: 'Medical Dashboard',
@@ -506,7 +507,17 @@ export const en: Dictionary = {
         movement: 'Movement',
         test_type: 'Test Type',
         position: 'Position',
-        direction: 'Direction'
+        direction: 'Direction',
+        position_direction: 'Position / Direction',
+        position_placeholder: 'Ex: Hip AD/AB - 45',
+        squeeze: 'Squeeze',
+        pull: 'Pull',
+        neutral: 'Neutral',
+        left_value: 'Left Value',
+        right_value: 'Right Value',
+        asymmetry_pct: 'Asymmetry (%)',
+        test_notes: 'Test Notes',
+        notes_placeholder: 'Observations about the test...'
     },
     load: {
         // Page titles and headers
@@ -649,6 +660,8 @@ export const en: Dictionary = {
         label: 'Injuries',
         estimated_cost: 'Estimated Cost',
         days: 'Days',
+        generate_report: 'Generate Report',
+        report_date_range: 'Report Range',
         list_title: 'Injury Registry',
         new_injury: 'New Injury',
         title: 'Injuries',
@@ -722,6 +735,7 @@ export const en: Dictionary = {
             default_diagnosis: 'New Injury',
             default_type: 'Muscular',
             default_zone: 'General',
+            no_leave: 'Injury without sick leave',
             // Detail page
             save_changes: 'Save Changes',
             saving: 'Saving...',
@@ -852,7 +866,44 @@ export const en: Dictionary = {
             error_type: 'Select a type',
             error_injury: 'Select an active injury',
             error_technique: 'Select a technique',
-            error_zone: 'Select a body zone'
+            error_zone: 'Select a body zone',
+            momento: 'Timing',
+            lugar: 'Location',
+            laborable: 'Working Day',
+            add_technique: 'Add Technique',
+            technique_list_title: 'Applied Techniques',
+            momento_options: {
+                pre: 'Pre-Session',
+                post: 'Post-Session'
+            },
+            lugar_options: {
+                abegondo: 'Abegondo',
+                hotel: 'Hotel',
+                otro: 'Other'
+            },
+            laborable_options: {
+                si: 'Yes',
+                no: 'Day Off'
+            }
+        }
+    },
+    techniques: {
+        title: 'Technique Library',
+        subtitle: 'Manage physiotherapy techniques and materials',
+        new_btn: 'New Technique',
+        edit_title: 'Edit Technique',
+        new_title: 'Register Technique',
+        total_count: 'Total Techniques',
+        most_used: 'Most Used',
+        usage_ranking: 'Usage Ranking',
+        search_placeholder: 'Search technique...',
+        form: {
+            name: 'Technique Name',
+            material: 'Required Material',
+            photo: 'Descriptive Image',
+            upload_photo: 'Upload Photo',
+            description: 'Description / Methodology',
+            save: 'Save Technique'
         }
     },
     sessions: {
