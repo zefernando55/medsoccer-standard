@@ -11,8 +11,8 @@ const { width } = Dimensions.get('window');
 
 export default function Login() {
     const { t } = useI18n();
-    const [email, setEmail] = useState('jugador@club.com');
-    const [password, setPassword] = useState('Jugador123!');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
 
     // Biometrics Hook
