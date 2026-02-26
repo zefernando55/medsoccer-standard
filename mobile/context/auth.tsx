@@ -73,17 +73,31 @@ export function Provider({ children }: { children: React.ReactNode }) {
     const refreshUnread = async () => {
         if (!user) return;
         try {
-            const { count, error } = await supabase
+            // Un pequeño delay para asegurar que el token de sesión esté propagado en los headers
+            // sobre todo justo tras el login.
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            const { count, error, status, statusText } = await supabase
                 .from('notifications')
-                .select('*', { count: 'exact', head: true })
+                .select('id', { count: 'exact', head: true }) // Mínimo de columnas
                 .eq('recipient_id', user.id)
                 .is('read_at', null)
                 .is('deleted_at', null);
 
-            if (error) throw error;
+            if (error) {
+                console.warn('Supabase Error Details [refreshUnread]:', {
+                    message: error.message,
+                    details: error.details,
+                    hint: error.hint,
+                    code: error.code,
+                    status,
+                    statusText
+                });
+                throw error;
+            }
             setUnreadCount(count || 0);
-        } catch (e) {
-            console.error('Error refreshing unread count:', e);
+        } catch (e: any) {
+            console.error('Error refreshing unread count:', e?.message || e);
         }
     };
 
@@ -110,19 +124,19 @@ export function Provider({ children }: { children: React.ReactNode }) {
             }
 
             try {
-                const profilePromise = supabase.from('profiles').select('*').eq('id', id).maybeSingle();
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject('timeout'), 10000));
+                const { data, error, status, statusText } = await (supabase.from('profiles').select('*').eq('id', id).maybeSingle() as any);
+                if (error) {
+                    console.warn('Supabase Error [fetchProfile]:', { message: error.message, code: error.code, status, statusText });
+                    throw error;
+                }
 
-                const result = await Promise.race([profilePromise, timeoutPromise]) as any;
-                if (result === 'timeout') throw new Error('Timeout fetching profile');
+                if (data) {
+                    console.log('Profile fetched successfully:', data.full_name);
+                    setProfile(data);
+                    saveData(STORAGE_KEYS.USER_PROFILE, data);
 
-                if (result.data) {
-                    console.log('Profile fetched successfully:', result.data.full_name);
-                    setProfile(result.data);
-                    saveData(STORAGE_KEYS.USER_PROFILE, result.data);
-
-                    if (result.data.role === 'jugador') {
-                        const { data: playerData } = await supabase
+                    if (data.role === 'jugador') {
+                        const { data: playerData, error: playerError } = await supabase
                             .from('players')
                             .select('*')
                             .or(`user_id.eq.${id},id.eq.${id}`)
@@ -134,7 +148,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
                             setPlayer(playerData);
                             saveData(STORAGE_KEYS.PLAYER_DATA, playerData);
                         } else {
-                            console.log('No player record found for this user');
+                            if (playerError) console.warn('Player Fetch Error:', playerError);
+                            console.log('No player record found or error for this user');
                             setPlayer(null);
                             removeData(STORAGE_KEYS.PLAYER_DATA);
                         }
@@ -145,8 +160,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
                 } else {
                     console.log('No profile record found for this user');
                 }
-            } catch (e) {
-                console.warn('Network error fetching profile:', e);
+            } catch (e: any) {
+                console.warn('Network or Logic error in fetchProfile:', e?.message || e);
             }
         };
 

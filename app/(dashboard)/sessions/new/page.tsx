@@ -50,10 +50,12 @@ export default async function NewSessionPage({
             .single()
 
         if (data) {
-            const { id, created_at, updated_at, session_date, ...rest } = data
+            const { id, created_at, updated_at, session_date, rpe, photo_url, ...rest } = data
             initialSessionData = {
                 ...rest,
                 session_date: new Date().toISOString().split('T')[0],
+                rpe: null,
+                photo_url: '',
             }
         }
     }

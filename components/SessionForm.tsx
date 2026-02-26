@@ -552,11 +552,12 @@ export default function SessionForm({
                 facility: formData.facility.join(', '),
                 material: formData.material.join(', '),
                 duration_minutes: formData.duration_minutes,
-                rpe: formData.rpe,
+                rpe: (typeof isScheduling !== 'undefined' && isScheduling) ? null : formData.rpe,
                 observations: formData.observations,
                 exercises: JSON.stringify(finalExercises),
                 gym_volume: gymVolume,
-                staff_id: formData.staff_id || null
+                staff_id: formData.staff_id || null,
+                photo_url: (typeof isScheduling !== 'undefined' && isScheduling) ? '' : formData.photo_url
             }
 
             // --- RECURRENCE / SCHEDULING ---
