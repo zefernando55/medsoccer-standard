@@ -11,10 +11,12 @@ interface PhysioReportProps {
     onClose: () => void
 }
 
-type Period = 'day' | 'week' | 'month'
+type Period = 'day' | 'week' | 'month' | 'custom'
 
 export default function PhysioReport({ treatments, onClose }: PhysioReportProps) {
     const [period, setPeriod] = useState<Period>('week')
+    const [customStart, setCustomStart] = useState<string>(format(new Date(), 'yyyy-MM-dd'))
+    const [customEnd, setCustomEnd] = useState<string>(format(new Date(), 'yyyy-MM-dd'))
     const [isDetailed, setIsDetailed] = useState(false)
     const [mounted, setMounted] = useState(false)
     const { organization, loading: orgLoading } = useCurrentOrganization()
@@ -62,6 +64,14 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
             end.setDate(0)
             end.setHours(23, 59, 59, 999)
             label = format(start, "MMMM yyyy", { locale: es })
+        } else if (period === 'custom') {
+            const s = new Date(customStart + 'T00:00:00')
+            const e = new Date(customEnd + 'T23:59:59')
+            start = s
+            end = e
+            const diff = end.getTime() - start.getTime()
+            prevStart = new Date(start.getTime() - diff - 1)
+            label = `${format(start, "d MMM", { locale: es })} - ${format(end, "d MMM yyyy", { locale: es })}`
         }
 
         const filterData = (data: any[], s: Date, e: Date) => {
@@ -79,7 +89,7 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
             previousData: filterData(treatments, prevStart, prevEnd),
             periodLabel: label
         }
-    }, [treatments, period])
+    }, [treatments, period, customStart, customEnd])
 
     // --- Statistics ---
     const totalTreatments = currentData.length
@@ -381,17 +391,38 @@ export default function PhysioReport({ treatments, onClose }: PhysioReportProps)
                 {/* Controls - No Print */}
                 <div className="no-print p-4 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white/90 backdrop-blur z-10 w-full">
                     <div className="flex gap-2">
-                        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
-                            {(['day', 'week', 'month'] as Period[]).map((p) => (
+                        <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg">
+                            {(['day', 'week', 'month', 'custom'] as Period[]).map((p) => (
                                 <button
                                     key={p}
                                     onClick={() => setPeriod(p)}
-                                    className={`px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${period === p ? 'bg-white shadow text-primary' : 'text-gray-500 hover:text-gray-900'}`}
+                                    className={`px-3 py-1.5 rounded-md text-[10px] uppercase font-black tracking-widest transition-all ${period === p ? 'bg-white shadow text-primary' : 'text-gray-500 hover:text-gray-900'}`}
                                 >
-                                    {p === 'day' ? 'Diario' : p === 'week' ? 'Semana' : 'Mes'}
+                                    {p === 'day' ? 'Diario' : p === 'week' ? 'Semana' : p === 'month' ? 'Mes' : 'Rango'}
                                 </button>
                             ))}
                         </div>
+
+                        {period === 'custom' && (
+                            <div className="flex items-center gap-2 bg-gray-100 p-1.5 rounded-lg border border-gray-200 animate-in slide-in-from-left-2 duration-300">
+                                <div className="flex items-center gap-2 px-2 border-r border-gray-200">
+                                    <Calendar size={14} className="text-slate-400" />
+                                </div>
+                                <input
+                                    type="date"
+                                    value={customStart}
+                                    onChange={(e) => setCustomStart(e.target.value)}
+                                    className="bg-transparent border-none text-[10px] font-black uppercase text-slate-700 focus:ring-0 p-0 w-28"
+                                />
+                                <span className="text-slate-300 font-bold">-</span>
+                                <input
+                                    type="date"
+                                    value={customEnd}
+                                    onChange={(e) => setCustomEnd(e.target.value)}
+                                    className="bg-transparent border-none text-[10px] font-black uppercase text-slate-700 focus:ring-0 p-0 w-28"
+                                />
+                            </div>
+                        )}
                         <label className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 hover:bg-gray-100 rounded-lg cursor-pointer transition-colors border border-transparent hover:border-gray-200">
                             <input
                                 type="checkbox"
