@@ -13,6 +13,7 @@ import { PermissionGate } from '@/components/PermissionGate'
 import { compressImage } from '@/lib/utils/image-compression'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useMethodology } from '@/hooks/useMethodology'
 import InjuryReport from './injuries/InjuryReport'
 
 interface InjuryDetailClientProps {
@@ -28,6 +29,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     const supabase = createClient()
     const router = useRouter()
     const { t } = useI18n()
+    const { getPhaseColor } = useMethodology()
     const { organizationId } = useOrganizationId()
     const [loading, setLoading] = useState(false)
     const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
@@ -993,7 +995,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-foreground">{t.technique}</span>
-                                                    <span className="text-[10px] text-primary font-bold uppercase">{t.body_zone}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-[10px] text-primary font-bold uppercase">{t.body_zone}</span>
+                                                        {t.phase && (
+                                                            <span className="text-[10px] font-bold uppercase" style={{ color: getPhaseColor(t.phase) }}>
+                                                                • {t.phase}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-muted-foreground/70 max-w-md truncate" title={t.notes}>
@@ -1033,7 +1042,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString('es-ES')}</span>
-                                                    <span className="text-[10px] text-orange-600 font-bold uppercase">{s.phase || 'N/A'}</span>
+                                                    <span className="text-[10px] font-bold uppercase" style={{ color: getPhaseColor(s.phase) }}>{s.phase || 'N/A'}</span>
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-foreground font-medium">
