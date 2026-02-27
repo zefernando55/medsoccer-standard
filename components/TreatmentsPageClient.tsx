@@ -11,6 +11,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { PermissionGate } from '@/components/PermissionGate'
 import PhysioReport from '@/components/physiotherapy/PhysioReport'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface TreatmentsPageClientProps {
     treatments: any[]
@@ -21,6 +22,7 @@ interface TreatmentsPageClientProps {
 
 export default function TreatmentsPageClient({ treatments, activeInjuries, players, organizationId }: TreatmentsPageClientProps) {
     const { t } = useI18n()
+    const { getPhaseColor, getTranslatedName, phases } = useMethodology()
     const [filter, setFilter] = useState<'day' | 'week' | 'month' | 'all'>('week')
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
     const [selectedPhysioId, setSelectedPhysioId] = useState<string | null>(null)
@@ -453,7 +455,27 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                                                 <span className={`text-[8px] font-black uppercase tracking-[0.2em] w-fit px-2 py-0.5 rounded-lg border ${treatment.treatment_type === 'lesion' ? 'bg-red-500/10 text-red-600 border-red-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
                                                     {treatment.treatment_type === 'lesion' ? t('treatments.types.injury') : t('treatments.types.preventive')}
                                                 </span>
-                                                <span className="text-sm text-foreground font-black tracking-tight opacity-80">{treatment.technique}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-sm text-foreground font-black tracking-tight opacity-80">{treatment.technique}</span>
+                                                    {treatment.treatment_type === 'lesion' && (() => {
+                                                        const injury = activeInjuries.find(i => i.id === treatment.injury_id);
+                                                        if (!injury) return null;
+
+                                                        let sortOrder = 1;
+                                                        if (injury.medical_discharge_date) sortOrder = 2;
+                                                        if (injury.sport_discharge_date) sortOrder = 3;
+
+                                                        const currentPhaseObj = phases.find(p => p.sort_order === sortOrder) || phases[0];
+                                                        const phaseName = currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'Readaptación';
+                                                        const phaseColor = getPhaseColor(phaseName);
+
+                                                        return (
+                                                            <span className="text-[9px] font-bold uppercase" style={{ color: phaseColor }}>
+                                                                • {phaseName}
+                                                            </span>
+                                                        );
+                                                    })()}
+                                                </div>
                                             </div>
                                         </td>
                                         <td className="py-5 px-8">

@@ -827,6 +827,7 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                             <th className="py-4 px-6">Fecha</th>
                                             <th className="py-4 px-6">Técnica</th>
                                             <th className="py-4 px-6">Zona</th>
+                                            <th className="py-4 px-6">Fase</th>
                                             <th className="py-4 px-6">Observaciones</th>
                                         </tr>
                                     </thead>
@@ -839,6 +840,14 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                 </td>
                                                 <td className="py-4 px-6 font-bold text-primary">{t.technique}</td>
                                                 <td className="py-4 px-6 font-medium text-slate-700">{t.body_zone}</td>
+                                                <td className="py-4 px-6">
+                                                    <span
+                                                        className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm whitespace-nowrap"
+                                                        style={{ backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase) }}
+                                                    >
+                                                        {getCurrentPhaseName(stats.currentPhase)}
+                                                    </span>
+                                                </td>
                                                 <td className="py-4 px-6 text-slate-400 text-xs italic">{t.notes || '-'}</td>
                                             </tr>
                                         ))}
@@ -870,25 +879,12 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                     {format(new Date(s.session_date), "dd MMM, HH:mm", { locale: es })}
                                                 </td>
                                                 <td className="py-4 px-6">
-                                                    {(() => {
-                                                        const sPhaseName = s.phase || s.readaptation_phase || (s.session_type === 'prevention' ? 'Prevention' : 'Sin fase');
-                                                        const mPhase = phases.find(p =>
-                                                            p.name_es === sPhaseName ||
-                                                            p.name_en === sPhaseName ||
-                                                            getTranslatedName(p) === sPhaseName
-                                                        );
-                                                        const color = mPhase?.color || '#94a3b8';
-                                                        const label = mPhase ? getTranslatedName(mPhase) : sPhaseName;
-
-                                                        return (
-                                                            <span
-                                                                className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm"
-                                                                style={{ backgroundColor: color }}
-                                                            >
-                                                                {label}
-                                                            </span>
-                                                        );
-                                                    })()}
+                                                    <span
+                                                        className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm whitespace-nowrap"
+                                                        style={{ backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase) }}
+                                                    >
+                                                        {getCurrentPhaseName(stats.currentPhase)}
+                                                    </span>
                                                 </td>
                                                 <td className="py-4 px-6 font-black text-primary">{s.total_distance || 0} m</td>
                                                 <td className="py-4 px-6 font-black text-amber-600">{s.gym_volume || 0} kg</td>

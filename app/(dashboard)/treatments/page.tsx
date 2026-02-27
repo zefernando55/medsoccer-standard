@@ -52,7 +52,7 @@ export default async function TreatmentsPage() {
     // Get active injuries filtered by organization
     const { data: activeInjuries } = await supabase
         .from('injuries')
-        .select('id, diagnosis, player_id, injury_date')
+        .select('id, diagnosis, player_id, injury_date, expected_recovery_date, medical_discharge_date, sport_discharge_date, competitive_discharge_date')
         .eq('organization_id', organizationId)
         .is('actual_recovery_date', null)
         .order('injury_date', { ascending: false })

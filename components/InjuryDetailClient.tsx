@@ -29,13 +29,16 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     const supabase = createClient()
     const router = useRouter()
     const { t } = useI18n()
-    const { getPhaseColor } = useMethodology()
+    const { canUpdate, canDelete } = usePermissions()
+
+    const { phases, getTranslatedName, getPhaseColor } = useMethodology()
+
+
     const { organizationId } = useOrganizationId()
     const [loading, setLoading] = useState(false)
     const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
     const [showReport, setShowReport] = useState(false)
     const [assessments, setAssessments] = useState<any[]>([])
-    const { canUpdate, canDelete } = usePermissions()
 
     // Determine if fields should be read-only
     const readOnly = !canUpdate('injuries')
@@ -124,6 +127,36 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         surface: injury.surface || '',
         recurrence: injury.recurrence || false
     })
+
+    // Calculate current phase
+    const currentPhaseObj = useMemo(() => {
+        if (formData.competitive_discharge_date) return null; // Player available
+
+        let sortOrder = 1; // Default: Phase 1
+        if (formData.medical_discharge_date) sortOrder = 2;
+        if (formData.sport_discharge_date) sortOrder = 3;
+
+        if (sessions.length > 0) {
+            const latest = [...sessions].sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime())[0];
+            const sPhaseName = latest.phase || latest.readaptation_phase;
+            const sPhase = phases.find(p =>
+                p.name_es === sPhaseName ||
+                p.name_en === sPhaseName ||
+                getTranslatedName(p) === sPhaseName
+            );
+
+            if (sPhase) {
+                if (sPhase.sort_order >= sortOrder || sPhase.sort_order === 4) {
+                    sortOrder = sPhase.sort_order;
+                }
+            }
+        }
+
+        return phases.find(p => p.sort_order === sortOrder) || phases[0];
+    }, [formData, sessions, phases, getTranslatedName]);
+
+    const currentPhaseName = currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'available';
+    const currentPhaseColor = currentPhaseName === 'available' ? '#10B981' : getPhaseColor(currentPhaseName);
 
     // Criteria State Local Manager
     const [criteria, setCriteria] = useState<{
@@ -627,7 +660,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <span>Progreso Readaptación</span>
                             <span className="text-blue-900">{progress}%</span>
                         </div>
-                        <div className="w-48 h-2 bg-muted/50 rounded-full overflow-hidden">
+                        <div className="w-48 h-2 bg-muted/50 rounded-full overflow-hidden mb-2">
                             <div
                                 className={`h-full transition-all duration-500 ease-out rounded-full ${progress < 30 ? 'bg-gradient-to-r from-red-500 to-red-600' :
                                     progress < 70 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
@@ -635,6 +668,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     }`}
                                 style={{ width: `${progress}%` }}
                             />
+                        </div>
+                        <div
+                            className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white shadow-sm flex items-center gap-1.5"
+                            style={{ backgroundColor: currentPhaseColor }}
+                        >
+                            <Activity className="w-3 h-3" />
+                            {currentPhaseName === 'available' ? t('players.available') : currentPhaseName}
                         </div>
                     </div>
                 </div>
@@ -997,11 +1037,9 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                                     <span className="font-bold text-foreground">{t.technique}</span>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-[10px] text-primary font-bold uppercase">{t.body_zone}</span>
-                                                        {t.phase && (
-                                                            <span className="text-[10px] font-bold uppercase" style={{ color: getPhaseColor(t.phase) }}>
-                                                                • {t.phase}
-                                                            </span>
-                                                        )}
+                                                        <span className="text-[10px] font-bold uppercase" style={{ color: currentPhaseColor }}>
+                                                            • {currentPhaseName === 'available' ? t('players.available') : currentPhaseName}
+                                                        </span>
                                                     </div>
                                                 </div>
                                             </td>
@@ -1042,7 +1080,9 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString('es-ES')}</span>
-                                                    <span className="text-[10px] font-bold uppercase" style={{ color: getPhaseColor(s.phase) }}>{s.phase || 'N/A'}</span>
+                                                    <span className="text-[10px] font-bold uppercase" style={{ color: currentPhaseColor }}>
+                                                        {currentPhaseName === 'available' ? t('players.available') : currentPhaseName}
+                                                    </span>
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-foreground font-medium">
