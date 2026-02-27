@@ -5,8 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
-import { Plus, Trash2, X, Activity } from 'lucide-react'
+import { Plus, Trash2, X, Activity, Target } from 'lucide-react'
 import TechniqueForm from './physiotherapy/TechniqueForm'
+import { useMethodology } from '@/hooks/useMethodology'
 
 interface TreatmentFormProps {
     activeInjuries?: any[]
@@ -35,6 +36,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
     const { t } = useI18n()
     const [players, setPlayers] = useState<any[]>([])
     const [physioTechniques, setPhysioTechniques] = useState<any[]>([])
+    const { phases, getTranslatedName } = useMethodology()
     const [loading, setLoading] = useState(false)
     const [isTechniqueModalOpen, setIsTechniqueModalOpen] = useState(false)
     const [formData, setFormData] = useState({
@@ -49,7 +51,8 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
         injury_id: null as string | null,
         momento: 'pre',
         lugar: 'Abegondo',
-        laborable: 'si'
+        laborable: 'si',
+        phase: ''
     })
 
     const [appliedTechniques, setAppliedTechniques] = useState<AppliedTechnique[]>([
@@ -85,7 +88,8 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                 injury_id: initialData.injury_id || null,
                 momento: initialData.momento || 'pre',
                 lugar: initialData.lugar || 'Abegondo',
-                laborable: initialData.laborable || 'si'
+                laborable: initialData.laborable || 'si',
+                phase: initialData.phase || ''
             })
         } else if (initialDate) {
             setFormData(prev => ({ ...prev, treatment_date: initialDate }))
@@ -386,25 +390,45 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
                         {/* 3. Injury Link (Conditional) */}
                         {formData.treatment_type === 'lesion' && (
-                            <div className="md:col-span-2 bg-red-500/5 p-5 rounded-[1.5rem] border border-red-500/10 animate-in slide-in-from-top-2 duration-300">
-                                <label className="text-[10px] font-black uppercase tracking-widest text-red-500/60 ml-1 mb-2 block">{t('treatments.form.injury_label')}</label>
-                                <select
-                                    value={formData.injury_id || ''}
-                                    onChange={(e) => setFormData({ ...formData, injury_id: e.target.value })}
-                                    className="input h-12 bg-white/50 dark:bg-zinc-900/50 border-red-500/20 focus:ring-red-500/20 focus:border-red-500 font-bold text-red-700 dark:text-red-400"
-                                    required
-                                >
-                                    <option value="">-- {t('treatments.form.select_injury')} --</option>
-                                    {playerInjuries.map((injury) => (
-                                        <option key={injury.id} value={injury.id}>
-                                            {injury.diagnosis} ({new Date(injury.injury_date).toLocaleDateString()})
-                                        </option>
-                                    ))}
-                                </select>
-                                {playerInjuries.length === 0 && formData.player_id && (
-                                    <p className="text-[10px] font-black uppercase tracking-wider text-red-500 mt-2 ml-1 animate-pulse">{t('treatments.form.no_injuries')}</p>
-                                )}
-                            </div>
+                            <>
+                                <div className="bg-red-500/5 p-5 rounded-[1.5rem] border border-red-500/10 animate-in slide-in-from-top-2 duration-300">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-red-500/60 ml-1 mb-2 block">{t('treatments.form.injury_label')}</label>
+                                    <select
+                                        value={formData.injury_id || ''}
+                                        onChange={(e) => setFormData({ ...formData, injury_id: e.target.value })}
+                                        className="input h-12 bg-white/50 dark:bg-zinc-900/50 border-red-500/20 focus:ring-red-500/20 focus:border-red-500 font-bold text-red-700 dark:text-red-400"
+                                        required
+                                    >
+                                        <option value="">-- {t('treatments.form.select_injury')} --</option>
+                                        {playerInjuries.map((injury) => (
+                                            <option key={injury.id} value={injury.id}>
+                                                {injury.diagnosis} ({new Date(injury.injury_date).toLocaleDateString()})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {playerInjuries.length === 0 && formData.player_id && (
+                                        <p className="text-[10px] font-black uppercase tracking-wider text-red-500 mt-2 ml-1 animate-pulse">{t('treatments.form.no_injuries')}</p>
+                                    )}
+                                </div>
+
+                                <div className="bg-emerald-500/5 p-5 rounded-[1.5rem] border border-emerald-500/10 animate-in slide-in-from-top-2 duration-300">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-emerald-500/60 ml-1 mb-2 block flex items-center gap-2">
+                                        <Target className="w-3 h-3" /> {t('session_form.session_phase') || 'Fase sesión'}
+                                    </label>
+                                    <select
+                                        value={formData.phase}
+                                        onChange={e => setFormData({ ...formData, phase: e.target.value })}
+                                        className="input h-12 bg-white/50 dark:bg-zinc-900/50 border-emerald-500/20 focus:ring-emerald-500/20 focus:border-emerald-500 font-bold text-emerald-700 dark:text-emerald-400"
+                                    >
+                                        <option value="">{t('session_form.phase_select') || 'No definida'}</option>
+                                        {phases.map(p => (
+                                            <option key={p.id} value={getTranslatedName(p)}>
+                                                {getTranslatedName(p)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </>
                         )}
                     </div>
 
