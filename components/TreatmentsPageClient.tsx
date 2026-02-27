@@ -16,14 +16,16 @@ import { useMethodology } from '@/hooks/useMethodology'
 interface TreatmentsPageClientProps {
     treatments: any[]
     activeInjuries: any[]
+    sessions: any[]
     players: any[]
     organizationId: string
 }
 
-export default function TreatmentsPageClient({ treatments, activeInjuries, players, organizationId }: TreatmentsPageClientProps) {
+export default function TreatmentsPageClient({ treatments, activeInjuries, sessions, players, organizationId }: TreatmentsPageClientProps) {
     const { t } = useI18n()
     const { getPhaseColor, getTranslatedName, phases } = useMethodology()
     const [filter, setFilter] = useState<'day' | 'week' | 'month' | 'all'>('week')
+    const [treatmentTypeFilter, setTreatmentTypeFilter] = useState<'all' | 'lesion' | 'preventive'>('all')
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
     const [selectedPhysioId, setSelectedPhysioId] = useState<string | null>(null)
     const [isModalOpen, setIsModalOpen] = useState(false)
@@ -71,6 +73,11 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
         const todayStr = now.toISOString().split('T')[0]
 
         return treatments.filter(t => {
+            const matchesType = treatmentTypeFilter === 'all' ||
+                (treatmentTypeFilter === 'lesion' && t.treatment_type === 'lesion') ||
+                (treatmentTypeFilter === 'preventive' && t.treatment_type === 'preventive');
+            if (!matchesType) return false;
+
             const matchesPlayer = !selectedPlayerId || t.player_id === selectedPlayerId;
             if (!matchesPlayer) return false;
             const matchesPhysio = !selectedPhysioId || t.staff_id === selectedPhysioId || t.fisio_id === selectedPhysioId;
@@ -135,6 +142,64 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
         setInitialDate(undefined)
         setIsModalOpen(true)
     }
+
+    // Helper to get phase for a specific date and injury
+    const getPhaseForDate = (dateStr: string, injuryId: string) => {
+        const injury = activeInjuries.find(i => i.id === injuryId);
+        if (!injury) return null;
+
+        const d = new Date(dateStr)
+        const time = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+
+        // Check competitive discharge
+        if (injury.competitive_discharge_date) {
+            const cDate = new Date(injury.competitive_discharge_date)
+            const comp = new Date(cDate.getFullYear(), cDate.getMonth(), cDate.getDate()).getTime()
+            if (time >= comp) return { name: t('players.available'), color: '#10B981' };
+        }
+
+        let sortOrder = 1; // Default
+        if (injury.medical_discharge_date) {
+            const mDate = new Date(injury.medical_discharge_date)
+            const med = new Date(mDate.getFullYear(), mDate.getMonth(), mDate.getDate()).getTime()
+            if (time >= med) sortOrder = 2;
+        }
+        if (injury.sport_discharge_date) {
+            const sDate = new Date(injury.sport_discharge_date)
+            const sport = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate()).getTime()
+            if (time >= sport) sortOrder = 3;
+        }
+
+        // Latest session for this injury ON OR BEFORE this date
+        const relevantSessions = sessions
+            .filter(s => {
+                if (s.injury_id !== injuryId) return false;
+                const sd = new Date(s.session_date)
+                const stime = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate()).getTime()
+                return stime <= time
+            })
+            .sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime());
+
+        if (relevantSessions.length > 0) {
+            const lastSession = relevantSessions[0];
+            const sPhaseName = lastSession.phase || lastSession.readaptation_phase;
+            const sPhase = phases.find(p =>
+                p.name_es === sPhaseName ||
+                p.name_en === sPhaseName ||
+                getTranslatedName(p) === sPhaseName
+            );
+
+            if (sPhase) {
+                if (sPhase.sort_order >= sortOrder || sPhase.sort_order === 4) {
+                    sortOrder = sPhase.sort_order;
+                }
+            }
+        }
+
+        const phaseObj = phases.find(p => p.sort_order === sortOrder) || phases[0];
+        const name = getTranslatedName(phaseObj);
+        return { name, color: phaseObj.color || getPhaseColor(name) };
+    };
 
     const alerts = (() => {
         const result: Array<{ type: 'warning' | 'info'; message: string }> = []
@@ -208,19 +273,49 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                 {/* Filter Section */}
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col md:flex-row items-center justify-between gap-6 px-2">
-                        {/* Time Tabs */}
-                        <div className="bg-muted/30 p-1.5 rounded-2xl border border-border/50 shadow-inner flex overflow-x-auto no-scrollbar">
-                            {['day', 'week', 'month', 'all'].map((tab) => (
+                        <div className="flex flex-col md:flex-row items-center gap-6">
+                            {/* Time Tabs */}
+                            <div className="bg-muted/30 p-1.5 rounded-2xl border border-border/50 shadow-inner flex overflow-x-auto no-scrollbar">
+                                {['day', 'week', 'month', 'all'].map((tab) => (
+                                    <button
+                                        key={tab}
+                                        onClick={() => setFilter(tab as any)}
+                                        className={`px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${filter === tab
+                                            ? 'bg-white dark:bg-zinc-800 text-primary shadow-lg scale-105'
+                                            : 'text-muted-foreground hover:text-foreground opacity-60'}`}
+                                    >
+                                        {t(`treatments.filters.${tab}` as any)}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Type Filter */}
+                            <div className="bg-muted/30 p-1.5 rounded-2xl border border-border/50 shadow-inner flex overflow-x-auto no-scrollbar">
                                 <button
-                                    key={tab}
-                                    onClick={() => setFilter(tab as any)}
-                                    className={`px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${filter === tab
+                                    onClick={() => setTreatmentTypeFilter('all')}
+                                    className={`px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${treatmentTypeFilter === 'all'
                                         ? 'bg-white dark:bg-zinc-800 text-primary shadow-lg scale-105'
                                         : 'text-muted-foreground hover:text-foreground opacity-60'}`}
                                 >
-                                    {t(`treatments.filters.${tab}` as any)}
+                                    {t('common.all')}
                                 </button>
-                            ))}
+                                <button
+                                    onClick={() => setTreatmentTypeFilter('preventive')}
+                                    className={`px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${treatmentTypeFilter === 'preventive'
+                                        ? 'bg-primary/10 text-primary border border-primary/20 shadow-lg scale-105'
+                                        : 'text-muted-foreground hover:text-foreground opacity-60'}`}
+                                >
+                                    {t('treatments.types.preventive')}
+                                </button>
+                                <button
+                                    onClick={() => setTreatmentTypeFilter('lesion')}
+                                    className={`px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${treatmentTypeFilter === 'lesion'
+                                        ? 'bg-red-500/10 text-red-600 border border-red-500/20 shadow-lg scale-105'
+                                        : 'text-muted-foreground hover:text-foreground opacity-60'}`}
+                                >
+                                    {t('treatments.types.injury')}
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -458,20 +553,12 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, playe
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-sm text-foreground font-black tracking-tight opacity-80">{treatment.technique}</span>
                                                     {treatment.treatment_type === 'lesion' && (() => {
-                                                        const injury = activeInjuries.find(i => i.id === treatment.injury_id);
-                                                        if (!injury) return null;
-
-                                                        let sortOrder = 1;
-                                                        if (injury.medical_discharge_date) sortOrder = 2;
-                                                        if (injury.sport_discharge_date) sortOrder = 3;
-
-                                                        const currentPhaseObj = phases.find(p => p.sort_order === sortOrder) || phases[0];
-                                                        const phaseName = currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'Readaptación';
-                                                        const phaseColor = getPhaseColor(phaseName);
+                                                        const p = getPhaseForDate(treatment.treatment_date, treatment.injury_id);
+                                                        if (!p) return null;
 
                                                         return (
-                                                            <span className="text-[9px] font-bold uppercase" style={{ color: phaseColor }}>
-                                                                • {phaseName}
+                                                            <span className="text-[9px] font-bold uppercase" style={{ color: p.color }}>
+                                                                • {p.name}
                                                             </span>
                                                         );
                                                     })()}

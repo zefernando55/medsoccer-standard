@@ -57,6 +57,14 @@ export default async function TreatmentsPage() {
         .is('actual_recovery_date', null)
         .order('injury_date', { ascending: false })
 
+    // Get readaptation sessions for phase calculation
+    const { data: sessions } = await supabase
+        .from('sessions')
+        .select('id, session_date, phase, readaptation_phase, injury_id, player_id')
+        .eq('organization_id', organizationId)
+        .eq('session_type', 'readaptation')
+        .order('session_date', { ascending: false })
+
     // Get players filtered by organization
     const { data: players } = await supabase
         .from('players')
@@ -69,6 +77,7 @@ export default async function TreatmentsPage() {
         <TreatmentsPageClient
             treatments={treatments || []}
             activeInjuries={activeInjuries || []}
+            sessions={sessions || []}
             players={players || []}
             organizationId={organizationId}
         />
