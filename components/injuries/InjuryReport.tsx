@@ -353,7 +353,11 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
             }
         }
 
+        if (phases.length === 0) return { name: '...', color: '#3B82F6' };
+
         const phaseObj = phases.find(p => p.sort_order === sortOrder) || phases[0];
+        if (!phaseObj) return { name: '...', color: '#3B82F6' };
+
         const name = getTranslatedName(phaseObj);
         return { name, color: phaseObj.color || getPhaseColor(name) };
     };
