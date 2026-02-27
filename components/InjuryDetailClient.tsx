@@ -128,13 +128,22 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         recurrence: injury.recurrence || false
     })
 
-    // Calculate current phase
     const currentPhaseObj = useMemo(() => {
-        if (formData.competitive_discharge_date) return null; // Player available
+        const today = new Date().setHours(0, 0, 0, 0);
+        if (formData.competitive_discharge_date) {
+            const comp = new Date(formData.competitive_discharge_date).setHours(0, 0, 0, 0);
+            if (today >= comp) return null;
+        }
 
         let sortOrder = 1; // Default: Phase 1
-        if (formData.medical_discharge_date) sortOrder = 2;
-        if (formData.sport_discharge_date) sortOrder = 3;
+        if (formData.medical_discharge_date) {
+            const med = new Date(formData.medical_discharge_date).setHours(0, 0, 0, 0);
+            if (today >= med) sortOrder = 2;
+        }
+        if (formData.sport_discharge_date) {
+            const sport = new Date(formData.sport_discharge_date).setHours(0, 0, 0, 0);
+            if (today >= sport) sortOrder = 3;
+        }
 
         if (sessions.length > 0) {
             const latest = [...sessions].sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime())[0];
@@ -157,6 +166,60 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
     const currentPhaseName = currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'available';
     const currentPhaseColor = currentPhaseName === 'available' ? '#10B981' : getPhaseColor(currentPhaseName);
+
+    // Helper to get phase for a specific date
+    const getPhaseForDate = (dateStr: string) => {
+        const d = new Date(dateStr)
+        const time = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+
+        // Check competitive discharge
+        if (formData.competitive_discharge_date) {
+            const cDate = new Date(formData.competitive_discharge_date)
+            const comp = new Date(cDate.getFullYear(), cDate.getMonth(), cDate.getDate()).getTime()
+            if (time >= comp) return { name: t('players.available'), color: '#10B981' };
+        }
+
+        let sortOrder = 1; // Default
+        if (formData.medical_discharge_date) {
+            const mDate = new Date(formData.medical_discharge_date)
+            const med = new Date(mDate.getFullYear(), mDate.getMonth(), mDate.getDate()).getTime()
+            if (time >= med) sortOrder = 2;
+        }
+        if (formData.sport_discharge_date) {
+            const sDate = new Date(formData.sport_discharge_date)
+            const sport = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate()).getTime()
+            if (time >= sport) sortOrder = 3;
+        }
+
+        // Latest session ON OR BEFORE this date
+        const relevantSessions = [...sessions]
+            .filter(s => {
+                const sd = new Date(s.session_date)
+                const stime = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate()).getTime()
+                return stime <= time
+            })
+            .sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime());
+
+        if (relevantSessions.length > 0) {
+            const lastSession = relevantSessions[0];
+            const sPhaseName = lastSession.phase || lastSession.readaptation_phase;
+            const sPhase = phases.find(p =>
+                p.name_es === sPhaseName ||
+                p.name_en === sPhaseName ||
+                getTranslatedName(p) === sPhaseName
+            );
+
+            if (sPhase) {
+                if (sPhase.sort_order >= sortOrder || sPhase.sort_order === 4) {
+                    sortOrder = sPhase.sort_order;
+                }
+            }
+        }
+
+        const phaseObj = phases.find(p => p.sort_order === sortOrder) || phases[0];
+        const name = getTranslatedName(phaseObj);
+        return { name, color: getPhaseColor(name) };
+    };
 
     // Criteria State Local Manager
     const [criteria, setCriteria] = useState<{
@@ -1037,9 +1100,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                                     <span className="font-bold text-foreground">{t.technique}</span>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-[10px] text-primary font-bold uppercase">{t.body_zone}</span>
-                                                        <span className="text-[10px] font-bold uppercase" style={{ color: currentPhaseColor }}>
-                                                            • {currentPhaseName === 'available' ? t('players.available') : currentPhaseName}
-                                                        </span>
+                                                        {(() => {
+                                                            const p = getPhaseForDate(t.treatment_date);
+                                                            return (
+                                                                <span className="text-[10px] font-bold uppercase" style={{ color: p.color }}>
+                                                                    • {p.name}
+                                                                </span>
+                                                            );
+                                                        })()}
                                                     </div>
                                                 </div>
                                             </td>
@@ -1080,9 +1148,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString('es-ES')}</span>
-                                                    <span className="text-[10px] font-bold uppercase" style={{ color: currentPhaseColor }}>
-                                                        {currentPhaseName === 'available' ? t('players.available') : currentPhaseName}
-                                                    </span>
+                                                    {(() => {
+                                                        const p = getPhaseForDate(s.session_date);
+                                                        return (
+                                                            <span className="text-[10px] font-bold uppercase" style={{ color: p.color }}>
+                                                                {p.name}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-foreground font-medium">

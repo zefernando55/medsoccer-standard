@@ -304,6 +304,60 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
         return (phase || 'Proceso Readaptación').toUpperCase()
     }
 
+    // Helper to get phase for a specific date
+    const getPhaseForDate = (dateStr: string) => {
+        const d = new Date(dateStr)
+        const time = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+
+        // Check competitive discharge
+        if (injury.competitive_discharge_date) {
+            const cDate = new Date(injury.competitive_discharge_date)
+            const comp = new Date(cDate.getFullYear(), cDate.getMonth(), cDate.getDate()).getTime()
+            if (time >= comp) return { name: t('players.available'), color: '#10B981' };
+        }
+
+        let sortOrder = 1; // Default
+        if (injury.medical_discharge_date) {
+            const mDate = new Date(injury.medical_discharge_date)
+            const med = new Date(mDate.getFullYear(), mDate.getMonth(), mDate.getDate()).getTime()
+            if (time >= med) sortOrder = 2;
+        }
+        if (injury.sport_discharge_date) {
+            const sDate = new Date(injury.sport_discharge_date)
+            const sport = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate()).getTime()
+            if (time >= sport) sortOrder = 3;
+        }
+
+        // Latest session ON OR BEFORE this date
+        const relevantSessions = [...sessions]
+            .filter(s => {
+                const sd = new Date(s.session_date)
+                const stime = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate()).getTime()
+                return stime <= time
+            })
+            .sort((a, b) => new Date(b.session_date).getTime() - new Date(a.session_date).getTime());
+
+        if (relevantSessions.length > 0) {
+            const lastSession = relevantSessions[0];
+            const sPhaseName = lastSession.phase || lastSession.readaptation_phase;
+            const sPhase = phases.find(p =>
+                p.name_es === sPhaseName ||
+                p.name_en === sPhaseName ||
+                getTranslatedName(p) === sPhaseName
+            );
+
+            if (sPhase) {
+                if (sPhase.sort_order >= sortOrder || sPhase.sort_order === 4) {
+                    sortOrder = sPhase.sort_order;
+                }
+            }
+        }
+
+        const phaseObj = phases.find(p => p.sort_order === sortOrder) || phases[0];
+        const name = getTranslatedName(phaseObj);
+        return { name, color: phaseObj.color || getPhaseColor(name) };
+    };
+
     if (!mounted) return null
 
     return createPortal(
@@ -841,12 +895,17 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                 <td className="py-4 px-6 font-bold text-primary">{t.technique}</td>
                                                 <td className="py-4 px-6 font-medium text-slate-700">{t.body_zone}</td>
                                                 <td className="py-4 px-6">
-                                                    <span
-                                                        className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm whitespace-nowrap"
-                                                        style={{ backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase) }}
-                                                    >
-                                                        {getCurrentPhaseName(stats.currentPhase)}
-                                                    </span>
+                                                    {(() => {
+                                                        const p = getPhaseForDate(t.treatment_date);
+                                                        return (
+                                                            <span
+                                                                className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm whitespace-nowrap"
+                                                                style={{ backgroundColor: p.color }}
+                                                            >
+                                                                {p.name}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </td>
                                                 <td className="py-4 px-6 text-slate-400 text-xs italic">{t.notes || '-'}</td>
                                             </tr>
