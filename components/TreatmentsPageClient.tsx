@@ -75,7 +75,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, sessi
         return treatments.filter(t => {
             const matchesType = treatmentTypeFilter === 'all' ||
                 (treatmentTypeFilter === 'lesion' && t.treatment_type === 'lesion') ||
-                (treatmentTypeFilter === 'preventive' && t.treatment_type === 'preventive');
+                (treatmentTypeFilter === 'preventive' && t.treatment_type === 'preventivo');
             if (!matchesType) return false;
 
             const matchesPlayer = !selectedPlayerId || t.player_id === selectedPlayerId;
