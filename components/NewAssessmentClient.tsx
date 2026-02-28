@@ -46,6 +46,13 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const [selectedType, setSelectedType] = useState('')
     const [loading, setLoading] = useState(false)
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
+    const [showMobilityModal, setShowMobilityModal] = useState(false)
+
+    // Partial Mobility Assessment States
+    const [mobilityTestTypes, setMobilityTestTypes] = useState<any[]>([])
+    const [mobilityTests, setMobilityTests] = useState<any[]>([{ name: '', value_left: '', value_right: '', value_bilateral: '', is_unilateral: true }])
+    const [showNewMobilityTypeInput, setShowNewMobilityTypeInput] = useState<{ index: number } | null>(null)
+    const [newMobilityTypeName, setNewMobilityTypeName] = useState('')
 
     // Intentionally blank line. The useEffect was moved down for correct state closure
 
@@ -94,10 +101,15 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
 
     useEffect(() => {
         const fetchTypes = async () => {
-            const { data, error } = await supabase.from('performance_test_types').select('*').order('name')
+            const { data } = await supabase.from('performance_test_types').select('*').order('name')
             if (data) setTestTypes(data)
         }
+        const fetchMobilityTypes = async () => {
+            const { data } = await supabase.from('mobility_test_types').select('*').order('name')
+            if (data) setMobilityTestTypes(data)
+        }
         fetchTypes()
+        fetchMobilityTypes()
     }, [])
 
     const handleAddTestRow = (category: 'max_strength' | 'isometric') => {
@@ -164,6 +176,83 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
             setShowNewTypeInput(null)
         } catch (error: any) {
             alert(t('assessments.messages.error_creating_test') + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    // Partial Mobility handlers
+    const handleAddMobilityRow = () => {
+        setMobilityTests([...mobilityTests, { name: '', value_left: '', value_right: '', value_bilateral: '', is_unilateral: true }])
+    }
+
+    const handleRemoveMobilityRow = (index: number) => {
+        setMobilityTests(mobilityTests.filter((_, i) => i !== index))
+    }
+
+    const handleUpdateMobilityRow = (index: number, field: string, value: any) => {
+        if (value === 'NEW') {
+            setShowNewMobilityTypeInput({ index })
+            return
+        }
+        const newList = [...mobilityTests]
+        newList[index] = { ...newList[index], [field]: value }
+        if (field === 'name') {
+            const typeInfo = mobilityTestTypes.find(tt => tt.name === value)
+            if (typeInfo) {
+                newList[index].is_unilateral = typeInfo.preferred_mode === 'unilateral'
+            }
+        }
+        setMobilityTests(newList)
+    }
+
+    const handleCreateNewMobilityType = async () => {
+        if (!newMobilityTypeName || !showNewMobilityTypeInput) return
+        setLoading(true)
+        try {
+            const { data, error } = await supabase
+                .from('mobility_test_types')
+                .insert({ name: newMobilityTypeName, preferred_mode: 'unilateral', unit: '°', organization_id: organizationId })
+                .select()
+                .single()
+            if (error) throw error
+            setMobilityTestTypes(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+            handleUpdateMobilityRow(showNewMobilityTypeInput.index, 'name', data.name)
+            setNewMobilityTypeName('')
+            setShowNewMobilityTypeInput(null)
+        } catch (error: any) {
+            alert(t('assessments.messages.error_creating_test') + error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const handleSaveMobilityPartial = async () => {
+        setLoading(true)
+        try {
+            const results = mobilityTests
+                .filter(tt => tt.name)
+                .map(tt => ({
+                    player_id: selectedPlayer,
+                    assessment_date: selectedDate,
+                    test_type_name: tt.name,
+                    is_unilateral: tt.is_unilateral,
+                    value_left: tt.is_unilateral ? parseFloat(tt.value_left) || null : null,
+                    value_right: tt.is_unilateral ? parseFloat(tt.value_right) || null : null,
+                    value_bilateral: !tt.is_unilateral ? parseFloat(tt.value_bilateral) || null : null,
+                    unit: mobilityTestTypes.find(mt => mt.name === tt.name)?.unit || '°',
+                    organization_id: organizationId
+                }))
+                .filter(r => r.value_left !== null || r.value_right !== null || r.value_bilateral !== null)
+
+            if (results.length > 0) {
+                const { error } = await supabase.from('mobility_partial_results').upsert(results, { onConflict: 'player_id, assessment_date, test_type_name' })
+                if (error) throw error
+            }
+            alert(t('assessments.messages.mobility_partial_saved'))
+            router.push(`/assessments/player/${selectedPlayer}`)
+        } catch (error: any) {
+            alert(t('assessments.messages.error_saving') + error.message)
         } finally {
             setLoading(false)
         }
@@ -523,11 +612,54 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {ASSESSMENT_TYPES.map(t => (
-                        <button key={t.id} onClick={() => { setSelectedType(t.id); setStep(2) }} disabled={!selectedPlayer || !selectedDate} className={`p-6 rounded-2xl border-2 transition-all text-left ${!selectedPlayer || !selectedDate ? 'opacity-30 grayscale cursor-not-allowed' : `${COLOR_CLASSES[t.color]}`}`}>
+                        <button key={t.id} onClick={() => {
+                            if (t.id === 'mobility') {
+                                setShowMobilityModal(true)
+                            } else {
+                                setSelectedType(t.id); setStep(2)
+                            }
+                        }} disabled={!selectedPlayer || !selectedDate} className={`p-6 rounded-2xl border-2 transition-all text-left ${!selectedPlayer || !selectedDate ? 'opacity-30 grayscale cursor-not-allowed' : `${COLOR_CLASSES[t.color]}`}`}>
                             <t.icon className="w-8 h-8 mb-3 opacity-80" /><h3 className="text-lg font-black mb-1">{t.name}</h3><p className="text-sm opacity-70">{t.description}</p>
                         </button>
                     ))}
                 </div>
+
+                {/* Modal: Complete vs Partial Mobility */}
+                {showMobilityModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
+                        <div className="bg-card rounded-[2rem] border border-border shadow-2xl p-8 max-w-lg w-full mx-4 space-y-6">
+                            <div className="text-center">
+                                <div className="w-16 h-16 bg-pink-100 dark:bg-pink-900/30 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                    <Heart className="w-8 h-8 text-pink-600" />
+                                </div>
+                                <h2 className="text-2xl font-black text-foreground">{t('assessments.mobility_modal.title')}</h2>
+                                <p className="text-muted-foreground mt-2">{t('assessments.mobility_modal.subtitle')}</p>
+                            </div>
+                            <div className="grid grid-cols-1 gap-4">
+                                <button
+                                    onClick={() => { setShowMobilityModal(false); setSelectedType('mobility'); setStep(2) }}
+                                    className="p-6 rounded-2xl border-2 border-pink-200 dark:border-pink-800 bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950 dark:to-pink-900 text-left transition-all hover:scale-[1.02] hover:shadow-lg"
+                                >
+                                    <h3 className="text-lg font-black text-pink-900 dark:text-pink-100 mb-1">{t('assessments.mobility_modal.complete')}</h3>
+                                    <p className="text-sm text-pink-700 dark:text-pink-300 opacity-80">{t('assessments.mobility_modal.complete_desc')}</p>
+                                </button>
+                                <button
+                                    onClick={() => { setShowMobilityModal(false); setSelectedType('mobility_partial'); setStep(2) }}
+                                    className="p-6 rounded-2xl border-2 border-fuchsia-200 dark:border-fuchsia-800 bg-gradient-to-br from-fuchsia-50 to-fuchsia-100 dark:from-fuchsia-950 dark:to-fuchsia-900 text-left transition-all hover:scale-[1.02] hover:shadow-lg"
+                                >
+                                    <h3 className="text-lg font-black text-fuchsia-900 dark:text-fuchsia-100 mb-1">{t('assessments.mobility_modal.partial')}</h3>
+                                    <p className="text-sm text-fuchsia-700 dark:text-fuchsia-300 opacity-80">{t('assessments.mobility_modal.partial_desc')}</p>
+                                </button>
+                            </div>
+                            <button
+                                onClick={() => setShowMobilityModal(false)}
+                                className="w-full py-3 rounded-xl bg-muted hover:bg-muted/80 font-bold text-muted-foreground transition-all"
+                            >
+                                {t('assessments.cancel')}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         )
     }
@@ -901,6 +1033,100 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     </div>
                 </div>
                 <button onClick={() => saveGeneric('jump_tests', jumpData)} disabled={loading} className="w-full bg-primary text-white py-5 rounded-[2rem] font-black text-xl shadow-2xl mt-6">{loading ? t('assessments.jump.saving') : t('assessments.jump.finish_btn')}</button>
+            </div>
+        )
+    }
+
+    if (selectedType === 'mobility_partial') {
+        return (
+            <div className="space-y-6 pb-20 animate-fade-in max-w-6xl mx-auto">
+                <FormHeader title={t('assessments.mobility_partial.title')} color="pink" />
+
+                <div className="card bg-card p-8 rounded-[2rem] border border-border shadow-xl">
+                    <div className="flex justify-between items-center mb-6">
+                        <h3 className="text-sm font-black uppercase text-pink-600 tracking-widest">{t('assessments.mobility_partial.tests')}</h3>
+                        <button onClick={handleAddMobilityRow} className="flex items-center gap-2 bg-pink-100 dark:bg-pink-900/30 text-pink-600 px-4 py-2 rounded-xl text-xs font-black transition-all hover:scale-105">
+                            <Plus size={16} /> {t('assessments.mobility_partial.add_test')}
+                        </button>
+                    </div>
+                    <div className="space-y-4">
+                        {mobilityTests.map((row, idx) => (
+                            <div key={idx} className="flex flex-col md:flex-row gap-4 items-end bg-muted/30 dark:bg-slate-900/30 p-5 rounded-2xl border border-border/50 transition-all hover:border-pink-500/30">
+                                <div className="w-full md:flex-1">
+                                    <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1">{t('assessments.mobility_partial.test_name')}</label>
+                                    <select
+                                        className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-bold text-sm outline-none focus:ring-2 focus:ring-pink-500/50"
+                                        value={row.name}
+                                        onChange={(e) => handleUpdateMobilityRow(idx, 'name', e.target.value)}
+                                    >
+                                        <option value="" disabled>{t('assessments.mobility_partial.select_test')}</option>
+                                        {mobilityTestTypes.map(t => (
+                                            <option key={t.id} value={t.name}>{t.name}{t.unit ? ` (${t.unit})` : ''}</option>
+                                        ))}
+                                        <option value="NEW" className="font-black text-pink-600">+ {t('assessments.mobility_partial.new_test')}</option>
+                                    </select>
+                                </div>
+
+                                <div className="flex-shrink-0">
+                                    <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.mode')}</label>
+                                    <button
+                                        onClick={() => handleUpdateMobilityRow(idx, 'is_unilateral', !row.is_unilateral)}
+                                        className={`px-4 py-3 rounded-xl font-black text-[10px] uppercase transition-all shadow-sm border border-black/5 ${row.is_unilateral ? 'bg-pink-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'}`}
+                                    >
+                                        {row.is_unilateral ? t('assessments.strength.unilateral') : t('assessments.strength.bilateral')}
+                                    </button>
+                                </div>
+
+                                <div className="flex gap-2 w-full md:w-auto">
+                                    {row.is_unilateral ? (
+                                        <>
+                                            <div className="flex-1 md:w-24">
+                                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.left')}</label>
+                                                <input type="text" inputMode="decimal" className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-pink-500/50" value={row.value_left} onChange={(e) => handleUpdateMobilityRow(idx, 'value_left', e.target.value)} placeholder="0" />
+                                            </div>
+                                            <div className="flex-1 md:w-24">
+                                                <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.right')}</label>
+                                                <input type="text" inputMode="decimal" className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-pink-500/50" value={row.value_right} onChange={(e) => handleUpdateMobilityRow(idx, 'value_right', e.target.value)} placeholder="0" />
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="w-full md:w-32">
+                                            <label className="text-[10px] font-black uppercase text-muted-foreground block mb-2 px-1 text-center">{t('assessments.strength.bilateral_total')}</label>
+                                            <input type="text" inputMode="decimal" className="w-full bg-white dark:bg-slate-800 border border-border rounded-xl p-3 font-black text-center text-sm outline-none focus:ring-2 focus:ring-pink-500/50" value={row.value_bilateral} onChange={(e) => handleUpdateMobilityRow(idx, 'value_bilateral', e.target.value)} placeholder="0" />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <button onClick={() => handleRemoveMobilityRow(idx)} className="p-3 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors mb-0.5">
+                                    <X size={20} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Modal New Mobility Type */}
+                {showNewMobilityTypeInput && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                        <div className="bg-card p-8 rounded-[2rem] border border-border shadow-2xl max-w-md w-full mx-4 space-y-4">
+                            <h3 className="text-lg font-black">{t('assessments.mobility_partial.create_new_test')}</h3>
+                            <input
+                                type="text" value={newMobilityTypeName} onChange={e => setNewMobilityTypeName(e.target.value)}
+                                placeholder={t('assessments.mobility_partial.test_name_placeholder')}
+                                className="w-full bg-muted border-none rounded-xl p-3 font-bold outline-none focus:ring-2 focus:ring-pink-500/50"
+                                autoFocus
+                            />
+                            <div className="flex gap-3">
+                                <button onClick={() => { setShowNewMobilityTypeInput(null); setNewMobilityTypeName('') }} className="flex-1 py-3 rounded-xl bg-muted hover:bg-muted/80 font-bold">{t('assessments.cancel')}</button>
+                                <button onClick={handleCreateNewMobilityType} disabled={!newMobilityTypeName || loading} className="flex-1 py-3 rounded-xl bg-pink-600 text-white font-black hover:bg-pink-700 disabled:opacity-50">{t('assessments.mobility_partial.create')}</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                <button onClick={handleSaveMobilityPartial} disabled={loading} className="w-full bg-pink-600 hover:bg-pink-700 text-white py-5 rounded-[2rem] font-black text-xl transition-all hover:scale-[1.01] shadow-2xl flex items-center justify-center gap-3">
+                    {loading ? t('assessments.processing') : <><Save size={24} /> {t('assessments.mobility_partial.save_btn')}</>}
+                </button>
             </div>
         )
     }

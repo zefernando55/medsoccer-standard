@@ -1289,6 +1289,26 @@ export const en: Dictionary = {
             vald: 'VALD Performance',
             vald_desc: 'ForceFrame, DynaMo, ForceDecks'
         },
+        mobility_modal: {
+            title: 'Mobility Assessment Type',
+            subtitle: 'What type of assessment do you want to perform?',
+            complete: 'Complete Assessment',
+            complete_desc: 'Comprehensive evaluation of hip, ankle, posture and kinematics. All parameters available.',
+            partial: 'Partial Assessment',
+            partial_desc: 'Select specific tests. Ideal for follow-up or re-testing specific parameters.'
+        },
+        mobility_partial: {
+            title: 'Partial Mobility Assessment',
+            tests: 'Mobility Tests',
+            add_test: 'ADD TEST',
+            test_name: 'Test Name',
+            select_test: 'Select a test...',
+            new_test: 'NEW TEST...',
+            create_new_test: 'Create New Mobility Test',
+            test_name_placeholder: 'E.g.: Thomas Test, SLR...',
+            create: 'CREATE TEST',
+            save_btn: 'Save Partial Assessment'
+        },
         field: {
             speed_sprint: 'Speed (Sprint)',
             aerobic_resistance: 'Aerobic Resistance',
@@ -1415,7 +1435,8 @@ export const en: Dictionary = {
         messages: {
             error_creating_test: 'Error creating test: ',
             strength_saved: 'Strength assessments saved successfully',
-            error_saving: 'Error saving: '
+            error_saving: 'Error saving: ',
+            mobility_partial_saved: 'Partial mobility assessment saved successfully'
         },
         races: {
             caucasian: 'Caucasian'

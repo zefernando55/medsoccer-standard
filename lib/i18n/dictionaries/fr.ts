@@ -1289,6 +1289,26 @@ export const fr: Dictionary = {
             vald: 'VALD Performance',
             vald_desc: 'ForceFrame, DynaMo, ForceDecks'
         },
+        mobility_modal: {
+            title: 'Type d\'Évaluation de Mobilité',
+            subtitle: 'Quel type d\'évaluation souhaitez-vous réaliser ?',
+            complete: 'Évaluation Complète',
+            complete_desc: 'Évaluation exhaustive de la hanche, cheville, posture et cinématique. Tous les paramètres disponibles.',
+            partial: 'Évaluation Partielle',
+            partial_desc: 'Sélectionnez des tests spécifiques. Idéal pour le suivi ou re-test de paramètres précis.'
+        },
+        mobility_partial: {
+            title: 'Évaluation Partielle de Mobilité',
+            tests: 'Tests de Mobilité',
+            add_test: 'AJOUTER TEST',
+            test_name: 'Nom du Test',
+            select_test: 'Sélectionner un test...',
+            new_test: 'NOUVEAU TEST...',
+            create_new_test: 'Créer un Nouveau Test de Mobilité',
+            test_name_placeholder: 'Ex: Thomas Test, SLR...',
+            create: 'CRÉER TEST',
+            save_btn: 'Enregistrer Évaluation Partielle'
+        },
         field: {
             speed_sprint: 'Vitesse (Sprint)',
             aerobic_resistance: 'Résistance Aérobie',
@@ -1415,7 +1435,8 @@ export const fr: Dictionary = {
         messages: {
             error_creating_test: 'Erreur création test: ',
             strength_saved: 'Évaluations force enregistrées',
-            error_saving: 'Erreur enregistrement: '
+            error_saving: 'Erreur enregistrement: ',
+            mobility_partial_saved: 'Évaluation partielle de mobilité enregistrée avec succès'
         },
         races: {
             caucasian: 'Caucasien'

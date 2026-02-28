@@ -1289,6 +1289,26 @@ export const ru: Dictionary = {
             vald: 'VALD Performance',
             vald_desc: 'ForceFrame, DynaMo, ForceDecks'
         },
+        mobility_modal: {
+            title: 'Тип оценки мобильности',
+            subtitle: 'Какой тип оценки вы хотите выполнить?',
+            complete: 'Полная оценка',
+            complete_desc: 'Комплексная оценка тазобедренного, голеностопного сустава, осанки и кинематики.',
+            partial: 'Частичная оценка',
+            partial_desc: 'Выберите конкретные тесты. Идеально для наблюдения или повторного тестирования.'
+        },
+        mobility_partial: {
+            title: 'Частичная оценка мобильности',
+            tests: 'Тесты мобильности',
+            add_test: 'ДОБАВИТЬ ТЕСТ',
+            test_name: 'Название теста',
+            select_test: 'Выберите тест...',
+            new_test: 'НОВЫЙ ТЕСТ...',
+            create_new_test: 'Создать новый тест мобильности',
+            test_name_placeholder: 'Напр: Thomas Test, SLR...',
+            create: 'СОЗДАТЬ ТЕСТ',
+            save_btn: 'Сохранить частичную оценку'
+        },
         field: {
             speed_sprint: 'Скорость (Спринт)',
             aerobic_resistance: 'Аэробная выносливость',
@@ -1415,7 +1435,8 @@ export const ru: Dictionary = {
         messages: {
             error_creating_test: 'Ошибка создания теста:',
             strength_saved: 'Оценки силы сохранены',
-            error_saving: 'Ошибка сохранения:'
+            error_saving: 'Ошибка сохранения:',
+            mobility_partial_saved: 'Частичная оценка мобильности успешно сохранена'
         },
         races: {
             caucasian: 'Европеоид'

@@ -1290,6 +1290,26 @@ export const es = {
             vald: 'VALD Performance',
             vald_desc: 'ForceFrame, DynaMo, ForceDecks'
         },
+        mobility_modal: {
+            title: 'Tipo de Valoración de Movilidad',
+            subtitle: '¿Qué tipo de valoración deseas realizar?',
+            complete: 'Valoración Completa',
+            complete_desc: 'Evaluación exhaustiva de cadera, tobillo, postura y cinemática. Todos los parámetros disponibles.',
+            partial: 'Valoración Parcial',
+            partial_desc: 'Selecciona pruebas específicas. Ideal para seguimiento o re-test de parámetros concretos.'
+        },
+        mobility_partial: {
+            title: 'Valoración Parcial de Movilidad',
+            tests: 'Pruebas de Movilidad',
+            add_test: 'AÑADIR PRUEBA',
+            test_name: 'Nombre de la Prueba',
+            select_test: 'Selecciona una prueba...',
+            new_test: 'NUEVA PRUEBA...',
+            create_new_test: 'Crear Nueva Prueba de Movilidad',
+            test_name_placeholder: 'Ej: Thomas Test, SLR...',
+            create: 'CREAR PRUEBA',
+            save_btn: 'Guardar Valoración Parcial'
+        },
         field: {
             speed_sprint: 'Velocidad (Sprint)',
             aerobic_resistance: 'Resistencia Aeróbica',
@@ -1416,7 +1436,8 @@ export const es = {
         messages: {
             error_creating_test: 'Error creando prueba: ',
             strength_saved: 'Valoraciones de fuerza guardadas correctamente',
-            error_saving: 'Error al guardar: '
+            error_saving: 'Error al guardar: ',
+            mobility_partial_saved: 'Valoración parcial de movilidad guardada correctamente'
         },
         races: {
             caucasian: 'Caucásico'
