@@ -38,27 +38,33 @@ ALTER TABLE mobility_test_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mobility_partial_results ENABLE ROW LEVEL SECURITY;
 
 -- Policies for mobility_test_types
-CREATE POLICY "mobility_test_types_select" ON mobility_test_types
-    FOR SELECT USING (true);
-
-CREATE POLICY "mobility_test_types_insert" ON mobility_test_types
-    FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "mobility_test_types_update" ON mobility_test_types
-    FOR UPDATE USING (true);
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_test_types_select' AND tablename = 'mobility_test_types') THEN
+        CREATE POLICY "mobility_test_types_select" ON mobility_test_types FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_test_types_insert' AND tablename = 'mobility_test_types') THEN
+        CREATE POLICY "mobility_test_types_insert" ON mobility_test_types FOR INSERT WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_test_types_update' AND tablename = 'mobility_test_types') THEN
+        CREATE POLICY "mobility_test_types_update" ON mobility_test_types FOR UPDATE USING (true);
+    END IF;
+END $$;
 
 -- Policies for mobility_partial_results
-CREATE POLICY "mobility_partial_results_select" ON mobility_partial_results
-    FOR SELECT USING (true);
-
-CREATE POLICY "mobility_partial_results_insert" ON mobility_partial_results
-    FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "mobility_partial_results_update" ON mobility_partial_results
-    FOR UPDATE USING (true);
-
-CREATE POLICY "mobility_partial_results_delete" ON mobility_partial_results
-    FOR DELETE USING (true);
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_partial_results_select' AND tablename = 'mobility_partial_results') THEN
+        CREATE POLICY "mobility_partial_results_select" ON mobility_partial_results FOR SELECT USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_partial_results_insert' AND tablename = 'mobility_partial_results') THEN
+        CREATE POLICY "mobility_partial_results_insert" ON mobility_partial_results FOR INSERT WITH CHECK (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_partial_results_update' AND tablename = 'mobility_partial_results') THEN
+        CREATE POLICY "mobility_partial_results_update" ON mobility_partial_results FOR UPDATE USING (true);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'mobility_partial_results_delete' AND tablename = 'mobility_partial_results') THEN
+        CREATE POLICY "mobility_partial_results_delete" ON mobility_partial_results FOR DELETE USING (true);
+    END IF;
+END $$;
 
 -- 4. Seed common mobility test types (global, org_id = null)
 INSERT INTO mobility_test_types (name, preferred_mode, unit) VALUES
