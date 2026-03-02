@@ -120,7 +120,7 @@ export default function OrganizationDetailPage() {
     useEffect(() => {
         if (organization) {
             setEditName(organization.name)
-            setEditPlan(organization.subscription_plan)
+            setEditPlan(organization.plan)
             setEditIsActive(organization.is_active)
             setEditLogoUrl(organization.logo_url || '')
             setEditMaxUsers(organization.max_users || 5)
@@ -156,7 +156,7 @@ export default function OrganizationDetailPage() {
             const result = await updateOrganization(orgId, {
                 name: editName,
                 slug: editSlug,
-                subscription_plan: editPlan,
+                plan: editPlan,
                 is_active: editIsActive,
                 logo_url: finalLogoUrl,
                 max_users: editMaxUsers
@@ -315,7 +315,7 @@ export default function OrganizationDetailPage() {
                             {organization.is_active ? t('admin.organizations.active') : t('admin.organizations.inactive')}
                         </span>
                         <span className="px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-sm">
-                            {t(`admin.organizations.plans.${organization.subscription_plan}` as any)}
+                            {organization.plan}
                         </span>
                     </div>
                 </div>
@@ -368,10 +368,9 @@ export default function OrganizationDetailPage() {
                                         onChange={e => setEditPlan(e.target.value)}
                                         className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-4 font-bold outline-none focus:ring-2 focus:ring-indigo-500 appearance-none shadow-sm cursor-pointer"
                                     >
-                                        <option value="basic">{t('admin.organizations.plans.basic')}</option>
-                                        <option value="advanced">{t('admin.organizations.plans.advanced')}</option>
-                                        <option value="professional">{t('admin.organizations.plans.professional')}</option>
-                                        <option value="enterprise">{t('admin.organizations.plans.enterprise')}</option>
+                                        <option value="basico">Básico (89€)</option>
+                                        <option value="avanzado">Avanzado (150€)</option>
+                                        <option value="profesional">Profesional (400€)</option>
                                     </select>
                                 </div>
                                 <div className="space-y-2">
@@ -625,7 +624,7 @@ export default function OrganizationDetailPage() {
                         <div className="pt-8 border-t border-indigo-500/50 space-y-4">
                             <div className="flex justify-between items-center bg-indigo-700/30 p-4 rounded-2xl">
                                 <span className="text-xs font-bold text-indigo-100">{t('admin.organizations.current_plan')}</span>
-                                <span className="text-xs font-black uppercase bg-white text-indigo-600 px-3 py-1 rounded-lg shadow-sm">{organization.subscription_plan}</span>
+                                <span className="text-xs font-black uppercase bg-white text-indigo-600 px-3 py-1 rounded-lg shadow-sm">{organization.plan}</span>
                             </div>
                             <div className="flex justify-between items-center bg-indigo-700/30 p-4 rounded-2xl">
                                 <span className="text-xs font-bold text-indigo-100">{t('admin.organizations.status')}</span>

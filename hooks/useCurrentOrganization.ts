@@ -10,6 +10,11 @@ export interface Organization {
     slug: string
     settings: any
     primary_color: string | null
+    plan: 'basico' | 'avanzado' | 'profesional'
+    plan_expires_at: string | null
+    plan_max_players: number
+    plan_max_staff: number
+    plan_max_teams: number
 }
 
 /**

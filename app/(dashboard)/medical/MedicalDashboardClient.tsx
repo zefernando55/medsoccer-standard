@@ -31,6 +31,8 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { usePlan } from '@/hooks/usePlan'
+import { Lock } from 'lucide-react'
 import AllergiesPortal from '@/components/medical/history/AllergiesPortal'
 import MedicationsPortal from '@/components/medical/history/MedicationsPortal'
 import SurgeriesPortal from '@/components/medical/history/SurgeriesPortal'
@@ -75,6 +77,7 @@ export default function MedicalDashboardClient({
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
+    const { hasFeature } = usePlan()
 
     // State
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(players[0]?.id || null)
@@ -438,32 +441,44 @@ export default function MedicalDashboardClient({
             {/* CATEGORY FILTER TABS */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 {[
-                    { id: 'antecedents', label: t('medical.tabs.antecedents'), icon: ClipboardList, activeColor: 'bg-emerald-500', textColor: 'text-emerald-500' },
-                    { id: 'injuries', label: t('medical.tabs.injuries'), icon: Activity, activeColor: 'bg-red-500', textColor: 'text-red-500' },
-                    { id: 'consultations', label: t('medical.tabs.consultations'), icon: Stethoscope, activeColor: 'bg-blue-500', textColor: 'text-blue-500' },
-                    { id: 'analytics', label: t('medical.tabs.analytics'), icon: FlaskConical, activeColor: 'bg-purple-500', textColor: 'text-purple-500' },
-                    { id: 'cpk_control', label: t('medical.tabs.cpk_control'), icon: TrendingUp, activeColor: 'bg-orange-500', textColor: 'text-orange-500' }
-                ].map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id as TabType)}
-                        className={`p-4 rounded-[1.5rem] border transition-all duration-300 flex flex-col items-center gap-2 group ${activeTab === tab.id
-                            ? `bg-white border-primary shadow-lg -translate-y-1`
-                            : 'bg-card/50 border-border opacity-70 hover:opacity-100 hover:bg-white'}`}
-                    >
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${activeTab === tab.id
-                            ? `${tab.activeColor} text-white`
-                            : 'bg-muted text-muted-foreground group-hover:scale-110'}`}>
-                            <tab.icon className="w-5 h-5" />
-                        </div>
-                        <span className={`text-[10px] font-black uppercase tracking-wider transition-all ${activeTab === tab.id ? 'text-foreground' : 'text-muted-foreground'}`}>
-                            {tab.label}
-                        </span>
-                        {activeTab === tab.id && (
-                            <div className={`w-6 h-0.5 ${tab.activeColor} rounded-full animate-in zoom-in duration-300`} />
-                        )}
-                    </button>
-                ))}
+                    { id: 'antecedents', label: t('medical.tabs.antecedents'), icon: ClipboardList, activeColor: 'bg-emerald-500', textColor: 'text-emerald-500', feature: null },
+                    { id: 'injuries', label: t('medical.tabs.injuries'), icon: Activity, activeColor: 'bg-red-500', textColor: 'text-red-500', feature: null },
+                    { id: 'consultations', label: t('medical.tabs.consultations'), icon: Stethoscope, activeColor: 'bg-blue-500', textColor: 'text-blue-500', feature: null },
+                    { id: 'analytics', label: t('medical.tabs.analytics'), icon: FlaskConical, activeColor: 'bg-purple-500', textColor: 'text-purple-500', feature: 'medical_analytics' },
+                    { id: 'cpk_control', label: t('medical.tabs.cpk_control'), icon: TrendingUp, activeColor: 'bg-orange-500', textColor: 'text-orange-500', feature: 'cpk' }
+                ].map((tab) => {
+                    const isLocked = tab.feature !== null && !hasFeature(tab.feature as any)
+                    return (
+                        <button
+                            key={tab.id}
+                            disabled={isLocked}
+                            onClick={() => !isLocked && setActiveTab(tab.id as TabType)}
+                            title={isLocked ? t('plans.feature_locked').replace('{plan}', 'Avanzado') : undefined}
+                            className={`p-4 rounded-[1.5rem] border transition-all duration-300 flex flex-col items-center gap-2 group relative ${isLocked
+                                ? 'bg-card/30 border-border opacity-40 cursor-not-allowed'
+                                : activeTab === tab.id
+                                    ? 'bg-white border-primary shadow-lg -translate-y-1'
+                                    : 'bg-card/50 border-border opacity-70 hover:opacity-100 hover:bg-white'
+                                }`}
+                        >
+                            {isLocked && (
+                                <Lock className="absolute top-2 right-2 w-3 h-3 text-muted-foreground" />
+                            )}
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${activeTab === tab.id
+                                ? `${tab.activeColor} text-white`
+                                : 'bg-muted text-muted-foreground group-hover:scale-110'}`}>
+                                <tab.icon className="w-5 h-5" />
+                            </div>
+                            <span className={`text-[10px] font-black uppercase tracking-wider transition-all ${activeTab === tab.id ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                {tab.label}
+                            </span>
+                            {activeTab === tab.id && (
+                                <div className={`w-6 h-0.5 ${tab.activeColor} rounded-full animate-in zoom-in duration-300`} />
+                            )}
+                        </button>
+                    )
+                })}
+
             </div>
 
             {/* TAB CONTENT */}

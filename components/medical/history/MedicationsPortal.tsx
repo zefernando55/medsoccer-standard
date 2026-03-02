@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Plus, X, Pill, Check, Trash2, Loader2, Calendar } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface Medication {
     id: string
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export default function MedicationsPortal({ playerId, organizationId, consultationId }: Props) {
+    const { t } = useI18n()
     const supabase = createClient()
     const [medications, setMedications] = useState<Medication[]>([])
     const [loading, setLoading] = useState(true)
@@ -97,7 +99,7 @@ export default function MedicationsPortal({ playerId, organizationId, consultati
                     <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
                         <Pill className="w-4 h-4 text-blue-500" />
                     </div>
-                    <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Medicación Actual</label>
+                    <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">{t('medical.history.medications_title')}</label>
                 </div>
                 <button
                     type="button"
@@ -105,7 +107,7 @@ export default function MedicationsPortal({ playerId, organizationId, consultati
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all"
                 >
                     {isAdding ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                    {isAdding ? 'Cancelar' : 'Añadir'}
+                    {isAdding ? t('medical.history.cancel') : t('medical.history.add')}
                 </button>
             </div>
 
@@ -113,18 +115,18 @@ export default function MedicationsPortal({ playerId, organizationId, consultati
                 <div className="p-5 bg-white border-2 border-blue-500/20 rounded-2xl space-y-4 animate-in slide-in-from-top-2">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">Medicamento</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">{t('medical.history.medication_label')}</label>
                             <input
-                                placeholder="Ej: Ibuprofeno, Ventolín..."
+                                placeholder={t('medical.history.medication_placeholder')}
                                 className="w-full h-10 bg-muted/50 border border-border rounded-xl px-3 text-sm font-bold outline-none"
                                 value={newMed.medication_name}
                                 onChange={e => setNewMed(prev => ({ ...prev, medication_name: e.target.value }))}
                             />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">Dosis / Frecuencia</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">{t('medical.history.dosage_frequency')}</label>
                             <input
-                                placeholder="Ej: 400mg, cada 8h..."
+                                placeholder={t('medical.history.dosage_placeholder')}
                                 className="w-full h-10 bg-muted/50 border border-border rounded-xl px-3 text-sm font-bold outline-none"
                                 value={`${newMed.dosage} ${newMed.frequency}`.trim()}
                                 onChange={e => {
@@ -142,7 +144,7 @@ export default function MedicationsPortal({ playerId, organizationId, consultati
                             className="px-6 py-2 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 transition-all flex items-center gap-2 shadow-lg shadow-blue-500/20"
                         >
                             {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                            Añadir Medicación
+                            {t('medical.history.save_medication')}
                         </button>
                     </div>
                 </div>
@@ -152,7 +154,7 @@ export default function MedicationsPortal({ playerId, organizationId, consultati
                 {loading ? (
                     <div className="py-8 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground/30" /></div>
                 ) : medications.length === 0 ? (
-                    <div className="py-4 text-center text-xs text-muted-foreground italic">No hay medicación registrada.</div>
+                    <div className="py-4 text-center text-xs text-muted-foreground italic">{t('medical.history.no_medications')}</div>
                 ) : (
                     medications.map(med => (
                         <div key={med.id} className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${med.is_active ? 'bg-white border-blue-100 shadow-sm' : 'bg-muted/30 opacity-60'}`}>

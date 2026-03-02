@@ -8,13 +8,18 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Cartes
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
+import { usePlan } from '@/hooks/usePlan'
+import { Lock, FileUp } from 'lucide-react'
+import WellnessCSVImport from '@/components/WellnessCSVImport'
 
 export default function InternalLoadPage() {
     const { t, language } = useI18n()
     const { organizationId, loading: orgLoading } = useCurrentOrganization()
+    const { hasFeature, canAccess, plan } = usePlan()
     const supabase = createClient()
     const [period, setPeriod] = useState<'day' | 'week' | 'month'>('week')
     const [view, setView] = useState<'internal' | 'external'>('internal')
+    const [showCSVImport, setShowCSVImport] = useState(false)
     const [playersData, setPlayersData] = useState<any[]>([])
     const [teamStats, setTeamStats] = useState<any[]>([])
     const [teamInternalStats, setTeamInternalStats] = useState<any[]>([])
@@ -189,6 +194,18 @@ export default function InternalLoadPage() {
                 </div>
 
                 <div className="relative z-10 flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
+                    {/* CSV Wellness/RPE Import (basic plan gets this instead of API) */}
+                    {view === 'internal' && (
+                        <button
+                            onClick={() => setShowCSVImport(true)}
+                            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white/70 dark:bg-zinc-800/70 backdrop-blur-md border border-border text-foreground px-6 py-3.5 rounded-[1.5rem] transition-all shadow-sm hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-widest"
+                        >
+                            <FileUp className="w-4 h-4" />
+                            {!hasFeature('external_load_api') && <Lock className="w-3 h-3 text-amber-400" />}
+                            Importar CSV
+                        </button>
+                    )}
+
                     {view === 'external' && (
                         <Link
                             href="/import"
@@ -206,12 +223,33 @@ export default function InternalLoadPage() {
                         >
                             {t('load.internal')}
                         </button>
-                        <button
-                            onClick={() => setView('external')}
-                            className={`flex-1 sm:flex-none px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${view === 'external' ? 'bg-white dark:bg-zinc-800 text-primary shadow-xl scale-105' : 'text-muted-foreground opacity-60'}`}
-                        >
-                            {t('load.external')}
-                        </button>
+                        {/* External Load tab — disabled in básico plan */}
+                        {/* External Load tab — disabled for users without feature, superadmin can still access */}
+                        {hasFeature('external_load') ? (
+                            <button
+                                onClick={() => setView('external')}
+                                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${view === 'external' ? 'bg-white dark:bg-zinc-800 text-primary shadow-xl scale-105' : 'text-muted-foreground opacity-60'}`}
+                            >
+                                {t('load.external')}
+                            </button>
+                        ) : canAccess('external_load') ? (
+                            // Superadmin: can click but sees indicator
+                            <button
+                                onClick={() => setView('external')}
+                                className={`flex-1 sm:flex-none px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-1.5 ${view === 'external' ? 'bg-white dark:bg-zinc-800 text-primary shadow-xl scale-105' : 'text-muted-foreground opacity-60'}`}
+                            >
+                                <Lock className="w-3 h-3 text-amber-400" />
+                                {t('load.external')}
+                            </button>
+                        ) : (
+                            <div
+                                title={t('plans.feature_locked').replace('{plan}', 'Avanzado')}
+                                className="flex-1 sm:flex-none px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 text-muted-foreground opacity-30 cursor-not-allowed"
+                            >
+                                <Lock className="w-3 h-3" />
+                                {t('load.external')}
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -236,6 +274,19 @@ export default function InternalLoadPage() {
             </div>
 
             {/* Team Average Charts - Only in External View */}
+            {view === 'external' && (
+                <>
+                    {/* CSV-only banner for avanzado plan */}
+                    {hasFeature('external_load') && !hasFeature('external_load_api') && (
+                        <div className="flex items-center gap-3 px-5 py-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-700 dark:text-amber-400">
+                            <Lock className="w-4 h-4 shrink-0" />
+                            <p className="text-xs font-bold">
+                                <span className="font-black">{t('plans.advanced')}:</span> {t('load.csv_only_notice')}
+                            </p>
+                        </div>
+                    )}
+                </>
+            )}
             {view === 'external' && teamStats.length > 0 && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Chart 1: Total Distance */}
@@ -478,6 +529,17 @@ export default function InternalLoadPage() {
                     </div>
                     <p className="text-xl font-black uppercase tracking-widest text-muted-foreground opacity-30 italic">{t('load.no_data_period')}</p>
                 </div>
+            )}
+
+            {/* CSV Wellness/RPE Import Modal */}
+            {showCSVImport && (
+                <WellnessCSVImport
+                    onClose={() => setShowCSVImport(false)}
+                    onSuccess={() => {
+                        setShowCSVImport(false)
+                        window.location.reload()
+                    }}
+                />
             )}
         </div>
     )

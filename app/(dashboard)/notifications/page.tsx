@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 import {
     Bell,
     Send,
@@ -65,8 +66,15 @@ const NOTIFICATION_TYPES = (t: any) => [
     { value: 'alert', label: t('notifications.types.alert'), icon: AlertTriangle, color: '#dc2626', bgColor: 'bg-red-100', border: 'border-red-200' },
 ]
 
+import { usePlan } from '@/hooks/usePlan'
+import { Lock } from 'lucide-react'
+
+// ... existing interfaces ...
+
 export default function NotificationsPage() {
     const { t, language } = useI18n()
+    const { organizationId, loading: loadingOrg } = useCurrentOrganization()
+    const { hasFeature, canAccess } = usePlan()
     const [notifications, setNotifications] = useState<Notification[]>([])
     const [loading, setLoading] = useState(true)
     const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received')
@@ -94,21 +102,58 @@ export default function NotificationsPage() {
     const types = NOTIFICATION_TYPES(t)
 
     useEffect(() => {
-        loadData()
+        if (!loadingOrg && organizationId) {
+            loadData()
+        }
+    }, [organizationId, loadingOrg])
+
+    useEffect(() => {
+        loadData() // Initial load and reload on org change
+        // Real-time listener for new notifications
+        const channel = supabase
+            .channel('notifications-realtime')
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'notifications'
+            }, (payload) => {
+                console.log('🔔 Notifications Realtime Event:', payload)
+                loadData()
+            })
+            .subscribe()
+
+        return () => {
+            supabase.removeChannel(channel)
+        }
     }, [activeTab])
 
     const loadData = async () => {
         try {
-            console.log('🔄 loadData V4 (Restoration): Starting...')
+            console.log('🔄 loadData V5 (Final): Starting...')
             setLoading(true)
             setError('')
 
+            // Get current user ONCE at the top
+            const { data: { user: currentUser } } = await supabase.auth.getUser()
+            const myId = currentUser?.id
+            if (!myId) {
+                throw new Error('No se pudo obtener el usuario actual.')
+            }
+
             // 1. Cargar JUGADORES (Tabla 'players')
-            console.log('Fetching players table...')
-            const { data: playersData, error: playersError } = await supabase
+            console.log('Fetching players table for org:', organizationId)
+            let playersQuery = supabase
                 .from('players')
                 .select('id, user_id, name, number, photo_url')
                 .is('deleted_at', null)
+
+            if (organizationId) {
+                playersQuery = playersQuery.eq('organization_id', organizationId)
+            } else {
+                console.warn('⚠️ No organizationId found. This might show global results if RLS is loose.')
+            }
+
+            const { data: playersData, error: playersError } = await playersQuery
 
             if (playersError) {
                 console.error('Players Error:', playersError)
@@ -122,22 +167,27 @@ export default function NotificationsPage() {
             })
 
             // 2. Cargar PERFILES (Tabla 'profiles' - Staff/Admin)
-            console.log('Fetching profiles table...')
-            const { data: profilesData, error: profilesError } = await supabase
+            console.log('Fetching profiles table for org:', organizationId)
+            let profilesQuery = supabase
                 .from('profiles')
                 .select('id, full_name, role, avatar_url, current_organization_id')
 
-            if (profilesError) {
-                console.error('Profiles Error:', profilesError)
-                throw new Error(`Profiles: ${profilesError.message}`)
+            if (organizationId) {
+                profilesQuery = profilesQuery.eq('current_organization_id', organizationId)
             }
 
-            const { data: { user: currentUser } } = await supabase.auth.getUser()
-            const myProfile = profilesData?.find(p => p.id === currentUser?.id)
+            const { data: profilesData, error: profilesError } = await profilesQuery
 
-            // Filter profiles to only show staff of the same organization
+            if (profilesError) {
+                console.error('Profiles Error (Full):', profilesError)
+                throw new Error(profilesError.message || 'Error de base de datos en Perfiles. Verifica RLS.')
+            }
+
+            // currentUser and myId already declared above
+
+            // Filter profiles to only show staff of the active organization
             const staffList = profilesData?.filter(p =>
-                p.current_organization_id === myProfile?.current_organization_id &&
+                (organizationId ? p.current_organization_id === organizationId : true) &&
                 p.role !== 'jugador' &&
                 p.id !== currentUser?.id
             ).map(p => ({
@@ -158,15 +208,33 @@ export default function NotificationsPage() {
             const profilesMap = new Map(profilesData?.map(p => [p.id, p]))
 
             // 3. Cargar NOTIFICACIONES
-            console.log('Fetching notifications...')
-            const { data: rawNotifs, error: notifsError } = await supabase
+            // myId already declared above
+
+            console.log('Fetching notifications for org:', organizationId, 'or myId:', myId)
+            let notifsQuery = supabase
                 .from('notifications')
                 .select('*')
+                .is('deleted_at', null)
                 .order('created_at', { ascending: false })
 
+            if (organizationId) {
+                // Fetch notifications for the organization OR explicitly for me (sender/recipient)
+                // This protects against missing organization_id in some messages
+                notifsQuery = notifsQuery.or(`organization_id.eq.${organizationId},recipient_id.eq.${myId},sender_id.eq.${myId}`)
+            } else {
+                notifsQuery = notifsQuery.or(`recipient_id.eq.${myId},sender_id.eq.${myId}`)
+            }
+
+            const { data: rawNotifs, error: notifsError } = await notifsQuery
+
             if (notifsError) {
-                console.error('Notifications Error:', notifsError)
-                throw new Error(`Notifications: ${notifsError.message}`)
+                console.error('Notifications Error Details:', {
+                    message: notifsError.message,
+                    details: notifsError.details,
+                    hint: notifsError.hint,
+                    code: notifsError.code
+                })
+                throw new Error(notifsError.message || `Error de base de datos (${notifsError.code || 'Desconocido'}) en Notificaciones.`)
             }
 
             // 4. Agrupar y Enriquecer (Merge Intelligence)
@@ -236,8 +304,7 @@ export default function NotificationsPage() {
             })
 
             // 4. Filtrado Avanzado (Sent vs Received) por USER_ID
-            const { data: { user } } = await supabase.auth.getUser()
-            const myId = user?.id
+            // (myId ya definido arriba)
 
             const groupedList = Array.from(groupedMap.values())
 
@@ -246,9 +313,17 @@ export default function NotificationsPage() {
                     // Mensajes donde YO soy el remitente (Staff -> Jugadores)
                     return n.sender_id === myId
                 } else {
-                    // Mensajes donde YO soy el destinatario (Jugadores -> Staff)
-                    // En el agrupado, n representa una de las filas (todas tienen mismo sender/title/time)
-                    return n.recipient_id === myId
+                    // Para Superadmin/Admin/Owner: ver todos los mensajes recibidos de la organización
+                    // Para otros roles: solo ver los mensajes dirigidos a ellos
+                    const myProfile = profilesData?.find(p => p.id === myId)
+                    const isAdminRole = myProfile && ['superadmin', 'admin', 'owner'].includes(myProfile.role || '')
+
+                    if (isAdminRole) {
+                        // Admins ven todos los mensajes que NO enviaron ellos mismos
+                        return n.sender_id !== myId
+                    } else {
+                        return n.recipient_id === myId
+                    }
                 }
             })
 
@@ -323,6 +398,7 @@ export default function NotificationsPage() {
                 message: formData.message,
                 sender_id: user?.id, // El usuario logueado (Staff) envia
                 recipient_id: player.user_id, // FIX: Usar user_id (Foreign Key profiles), no player.id
+                organization_id: organizationId
             }))
 
             const { error: insertError } = await supabase
@@ -462,6 +538,26 @@ export default function NotificationsPage() {
 
     const getTypeConfig = (type: string) => {
         return types.find(t => t.value === type) || types[0]
+    }
+
+    if (!canAccess('notifications')) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center animate-fade-in">
+                <div className="w-20 h-20 bg-amber-500/10 rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-amber-500/5">
+                    <Lock className="w-10 h-10 text-amber-500" />
+                </div>
+                <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">Notificaciones Bloqueadas</h2>
+                <p className="text-muted-foreground mt-3 max-w-md font-medium">
+                    El sistema de notificaciones y alertas está disponible a partir del plan <span className="text-primary font-bold">Avanzado</span>.
+                </p>
+                <button
+                    onClick={() => window.history.back()}
+                    className="mt-8 px-8 py-3 bg-primary text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20"
+                >
+                    Volver atrás
+                </button>
+            </div>
+        )
     }
 
     return (

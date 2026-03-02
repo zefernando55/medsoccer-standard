@@ -17,7 +17,8 @@ import {
     TrendingUp,
     Bell,
     Utensils,
-    ShieldCheck
+    ShieldCheck,
+    Lock,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -27,7 +28,11 @@ import { useState, useEffect } from 'react'
 import { Sun, Moon } from 'lucide-react'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
+import { usePlan } from '@/hooks/usePlan'
+import TeamSelector from '@/components/TeamSelector'
 import type { Resource } from '@/lib/permissions'
+import type { PlanFeature } from '@/lib/plans'
+import { PLAN_DISPLAY_NAMES } from '@/lib/plans'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -36,32 +41,39 @@ interface NavItem {
     href: string
     icon: any
     resource: Resource
+    /** If set, this item requires the given plan feature. Shown with lock if not available. */
+    requiredFeature?: PlanFeature
+    /** Which plan name to show in the lock tooltip */
+    requiredPlan?: string
 }
-
 
 interface SidebarProps {
     onItemClick?: () => void
+    /** Active team filter — used to pass down to pages via URL param or context */
+    onTeamChange?: (teamId: string | null) => void
 }
 
-export default function Sidebar({ onItemClick }: SidebarProps) {
+export default function Sidebar({ onItemClick, onTeamChange }: SidebarProps) {
     const pathname = usePathname()
     const router = useRouter()
     const supabase = createClient()
     const { canRead, isAdmin, isSuperAdmin, loading: permissionsLoading } = usePermissions()
     const { organization, loading: orgLoading } = useCurrentOrganization()
+    const { hasFeature, canAccess, plan } = usePlan()
     const { t } = useI18n()
     const { theme, setTheme } = useTheme()
     const [mounted, setMounted] = useState(false)
     const [unreadCount, setUnreadCount] = useState(0)
     const [userEmail, setUserEmail] = useState<string | null>(null)
     const [userRole, setUserRole] = useState<string | null>(null)
+    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
+    const [lockedTooltip, setLockedTooltip] = useState<string | null>(null)
 
     useEffect(() => {
         setMounted(true)
         supabase.auth.getUser().then(async ({ data: { user } }) => {
             if (user?.email) {
                 setUserEmail(user.email)
-                // Get user role
                 const { data: profile } = await supabase
                     .from('profiles')
                     .select('role')
@@ -86,34 +98,21 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                 .is('deleted_at', null)
 
             if (error) {
-                console.error('Error fetching unread count:', error)
+                console.warn('[Sidebar] Could not fetch unread count:', error.message)
                 return
             }
-
-            console.log(`[Sidebar] Unread count: ${count} for user: ${user.id}`)
             setUnreadCount(count || 0)
         }
 
         fetchUnreadCount()
-
-        // 1. Polling de seguridad (Cada 10 segundos)
         const interval = setInterval(fetchUnreadCount, 10000)
-
-        // 2. Escuchar evento personalizado (Para cambios en la misma pestaña)
         const handleRefresh = () => fetchUnreadCount()
         window.addEventListener('refresh-unread-count', handleRefresh)
-
-        // 3. Sincronizar al volver a la pestaña
         window.addEventListener('focus', handleRefresh)
 
-        // 4. Subscribe to Realtime
         const channel = supabase
             .channel('sidebar_notifications')
-            .on('postgres_changes', {
-                event: '*',
-                schema: 'public',
-                table: 'notifications'
-            }, fetchUnreadCount)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, fetchUnreadCount)
             .subscribe()
 
         return () => {
@@ -129,17 +128,16 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     }
 
     const handleLogout = async () => {
-        // Clear Supabase session
         await supabase.auth.signOut()
-
-        // Clear our custom 2FA cookie
         document.cookie = '2fa_verified=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
-
-        // Clear session storage
         sessionStorage.clear()
-
         router.push('/login')
         router.refresh()
+    }
+
+    const handleTeamChange = (teamId: string | null) => {
+        setSelectedTeamId(teamId)
+        onTeamChange?.(teamId)
     }
 
     const navigation: NavItem[] = [
@@ -149,19 +147,39 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         { name: t('nav.treatments'), href: '/treatments', icon: Stethoscope, resource: 'treatments' },
         { name: t('nav.techniques'), href: '/physio-techniques', icon: BookOpen, resource: 'treatments' },
         { name: t('nav.sessions'), href: '/sessions', icon: Dumbbell, resource: 'sessions_readaptation' },
-        { name: t('nav.nutrition'), href: '/nutrition', icon: Utensils, resource: 'nutrition' },
+        {
+            name: t('nav.nutrition'),
+            href: '/nutrition',
+            icon: Utensils,
+            resource: 'nutrition',
+            requiredFeature: 'nutrition',
+            requiredPlan: PLAN_DISPLAY_NAMES['profesional'],
+        },
         { name: t('nav.load_control'), href: '/load', icon: TrendingUp, resource: 'load' },
-        { name: t('nav.assessments'), href: '/assessments', icon: ClipboardCheck, resource: 'assessments' },
+        {
+            name: t('nav.assessments'),
+            href: '/assessments',
+            icon: ClipboardCheck,
+            resource: 'assessments',
+            requiredFeature: 'assessments_manual',
+            requiredPlan: PLAN_DISPLAY_NAMES['avanzado']
+        },
         { name: t('nav.exercises'), href: '/library', icon: BookOpen, resource: 'exercises' },
         { name: t('nav.calendar'), href: '/calendar', icon: Calendar, resource: 'calendar' },
-        { name: t('nav.notifications'), href: '/notifications', icon: Bell, resource: 'dashboard' },
+        {
+            name: t('nav.notifications'),
+            href: '/notifications',
+            icon: Bell,
+            resource: 'dashboard',
+            requiredFeature: 'notifications',
+            requiredPlan: PLAN_DISPLAY_NAMES['avanzado']
+        },
         { name: t('nav.settings'), href: '/settings', icon: Settings, resource: 'settings' },
         { name: t('nav.security'), href: '/security', icon: ShieldCheck, resource: 'dashboard' },
     ]
 
     // Medical Dashboard for doctors, owners, and superadmins
     if (userRole === 'medico' || userRole === 'owner' || userRole === 'superadmin' || isSuperAdmin) {
-        // Insert after injuries (index 3)
         navigation.splice(3, 0, {
             name: t('nav.medical_dashboard'),
             href: '/medical',
@@ -170,7 +188,7 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
         })
     }
 
-    // Super Admin Link Injection
+    // Super Admin Link
     if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') {
         navigation.push({
             name: t('nav.super_admin'),
@@ -183,17 +201,11 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
     return (
         <aside className="fixed left-0 top-0 z-40 h-screen w-64 bg-sidebar border-r border-sidebar-border shadow-soft">
             <div className="flex h-full flex-col">
-                {/* Logo Section - Brand Identity */}
-                <div className="p-6">
+                {/* Logo Section */}
+                <div className="p-6 pb-4">
                     <Link href="/" className="flex items-center gap-3 group">
                         <div className="w-10 h-10 relative flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                            <Image
-                                src="/logo.png"
-                                alt="MedSoccer Pro"
-                                fill
-                                className="object-contain"
-                                priority
-                            />
+                            <Image src="/logo.png" alt="MedSoccer Pro" fill className="object-contain" priority />
                         </div>
                         <div className="flex flex-col">
                             <h1 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tighter leading-none">
@@ -202,58 +214,109 @@ export default function Sidebar({ onItemClick }: SidebarProps) {
                             <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">Pro Platform</span>
                         </div>
                     </Link>
+
+                    {/* Plan badge */}
+                    {!isSuperAdmin && (
+                        <div className="mt-3 px-2 py-1 rounded-lg bg-primary/10 inline-flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                            <span className="text-[9px] font-black text-primary uppercase tracking-widest">
+                                {PLAN_DISPLAY_NAMES[plan]}
+                            </span>
+                        </div>
+                    )}
                 </div>
 
-                <div className="border-b border-sidebar-border mx-4 mb-4" />
+                {/* Team Selector (Avanzado/Profesional only) */}
+                <div className="px-4 pb-2">
+                    <TeamSelector
+                        selectedTeamId={selectedTeamId}
+                        onTeamChange={handleTeamChange}
+                        className="w-full"
+                    />
+                </div>
+
+                <div className="border-b border-sidebar-border mx-4 mb-2" />
 
                 {/* Navigation */}
-                <nav className="flex-1 space-y-1 p-4 overflow-y-auto no-scrollbar">
+                <nav className="flex-1 space-y-0.5 p-3 overflow-y-auto no-scrollbar">
                     {navigation
                         .filter(item => {
                             // Superadmin bypass
-                            if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') return true;
+                            if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') return true
 
                             // Security & Settings: Only Admin/Owner
                             if (item.href === '/settings' || item.href === '/security') {
-                                return userRole === 'owner' || userRole === 'admin';
+                                return userRole === 'owner' || userRole === 'admin'
                             }
 
-                            // Nutrition: Only Nutricionista and Medico (and Admins handled above)
+                            // Nutrition: role check (plan check handled via lock icon)
                             if (item.href === '/nutrition') {
-                                return userRole === 'nutricionista' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin';
+                                return userRole === 'nutricionista' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin'
                             }
 
-                            // Techniques: Only Fisio, Medico, Superadmin/Owner
+                            // Techniques: Only Fisio, Medico, Owner/Admin
                             if (item.href === '/physio-techniques') {
-                                return userRole === 'fisio' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin' || isSuperAdmin;
+                                return userRole === 'fisio' || userRole === 'medico' || userRole === 'owner' || userRole === 'admin' || isSuperAdmin
                             }
 
-                            // General canRead check for other roles
-                            return canRead(item.resource);
+                            return canRead(item.resource)
                         })
                         .map((item) => {
                             const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href))
-
                             const isSettingsActive = item.href === '/settings' && pathname?.startsWith('/settings')
+                            const active = isActive || isSettingsActive
 
-                            const activeClass = isActive || isSettingsActive
-                                ? 'bg-primary text-white shadow-md'
-                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-hover:text-foreground'
-
+                            // Plan feature lock indicator (hasFeature = plan check, no bypass)
+                            const isLocked = !!(item.requiredFeature && !hasFeature(item.requiredFeature))
+                            // Whether superadmin can still click through
+                            const isBlocked = !!(item.requiredFeature && !canAccess(item.requiredFeature))
                             const Icon = item.icon
+
+                            if (isLocked && isBlocked) {
+                                return (
+                                    <div
+                                        key={item.href}
+                                        className="relative"
+                                        onMouseEnter={() => setLockedTooltip(item.href)}
+                                        onMouseLeave={() => setLockedTooltip(null)}
+                                    >
+                                        <div className="group flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg cursor-not-allowed opacity-50">
+                                            <Icon className="h-5 w-5 text-muted-foreground" />
+                                            <span className="flex-1 text-muted-foreground">{item.name}</span>
+                                            <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                        </div>
+                                        {/* Tooltip */}
+                                        {lockedTooltip === item.href && (
+                                            <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 bg-slate-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-xl">
+                                                {t('plans.feature_locked').replace('{plan}', item.requiredPlan ?? '')}
+                                                <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-900" />
+                                            </div>
+                                        )}
+                                    </div>
+                                )
+                            }
+
+                            // Superadmin: show lock icon but allow navigation
+                            const activeClass = active
+                                ? 'bg-primary text-white shadow-md'
+                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 
                             return (
                                 <Link
-                                    key={item.href} // Changed to href for uniqueness if names change
+                                    key={item.href}
                                     href={item.href}
                                     onClick={onItemClick}
-                                    className={`
-                                        group flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-all relative
-                                        ${activeClass}
-                                    `}
+                                    className={`group flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all relative ${activeClass}`}
                                 >
-                                    <Icon className={`h-5 w-5 ${isActive || isSettingsActive ? 'text-white' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                                    <Icon className={`h-5 w-5 ${active ? 'text-white' : 'text-muted-foreground group-hover:text-foreground'}`} />
                                     {item.name}
+                                    {/* Lock indicator for superadmin: visible but can still access */}
+                                    {isLocked && !isBlocked && (
+                                        <span title={t('plans.feature_locked').replace('{plan}', item.requiredPlan ?? '')}>
+                                            <Lock className="h-3 w-3 text-amber-400 shrink-0 ml-auto" />
+                                        </span>
+                                    )}
+
                                     {item.href === '/notifications' && unreadCount > 0 && (
                                         <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
                                             {unreadCount > 99 ? '99+' : unreadCount}

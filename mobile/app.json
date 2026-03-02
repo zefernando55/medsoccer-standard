@@ -10,7 +10,8 @@
     "scheme": "medical-soccer-mobile",
     "plugins": [
       "expo-router",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-updates"
     ],
     "splash": {
       "image": "./assets/splash-icon.png",

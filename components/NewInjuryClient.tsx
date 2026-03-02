@@ -7,6 +7,8 @@ import { User, Calendar, ArrowRight, Activity, ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import AnatomySelector from './AnatomySelector'
+import { ZONE_OPTIONS } from '@/lib/constants/zones'
 
 interface Player {
     id: string
@@ -28,6 +30,8 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
     const [loading, setLoading] = useState(false)
     const [selectedPlayer, setSelectedPlayer] = useState('')
     const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+    const [bodyZone, setBodyZone] = useState('')
+    const [bodyZonePoint, setBodyZonePoint] = useState<string | null>(null)
 
     const handleCreate = async () => {
         if (!selectedPlayer) return alert(t('injuries.form.error_select_player'))
@@ -43,7 +47,8 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                     injury_date: date,
                     diagnosis: t('injuries.form.default_diagnosis'),
                     injury_type: t('injuries.form.default_type'),
-                    body_zone: t('injuries.form.default_zone'),
+                    body_zone: bodyZone || t('injuries.form.default_zone'),
+                    body_zone_point: bodyZonePoint,
                     organization_id: organizationId
                 })
                 .select()
@@ -147,6 +152,47 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center px-8 pointer-events-none text-blue-400 group-hover:text-blue-200 transition-colors">
                                 <Calendar className="w-8 h-8" />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Anatomy Selector Section */}
+                    <div className="space-y-6 pt-6 border-t border-white/10">
+                        <div className="flex flex-col gap-1 ml-4">
+                            <label className="block text-xs font-black text-blue-300/50 uppercase tracking-[0.3em]">{t('injuries.form.body_zone_label')}</label>
+                            <p className="text-[10px] text-blue-300/30 font-bold uppercase tracking-widest italic">Localización visual de la lesión</p>
+                        </div>
+
+                        <div className="bg-white/5 backdrop-blur-md rounded-[3rem] p-6 border border-white/10">
+                            <AnatomySelector
+                                selectedZone={bodyZone}
+                                selectedPoint={bodyZonePoint}
+                                onZoneSelect={setBodyZone}
+                                onPointSelect={setBodyZonePoint}
+                            />
+                        </div>
+
+                        {/* Specific Zone Dropdown (Fallback/Detail) */}
+                        <div className="space-y-4 px-4">
+                            <label className="block text-[10px] font-black text-blue-300/40 uppercase tracking-[0.2em]">Zona Específica</label>
+                            <div className="relative group">
+                                <select
+                                    value={bodyZone}
+                                    onChange={(e) => setBodyZone(e.target.value)}
+                                    className="w-full bg-blue-900/60 border border-white/10 text-white text-sm rounded-2xl p-4 outline-none focus:ring-4 focus:ring-primary/20 appearance-none cursor-pointer transition-all hover:bg-blue-900/80"
+                                >
+                                    <option value="">Seleccionar zona...</option>
+                                    {ZONE_OPTIONS.map((group, idx) => (
+                                        <optgroup key={idx} label={group.group} className="text-gray-900 bg-white">
+                                            {group.options.map((opt) => (
+                                                <option key={opt} value={opt} className="text-gray-900 bg-white">{opt}</option>
+                                            ))}
+                                        </optgroup>
+                                    ))}
+                                </select>
+                                <div className="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-blue-400/50">
+                                    <ChevronLeft className="w-4 h-4 rotate-[-90deg]" />
+                                </div>
                             </div>
                         </div>
                     </div>

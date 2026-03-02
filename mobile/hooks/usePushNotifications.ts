@@ -10,8 +10,14 @@ export function usePushNotifications(userId: string | undefined) {
         if (!userId) return;
 
         // Registrar token
+        console.log('Registering for push notifications for user:', userId);
         registerForPushNotifications(userId).then(token => {
-            if (token) setExpoPushToken(token);
+            if (token) {
+                console.log('Expo Push Token state updated:', token);
+                setExpoPushToken(token);
+            } else {
+                console.warn('Failed to get Expo Push Token');
+            }
         });
 
         // Listeners centrales

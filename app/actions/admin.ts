@@ -28,7 +28,7 @@ async function checkSuperAdmin() {
 /**
  * Creates a new organization.
  */
-export async function createOrganization(data: { name: string, slug: string, subscription_plan: string, logo_url?: string }) {
+export async function createOrganization(data: { name: string, slug: string, plan: string, logo_url?: string }) {
     const isAuthorized = await checkSuperAdmin()
     if (!isAuthorized) return { success: false, message: 'No autorizado' }
 
@@ -39,7 +39,7 @@ export async function createOrganization(data: { name: string, slug: string, sub
             .insert({
                 name: data.name,
                 slug: data.slug,
-                subscription_plan: data.subscription_plan,
+                plan: data.plan,
                 logo_url: data.logo_url || null,
                 is_active: true
             })

@@ -7,13 +7,14 @@ import Link from 'next/link'
 import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer, TrendingUp, X, ChevronDown, LayoutTemplate, FolderPlus, Download } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import BodyMap from './BodyMap'
+import AnatomySelector from './AnatomySelector'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { compressImage } from '@/lib/utils/image-compression'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import { useMethodology } from '@/hooks/useMethodology'
+import { ZONE_OPTIONS } from '@/lib/constants/zones'
 import InjuryReport from './injuries/InjuryReport'
 
 interface InjuryDetailClientProps {
@@ -61,44 +62,6 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     }, [injury.player_id, injury.injury_date, injury.actual_recovery_date])
 
     // --- ZONE OPTIONS CONSTANT ---
-    const ZONE_OPTIONS = [
-        {
-            group: 'Cabeza',
-            options: ['Cabeza - cráneo', 'Cabeza - Nariz', 'Cabeza - Boca', 'Cabeza - Ojos', 'Cabeza - otros']
-        },
-        {
-            group: 'Cuello',
-            options: ['Cuello - Muscular', 'Cuello - Articular', 'Cuello - Neural', 'Cuello - otros']
-        },
-        {
-            group: 'Tronco',
-            options: ['Tronco - lumbar', 'Tronco - Dorsal', 'Tronco - Pectoral', 'Tronco - Abdominal', 'Tronco - Diafragma', 'Tronco - Dorso-lumbar', 'Tronco - otros']
-        },
-        {
-            group: 'Miembro Superior (MS)',
-            options: ['MS - brazo', 'MS - Codo', 'MS - Antebrazo', 'MS - Mano', 'MS - Hombro', 'MS - Muñeca', 'MS - Otros']
-        },
-        {
-            group: 'Pelvis',
-            options: ['Pelvis - Psoas', 'Pelvis - pubalgia/SH', 'Pelvis - Cadera', 'Pelvis - Glúteos', 'Pelvis - otros']
-        },
-        {
-            group: 'Muslo (MuMI)',
-            options: ['MuMI - Cuádriceps', 'MuMI - Aductores', 'MuMI - Isquiotibiales', 'MuMI - Tríceps sural', 'MuMI - TFL', 'MuMI - Tibiales/peroneos', 'MuMI - cadena posterior', 'MuMI - otros']
-        },
-        {
-            group: 'Rodilla (Rod)',
-            options: ['Rod - LCM', 'Rod - LCL', 'Rod - LCA', 'Rod - LCP', 'Rod - Meniscos', 'Rod - Rotuliano', 'Rod - Condropatía', 'Rod - Otros']
-        },
-        {
-            group: 'Pierna (Pier)',
-            options: ['Pier - Tibia', 'Pier - Peroné', 'Pier - Otros']
-        },
-        {
-            group: 'Pie/Tobillo (PTob)',
-            options: ['PTob - aquiles', 'PTob - fascia plantar', 'PTob - LLIP', 'PTob - LLEP', 'PTob - empeine', 'PTob - Sindesmosis', 'PTob - Otros']
-        }
-    ]
 
     // Form State
     const [formData, setFormData] = useState<any>({
@@ -906,8 +869,10 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     <div className="p-6 border-b border-border/50 flex justify-center"><h3 className="font-bold text-foreground">Localización Lesional</h3></div>
                     <div className="flex-1 p-4 flex flex-col items-center justify-center relative min-h-[400px]">
                         <div className="w-full h-full">
-                            <BodyMap
+                            <AnatomySelector
+                                selectedZone={formData.body_zone}
                                 selectedPoint={formData.body_zone_point}
+                                onZoneSelect={(z) => setFormData({ ...formData, body_zone: z })}
                                 onPointSelect={(p) => setFormData({ ...formData, body_zone_point: p })}
                                 readOnly={readOnly}
                             />

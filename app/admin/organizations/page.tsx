@@ -16,7 +16,7 @@ interface Organization {
     name: string
     slug: string
     logo_url?: string | null
-    subscription_plan: 'basic' | 'advanced' | 'professional' | 'enterprise'
+    plan: 'basico' | 'avanzado' | 'profesional'
     is_active: boolean
     created_at: string
     user_count?: number
@@ -37,7 +37,7 @@ export default function AdminOrganizations() {
 
     // New Org Form
     const [newOrgName, setNewOrgName] = useState('')
-    const [newOrgPlan, setNewOrgPlan] = useState('basic')
+    const [newOrgPlan, setNewOrgPlan] = useState('basico')
     const [newOrgOwnerEmail, setNewOrgOwnerEmail] = useState('')
     const [newOrgOwnerName, setNewOrgOwnerName] = useState('')
     const [creating, setCreating] = useState(false)
@@ -89,7 +89,7 @@ export default function AdminOrganizations() {
             const result = await createOrganization({
                 name: newOrgName,
                 slug: slug,
-                subscription_plan: newOrgPlan
+                plan: newOrgPlan
             })
 
             if (!result.success) throw new Error(result.message)
@@ -151,10 +151,9 @@ export default function AdminOrganizations() {
 
     const getPlanBadge = (plan: string) => {
         switch (plan) {
-            case 'basic': return <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded text-xs font-bold uppercase">{t('admin.organizations.plans.basic')}</span>
-            case 'advanced': return <span className="bg-purple-100 text-purple-600 px-2 py-1 rounded text-xs font-bold uppercase">{t('admin.organizations.plans.advanced')}</span>
-            case 'professional': return <span className="bg-amber-100 text-amber-600 px-2 py-1 rounded text-xs font-bold uppercase">{t('admin.organizations.plans.professional')}</span>
-            case 'enterprise': return <span className="bg-indigo-100 text-indigo-600 px-2 py-1 rounded text-xs font-bold uppercase">{t('admin.organizations.plans.enterprise')}</span>
+            case 'basico': return <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded text-xs font-bold uppercase">Básico</span>
+            case 'avanzado': return <span className="bg-purple-100 text-purple-600 px-2 py-1 rounded text-xs font-bold uppercase">Avanzado</span>
+            case 'profesional': return <span className="bg-amber-100 text-amber-600 px-2 py-1 rounded text-xs font-bold uppercase">Profesional</span>
             default: return <span className="bg-gray-100 text-gray-500 px-2 py-1 rounded text-xs font-bold uppercase">{plan}</span>
         }
     }
@@ -282,7 +281,7 @@ export default function AdminOrganizations() {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        {getPlanBadge(org.subscription_plan)}
+                                        {getPlanBadge(org.plan)}
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
@@ -345,9 +344,9 @@ export default function AdminOrganizations() {
                                     value={newOrgPlan}
                                     onChange={e => setNewOrgPlan(e.target.value)}
                                 >
-                                    <option value="basic">{t('admin.organizations.plans.basic')} (49€)</option>
-                                    <option value="advanced">{t('admin.organizations.plans.advanced')} (149€)</option>
-                                    <option value="professional">{t('admin.organizations.plans.professional')} (299€)</option>
+                                    <option value="basico">Básico (89€)</option>
+                                    <option value="avanzado">Avanzado (150€)</option>
+                                    <option value="profesional">Profesional (400€)</option>
                                 </select>
                             </div>
 

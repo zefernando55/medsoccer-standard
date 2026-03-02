@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert, Dimensions, Platform } from 'react-native';
+import { View, Text, Modal, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
 import { X, Moon, Brain, Battery, Smile, Activity as ActivityIcon, AlertCircle, Clock } from 'lucide-react-native';
 import { supabase } from '../lib/supabase';
 import { useColorScheme } from 'nativewind';
@@ -335,7 +335,10 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <View className="flex-1 bg-slate-900/60 justify-end">
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                className="flex-1 bg-slate-900/60 justify-end"
+            >
                 <View style={{ height: SCREEN_HEIGHT * 0.9 }} className="bg-white rounded-t-[40px] p-6 dark:bg-slate-900 shadow-2xl">
                     <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
                     <View className="flex-row justify-between items-start mb-8">
@@ -465,7 +468,7 @@ export const RpeModal = ({ visible, onClose, playerId }: ModalProps) => {
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
-            </View>
+            </KeyboardAvoidingView>
         </Modal>
     );
 };
@@ -517,7 +520,10 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <View className="flex-1 bg-slate-900/60 justify-end">
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                className="flex-1 bg-slate-900/60 justify-end"
+            >
                 <View style={{ height: SCREEN_HEIGHT * 0.85 }} className="bg-white rounded-t-[40px] p-6 dark:bg-slate-900 shadow-2xl">
                     <View className="w-12 h-1.5 bg-slate-100 rounded-full self-center mb-6 dark:bg-slate-800" />
                     <View className="flex-row justify-between items-start mb-8">
@@ -601,7 +607,7 @@ export const IncidentModal = ({ visible, onClose, playerId }: ModalProps) => {
                         </TouchableOpacity>
                     </ScrollView>
                 </View>
-            </View>
+            </KeyboardAvoidingView>
         </Modal>
     );
 };

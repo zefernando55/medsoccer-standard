@@ -4,12 +4,13 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
-import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2, Edit2, ChevronRight, ShieldAlert, Calendar } from 'lucide-react'
+import { Activity, TrendingUp, Zap, Target, Users, Plus, Heart, Gauge, X, Trash2, Edit2, ChevronRight, ShieldAlert, Calendar, Lock } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { usePlan } from '@/hooks/usePlan'
 
 interface Player {
     id: string
@@ -46,6 +47,7 @@ export default function AssessmentsTeamDashboard({
     const { t, language } = useI18n()
     const { can } = usePermissions()
     const router = useRouter()
+    const { hasFeature, canAccess } = usePlan()
     const [modalData, setModalData] = useState<{ type: string, title: string, data: any[] } | null>(null)
     const supabase = createClient()
     const [mounted, setMounted] = useState(false)
@@ -225,6 +227,28 @@ export default function AssessmentsTeamDashboard({
             }
         })
 
+    if (!mounted) return null
+
+    if (!canAccess('assessments_manual')) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center animate-fade-in">
+                <div className="w-20 h-20 bg-amber-500/10 rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-amber-500/5">
+                    <Lock className="w-10 h-10 text-amber-500" />
+                </div>
+                <h2 className="text-2xl font-black text-foreground uppercase tracking-tight">Valoraciones Bloqueadas</h2>
+                <p className="text-muted-foreground mt-3 max-w-md font-medium">
+                    El módulo de valoraciones (fuerza, movilidad, salto, etc.) está disponible a partir del plan <span className="text-primary font-bold">Avanzado</span>.
+                </p>
+                <button
+                    onClick={() => router.back()}
+                    className="mt-8 px-8 py-3 bg-primary text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20"
+                >
+                    Volver atrás
+                </button>
+            </div>
+        )
+    }
+
     return (
         <div className="space-y-8 animate-fade-in pb-12">
             <TestListModal />
@@ -328,31 +352,42 @@ export default function AssessmentsTeamDashboard({
                     onClick={() => setModalData({ type: 'mobility', title: t('assessments.mobility_title'), data: mobilityTests })}
                 />
 
-                <Link
-                    href={isValdConfigured ? "/assessments/vald" : "/settings/integrations"}
-                    className={cn(
-                        "premium-card p-6 flex flex-col justify-between overflow-hidden relative group transition-all duration-500 hover:-translate-y-2 group shadow-xl",
-                        isValdConfigured
-                            ? "bg-gradient-to-br from-indigo-900 via-indigo-800 to-blue-900 border-none text-white ring-4 ring-indigo-500/20"
-                            : "bg-card/40 border-white/10"
-                    )}
-                >
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:scale-150 transition-transform duration-700" />
-                    <div className="flex items-center justify-between mb-2 relative z-10">
-                        <div className={cn("p-2 rounded-xl border transition-colors", isValdConfigured ? "bg-white/10 border-white/20 text-white" : "bg-primary/5 border-primary/10 text-primary")}>
-                            <Gauge className="w-5 h-5" />
-                        </div>
-                        <span className={cn("text-3xl font-black leading-none", isValdConfigured ? "text-white" : "text-foreground")}>{valdTests.length}</span>
-                    </div>
-                    <div className="relative z-10">
-                        <p className={cn("text-[9px] font-black uppercase tracking-widest mb-1", isValdConfigured ? "text-white/80" : "text-muted-foreground opacity-60")}>
-                            {isValdConfigured ? 'VALD HUB' : 'CONFIGURAR VALD'}
-                        </p>
-                        <p className={cn("text-[10px] font-black uppercase tracking-tight", isValdConfigured ? "text-white opacity-60" : "text-muted-foreground opacity-30 italic leading-none")}>
-                            {isValdConfigured ? 'PERFORMANCE DATA' : 'DynaMo / ForceFrame'}
-                        </p>
-                    </div>
-                </Link>
+                {(() => {
+                    const Wrapper = canAccess('assessments_vald') ? Link : 'div' as any
+                    return (
+                        <Wrapper
+                            href={canAccess('assessments_vald') ? (isValdConfigured ? "/assessments/vald" : "/settings/integrations") : "#"}
+                            className={cn(
+                                "premium-card p-6 flex flex-col justify-between overflow-hidden relative group transition-all duration-500 hover:-translate-y-2 group shadow-xl",
+                                isValdConfigured
+                                    ? "bg-gradient-to-br from-indigo-900 via-indigo-800 to-blue-900 border-none text-white ring-4 ring-indigo-500/20"
+                                    : "bg-card/40 border-white/10",
+                                !canAccess('assessments_vald') && "opacity-75 cursor-not-allowed grayscale"
+                            )}
+                        >
+                            {!hasFeature('assessments_vald') && (
+                                <span title="Función solo en Plan Profesional" className="absolute top-3 left-3 z-30">
+                                    <Lock className="w-5 h-5 text-amber-500 drop-shadow-md" />
+                                </span>
+                            )}
+                            <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:scale-150 transition-transform duration-700" />
+                            <div className="flex items-center justify-between mb-2 relative z-10">
+                                <div className={cn("p-2 rounded-xl border transition-colors", isValdConfigured ? "bg-white/10 border-white/20 text-white" : "bg-primary/5 border-primary/10 text-primary")}>
+                                    <Gauge className="w-5 h-5" />
+                                </div>
+                                <span className={cn("text-3xl font-black leading-none", isValdConfigured ? "text-white" : "text-foreground")}>{valdTests.length}</span>
+                            </div>
+                            <div className="relative z-10">
+                                <p className={cn("text-[9px] font-black uppercase tracking-widest mb-1", isValdConfigured ? "text-white/80" : "text-muted-foreground opacity-60")}>
+                                    {isValdConfigured ? 'VALD HUB' : 'CONFIGURAR VALD'}
+                                </p>
+                                <p className={cn("text-[10px] font-black uppercase tracking-tight", isValdConfigured ? "text-white opacity-60" : "text-muted-foreground opacity-30 italic leading-none")}>
+                                    {isValdConfigured ? 'PERFORMANCE DATA' : 'DynaMo / ForceFrame'}
+                                </p>
+                            </div>
+                        </Wrapper>
+                    )
+                })()}
             </div>
 
             {/* Team Charts Row */}
@@ -383,8 +418,28 @@ export default function AssessmentsTeamDashboard({
                 />
 
                 {/* Critical Asymmetries VALD Chart */}
-                <div className="premium-card p-10 bg-card/60 backdrop-blur-md lg:col-span-3 border-indigo-500/10 shadow-indigo-500/5">
-                    <div className="flex items-center justify-between mb-8">
+                <div className="premium-card p-10 bg-card/60 backdrop-blur-md lg:col-span-3 border-indigo-500/10 shadow-indigo-500/5 relative overflow-hidden">
+
+                    {!hasFeature('assessments_vald') && (
+                        <span title="Función solo en Plan Profesional" className="absolute top-5 right-5 z-40">
+                            <Lock className="w-6 h-6 text-amber-500 drop-shadow-md" />
+                        </span>
+                    )}
+
+                    {!canAccess('assessments_vald') && (
+                        <div className="absolute inset-0 z-30 bg-background/50 backdrop-blur-sm flex items-center justify-center p-6">
+                            <div className="bg-card p-8 rounded-[2rem] shadow-2xl border border-border/50 flex flex-col items-center max-w-sm text-center">
+                                <Lock className="w-12 h-12 text-muted-foreground opacity-50 mb-4" />
+                                <h3 className="text-xl font-black uppercase tracking-tight text-foreground">Sincronización VALD</h3>
+                                <p className="text-sm font-medium text-muted-foreground mt-3 leading-relaxed">
+                                    Mejora al plan <b>Profesional</b> para sincronizar y analizar asimetrías de DynaMo y ForceFrame automáticamente.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+
+                    <div className="flex items-center justify-between mb-8 relative z-20">
                         <div className="flex items-center gap-4">
                             <div className="p-2.5 bg-indigo-500/10 rounded-2xl">
                                 <ShieldAlert className="w-6 h-6 text-indigo-500 animate-pulse" />

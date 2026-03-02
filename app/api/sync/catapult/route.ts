@@ -29,7 +29,7 @@ export async function POST() {
             return NextResponse.json({ success: true, message: 'No athletes mapped' })
         }
 
-        const playerMap = new Map(mappings.map(m => [m.external_id, m.player_id]))
+        const playerMap = new Map(mappings.map(m => [(m.external_id || '').trim(), m.player_id]))
 
         // 3. Obtener Actividades (Últimos 10 días para mayor seguridad)
         const syncFrom = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
@@ -60,6 +60,7 @@ export async function POST() {
             'hs_distance', 'total_hsr_distance',
             'velocity_band4_total_distance', 'velocity_band5_total_distance', 'velocity_band6_total_distance',
             'gen2_acceleration_band7plus_total_effort_count', 'gen2_acceleration_band2plus_total_effort_count',
+            'gen2_deceleration_band7plus_total_effort_count',
             'running_imbalance'
         ]
 
@@ -94,7 +95,8 @@ export async function POST() {
                 }
 
                 const loadEntries = athleteStats.map((stat: any) => {
-                    const internalPlayerId = playerMap.get(stat.athlete_id)
+                    const catapultId = String(stat.athlete_id || '').trim()
+                    const internalPlayerId = playerMap.get(catapultId)
                     if (!internalPlayerId) return null
 
                     // Helper para obtener valor basado en mapeo del usuario o fallback
@@ -193,8 +195,8 @@ export async function POST() {
                         hsr_plus_28: v6,
                         hsr_efforts: getMappedVal('hsr_efforts', ['high_speed_efforts', 'sprint_efforts', 'hs_effort_count', 'f679e0bc-3476-11ef-8148-06e64249fcaf']),
 
-                        accelerations: getMappedVal('accelerations', ['gen2_acceleration_band7plus_total_effort_count', 'acceleration_efforts']),
-                        decelerations: getMappedVal('decelerations', ['gen2_acceleration_band2plus_total_effort_count', 'deceleration_efforts']),
+                        accelerations: getMappedVal('accelerations', ['gen2_acceleration_band7plus_total_effort_count', 'acceleration_efforts', 'gen2_acceleration_band7_total_effort_count']),
+                        decelerations: getMappedVal('decelerations', ['gen2_acceleration_band2plus_total_effort_count', 'deceleration_efforts', 'gen2_deceleration_band7plus_total_effort_count']),
                         hmld: getMappedVal('hmld', ['hmld_gen2', 'high_metabolic_load_distance', '8b6301f3-3e04-11ef-8148-06e64249fcaf']),
 
                         red_zone: getMappedVal('red_zone', ['red_zone', 'f67f1fae-3476-11ef-8148-06e64249fcaf']),
@@ -206,24 +208,47 @@ export async function POST() {
                     }
                 }).filter(Boolean)
 
-                if (loadEntries.length > 0) {
-                    // Deduplicación previa al Upsert: 
-                    // Si Catapult nos manda dos "actividades" para el mismo atleta el mismo día con métricas idénticas, las unificamos.
-                    const uniqueLoadEntries = loadEntries.reduce((acc: any[], current: any) => {
-                        const duplicate = acc.find(item =>
-                            item.player_id === current.player_id &&
-                            item.date === current.date &&
-                            Math.abs(item.total_distance - current.total_distance) < 1 // Si la distancia es casi idéntica
-                        );
-                        if (!duplicate) {
-                            acc.push(current);
-                        } else if (current.start_time < duplicate.start_time) {
-                            // Si son duplicados, preferimos la que empiece antes (o simplemente mantenemos una)
-                        }
-                        return acc;
-                    }, []);
+                // Deduplicación PREVIA: Si Catapult nos manda dos "actividades" para el mismo atleta el mismo día con métricas idénticas, las unificamos.
+                const uniqueLoadEntries = loadEntries.reduce((acc: any[], current: any) => {
+                    const duplicate = acc.find(item =>
+                        item.player_id === current.player_id &&
+                        item.date === current.date &&
+                        Math.abs(item.total_distance - current.total_distance) < 0.5 // Distancia idéntica
+                    );
+                    if (!duplicate) {
+                        acc.push(current);
+                    }
+                    return acc;
+                }, []);
 
-                    const { error: upsertError } = await supabase.from('external_load').upsert(uniqueLoadEntries, {
+                // Deduplicación contra la BASE DE DATOS: Si ya existe una sesión ese día con la misma distancia, no insertamos duplicado por culpa de la hora/zona horaria
+                const { data: existingSessions } = await supabase
+                    .from('external_load')
+                    .select('player_id, date, total_distance, accelerations, hsr_total')
+                    .in('player_id', uniqueLoadEntries.map(e => e.player_id))
+                    .in('date', uniqueLoadEntries.map(e => e.date))
+
+                const finalEntries = uniqueLoadEntries.filter(entry => {
+                    if (!existingSessions) return true;
+                    // Solo evitamos el duplicado si la distancia es idéntica Y ya tiene aceleraciones o datos (para no pisar uno bueno con uno malo, 
+                    // o permitir que uno bueno actualice uno que estaba a 0)
+                    const existing = existingSessions.find(prev =>
+                        prev.player_id === entry.player_id &&
+                        prev.date === entry.date &&
+                        Math.abs(prev.total_distance - entry.total_distance) < 0.5
+                    );
+
+                    if (!existing) return true;
+
+                    // Si el existente tiene 0 en aceleraciones pero el nuevo tiene datos, lo dejamos pasar para que actualice
+                    if (existing.accelerations === 0 && entry.accelerations > 0) return true;
+                    if (existing.hsr_total === 0 && entry.hsr_total > 0) return true;
+
+                    return false;
+                });
+
+                if (finalEntries.length > 0) {
+                    const { error: upsertError } = await supabase.from('external_load').upsert(finalEntries, {
                         onConflict: 'player_id, date, start_time'
                     })
 
@@ -231,7 +256,7 @@ export async function POST() {
                         console.error('Upsert Error:', upsertError)
                         throw upsertError
                     }
-                    totalRecordsCreated += uniqueLoadEntries.length
+                    totalRecordsCreated += finalEntries.length
                 }
             }
         }

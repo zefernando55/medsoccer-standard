@@ -2,8 +2,9 @@
 
 import { useI18n } from '@/lib/i18n/I18nContext'
 import Link from 'next/link'
-import { Settings as SettingsIcon, Layers, Users, Share2 } from 'lucide-react'
+import { Settings as SettingsIcon, Layers, Users, Share2, Lock } from 'lucide-react'
 import OrganizationProfileForm from './settings/OrganizationProfileForm'
+import { usePlan } from '@/hooks/usePlan'
 import MethodologySettingsForm from './MethodologySettingsForm'
 import OrganizationSelector from './settings/OrganizationSelector'
 import IntegrationsTab from './settings/IntegrationsTab'
@@ -16,6 +17,7 @@ interface SettingsClientProps {
 
 export default function SettingsClient({ currentTab, canManage }: SettingsClientProps) {
     const { t } = useI18n()
+    const { hasFeature, canAccess } = usePlan()
 
     return (
         <div className="space-y-6 animate-fade-in pb-12">
@@ -48,11 +50,12 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
                     {t('settings.staff.title')}
                 </Link>
                 <Link
-                    href="/settings?tab=integrations"
-                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'integrations' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
+                    href={canAccess('integrations') ? "/settings?tab=integrations" : "#"}
+                    className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'integrations' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'} ${!canAccess('integrations') && 'opacity-60 cursor-not-allowed grayscale'}`}
                 >
                     <Share2 className="w-4 h-4" />
                     {t('settings.integrations.title')}
+                    {!hasFeature('integrations') && <Lock className="w-3.5 h-3.5 text-amber-500 ml-1.5 opacity-80" />}
                 </Link>
             </div>
 
@@ -81,7 +84,15 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
                     )}
 
                     {currentTab === 'integrations' && (
-                        <IntegrationsTab />
+                        canAccess('integrations') ? (
+                            <IntegrationsTab />
+                        ) : (
+                            <div className="bg-card border border-border p-12 rounded-[2.5rem] flex flex-col items-center justify-center text-center animate-fade-in shadow-xl">
+                                <Lock className="w-12 h-12 text-amber-500 opacity-50 mb-5" />
+                                <h3 className="text-xl font-black uppercase text-foreground tracking-tight">Integraciones Bloqueadas</h3>
+                                <p className="text-sm font-medium text-muted-foreground mt-3 max-w-sm">Mejora al plan <b>Profesional</b> para configurar integraciones con VALD, Catapult y más plataformas externas.</p>
+                            </div>
+                        )
                     )}
 
                     {currentTab === 'staff' && (

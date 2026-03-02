@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Plus, X, Activity, Check, Trash2, Loader2, Calendar, ClipboardList } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface InjuryHistory {
     id: string
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function InjuryHistoryPortal({ playerId, organizationId }: Props) {
+    const { t } = useI18n()
     const supabase = createClient()
     const [history, setHistory] = useState<InjuryHistory[]>([])
     const [loading, setLoading] = useState(true)
@@ -61,7 +63,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
     const handleAdd = async () => {
         if (!newInjury.diagnosis) return
         if (!organizationId) {
-            alert('Error: No se ha detectado la organización activa.')
+            alert(t('medical.history.org_not_detected'))
             return
         }
         setSaving(true)
@@ -91,7 +93,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
 
             if (error) {
                 console.error('Supabase error inserting injury:', error)
-                alert(`Error al guardar: ${error.message} (Código: ${error.code})`)
+                alert(`${t('medical.history.save_error')}: ${error.message} (${error.code})`)
             } else {
                 await fetchHistory()
                 setIsAdding(false)
@@ -103,11 +105,11 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                     external_days_off: '',
                     description: ''
                 })
-                alert('Antecedente registrado correctamente')
+                alert(t('medical.history.antecedent_saved'))
             }
         } catch (err: any) {
             console.error('Unexpected error:', err)
-            alert(`Error inesperado: ${err.message}`)
+            alert(`${t('medical.history.unexpected_error')}: ${err.message}`)
         } finally {
             setSaving(false)
         }
@@ -133,8 +135,8 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                         <Activity className="w-5 h-5 text-rose-500" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-black text-foreground uppercase tracking-wider">Antecedentes Lesionales</h4>
-                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Historial completo pre-club y finalizadas</p>
+                        <h4 className="text-sm font-black text-foreground uppercase tracking-wider">{t('medical.history.injury_title')}</h4>
+                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">{t('medical.history.injury_subtitle')}</p>
                     </div>
                 </div>
                 <button
@@ -143,7 +145,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                     className="flex items-center gap-1.5 px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all"
                 >
                     {isAdding ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                    {isAdding ? 'Cancelar' : 'Nuevo Antecedente'}
+                    {isAdding ? t('medical.history.cancel') : t('medical.history.new_antecedent')}
                 </button>
             </div>
 
@@ -151,7 +153,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                 <div className="p-8 bg-white border-2 border-rose-100 rounded-[2rem] space-y-6 animate-in slide-in-from-top-4 shadow-xl shadow-rose-500/5">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">Fecha de Lesión</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">{t('medical.history.injury_date')}</label>
                             <input
                                 type="date"
                                 className="w-full h-12 bg-slate-50 border border-slate-100 rounded-xl px-4 text-sm font-bold shadow-inner focus:ring-4 focus:ring-rose-50 outline-none transition-all"
@@ -160,9 +162,9 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">Diagnóstico Principal</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">{t('medical.history.main_diagnosis')}</label>
                             <input
-                                placeholder="Ej: Rotura Fibrilar Isquios..."
+                                placeholder={t('medical.history.diagnosis_placeholder')}
                                 className="w-full h-12 bg-slate-50 border border-slate-100 rounded-xl px-4 text-sm font-bold shadow-inner focus:ring-4 focus:ring-rose-50 outline-none transition-all"
                                 value={newInjury.diagnosis}
                                 onChange={e => setNewInjury(prev => ({ ...prev, diagnosis: e.target.value }))}
@@ -172,31 +174,31 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">Tipo de Lesión</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">{t('medical.history.injury_type')}</label>
                             <select
                                 className="w-full h-12 bg-slate-50 border border-slate-100 rounded-xl px-4 text-sm font-bold shadow-inner outline-none"
                                 value={newInjury.injury_type}
                                 onChange={e => setNewInjury(prev => ({ ...prev, injury_type: e.target.value }))}
                             >
-                                <option value="Muscular">Muscular</option>
-                                <option value="Ligamentosa">Ligamentosa</option>
-                                <option value="Tendinosa">Tendinosa</option>
-                                <option value="Articular">Articular</option>
-                                <option value="Ósea">Ósea</option>
-                                <option value="Otra">Otra</option>
+                                <option value="Muscular">{t('medical.history.type_muscular')}</option>
+                                <option value="Ligamentosa">{t('medical.history.type_ligament')}</option>
+                                <option value="Tendinosa">{t('medical.history.type_tendon')}</option>
+                                <option value="Articular">{t('medical.history.type_joint')}</option>
+                                <option value="Ósea">{t('medical.history.type_bone')}</option>
+                                <option value="Otra">{t('medical.history.type_other')}</option>
                             </select>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">Zona Afectada</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">{t('medical.history.affected_zone')}</label>
                             <input
-                                placeholder="Ej: Cuádriceps Izq..."
+                                placeholder={t('medical.history.zone_placeholder')}
                                 className="w-full h-12 bg-slate-50 border border-slate-100 rounded-xl px-4 text-sm font-bold shadow-inner outline-none"
                                 value={newInjury.body_zone}
                                 onChange={e => setNewInjury(prev => ({ ...prev, body_zone: e.target.value }))}
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">Días de Baja</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">{t('medical.history.days_off')}</label>
                             <input
                                 type="number"
                                 placeholder="Ej: 21"
@@ -208,9 +210,9 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">Observaciones Adicionales</label>
+                        <label className="text-[10px] font-black text-muted-foreground uppercase pl-1 tracking-widest">{t('medical.history.additional_notes')}</label>
                         <textarea
-                            placeholder="Detalles sobre recaídas, tratamiento previo, etc..."
+                            placeholder={t('medical.history.notes_placeholder')}
                             className="w-full h-24 bg-slate-50 border border-slate-100 rounded-xl p-4 text-sm font-bold shadow-inner outline-none resize-none"
                             value={newInjury.description}
                             onChange={e => setNewInjury(prev => ({ ...prev, description: e.target.value }))}
@@ -225,7 +227,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                             className="px-8 py-3 bg-rose-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-600 transition-all flex items-center gap-2 shadow-xl shadow-rose-500/20 disabled:opacity-50"
                         >
                             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                            Registrar Antecedente
+                            {t('medical.history.register_antecedent')}
                         </button>
                     </div>
                 </div>
@@ -237,18 +239,18 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                 ) : history.length === 0 ? (
                     <div className="py-12 text-center bg-slate-50/50 border border-dashed border-slate-200 rounded-[2rem]">
                         <Activity className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                        <p className="text-xs text-muted-foreground font-medium italic">Sin antecedentes lesionales registrados.</p>
+                        <p className="text-xs text-muted-foreground font-medium italic">{t('medical.history.no_injury_history')}</p>
                     </div>
                 ) : (
                     <div className="overflow-hidden bg-white border border-slate-100 rounded-[2rem] shadow-sm">
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-slate-50/50">
-                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest pl-6">Fecha</th>
-                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Diagnóstico / Tipo</th>
-                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Zona</th>
-                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">Baja</th>
-                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest pr-6">Obs.</th>
+                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest pl-6">{t('medical.history.date_header')}</th>
+                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">{t('medical.history.diagnosis_type_header')}</th>
+                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">{t('medical.history.zone_header')}</th>
+                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">{t('medical.history.leave_header')}</th>
+                                    <th className="p-4 text-[10px] font-black uppercase text-slate-400 tracking-widest pr-6">{t('medical.history.obs_header')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
@@ -257,7 +259,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                                         <td className="p-4 pl-6">
                                             <div className="flex flex-col">
                                                 <span className="text-xs font-black text-slate-700">{new Date(item.injury_date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
-                                                {item.is_external && <span className="text-[8px] font-black text-rose-500 uppercase tracking-tighter">PRE-CLUB</span>}
+                                                {item.is_external && <span className="text-[8px] font-black text-rose-500 uppercase tracking-tighter">{t('medical.history.pre_club')}</span>}
                                             </div>
                                         </td>
                                         <td className="p-4">
@@ -272,7 +274,7 @@ export default function InjuryHistoryPortal({ playerId, organizationId }: Props)
                                         <td className="p-4 text-center">
                                             <div className="inline-flex flex-col items-center">
                                                 <span className="text-sm font-black text-rose-600">{calculateDaysOff(item)}</span>
-                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">DÍAS</span>
+                                                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t('medical.history.days_label')}</span>
                                             </div>
                                         </td>
                                         <td className="p-4 pr-6">

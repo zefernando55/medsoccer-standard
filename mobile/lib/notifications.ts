@@ -50,20 +50,51 @@ export async function registerForPushNotifications(userId: string): Promise<stri
         const token = tokenData.data;
         console.log('Push token:', token);
 
-        // Guardar en la base de datos
-        const { error } = await supabase
-            .from('push_tokens')
-            .upsert({
-                user_id: userId,
-                token,
-                device_type: Platform.OS,
-                active: true
-            }, {
-                onConflict: 'user_id,token'
-            });
+        if (token) {
+            console.log('Push token generated successfully:', token);
+            // Si el registro en la DB fallara, el token de Expo ya lo tenemos
+        } else {
+            console.warn('Push token is null or undefined');
+        }
 
-        if (error) {
-            console.error('Error saving push token:', error);
+        // Guardar en la base de datos
+        let retryCount = 0;
+        const maxRetries = 3;
+        let success = false;
+
+        while (retryCount < maxRetries && !success) {
+            const { error } = await supabase
+                .from('push_tokens')
+                .upsert({
+                    user_id: userId,
+                    token,
+                    device_type: Platform.OS,
+                    active: true,
+                    updated_at: new Date().toISOString()
+                }, {
+                    onConflict: 'user_id,token'
+                });
+
+            if (!error) {
+                success = true;
+                console.log('Push token saved to push_tokens table successfully');
+
+                // También sincronizar con la tabla profiles para el trigger de la DB
+                const { error: profileError } = await supabase
+                    .from('profiles')
+                    .update({ expo_push_token: token })
+                    .eq('id', userId);
+
+                if (profileError) {
+                    console.error('Error syncing push token to profiles:', profileError);
+                } else {
+                    console.log('Push token synced to profiles table successfully');
+                }
+            } else {
+                retryCount++;
+                console.error(`Error saving push token (attempt ${retryCount}):`, error);
+                if (retryCount < maxRetries) await new Promise(r => setTimeout(r, 2000));
+            }
         }
 
         return token;

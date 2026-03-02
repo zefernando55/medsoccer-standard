@@ -50,7 +50,7 @@ interface Notification {
 
 export default function NotificationsScreen() {
     const { t, language } = useI18n();
-    const { user, profile, refreshUnread } = useAuth();
+    const { user, profile, player, refreshUnread } = useAuth();
     const colorScheme = useRNColorScheme();
     const router = useRouter();
     const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -117,7 +117,7 @@ export default function NotificationsScreen() {
                 .from('profiles')
                 .select('id, full_name, role')
                 .eq('current_organization_id', profile.current_organization_id)
-                .in('role', ['admin', 'fisio', 'medico', 'readaptador', 'owner'])
+                .in('role', ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'analista', 'staff', 'entrenador'])
                 .order('full_name');
 
             if (error) throw error;
@@ -226,13 +226,23 @@ export default function NotificationsScreen() {
                 .eq('id', replyModal.id);
 
             if (replyModal.sender) {
-                await supabase.from('notifications').insert({
+                const orgId = profile?.current_organization_id || player?.organization_id;
+                const newNotif = {
                     sender_id: user?.id,
                     recipient_id: replyModal.sender.id,
                     type: 'message',
-                    title: t('mobile.notifications.types.message').replace('MESSAGE', 'Respuesta').replace('Respuesta', `Respuesta de ${profile?.full_name || t('mobile.home.unknown_player')}`),
-                    message: replyText
-                });
+                    title: `Respuesta de ${profile?.full_name || t('mobile.home.unknown_player')}`,
+                    message: replyText,
+                    organization_id: orgId
+                };
+                console.log('DEBUG: Reply Notif Data:', newNotif);
+
+                if (!orgId) {
+                    console.warn('CRITICAL: Sending reply without organization_id');
+                }
+                const { error: insertError } = await supabase.from('notifications').insert(newNotif);
+                if (insertError) throw insertError;
+                console.log('Reply inserted successfully');
             }
 
             Alert.alert(t('mobile.notifications.sent_alert'), t('mobile.notifications.sent_success'));
@@ -252,13 +262,28 @@ export default function NotificationsScreen() {
 
         setSending(true);
         try {
-            await supabase.from('notifications').insert({
+            const orgId = profile?.current_organization_id || player?.organization_id;
+
+            if (!orgId) {
+                console.error('ERROR: Missing organization_id on mobile compose');
+                Alert.alert(t('common.error'), "No se pudo determinar tu organización. Por favor, reinicia la app.");
+                setSending(false);
+                return;
+            }
+
+            const newNotif = {
                 sender_id: user?.id,
                 recipient_id: selectedStaff,
                 type: 'message',
-                title: t('mobile.notifications.types.message').replace('MESSAGE', 'Nuevo mensaje').replace('Nuevo mensaje', `Nuevo mensaje de ${profile?.full_name || t('mobile.home.unknown_player')}`),
-                message: replyText
-            });
+                title: `Mensaje de ${profile?.full_name || t('mobile.home.unknown_player')}`,
+                message: replyText,
+                organization_id: orgId
+            };
+            console.log('DEBUG: New Message Notif Data:', newNotif);
+            console.log('🚀 [Mobile] Sending NEW message:', JSON.stringify(newNotif, null, 2));
+            const { error: insertError } = await supabase.from('notifications').insert(newNotif);
+            if (insertError) throw insertError;
+            console.log('New message inserted successfully');
 
             Alert.alert(t('mobile.notifications.sent_alert'), t('mobile.notifications.sent_success'));
             setComposeModal(false);

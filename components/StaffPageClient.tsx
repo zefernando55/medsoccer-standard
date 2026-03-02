@@ -5,6 +5,8 @@ import { Plus, Search, Mail, Phone, MoreVertical, Trash2, Edit2, Shield, X, User
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import StaffForm from '@/components/StaffForm'
+import { usePlan } from '@/hooks/usePlan'
+import PlanLimitModal from '@/components/PlanLimitModal'
 
 interface StaffPageClientProps {
     staffList: any[]
@@ -15,8 +17,10 @@ export default function StaffPageClient({ staffList, onRefresh }: StaffPageClien
     const [searchTerm, setSearchTerm] = useState('')
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [editingStaff, setEditingStaff] = useState<any>(null)
+    const [showLimitModal, setShowLimitModal] = useState(false)
     const router = useRouter()
     const supabase = createClient()
+    const { plan, limits, isAtLimit } = usePlan()
 
     const filteredStaff = staffList.filter(s =>
         `${s.first_name || ''} ${s.last_name || ''}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -29,6 +33,10 @@ export default function StaffPageClient({ staffList, onRefresh }: StaffPageClien
     }
 
     const handleAdd = () => {
+        if (isAtLimit('staff')) {
+            setShowLimitModal(true)
+            return
+        }
         setEditingStaff(null)
         setIsModalOpen(true)
     }
@@ -150,6 +158,15 @@ export default function StaffPageClient({ staffList, onRefresh }: StaffPageClien
                     </div>
                 </div>
             )}
+
+            {/* Plan Limit Modal for Staff */}
+            <PlanLimitModal
+                isOpen={showLimitModal}
+                onClose={() => setShowLimitModal(false)}
+                type="staff"
+                currentPlan={plan}
+                currentLimit={limits.maxStaff}
+            />
         </div>
     )
 }

@@ -131,7 +131,7 @@ export default function Login() {
                                 style={{ width: width * 0.7, height: 100 }}
                                 resizeMode="contain"
                             />
-                            <Text className="text-blue-500 font-black text-xs tracking-[2px] -mt-2 uppercase dark:text-blue-300">{t('auth.subtitle')}</Text>
+                            <Text className="text-blue-500 font-black text-[10px] tracking-[4px] mt-12 mb-2 uppercase dark:text-blue-300">{t('auth.subtitle')}</Text>
                         </View>
 
                         <View className="bg-white border border-slate-200 rounded-[32px] p-6 shadow-xl shadow-slate-200 dark:bg-white/5 dark:border-white/10 dark:shadow-none">

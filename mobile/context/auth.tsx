@@ -3,6 +3,7 @@ import React, { useEffect, useState, createContext, useContext } from 'react';
 import { supabase } from '../lib/supabase';
 import { Session, User } from '@supabase/supabase-js';
 import { saveData, getData, removeData, STORAGE_KEYS, clearAllAppStorage } from '../utils/storage';
+import { registerForPushNotifications } from '../lib/notifications';
 
 const AuthContext = createContext<{
     user: User | null;
@@ -199,7 +200,14 @@ export function Provider({ children }: { children: React.ReactNode }) {
             setUser(session?.user ?? null);
 
             if (event === 'SIGNED_IN' || (event === 'INITIAL_SESSION' && session)) {
-                if (session?.user) await fetchProfile(session.user.id);
+                if (session?.user) {
+                    await fetchProfile(session.user.id);
+                    // Register push token on every sign-in/app start
+                    // This ensures the correct device token is always stored
+                    registerForPushNotifications(session.user.id)
+                        .then(token => console.log('Push token registered on auth:', token ? 'success' : 'skipped'))
+                        .catch(err => console.warn('Push registration error:', err));
+                }
             } else if (event === 'SIGNED_OUT') {
                 setProfile(null);
                 setPlayer(null);

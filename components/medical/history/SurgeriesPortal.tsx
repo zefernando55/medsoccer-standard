@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Plus, X, Activity, Check, Trash2, Loader2, Hospital } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface Surgery {
     id: string
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function SurgeriesPortal({ playerId, organizationId, consultationId }: Props) {
+    const { t } = useI18n()
     const supabase = createClient()
     const [surgeries, setSurgeries] = useState<Surgery[]>([])
     const [loading, setLoading] = useState(true)
@@ -81,7 +83,7 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                     <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
                         <Activity className="w-4 h-4 text-orange-500" />
                     </div>
-                    <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">Cirugías y Operaciones</label>
+                    <label className="text-xs font-black text-muted-foreground uppercase tracking-widest">{t('medical.history.surgeries_title')}</label>
                 </div>
                 <button
                     type="button"
@@ -89,7 +91,7 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all"
                 >
                     {isAdding ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                    {isAdding ? 'Cancelar' : 'Añadir'}
+                    {isAdding ? t('medical.history.cancel') : t('medical.history.add')}
                 </button>
             </div>
 
@@ -97,18 +99,18 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                 <div className="p-5 bg-white border-2 border-orange-500/20 rounded-2xl space-y-4 animate-in slide-in-from-top-2">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">Tipo de Cirugía</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">{t('medical.history.surgery_type')}</label>
                             <input
-                                placeholder="Ej: LCA, Menisectomía..."
+                                placeholder={t('medical.history.surgery_placeholder')}
                                 className="w-full h-10 bg-muted/50 border border-border rounded-xl px-3 text-sm font-bold outline-none"
                                 value={newSurgery.surgery_type}
                                 onChange={e => setNewSurgery(prev => ({ ...prev, surgery_type: e.target.value }))}
                             />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">Parte del Cuerpo</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">{t('medical.history.body_part')}</label>
                             <input
-                                placeholder="Ej: Rodilla derecha, Hombro..."
+                                placeholder={t('medical.history.body_part_placeholder')}
                                 className="w-full h-10 bg-muted/50 border border-border rounded-xl px-3 text-sm font-bold outline-none"
                                 value={newSurgery.body_part}
                                 onChange={e => setNewSurgery(prev => ({ ...prev, body_part: e.target.value }))}
@@ -117,7 +119,7 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">Fecha</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">{t('medical.history.date_label_short')}</label>
                             <input
                                 type="date"
                                 className="w-full h-10 bg-muted/50 border border-border rounded-xl px-3 text-sm font-bold outline-none"
@@ -126,9 +128,9 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                             />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">Cirujano</label>
+                            <label className="text-[10px] font-black text-muted-foreground uppercase pl-1">{t('medical.history.surgeon')}</label>
                             <input
-                                placeholder="Nombre del doctor..."
+                                placeholder={t('medical.history.surgeon_placeholder')}
                                 className="w-full h-10 bg-muted/50 border border-border rounded-xl px-3 text-sm font-bold outline-none"
                                 value={newSurgery.surgeon}
                                 onChange={e => setNewSurgery(prev => ({ ...prev, surgeon: e.target.value }))}
@@ -143,7 +145,7 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                             className="px-6 py-2 bg-orange-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center gap-2 shadow-lg shadow-orange-500/20"
                         >
                             {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                            Guardar Registro
+                            {t('medical.history.save_record')}
                         </button>
                     </div>
                 </div>
@@ -153,13 +155,13 @@ export default function SurgeriesPortal({ playerId, organizationId, consultation
                 {loading ? (
                     <div className="py-8 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground/30" /></div>
                 ) : surgeries.length === 0 ? (
-                    <div className="py-4 text-center text-xs text-muted-foreground italic">No hay cirugías registradas.</div>
+                    <div className="py-4 text-center text-xs text-muted-foreground italic">{t('medical.history.no_surgeries')}</div>
                 ) : (
                     surgeries.map(surgery => (
                         <div key={surgery.id} className="flex items-center justify-between p-3 bg-white border border-orange-100 rounded-2xl shadow-sm">
                             <div className="flex items-center gap-3">
                                 <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-500 text-xs font-bold">
-                                    {new Date(surgery.surgery_date || '').getFullYear() || 'S/F'}
+                                    {new Date(surgery.surgery_date || '').getFullYear() || t('medical.history.no_date')}
                                 </div>
                                 <div>
                                     <p className="text-sm font-black text-foreground">{surgery.surgery_type}</p>

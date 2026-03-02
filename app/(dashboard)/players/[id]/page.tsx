@@ -75,6 +75,7 @@ export default async function PlayerPage(props: any) {
         `)
         .eq('player_id', id)
         .eq('organization_id', organizationId)
+        .is('deleted_at', null)
         .order('treatment_date', { ascending: false })
 
     // 4. Fetch Sessions (include staff info)
@@ -86,6 +87,7 @@ export default async function PlayerPage(props: any) {
         `)
         .eq('player_id', id)
         .eq('organization_id', organizationId)
+        .is('deleted_at', null)
         .order('session_date', { ascending: false })
 
     // 5. Fetch Wellness & RPE Logs for Load Metrics
@@ -304,6 +306,7 @@ export default async function PlayerPage(props: any) {
                 sessions={sessions || []}
                 treatments={treatments || []}
                 calendarEvents={calendarEvents || []}
+                userRole={profile?.role}
             />
 
             <PlayerDetailClient

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, User, Target, Info, Edit3, Check, X, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, User, Target, Info, Edit3, Check, X, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/I18nContext'
@@ -11,11 +11,18 @@ interface PlayerWeeklyCalendarProps {
     sessions: any[]
     treatments: any[]
     calendarEvents?: any[]
+    userRole?: string
 }
 
-export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, calendarEvents = [] }: PlayerWeeklyCalendarProps) {
+const STAFF_ROLES = ['admin', 'owner', 'superadmin', 'fisio', 'fisioterapeuta', 'physiotherapist', 'medico', 'doctor', 'staff', 'readaptador', 'readaptation']
+
+export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, calendarEvents = [], userRole }: PlayerWeeklyCalendarProps) {
+    useEffect(() => {
+        console.log('PlayerWeeklyCalendar role:', userRole)
+    }, [userRole])
     const [currentDate, setCurrentDate] = useState(new Date())
     const [updatingRpe, setUpdatingRpe] = useState<any>(null)
+    const [deletingEvent, setDeletingEvent] = useState<any>(null)
     const [rpeValue, setRpeValue] = useState(5)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [mounted, setMounted] = useState(false)
@@ -172,11 +179,53 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
             setIsSubmitting(false)
         }
     }
+    const handleDeleteEvent = async () => {
+        if (!deletingEvent) return
+        setIsSubmitting(true)
+        try {
+            const isSession = deletingEvent.idStr.startsWith('session')
+            const isTreatment = deletingEvent.idStr.startsWith('treatment')
+            const isEvent = deletingEvent.idStr.startsWith('event')
+
+            const now = new Date().toISOString()
+
+            if (isSession) {
+                const { error: err } = await supabase.from('sessions').update({ deleted_at: now }).eq('id', deletingEvent.id)
+                if (err) throw err
+                if (deletingEvent.event_id) {
+                    await supabase.from('calendar_events').update({ deleted_at: now }).eq('id', deletingEvent.event_id)
+                }
+            } else if (isTreatment) {
+                const { error: err } = await supabase.from('treatments').update({ deleted_at: now }).eq('id', deletingEvent.id)
+                if (err) throw err
+                if (deletingEvent.event_id) {
+                    await supabase.from('calendar_events').update({ deleted_at: now }).eq('id', deletingEvent.event_id)
+                }
+            } else if (isEvent) {
+                const { error: err } = await supabase.from('calendar_events').update({ deleted_at: now }).eq('id', deletingEvent.id)
+                if (err) throw err
+                if (deletingEvent.session_id) {
+                    await supabase.from('sessions').update({ deleted_at: now }).eq('id', deletingEvent.session_id)
+                }
+                if (deletingEvent.treatment_id) {
+                    await supabase.from('treatments').update({ deleted_at: now }).eq('id', deletingEvent.treatment_id)
+                }
+            }
+
+            router.refresh()
+            setDeletingEvent(null)
+        } catch (e: any) {
+            console.error('Error deleting event:', e)
+            alert(t('common.error') + ': ' + (e.message || 'Unknown error'))
+        } finally {
+            setIsSubmitting(false)
+        }
+    }
 
     const weekTitle = `${weekDays[0].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} - ${weekDays[6].toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`
 
     return (
-        <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-xl overflow-hidden">
+        <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-xl">
             {/* Header */}
             <div className="p-6 border-b border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/50 dark:bg-zinc-800/30">
                 <div className="flex items-center gap-3">
@@ -222,7 +271,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
                             </div>
 
                             {/* Events List */}
-                            <div className="flex-1 p-3 space-y-2 overflow-y-auto max-h-[350px] scrollbar-hide">
+                            <div className="flex-1 p-3 space-y-2 overflow-y-auto max-h-[350px] scrollbar-hide border-b border-slate-50 dark:border-zinc-800/50">
                                 {dayEvents.map((event) => (
                                     <div key={event.idStr} className="group relative">
                                         <div className={`
@@ -246,13 +295,13 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
                                             {/* Floating Popover on Hover */}
                                             <div className={`
                                                 invisible group-hover:visible opacity-0 group-hover:opacity-100
-                                                absolute z-[100] ${idx > 4 ? 'right-full mr-3' : 'left-full ml-3'} top-0 w-56 p-4
+                                                absolute z-[100] ${idx > 3 ? 'right-0' : 'left-0'} top-full mt-1 w-64 p-4
                                                 bg-white dark:bg-zinc-800 rounded-2xl shadow-2xl border border-slate-100 dark:border-zinc-700
-                                                transition-all duration-300 transform scale-95 group-hover:scale-100
+                                                transition-all duration-300 transform translate-y-2 group-hover:translate-y-0
                                                 pointer-events-auto
                                             `}>
                                                 {/* Tooltip Triangle */}
-                                                <div className={`absolute ${idx > 4 ? 'left-full border-l-white dark:border-l-zinc-800' : 'right-full border-r-white dark:border-r-zinc-800'} top-4 border-[6px] border-transparent`} />
+                                                <div className={`absolute ${idx > 3 ? 'right-4' : 'left-4'} bottom-full border-[6px] border-transparent border-b-white dark:border-b-zinc-800`} />
 
                                                 <div className="space-y-3">
                                                     <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-700">
@@ -308,6 +357,20 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
                                                         >
                                                             {event.rpe ? <Edit3 className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
                                                             {event.rpe ? t('common.edit') + ' RPE' : t('common.create') + ' RPE'}
+                                                        </button>
+                                                    )}
+
+                                                    {/* Delete Button (Only for staff on Web) */}
+                                                    {STAFF_ROLES.includes(userRole || '') && (
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setDeletingEvent(event);
+                                                            }}
+                                                            className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border border-red-100 text-red-500 hover:bg-red-50"
+                                                        >
+                                                            <Trash2 className="w-3 h-3" />
+                                                            {t('common.delete') || 'Eliminar'}
                                                         </button>
                                                     )}
 
@@ -394,13 +457,71 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
                             </div>
                         </div>
 
-                        <div className="mt-8">
+                        <div className="mt-8 space-y-3">
                             <button
                                 onClick={handleRpeSubmit}
                                 disabled={isSubmitting}
                                 className="w-full btn bg-red-600 hover:bg-red-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-red-200 dark:shadow-red-900/20 transition-all active:scale-95 disabled:opacity-50"
                             >
                                 {isSubmitting ? t('common.loading') : t('common.save') + ' RPE'}
+                            </button>
+
+                            {/* Staff Delete Option */}
+                            {STAFF_ROLES.includes(userRole || '') && (
+                                <button
+                                    onClick={() => {
+                                        setUpdatingRpe(null);
+                                        setDeletingEvent(updatingRpe);
+                                    }}
+                                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-xs font-bold text-red-500 hover:bg-red-50 transition-all"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                    {t('common.delete') || 'Eliminar'}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* DELETE MODAL */}
+            {deletingEvent && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in-95 border border-red-100">
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+                                <Trash2 className="w-5 h-5 text-red-600" />
+                                {t('common.delete') || 'Eliminar'}
+                            </h3>
+                            <button onClick={() => setDeletingEvent(null)} className="p-1 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-full"><X className="w-5 h-5" /></button>
+                        </div>
+
+                        <div className="space-y-4">
+                            <p className="text-sm text-muted-foreground">
+                                ¿Estás seguro de que deseas eliminar este evento <b>solo para este jugador</b>?
+                                <br /><br />
+                                Esta acción ocultará la sesión y evitará que se le pida el RPE.
+                            </p>
+
+                            <div className="p-4 bg-slate-50 dark:bg-zinc-800/50 rounded-2xl border border-slate-100 dark:border-zinc-700">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Sesión/Evento</p>
+                                <p className="text-sm font-bold text-foreground">{deletingEvent.title}</p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 mt-8">
+                            <button
+                                onClick={() => setDeletingEvent(null)}
+                                className="py-4 rounded-2xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200"
+                            >
+                                {t('common.cancel') || 'Cancelar'}
+                            </button>
+                            <button
+                                onClick={handleDeleteEvent}
+                                disabled={isSubmitting}
+                                className="bg-red-600 hover:bg-red-700 text-white py-4 rounded-2xl font-bold shadow-lg shadow-red-200 transition-all active:scale-95 disabled:opacity-50"
+                            >
+                                {isSubmitting ? t('common.loading') : t('common.delete') || 'Eliminar'}
                             </button>
                         </div>
                     </div>

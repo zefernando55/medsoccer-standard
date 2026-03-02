@@ -12,6 +12,8 @@ import { PermissionGate } from '@/components/PermissionGate'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
+import { usePlan } from '@/hooks/usePlan'
+import PlanLimitModal from '@/components/PlanLimitModal'
 
 interface Player {
     id: string
@@ -36,11 +38,13 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
     const { t, language } = useI18n()
     const { organization, organizationId } = useCurrentOrganization()
     const { isAdmin, isMedico, isOwner, canUpdate } = usePermissions()
+    const { plan, limits, isAtLimit } = usePlan()
     const canEditAvailability = isAdmin || isMedico || isOwner
     const [filter, setFilter] = useState<'all' | 'green' | 'red'>('all')
     const [sortBy, setSortBy] = useState<'number' | 'position' | 'alphabetical'>('number')
     const [showImportModal, setShowImportModal] = useState(false)
     const [showAvailabilityModal, setShowAvailabilityModal] = useState(false)
+    const [showLimitModal, setShowLimitModal] = useState(false)
     const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('en-CA'))
     const [availabilities, setAvailabilities] = useState<Record<string, { status: string, observations: string }>>({})
     const [mounted, setMounted] = useState(false)
@@ -181,13 +185,19 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                                 Importar CSV
                             </button>
 
-                            <Link
-                                href="/players/new"
+                            <button
+                                onClick={() => {
+                                    if (isAtLimit('players')) {
+                                        setShowLimitModal(true)
+                                    } else {
+                                        router.push('/players/new')
+                                    }
+                                }}
                                 className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary hover:bg-primary text-white rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-widest"
                             >
                                 <Plus className="h-5 w-5" />
                                 {t('players.new_player')}
-                            </Link>
+                            </button>
                         </div>
                     </PermissionGate>
                 </div>
@@ -494,6 +504,15 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
                     </div>
                 </div>
             )}
+
+            {/* Plan Limit Modal */}
+            <PlanLimitModal
+                isOpen={showLimitModal}
+                onClose={() => setShowLimitModal(false)}
+                type="players"
+                currentPlan={plan}
+                currentLimit={limits.maxPlayers}
+            />
 
             {showImportModal && (
                 <PlayerImportModal
