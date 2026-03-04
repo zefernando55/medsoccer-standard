@@ -80,6 +80,12 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
     }
 
     const totalCost = injuries.reduce((acc, curr) => acc + calculateCost(curr), 0)
+    const totalDaysLost = injuries.reduce((acc, injury) => {
+        const start = new Date(injury.injury_date)
+        const end = injury.competitive_discharge_date ? new Date(injury.competitive_discharge_date) : new Date()
+        const days = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+        return acc + Math.max(0, days)
+    }, 0)
 
     return (
         <div className="space-y-8 animate-fade-in pb-12">
@@ -148,7 +154,10 @@ export default function InjuriesPageClient({ injuries, treatments, sessions }: I
                 />
                 <KPIStatCard
                     title={t('injuries.estimated_cost' as any)}
-                    value={new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(totalCost)}
+                    value={['admin', 'superadmin', 'owner'].includes(userRole || '')
+                        ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(totalCost)
+                        : '-'}
+                    secondaryValue={`${totalDaysLost} ${t('common.days') || 'días'}`}
                     icon={Euro}
                     color="warning"
                 />

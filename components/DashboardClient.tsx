@@ -224,9 +224,11 @@ export default function DashboardClient({
                 <StatsCard title={t('dashboard.active_injuries')} value={stats.lesionados} secondaryValue={`${injuryRatio}/1000h exp`} icon={Activity} color="danger" />
                 <StatsCard title={t('dashboard.available_players')} value={stats.disponibles} secondaryValue={`${((stats.disponibles / (stats.totalPlayers || 1)) * 100).toFixed(0)}% Disp`} icon={Users} color="success" />
                 <StatsCard
-                    title={t('dashboard.days_lost_cost') || "DÍAS PERDIDOS (TEMP)"}
+                    title={t('dashboard.days_lost_cost') || "DÍAS PERDIDOS (COSTE)"}
                     value={stats.totalDaysLost || 0}
-                    secondaryValue={stats.totalCost > 0 ? `Est: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(stats.totalCost)}` : "Total acumulado"}
+                    secondaryValue={['admin', 'superadmin', 'owner'].includes(profile?.role || '')
+                        ? (stats.totalCost > 0 ? `Est: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(stats.totalCost)}` : "Total acumulado")
+                        : "Est: -"}
                     icon={TrendingUp}
                     color="warning"
                 />

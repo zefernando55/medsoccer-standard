@@ -942,12 +942,25 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                     {format(new Date(s.session_date), "dd MMM, HH:mm", { locale: es })}
                                                 </td>
                                                 <td className="py-4 px-6">
-                                                    <span
-                                                        className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm whitespace-nowrap"
-                                                        style={{ backgroundColor: stats.currentPhase === 'available' ? '#10B981' : getPhaseColor(stats.currentPhase) }}
-                                                    >
-                                                        {getCurrentPhaseName(stats.currentPhase)}
-                                                    </span>
+                                                    {(() => {
+                                                        const sPhaseName = s.phase || s.readaptation_phase;
+                                                        const sPhase = sPhaseName ? phases.find(p =>
+                                                            p.name_es === sPhaseName ||
+                                                            p.name_en === sPhaseName ||
+                                                            getTranslatedName(p) === sPhaseName
+                                                        ) : null;
+
+                                                        const p = sPhase ? { name: getTranslatedName(sPhase), color: sPhase.color || getPhaseColor(getTranslatedName(sPhase)) } : getPhaseForDate(s.session_date);
+
+                                                        return (
+                                                            <span
+                                                                className="px-3 py-1 rounded-full text-[9px] font-black uppercase text-white shadow-sm whitespace-nowrap"
+                                                                style={{ backgroundColor: p.color }}
+                                                            >
+                                                                {p.name}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </td>
                                                 <td className="py-4 px-6 font-black text-primary">{s.total_distance || 0} m</td>
                                                 <td className="py-4 px-6 font-black text-amber-600">{s.gym_volume || 0} kg</td>

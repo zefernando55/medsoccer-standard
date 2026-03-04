@@ -221,29 +221,45 @@ export async function POST() {
                     return acc;
                 }, []);
 
-                // Deduplicación contra la BASE DE DATOS: Si ya existe una sesión ese día con la misma distancia, no insertamos duplicado por culpa de la hora/zona horaria
+                // Deduplicación contra la BASE DE DATOS: Si ya existe una sesión ese día con la misma distancia aproximada, no insertamos duplicado por culpa de la hora/zona horaria
                 const { data: existingSessions } = await supabase
                     .from('external_load')
-                    .select('player_id, date, total_distance, accelerations, hsr_total')
+                    .select('player_id, date, total_distance, accelerations, hsr_total, start_time')
                     .in('player_id', uniqueLoadEntries.map(e => e.player_id))
                     .in('date', uniqueLoadEntries.map(e => e.date))
 
                 const finalEntries = uniqueLoadEntries.filter(entry => {
                     if (!existingSessions) return true;
-                    // Solo evitamos el duplicado si la distancia es idéntica Y ya tiene aceleraciones o datos (para no pisar uno bueno con uno malo, 
-                    // o permitir que uno bueno actualice uno que estaba a 0)
+
+                    // Buscamos si ya existe algo parecido en este día para este jugador
                     const existing = existingSessions.find(prev =>
                         prev.player_id === entry.player_id &&
                         prev.date === entry.date &&
-                        Math.abs(prev.total_distance - entry.total_distance) < 0.5
+                        (
+                            // Opción A: Distancia idéntica o casi idéntica
+                            Math.abs(prev.total_distance - entry.total_distance) < 2.0 ||
+                            // Opción B: Si la distancia es muy cercana (1%)
+                            Math.abs(prev.total_distance - entry.total_distance) / (prev.total_distance || 1) < 0.01 ||
+                            // Opción C: Si la hora es muy cercana (ej. mismo minuto o segundo de diferencia)
+                            (prev.start_time && entry.start_time && prev.start_time.substring(0, 5) === entry.start_time.substring(0, 5))
+                        )
                     );
 
                     if (!existing) return true;
+
+                    // Si existe algo parecido, solo lo dejamos pasar para el UPSERT de Supabase si tenemos una CLAVE CONFLICTIVA
+                    // para que el UPSERT realmente actualice en lugar de insertar un nuevo registro.
+                    // Si el start_time es distinto, forzamos que use el start_time de la DB para que el UPSERT lo actualice
+                    if (existing.start_time !== entry.start_time) {
+                        entry.start_time = existing.start_time; // Reutilizamos la hora antigua para forzar el conflicto de upsert y ACTUALIZAR
+                    }
 
                     // Si el existente tiene 0 en aceleraciones pero el nuevo tiene datos, lo dejamos pasar para que actualice
                     if (existing.accelerations === 0 && entry.accelerations > 0) return true;
                     if (existing.hsr_total === 0 && entry.hsr_total > 0) return true;
 
+                    // Si la distancia del nuevo es mayor que el margen pero parecida, quizás es el mismo corregido.
+                    // Lo dejamos pasar si es una mejora sustancial o una actualización necesaria.
                     return false;
                 });
 

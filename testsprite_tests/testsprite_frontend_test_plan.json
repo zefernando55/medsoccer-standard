@@ -1,0 +1,1279 @@
+[
+  {
+    "id": "TC001",
+    "title": "View injuries list and stats from the Injuries page",
+    "description": "Verifies an authenticated user can open the Injuries page and see the injuries list and summary stats.",
+    "category": "Injury Management",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/injuries\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Injuries\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC002",
+    "title": "Filter injuries by status",
+    "description": "Verifies the injuries list updates when filtering by an injury status.",
+    "category": "Injury Management",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/injuries\""
+      },
+      {
+        "type": "action",
+        "description": "Select \"Active\" from the status filter dropdown"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Active\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC003",
+    "title": "Filter injuries by player",
+    "description": "Verifies the injuries list can be filtered by selecting a specific player filter value.",
+    "category": "Injury Management",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/injuries\""
+      },
+      {
+        "type": "action",
+        "description": "Select the first available option from the player filter dropdown"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the injuries list/table element is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC004",
+    "title": "Open an injury detail from the injuries list",
+    "description": "Verifies a user can navigate from the injuries list into an injury detail view and see key fields.",
+    "category": "Injury Management",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/injuries\""
+      },
+      {
+        "type": "action",
+        "description": "Click the first injury row in the injuries list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/injuries/\""
+      }
+    ]
+  },
+  {
+    "id": "TC005",
+    "title": "View injury detail shows cost and days lost",
+    "description": "Verifies the injury detail page displays cost and days lost information for an injury.",
+    "category": "Injury Management",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click the first injury row in the injuries list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Cost\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Days lost\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC006",
+    "title": "Edit recovery phase and save successfully",
+    "description": "Verifies a user can edit recovery phase and save, then see the updated phase reflected in the injury details.",
+    "category": "Injury Management",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click the first injury row in the injuries list"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Edit Recovery Phase\""
+      },
+      {
+        "type": "action",
+        "description": "Select \"Rehab\" from the recovery phase dropdown"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Save\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Saved\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC007",
+    "title": "Invalid days lost value shows validation error and prevents save",
+    "description": "Verifies entering a non-numeric days lost value shows an \"Invalid number\" error and does not save changes.",
+    "category": "Injury Management",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click \"Injuries\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click the first injury row in the injuries list"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Edit Recovery Phase\""
+      },
+      {
+        "type": "action",
+        "description": "Type \"NaN\" into the days lost field"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Save\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Invalid number\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC008",
+    "title": "Dashboard shows team wellness summary and load alerts",
+    "description": "Verifies an authenticated user can view the dashboard wellness summary and see load alerts section rendered.",
+    "category": "Player Wellness Tracking",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Wellness\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Load alerts\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC009",
+    "title": "Open a player card from dashboard and view wellness history on player profile",
+    "description": "Verifies a user can navigate from the dashboard PlayerCard to a player profile and see wellness history, recent RPE, and load alerts.",
+    "category": "Player Wellness Tracking",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player card in the dashboard wellness section"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/players/\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Wellness history\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"RPE\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC010",
+    "title": "Player profile surfaces load alerts for the selected player",
+    "description": "Verifies that when navigating to a player profile from the dashboard, the player-specific load alert messaging is visible on the profile page.",
+    "category": "Player Wellness Tracking",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on a player card that shows an alert indicator or alert label"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/players/\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Load alert\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Suggested actions\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC011",
+    "title": "Clicking a load alert on dashboard opens contextual details panel with suggested actions",
+    "description": "Verifies that a dashboard load alert item opens a details panel showing contextual information and suggested actions.",
+    "category": "Player Wellness Tracking",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first load alert item in the dashboard load alerts list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Load alert details\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Suggested actions\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC012",
+    "title": "Load alert details panel can be closed without leaving the dashboard",
+    "description": "Verifies the user can dismiss the load alert contextual panel and remain on the dashboard.",
+    "category": "Player Wellness Tracking",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first load alert item in the dashboard load alerts list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Load alert details\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Close\" button in the load alert details panel"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Load alerts\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC013",
+    "title": "From Players list, opening a player with missing data shows Profile incomplete / Player not found message",
+    "description": "Verifies that selecting a player with missing profile data shows an appropriate error/empty state message and a contact action.",
+    "category": "Player Wellness Tracking",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Players\" item in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/players\""
+      },
+      {
+        "type": "action",
+        "description": "Click on a player entry that is labeled as missing data, incomplete, or unavailable"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Profile incomplete\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC014",
+    "title": "Missing player profile state provides a visible contact action",
+    "description": "Verifies that when the player profile cannot be shown due to missing data, a contact action is visible to the user.",
+    "category": "Player Wellness Tracking",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Players\" item in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on a player entry that is labeled as missing data, incomplete, or unavailable"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Profile incomplete\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Contact\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC015",
+    "title": "External load page loads and shows Import CSV entry point",
+    "description": "Verifies an authenticated user can open External Load monitoring and see the Import CSV action available.",
+    "category": "Load Control (Internal & External)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"External Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/external\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Import CSV\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC016",
+    "title": "Internal load page shows ACWR chart and daily vs chronic comparison after navigating from External Load",
+    "description": "Verifies navigation from External Load to Internal Load and visibility of ACWR plus daily vs chronic comparison content.",
+    "category": "Load Control (Internal & External)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"External Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/external\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Internal Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/internal\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"ACWR\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC017",
+    "title": "Internal load ACWR section is visible and renders a chart area",
+    "description": "Verifies the ACWR section is present on Internal Load and a chart/visualization container is displayed.",
+    "category": "Load Control (Internal & External)",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Internal Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/internal\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"ACWR\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"ACWR chart\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC018",
+    "title": "Compare daily vs chronic load shows comparison chart and risk zones",
+    "description": "Verifies the compare action shows a daily vs chronic load chart and highlights risk zones on Internal Load.",
+    "category": "Load Control (Internal & External)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Internal Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/internal\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Compare daily vs chronic load\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Daily\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Chronic\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Risk\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC019",
+    "title": "Internal load shows permission denied message when ACWR is not authorized",
+    "description": "Verifies that when the user lacks permissions, the Internal Load ACWR view shows a permission denied message and request access link.",
+    "category": "Load Control (Internal & External)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Internal Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/internal\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"View ACWR\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Permission denied\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"request access\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC020",
+    "title": "Internal load compare control is discoverable and remains on the same page",
+    "description": "Verifies that using the compare control does not unexpectedly navigate away from Internal Load and the comparison content appears in-place.",
+    "category": "Load Control (Internal & External)",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the username/email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Internal Load\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/internal\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Compare daily vs chronic load\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/load/internal\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"daily vs chronic\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC021",
+    "title": "Open Medical Dashboard and view clinical alerts and players list",
+    "description": "Verifies medical staff can access the Medical Dashboard and see key dashboard content.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/medical\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Medical\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC022",
+    "title": "From Medical Dashboard, open a player record and view medical history section",
+    "description": "Verifies a user can open a player profile from the Medical Dashboard and see medical record content including injury history and notes/attachments indicators.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/medical\""
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player entry in the players list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Injury\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC023",
+    "title": "Open readaptation plan from player profile and acknowledge it",
+    "description": "Verifies readaptation plan can be opened from a player record and acknowledged successfully.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player entry in the players list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Readaptation\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Readaptation plan\" section or tab"
+      }
+    ]
+  },
+  {
+    "id": "TC024",
+    "title": "Acknowledge readaptation plan shows visible confirmation state",
+    "description": "Verifies acknowledging a readaptation plan results in a visible confirmation (status change, badge, or confirmation text).",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player entry in the players list"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Readaptation plan\" section or tab"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Acknowledge\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Acknowledged\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC025",
+    "title": "Search player by name from Medical Dashboard filters results",
+    "description": "Verifies player search filters the players list on the Medical Dashboard.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/medical\""
+      },
+      {
+        "type": "action",
+        "description": "Type \"a\" into the player search field"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Players list\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC026",
+    "title": "Search then open a player from filtered results",
+    "description": "Verifies a filtered search result can be used to open a player profile successfully.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Type \"a\" into the player search field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player entry in the filtered list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Medical record\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC027",
+    "title": "Update treatment notes in player record and save successfully",
+    "description": "Verifies editing treatment notes can be saved and a confirmation is shown.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player entry in the players list"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"Automated test note\" into the treatment notes field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Save\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Saved\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC028",
+    "title": "Saving treatment notes creates a visible audit trail entry",
+    "description": "Verifies that after saving treatment notes, an audit trail/log entry is visible in the player record.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on the first visible player entry in the players list"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"Audit trail check note\" into the treatment notes field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Save\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Audit\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC029",
+    "title": "Restricted patient record shows Access denied message and contact route",
+    "description": "Verifies attempting to open a restricted player record results in an Access denied message and a visible access-request path.",
+    "category": "Medical Dashboard & Player Records",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email/username field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Sign in\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Medical\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/medical\""
+      },
+      {
+        "type": "action",
+        "description": "Click on a player entry labeled or marked as restricted (if visible)"
+      }
+    ]
+  }
+]

@@ -152,13 +152,37 @@ async function syncCatapult() {
                         }
                     }).filter(Boolean)
 
-                    if (athleteRecords.length > 0) {
-                        const { error } = await supabase.from('external_load').upsert(athleteRecords, {
-                            onConflict: 'player_id, date, session_type'
+                    // Deduplicación contra la BASE DE DATOS antes de Upsert
+                    const { data: existingSessions } = await supabase
+                        .from('external_load')
+                        .select('player_id, date, total_distance, start_time')
+                        .in('player_id', athleteRecords.map(e => e.player_id))
+                        .in('date', athleteRecords.map(e => e.date))
+
+                    const finalRecords = athleteRecords.map((entry: any) => {
+                        if (!existingSessions) return entry;
+                        const existing = existingSessions.find(prev =>
+                            prev.player_id === entry.player_id &&
+                            prev.date === entry.date &&
+                            (
+                                Math.abs(Number(prev.total_distance) - Number(entry.total_distance)) < 5 ||
+                                (prev.start_time && entry.start_time && prev.start_time.substring(0, 5) === entry.start_time.substring(0, 5))
+                            )
+                        );
+                        if (existing) {
+                            // Cambiamos el start_time del nuevo para que coincida con el de la DB y el upsert lo actualice
+                            entry.start_time = existing.start_time;
+                        }
+                        return entry;
+                    });
+
+                    if (finalRecords.length > 0) {
+                        const { error } = await supabase.from('external_load').upsert(finalRecords, {
+                            onConflict: 'player_id, date, start_time'
                         })
                         if (!error) {
-                            totalSaved += athleteRecords.length
-                            console.log(`   ✅ Guardados ${athleteRecords.length} registros.`)
+                            totalSaved += finalRecords.length
+                            console.log(`   ✅ Procesados/Actualizados ${finalRecords.length} registros.`)
                         } else {
                             console.error(`   ❌ Error Supabase:`, error.message)
                         }

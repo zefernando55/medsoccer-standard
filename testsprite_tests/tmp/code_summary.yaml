@@ -1,0 +1,93 @@
+version: "2"
+type: frontend
+tech_stack:
+  - TypeScript
+  - Next.js (App Router)
+  - React 19
+  - Supabase
+  - Tailwind CSS
+  - Lucide React
+  - Recharts
+routes:
+  - path: /
+    file: app/(dashboard)/page.tsx
+    auth_required: true
+    description: Main dashboard with team stats and alerts
+  - path: /injuries
+    file: app/(dashboard)/injuries/page.tsx
+    auth_required: true
+    description: List of all injuries and injury stats
+  - path: /injuries/[id]
+    file: app/(dashboard)/injuries/[id]/page.tsx
+    auth_required: true
+    description: Detailed view of a specific injury
+  - path: /players
+    file: app/(dashboard)/players/page.tsx
+    auth_required: true
+    description: Squad list with player status
+  - path: /players/[id]
+    file: app/(dashboard)/players/[id]/page.tsx
+    auth_required: true
+    description: Individual player profile and metrics
+  - path: /sessions
+    file: app/(dashboard)/sessions/page.tsx
+    auth_required: true
+    description: Training and readaptation sessions list
+  - path: /load/internal
+    file: app/(dashboard)/load/internal/page.tsx
+    auth_required: true
+    description: Internal load monitoring (Wellness/RPE)
+  - path: /load/external
+    file: app/(dashboard)/load/external/page.tsx
+    auth_required: true
+    description: External load monitoring (GPS data)
+  - path: /medical
+    file: app/(dashboard)/medical/page.tsx
+    auth_required: true
+    description: Medical dashboard for specialized staff
+features:
+  - name: Injury Management
+    description: Track player injuries, phases of recovery, and estimated costs.
+    files:
+      - components/InjuriesPageClient.tsx
+      - components/InjuryDetailClient.tsx
+    entry_route: /injuries
+    user_interactions:
+      - Filter injuries by status or player
+      - View injury details including cost and days lost
+      - Change recovery phases
+      - Update recovery criteria
+    api_calls:
+      - method: GET
+        endpoint: /api/injuries
+      - method: POST
+        endpoint: /api/injuries
+    auth_required: true
+  - name: Player Wellness Tracking
+    description: Monitor player wellness scores and load alerts.
+    files:
+      - components/DashboardClient.tsx
+      - components/PlayerCard.tsx
+    entry_route: /
+    user_interactions:
+      - View wellness summary on dashboard
+      - Check load alerts for players
+      - Navigate to player detail for history
+    api_calls:
+      - method: GET
+        endpoint: /api/wellness
+    auth_required: true
+  - name: Load Control
+    description: Sychronize and analyze GPS and internal load data.
+    files:
+      - components/LoadControlClient.tsx
+    entry_route: /load/internal
+    user_interactions:
+      - Import GPS data from CSV
+      - View ACWR (Acute:Chronic Workload Ratio)
+      - Compare daily load vs chronic load
+    api_calls:
+      - method: POST
+        endpoint: /api/sync/catapult
+    auth_required: true
+known_limitations: []

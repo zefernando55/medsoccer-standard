@@ -38,17 +38,53 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
         setMounted(true)
     }, [])
 
-    // 1. Aggregate sessions by Date to prevent duplicates (Sum values)
+    // 1. Aggregate sessions by Date to prevent duplicates (Sum values only if distinct)
     const uniqueSessions = useMemo(() => {
-        const grouped: Record<string, any> = {}
+        const grouped: Record<string, any[]> = {}
 
+        // First group by date
         sessions.forEach(s => {
-            const dateStr = s.date // Assuming YYYY-MM-DD
-            if (!grouped[dateStr]) {
-                grouped[dateStr] = { ...s } // Initialize with first session data
+            const dateStr = s.date
+            if (!grouped[dateStr]) grouped[dateStr] = []
+            grouped[dateStr].push({ ...s })
+        })
+
+        // Then process each day to merge or keep separate
+        const result: any[] = []
+        Object.entries(grouped).forEach(([date, daySessions]) => {
+            if (daySessions.length === 1) {
+                result.push(daySessions[0])
+                return
+            }
+
+            // Deduplicate suspicious duplicates (same distance) within the same day
+            const dailyResults: any[] = []
+            daySessions.forEach(current => {
+                const duplicate = dailyResults.find(prev =>
+                    Math.abs(Number(prev.total_distance) - Number(current.total_distance)) < 5 ||
+                    (prev.start_time && current.start_time && prev.start_time.substring(0, 5) === current.start_time.substring(0, 5))
+                )
+
+                if (duplicate) {
+                    // It's a duplicate of something we already have today.
+                    // Keep the one with MORE data (e.g. more accelerations or hsr)
+                    const prevScore = (Number(duplicate.accelerations) || 0) + (Number(duplicate.hsr_total) || 0)
+                    const currScore = (Number(current.accelerations) || 0) + (Number(current.hsr_total) || 0)
+
+                    if (currScore > prevScore) {
+                        // Replace duplicate with current if it has better stats
+                        Object.assign(duplicate, current)
+                    }
+                } else {
+                    dailyResults.push(current)
+                }
+            })
+
+            // Now merge the distinct sessions of the day
+            if (dailyResults.length === 1) {
+                result.push(dailyResults[0])
             } else {
-                // Sum numeric metrics
-                const target = grouped[dateStr]
+                const merged = { ...dailyResults[0] }
                 const numericKeys = [
                     'total_distance', 'total_distance_min', 'hsr_total', 'hsr_distance',
                     'hsr_21_24', 'hsr_24_28', 'hsr_plus_28', 'hsr_efforts',
@@ -56,27 +92,22 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                     'red_zone'
                 ]
 
-                numericKeys.forEach(k => {
-                    target[k] = (Number(target[k]) || 0) + (Number(s[k]) || 0)
-                })
+                for (let i = 1; i < dailyResults.length; i++) {
+                    const s = dailyResults[i]
+                    numericKeys.forEach(k => {
+                        merged[k] = (Number(merged[k]) || 0) + (Number(s[k]) || 0)
+                    })
 
-                // Averaged metrics (Weighted avg would be better, but simple avg for now)
-                const avgKeys = ['max_speed', 'hr_max', 'hr_max_percent', 'running_imbalance']
-                avgKeys.forEach(k => {
-                    // Keep the MAX for max_speed/hr_max, Avg for others?
-                    // Usually Max Speed of the day is the Max of sessions.
-                    if (k === 'max_speed' || k === 'hr_max') {
-                        target[k] = Math.max(Number(target[k]) || 0, Number(s[k]) || 0)
-                    } else {
-                        // Running average approximation
-                        target[k] = ((Number(target[k]) || 0) + (Number(s[k]) || 0)) / 2
-                    }
-                })
+                    // Simple max for speed/hr
+                    merged.max_speed = Math.max(Number(merged.max_speed) || 0, Number(s.max_speed) || 0)
+                    merged.hr_max = Math.max(Number(merged.hr_max) || 0, Number(s.hr_max) || 0)
+                }
+                result.push(merged)
             }
         })
 
         // Sort by date descending
-        return Object.values(grouped).sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     }, [sessions])
 
     const selectedSession = useMemo(() => {

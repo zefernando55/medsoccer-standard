@@ -1,0 +1,24 @@
+{
+  "status": "commited",
+  "type": "frontend",
+  "scope": "codebase",
+  "localEndpoint": "http://localhost:3000",
+  "loginUser": "zefernando55@icloud.com",
+  "loginPassword": "Sara2014",
+  "executionArgs": {
+    "projectName": "Medsoccer Pro",
+    "projectPath": "/Users/fernandorodriguezlopez/Library/Mobile Documents/com~apple~CloudDocs/Proyectos App/Medsoccer Pro",
+    "testIds": [
+      "TC001",
+      "TC002",
+      "TC005"
+    ],
+    "additionalInstruction": "Test the injuries list visibility, filtering, and the details page (especially cost/days lost) with the new credentials. Verify that cost is shown for admin and hidden (dash) for others if possible, but start with admin tests.",
+    "serverMode": "development",
+    "envs": {
+      "API_KEY": "sk-user-_Y0b6wC0tDp3sTN-_BCHAG-SQtWYZExsQFjus8HGnCxvvqA97q5E12iM2AkQYUZlW2pHzRBvnuezIP34qP22o_0gFxw5gIHx4qLPL4OZ7VHpUW4w23tuhsZHe7L_kTC8DAA"
+    }
+  },
+  "serverPort": 56437,
+  "proxy": "http://449fe1f9-1305-4c7b-9793-127f3c43b69a:aE8vBYekRVy48p6YpMXX44LiZtI1chgI@tun.testsprite.com:8080"
+}
