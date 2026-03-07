@@ -154,27 +154,45 @@ export async function POST(request: NextRequest) {
 
         if (insertError) throw insertError
 
-        // Obtener tokens push de los destinatarios
-        const { data: pushTokens } = await supabase
-            .from('push_tokens')
-            .select('token')
-            .in('user_id', recipients)
-            .eq('active', true)
+        // Enviar push notifications respetando el horario si es necesario
+        // Obtener preferencias de horario de los destinatarios
+        const { data: profiles } = await supabase
+            .from('profiles')
+            .select('id, expo_push_token, notifications_start_time, notifications_end_time, push_notifications_enabled')
+            .in('id', recipients)
 
-        // Enviar push notifications
-        if (pushTokens && pushTokens.length > 0) {
-            const tokens = pushTokens.map(pt => pt.token)
-            await sendExpoPushNotification(tokens, title, message || '', {
-                type,
-                actionType,
-                actionId
-            })
+        if (profiles && profiles.length > 0) {
+            const tokens: string[] = []
+            const now = new Date()
+            const currentHour = now.getHours()
+            const currentMinute = now.getMinutes()
+            const currentTimeStr = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}:00`
+
+            for (const profile of profiles) {
+                if (!profile.expo_push_token || profile.push_notifications_enabled === false) continue
+
+                const start = profile.notifications_start_time || '08:00:00'
+                const end = profile.notifications_end_time || '22:00:00'
+
+                // Comprobación simple de horario (basada en la hora del servidor)
+                if (currentTimeStr >= start && currentTimeStr <= end) {
+                    tokens.push(profile.expo_push_token)
+                }
+            }
+
+            if (tokens.length > 0) {
+                await sendExpoPushNotification(tokens, title, message || '', {
+                    type,
+                    actionType,
+                    actionId
+                })
+            }
         }
 
         return NextResponse.json({
             success: true,
             count: createdNotifications?.length || 0,
-            pushSent: pushTokens?.length || 0
+            pushSent: profiles?.filter(p => p.expo_push_token).length || 0
         })
 
     } catch (error: any) {

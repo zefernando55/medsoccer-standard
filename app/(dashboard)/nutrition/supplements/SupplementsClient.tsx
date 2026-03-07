@@ -35,6 +35,7 @@ interface Supplement {
     notes: string | null
     days_of_week: number[]
     supplement_items?: SupplementItem[]
+    group_id?: string | null
     player?: {
         name: string
         photo_url: string | null
@@ -72,10 +73,11 @@ export default function SupplementsClient({
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false)
     const [editingId, setEditingId] = useState<string | null>(null)
+    const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
     const [editingCatalogId, setEditingCatalogId] = useState<string | null>(null)
     const [searchTerm, setSearchTerm] = useState('')
     const [loading, setLoading] = useState(false)
-    const [view, setView] = useState<'grid' | 'calendar' | 'catalog'>('grid')
+    const [view, setView] = useState<'grid' | 'calendar' | 'catalog'>('calendar')
     const [mounted, setMounted] = useState(false)
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null) // Para el menú emergente de nombres
 
@@ -173,8 +175,15 @@ export default function SupplementsClient({
 
         setLoading(true)
         try {
-            if (editingId) {
-                // UPDATE existing one for the FIRST player in the list
+            const isGroup = editingGroupId !== null;
+            let updateAll = false;
+
+            if (editingId && isGroup) {
+                updateAll = window.confirm('Esta pauta pertenece a un grupo de jugadores.\\n\\n¿Deseas aplicar estos cambios a TODOS ellos o guardarlo solo como una pauta individual para los jugadores seleccionados ahora?\\n\\nAceptar = Aplicar a todos (Grupo)\\nCancelar = Guardar como individual');
+            }
+
+            if (editingId && !updateAll && !isGroup) {
+                // UPDATE simple individual
                 const mainPlayerId = formData.player_ids[0]
                 const otherPlayerIds = formData.player_ids.slice(1)
 
@@ -187,13 +196,13 @@ export default function SupplementsClient({
                         start_date: formData.start_date,
                         end_date: formData.end_date || null,
                         notes: formData.notes,
-                        days_of_week: formData.days_of_week
+                        days_of_week: formData.days_of_week,
+                        group_id: null
                     })
                     .eq('id', editingId)
 
                 if (guidelineError) throw guidelineError
 
-                // Delete old items and insert new ones for the updated guideline
                 await supabase.from('nutrition_supplement_items').delete().eq('supplement_guideline_id', editingId)
 
                 const itemsToInsert = formData.supplement_items.map(item => ({
@@ -210,7 +219,6 @@ export default function SupplementsClient({
 
                 if (itemsError) throw itemsError
 
-                // If more players were added during edit, CREATE new guidelines for them
                 for (const playerId of otherPlayerIds) {
                     const { data: newGuideline, error: newError } = await supabase
                         .from('nutrition_supplements')
@@ -225,7 +233,8 @@ export default function SupplementsClient({
                             end_date: formData.end_date || null,
                             notes: formData.notes,
                             days_of_week: formData.days_of_week,
-                            organization_id: organizationId
+                            organization_id: organizationId,
+                            group_id: null
                         }])
                         .select('id')
                         .single()
@@ -242,8 +251,10 @@ export default function SupplementsClient({
 
                     await supabase.from('nutrition_supplement_items').insert(extraItems)
                 }
-            } else {
-                // CREATE new ones from scratch
+            } else if (editingId && updateAll && editingGroupId) {
+                // UPDATE MULTIPLE (GROUP)
+                await supabase.from('nutrition_supplements').delete().eq('group_id', editingGroupId)
+
                 for (const playerId of formData.player_ids) {
                     const { data: guideline, error: guidelineError } = await supabase
                         .from('nutrition_supplements')
@@ -258,7 +269,100 @@ export default function SupplementsClient({
                             end_date: formData.end_date || null,
                             notes: formData.notes,
                             days_of_week: formData.days_of_week,
-                            organization_id: organizationId
+                            organization_id: organizationId,
+                            group_id: editingGroupId
+                        }])
+                        .select('id')
+                        .single()
+
+                    if (guidelineError) throw guidelineError
+
+                    const itemsToInsert = formData.supplement_items.map(item => ({
+                        supplement_guideline_id: guideline.id,
+                        supplement_name: item.supplement_name,
+                        dosage: item.dosage,
+                        type: item.type,
+                        timing: item.timing
+                    }))
+                    await supabase.from('nutrition_supplement_items').insert(itemsToInsert)
+                }
+            } else if (editingId && !updateAll && editingGroupId) {
+                // UPDATE BUT SEPARATE FROM GROUP
+                const mainPlayerId = formData.player_ids[0]
+                const otherPlayerIds = formData.player_ids.slice(1)
+
+                await supabase.from('nutrition_supplements').update({
+                    player_id: mainPlayerId,
+                    supplement_names: formData.supplement_items.map(item => item.supplement_name),
+                    name_old: formData.supplement_items.map(item => item.supplement_name).join(', '),
+                    start_date: formData.start_date,
+                    end_date: formData.end_date || null,
+                    notes: formData.notes,
+                    days_of_week: formData.days_of_week,
+                    group_id: null
+                }).eq('id', editingId)
+
+                await supabase.from('nutrition_supplement_items').delete().eq('supplement_guideline_id', editingId)
+
+                const itemsToInsert = formData.supplement_items.map(item => ({
+                    supplement_guideline_id: editingId,
+                    supplement_name: item.supplement_name,
+                    dosage: item.dosage,
+                    type: item.type,
+                    timing: item.timing
+                }))
+                await supabase.from('nutrition_supplement_items').insert(itemsToInsert)
+
+                for (const playerId of otherPlayerIds) {
+                    const { data: guideline } = await supabase
+                        .from('nutrition_supplements')
+                        .insert([{
+                            player_id: playerId,
+                            supplement_names: formData.supplement_items.map(item => item.supplement_name),
+                            name_old: formData.supplement_items.map(item => item.supplement_name).join(', '),
+                            type: 'mixed',
+                            timing: 'mixed',
+                            dosage: 'See items',
+                            start_date: formData.start_date,
+                            end_date: formData.end_date || null,
+                            notes: formData.notes,
+                            days_of_week: formData.days_of_week,
+                            organization_id: organizationId,
+                            group_id: null
+                        }])
+                        .select('id')
+                        .single()
+
+                    if (guideline) {
+                        const extraItems = formData.supplement_items.map(item => ({
+                            supplement_guideline_id: guideline.id,
+                            supplement_name: item.supplement_name,
+                            dosage: item.dosage,
+                            type: item.type,
+                            timing: item.timing
+                        }))
+                        await supabase.from('nutrition_supplement_items').insert(extraItems)
+                    }
+                }
+            } else {
+                // CREATE new ones from scratch
+                const newGroupId = crypto.randomUUID();
+                for (const playerId of formData.player_ids) {
+                    const { data: guideline, error: guidelineError } = await supabase
+                        .from('nutrition_supplements')
+                        .insert([{
+                            player_id: playerId,
+                            supplement_names: formData.supplement_items.map(item => item.supplement_name),
+                            name_old: formData.supplement_items.map(item => item.supplement_name).join(', '),
+                            type: 'mixed',
+                            timing: 'mixed',
+                            dosage: 'See items',
+                            start_date: formData.start_date,
+                            end_date: formData.end_date || null,
+                            notes: formData.notes,
+                            days_of_week: formData.days_of_week,
+                            organization_id: organizationId,
+                            group_id: formData.player_ids.length > 1 ? newGroupId : null
                         }])
                         .select('id')
                         .single()
@@ -358,12 +462,23 @@ export default function SupplementsClient({
             notes: ''
         })
         setEditingId(null)
+        setEditingGroupId(null)
     }
 
     const handleEdit = (s: Supplement) => {
         setEditingId(s.id)
+
+        let initialPlayerIds = [s.player_id]
+        if (s.group_id) {
+            const related = supplements.filter(sup => sup.group_id === s.group_id)
+            if (related.length > 0) {
+                initialPlayerIds = related.map(sup => sup.player_id)
+            }
+        }
+        setEditingGroupId(s.group_id || null)
+
         setFormData({
-            player_ids: [s.player_id],
+            player_ids: initialPlayerIds,
             days_of_week: s.days_of_week || [],
             supplement_items: (s.supplement_items || []).map(item => ({
                 id: item.id || crypto.randomUUID(),
@@ -720,84 +835,58 @@ export default function SupplementsClient({
                                                                     className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
                                                                     value={item.supplement_name}
                                                                     onFocus={() => setActiveDropdown(item.id)}
+                                                                    onBlur={() => setTimeout(() => { if (activeDropdown === item.id) setActiveDropdown(null) }, 200)}
                                                                     onChange={(e) => updateSupplementItem(item.id, 'supplement_name', e.target.value)}
                                                                 />
                                                                 {activeDropdown === item.id && (
                                                                     <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-xl max-h-72 overflow-y-auto p-1 animate-in fade-in zoom-in-95 duration-100">
                                                                         <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-b border-border/50 mb-1">
-                                                                            Sugerencias del sistema
+                                                                            Sugerencias
                                                                         </div>
 
-                                                                        {/* Group by Categoría (Level 1) then Subtypes (Level 2) */}
-                                                                        {methodologyTypes.filter(root => {
-                                                                            if (root.level !== 1) return false;
-                                                                            if (!selectedType) return true;
-                                                                            if (selectedType.level === 1) return root.id === selectedType.id;
-                                                                            if (selectedType.level === 2) return root.id === selectedType.parent_id;
-                                                                            return false;
-                                                                        }).map(category => {
-                                                                            const subtypesInCategory = methodologyTypes.filter(t => t.level === 2 && t.parent_id === category.id);
-                                                                            const hasMatches = subtypesInCategory.some(st => availableSupplements.some(s => s.parent_id === st.id));
+                                                                        {(() => {
+                                                                            const searchTermLower = item.supplement_name.toLowerCase();
+                                                                            const matchSet = new Set<string>();
 
-                                                                            if (!hasMatches) return null;
+                                                                            supplements.forEach(sup => sup.supplement_names?.forEach(name => {
+                                                                                if (name.toLowerCase().startsWith(searchTermLower)) matchSet.add(name);
+                                                                            }));
 
-                                                                            return (
-                                                                                <div key={category.id} className="mb-4 last:mb-0">
-                                                                                    <div className="px-3 py-1.5 text-[10px] font-black text-primary uppercase border-l-2 border-primary bg-primary/5 mb-2">
-                                                                                        {category.name_es}
+                                                                            catalog.forEach(cat => {
+                                                                                if (cat.name.toLowerCase().startsWith(searchTermLower)) matchSet.add(cat.name);
+                                                                            });
+
+                                                                            methodologyTypes.forEach(m => {
+                                                                                if (m.name_es.toLowerCase().startsWith(searchTermLower)) matchSet.add(m.name_es);
+                                                                            });
+
+                                                                            const matches = Array.from(matchSet).sort();
+
+                                                                            if (matches.length === 0) {
+                                                                                return (
+                                                                                    <div className="px-3 py-4 text-xs text-muted-foreground text-center italic">
+                                                                                        Escribe para buscar o añadir uno nuevo...
                                                                                     </div>
-                                                                                    <div className="space-y-3">
-                                                                                        {subtypesInCategory.map(subtype => {
-                                                                                            const children = availableSupplements.filter(s => s.parent_id === subtype.id);
-                                                                                            if (children.length === 0) return null;
+                                                                                );
+                                                                            }
 
-                                                                                            return (
-                                                                                                <div key={subtype.id} className="pl-2">
-                                                                                                    <div className="px-3 py-1 text-[9px] font-bold text-muted-foreground uppercase flex items-center gap-2 mb-1">
-                                                                                                        <div className="w-1.5 h-1.5 rounded-full bg-border" />
-                                                                                                        <span>{subtype.name_es}</span>
-                                                                                                    </div>
-                                                                                                    <div className="space-y-0.5">
-                                                                                                        {children.map(s => (
-                                                                                                            <button
-                                                                                                                key={s.id}
-                                                                                                                type="button"
-                                                                                                                onClick={() => {
-                                                                                                                    updateSupplementItem(item.id, 'supplement_name', s.name_es);
-                                                                                                                    setActiveDropdown(null);
-                                                                                                                }}
-                                                                                                                className="w-full text-left px-4 py-2 rounded-lg text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-2"
-                                                                                                            >
-                                                                                                                <Pill className="w-3 h-3 opacity-40 text-primary" />
-                                                                                                                {s.name_es}
-                                                                                                            </button>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                </div>
-                                                                                            );
-                                                                                        })}
-                                                                                    </div>
-                                                                                </div>
-                                                                            );
-                                                                        })}
-
-                                                                        {/* Fallback for supplements without direct hierarchy match */}
-                                                                        {availableSupplements.filter(s => !methodologyTypes.some(t => t.id === s.parent_id && t.level === 2)).map(s => (
-                                                                            <button
-                                                                                key={s.id}
-                                                                                type="button"
-                                                                                onClick={() => {
-                                                                                    updateSupplementItem(item.id, 'supplement_name', s.name_es);
-                                                                                    setActiveDropdown(null);
-                                                                                }}
-                                                                                className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-2"
-                                                                            >
-                                                                                <Pill className="w-3 h-3 opacity-50" />
-                                                                                {s.name_es}
-                                                                            </button>
-                                                                        ))}
-
-                                                                        <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-y border-border/50 my-1">
+                                                                            return matches.map((matchName, idx) => (
+                                                                                <button
+                                                                                    key={idx}
+                                                                                    type="button"
+                                                                                    onMouseDown={(e) => {
+                                                                                        e.preventDefault();
+                                                                                        updateSupplementItem(item.id, 'supplement_name', matchName);
+                                                                                        setActiveDropdown(null);
+                                                                                    }}
+                                                                                    className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-2"
+                                                                                >
+                                                                                    <Pill className="w-3 h-3 opacity-50" />
+                                                                                    {matchName}
+                                                                                </button>
+                                                                            ));
+                                                                        })()}
+                                                                        <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-t border-border/50 mt-1 pt-1.5 mb-1">
                                                                             Catálogo propio
                                                                         </div>
                                                                         {catalog.filter(c => c.type === item.type).map(c => (
@@ -947,63 +1036,66 @@ export default function SupplementsClient({
                                 </div>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
+                    </div >
+                </div >
+            )
+            }
 
             {/* Catalog Modal */}
-            {isCatalogModalOpen && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-card w-full max-w-md rounded-[32px] shadow-2xl border border-border animate-in zoom-in-95 duration-200 p-8 space-y-6">
-                        <div className="flex justify-between items-center bg-primary/5 -m-8 p-8 border-b border-border rounded-t-[32px] mb-6">
-                            <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
-                                <List className="w-5 h-5 text-primary" />
-                                {editingCatalogId ? 'Editar Suplemento' : 'Añadir al Catálogo'}
-                            </h2>
-                            <button onClick={() => setIsCatalogModalOpen(false)} aria-label="Close"><XCircle className="w-5 h-5" /></button>
+            {
+                isCatalogModalOpen && (
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                        <div className="bg-card w-full max-w-md rounded-[32px] shadow-2xl border border-border animate-in zoom-in-95 duration-200 p-8 space-y-6">
+                            <div className="flex justify-between items-center bg-primary/5 -m-8 p-8 border-b border-border rounded-t-[32px] mb-6">
+                                <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                                    <List className="w-5 h-5 text-primary" />
+                                    {editingCatalogId ? 'Editar Suplemento' : 'Añadir al Catálogo'}
+                                </h2>
+                                <button onClick={() => setIsCatalogModalOpen(false)} aria-label="Close"><XCircle className="w-5 h-5" /></button>
+                            </div>
+                            <form onSubmit={handleCatalogSubmit} className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Nombre</label>
+                                    <input required className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.name} onChange={e => setCatalogFormData({ ...catalogFormData, name: e.target.value })} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Tipo</label>
+                                    <select
+                                        className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 font-bold"
+                                        value={catalogFormData.type}
+                                        onChange={e => setCatalogFormData({ ...catalogFormData, type: e.target.value })}
+                                    >
+                                        {methodologyTypes
+                                            .filter(t => t.level === 1)
+                                            .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
+                                            .map(root => (
+                                                <optgroup key={root.id} label={root.name_es}>
+                                                    <option value={root.name_es}>{root.name_es} (General)</option>
+                                                    {methodologyTypes
+                                                        .filter(child => child.level === 2 && child.parent_id === root.id)
+                                                        .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
+                                                        .map(child => (
+                                                            <option key={child.id} value={child.name_es}>
+                                                                ↳ {child.name_es}
+                                                            </option>
+                                                        ))}
+                                                </optgroup>
+                                            ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Foto (URL)</label>
+                                    <input className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.photo_url} onChange={e => setCatalogFormData({ ...catalogFormData, photo_url: e.target.value })} />
+                                </div>
+                                <button type="submit" disabled={loading} className="w-full bg-primary text-white py-3 rounded-2xl font-black uppercase tracking-widest mt-4">
+                                    {loading ? 'Guardando...' : 'Guardar en Catálogo'}
+                                </button>
+                            </form>
                         </div>
-                        <form onSubmit={handleCatalogSubmit} className="space-y-4">
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Nombre</label>
-                                <input required className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.name} onChange={e => setCatalogFormData({ ...catalogFormData, name: e.target.value })} />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Tipo</label>
-                                <select
-                                    className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 font-bold"
-                                    value={catalogFormData.type}
-                                    onChange={e => setCatalogFormData({ ...catalogFormData, type: e.target.value })}
-                                >
-                                    {methodologyTypes
-                                        .filter(t => t.level === 1)
-                                        .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
-                                        .map(root => (
-                                            <optgroup key={root.id} label={root.name_es}>
-                                                <option value={root.name_es}>{root.name_es} (General)</option>
-                                                {methodologyTypes
-                                                    .filter(child => child.level === 2 && child.parent_id === root.id)
-                                                    .sort((a, b) => (a.name_es || '').localeCompare(b.name_es || ''))
-                                                    .map(child => (
-                                                        <option key={child.id} value={child.name_es}>
-                                                            ↳ {child.name_es}
-                                                        </option>
-                                                    ))}
-                                            </optgroup>
-                                        ))}
-                                </select>
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Foto (URL)</label>
-                                <input className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.photo_url} onChange={e => setCatalogFormData({ ...catalogFormData, photo_url: e.target.value })} />
-                            </div>
-                            <button type="submit" disabled={loading} className="w-full bg-primary text-white py-3 rounded-2xl font-black uppercase tracking-widest mt-4">
-                                {loading ? 'Guardando...' : 'Guardar en Catálogo'}
-                            </button>
-                        </form>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     )
 }
 
