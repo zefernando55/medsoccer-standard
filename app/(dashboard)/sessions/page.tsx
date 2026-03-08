@@ -48,7 +48,8 @@ export default async function SessionsPage() {
         `)
         .eq('organization_id', organizationId)
         .order('session_date', { ascending: false })
-        .limit(50)
+        .order('session_time', { ascending: false })
+        .limit(200)
 
     // Get Active Players filtered by organization
     const { data: players } = await supabase

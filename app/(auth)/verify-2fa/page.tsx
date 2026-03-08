@@ -13,57 +13,87 @@ export default function Verify2FAPage() {
     const [code, setCode] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
+    const [pageStatus, setPageStatus] = useState<'checking' | 'ready' | 'setup_required'>('checking')
+    const [hasPasskeys, setHasPasskeys] = useState(false)
+    const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
+
     const router = useRouter()
     const supabase = createClient()
     const { trustDevice } = useTrustedDevice()
-
-    const [hasPasskeys, setHasPasskeys] = useState(false)
-    const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
     const { authenticate: customWebAuthnVerify, hasCredentials: hasCustomPasskeys } = useWebAuthn()
 
+    const onSuccess = async () => {
+        // SET THE COOKIE - This is the key to passing middleware/layout checks
+        document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+
+        const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
+        const { data: { user } } = await supabase.auth.getUser()
+
+        if (shouldRemember === 'true' && user) {
+            await trustDevice(user.id)
+            sessionStorage.removeItem('remember_device_after_2fa')
+            sessionStorage.removeItem('user_id_for_trust')
+        }
+
+        const next = new URLSearchParams(window.location.search).get('next') || '/'
+        router.push(next)
+        router.refresh()
+    }
 
     useEffect(() => {
-        const checkPasskeys = async () => {
-            if (window.PublicKeyCredential) {
-                const { data, error } = await supabase.auth.mfa.listFactors()
-                if (!error) {
-                    const webauthnFactors = data.all.filter(f => f.factor_type === 'webauthn' && f.status === 'verified')
-                    if (webauthnFactors.length > 0) {
-                        setHasPasskeys(true)
-                        return
-                    }
-                }
+        const initialize = async () => {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) {
+                router.push('/login')
+                return
+            }
 
-                // If native not found, hasCustomPasskeys will be checked by useWebAuthn automatically
-                // but we might want to sync the hasPasskeys state
-                if (hasCustomPasskeys) {
+            // Fetch profile and factors in parallel
+            const [profileRes, factorsRes, twoFARes, webAuthnRes] = await Promise.all([
+                supabase.from('profiles').select('role').eq('id', user.id).single(),
+                supabase.auth.mfa.listFactors(),
+                supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
+                supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
+            ])
+
+            const profile = profileRes.data
+            const factors = factorsRes.data?.all || []
+            const hasNative = factors.some(f => f.status === 'verified')
+            const hasCustom = !!twoFARes.data?.enabled
+            const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
+
+            const hasAnyMFA = hasNative || hasCustom || hasWebAuthn
+
+            const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
+            const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
+
+            if (!hasAnyMFA) {
+                if (isSensitiveRole) {
+                    setPageStatus('setup_required')
+                } else {
+                    // Bypass for normal users
+                    onSuccess()
+                    return
+                }
+            } else {
+                setPageStatus('ready')
+                if (window.PublicKeyCredential && (hasNative || hasWebAuthn)) {
                     setHasPasskeys(true)
                 }
             }
         }
-        checkPasskeys()
-    }, [supabase, hasCustomPasskeys])
-
-    /* 
-    useEffect(() => {
-        // Auto-trigger Passkey verification if it exists. 
-        // DISABLED: Browsers block WebAuthn calls without direct user gesture (NotAllowedError).
-        if (hasPasskeys && !isVerifyingPasskey) {
-            handlePasskeyVerify()
-        }
-    }, [hasPasskeys])
-    */
+        initialize()
+    }, [supabase, router])
 
     const handlePasskeyVerify = async () => {
         setIsVerifyingPasskey(true)
         setError(null)
         try {
             // 1. Try Native Supabase MFA First
-            const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+            const { data: factors } = await supabase.auth.mfa.listFactors()
             const webauthnFactor = factors?.all.find(f => f.factor_type === 'webauthn' && f.status === 'verified')
 
             if (webauthnFactor) {
-                // ... (existing native verification logic)
                 const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
                     factorId: webauthnFactor.id
                 })
@@ -112,33 +142,11 @@ export default function Verify2FAPage() {
                 throw new Error('No se encontró ninguna Passkey verificada.')
             }
 
-            // Success common path
-            const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
-            const userId = sessionStorage.getItem('user_id_for_trust') || (await supabase.auth.getUser()).data.user?.id
-
-            if (shouldRemember === 'true' && userId) {
-                await trustDevice(userId)
-                sessionStorage.removeItem('remember_device_after_2fa')
-                sessionStorage.removeItem('user_id_for_trust')
-            }
-
-            // Set verification cookie manually for custom WebAuthn if needed
-            document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
-
-            router.push('/')
-            router.refresh()
+            onSuccess()
 
         } catch (error: any) {
             console.error('❌ Error en verificación Passkey:', error)
-
-            // Helpful error messages for common WebAuthn issues
-            if (error.name === 'NotAllowedError') {
-                setError('Acceso denegado: El navegador bloqueó la solicitud. Esto ocurre si cancelas el prompt o si estás usando una Passkey registrada en otra dirección (ej: de Vercel en Local).')
-            } else if (error.name === 'SecurityError') {
-                setError('Error de seguridad: El dominio no coincide con el registrado en la Passkey.')
-            } else {
-                setError(error.message || 'Error al verificar Passkey')
-            }
+            setError(error.name === 'NotAllowedError' ? 'Acceso denegado.' : error.message || 'Error al verificar Passkey')
         } finally {
             setIsVerifyingPasskey(false)
         }
@@ -150,14 +158,6 @@ export default function Verify2FAPage() {
         setLoading(true)
 
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-
-            if (!user) {
-                router.push('/login')
-                return
-            }
-
-            // Verify with secure endpoint (server fetches secret)
             const response = await fetch('/api/auth/2fa/validate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -167,43 +167,61 @@ export default function Verify2FAPage() {
             })
 
             const data = await response.json()
+            if (!response.ok) throw new Error(data.error || 'Código incorrecto')
 
-            if (!response.ok) {
-                throw new Error(data.error || 'Código incorrecto')
-            }
-
-            // Check if we should trust this device
-            const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
-            const userId = sessionStorage.getItem('user_id_for_trust')
-            if (shouldRemember === 'true' && userId) {
-                await trustDevice(userId)
-                sessionStorage.removeItem('remember_device_after_2fa')
-                sessionStorage.removeItem('user_id_for_trust')
-            }
-
-            // Success!
-            router.push('/')
-            router.refresh()
+            onSuccess()
 
         } catch (err: any) {
-            console.error(err)
             setError(err.message || 'Error al verificar código')
             setLoading(false)
         }
     }
 
+    if (pageStatus === 'checking') {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-blue-950">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-16 h-16 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
+                    <p className="text-blue-200/40 text-[10px] font-black uppercase tracking-[0.3em]">Protocolo de Seguridad</p>
+                </div>
+            </div>
+        )
+    }
+
+    if (pageStatus === 'setup_required') {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-blue-950 p-4">
+                <div className="bg-white/10 backdrop-blur-xl border border-white/10 rounded-[2rem] p-8 max-w-md w-full text-center space-y-6">
+                    <div className="w-20 h-20 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto border border-blue-400/30">
+                        <ShieldCheck className="w-10 h-10 text-blue-400" />
+                    </div>
+                    <div className="space-y-2">
+                        <h2 className="text-2xl font-black text-white uppercase tracking-tight">Seguridad Requerida</h2>
+                        <p className="text-blue-200/60 text-sm">
+                            Como miembro del <span className="text-blue-400 font-bold">Staff Médico</span>, el acceso a datos sensibles requiere la activación de la autenticación de dos factores (2FA).
+                        </p>
+                    </div>
+                    <Link
+                        href="/settings/security"
+                        className="flex items-center justify-center gap-2 w-full h-14 bg-blue-600 text-white rounded-2xl font-black text-lg shadow-lg shadow-blue-900/40 hover:scale-[1.02] transition-transform"
+                    >
+                        Configurar 2FA Ahora
+                    </Link>
+                    <p className="text-[10px] text-blue-200/40 uppercase font-bold tracking-widest">Medsoccer Pro Security Protocol v1.2</p>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-950 to-slate-900 p-4">
-            {/* Background Pattern */}
             <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10 pointer-events-none" />
 
             <div className="w-full max-w-md relative animate-fade-in-up">
-                {/* Logo Section */}
                 <div className="flex flex-col items-center mb-8">
                     <img src="/logo.png" alt="MedSoccer Pro" className="h-20 w-auto object-contain drop-shadow-lg opacity-80" />
                 </div>
 
-                {/* Verification Card */}
                 <div className="bg-white/10 backdrop-blur-xl border border-white/10 rounded-[2rem] p-8 shadow-2xl">
                     <div className="text-center mb-8">
                         <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-400/30">
@@ -211,7 +229,7 @@ export default function Verify2FAPage() {
                         </div>
                         <h2 className="text-2xl font-bold text-white mb-2">Verificación en 2 Pasos</h2>
                         <p className="text-blue-200/60 text-sm">
-                            Introduce el código de 6 dígitos de tu aplicación de autenticación para continuar.
+                            Introduce el código de 6 dígitos de tu aplicación para continuar.
                         </p>
                     </div>
 
@@ -244,7 +262,6 @@ export default function Verify2FAPage() {
                     <form onSubmit={handleVerify} className="space-y-6">
                         {error && (
                             <div className="bg-red-500/10 border border-red-500/20 text-red-200 px-4 py-3 rounded-xl text-sm flex items-center gap-2 justify-center">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                                 {error}
                             </div>
                         )}
@@ -254,7 +271,7 @@ export default function Verify2FAPage() {
                                 Código de Verificación
                             </label>
                             <div className="relative group max-w-[200px] mx-auto">
-                                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300 transition-colors">
+                                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300">
                                     <KeyRound className="w-5 h-5" />
                                 </div>
                                 <input
@@ -262,11 +279,10 @@ export default function Verify2FAPage() {
                                     type="text"
                                     value={code}
                                     onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-white text-center text-xl tracking-[0.5em] placeholder:tracking-normal placeholder:text-blue-200/20 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/10 transition-all font-mono font-bold"
+                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-white text-center text-xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono font-bold"
                                     placeholder="000000"
                                     autoComplete="one-time-code"
                                     inputMode="numeric"
-                                    pattern="[0-9]*"
                                     maxLength={6}
                                     autoFocus={!hasPasskeys}
                                     required
@@ -277,13 +293,10 @@ export default function Verify2FAPage() {
                         <button
                             type="submit"
                             disabled={loading || code.length !== 6}
-                            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-4"
+                            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 mt-4"
                         >
                             {loading ? (
-                                <>
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                    Verificando...
-                                </>
+                                <Loader2 className="w-5 h-5 animate-spin" />
                             ) : (
                                 'Verificar acceso'
                             )}

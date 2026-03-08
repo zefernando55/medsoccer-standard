@@ -1,56 +1,63 @@
-'use client'
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
+import DashboardClientLayout from '@/components/DashboardClientLayout'
 
-import Sidebar from '@/components/Sidebar'
-import TopHeader from '@/components/TopHeader'
-import SecurityEnforcer from '@/components/SecurityEnforcer'
-import { useState } from 'react'
-import { Menu, X } from 'lucide-react'
-
-export default function DashboardLayout({
+export default async function DashboardLayout({
     children,
 }: {
     children: React.ReactNode
 }) {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) {
+        redirect('/login')
+    }
+
+    // 🛡️ ACCESO RESTRINGIDO - SERVIDOR
+    // Verificamos la seguridad antes de renderizar NADA.
+
+    const cookieStore = await cookies()
+    const isVerified = cookieStore.get('2fa_verified')?.value === 'true'
+
+    // 1. Obtener perfil y configuración
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single()
+
+    const { data: settings } = await supabase
+        .from('security_settings')
+        .select('require_2fa')
+        .maybeSingle()
+
+    // 2. Comprobar si tiene algún método de 2FA activo
+    const [factorsRes, twoFARes, webAuthnRes] = await Promise.all([
+        supabase.auth.mfa.listFactors(),
+        supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
+        supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
+    ])
+
+    const hasNativeMFA = factorsRes.data?.all.some(f => f.status === 'verified')
+    const hasCustomTOTP = !!twoFARes.data?.enabled
+    const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
+
+    const hasAnyMFA = hasNativeMFA || hasCustomTOTP || hasWebAuthn
+
+    const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
+    const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
+    const isRequired = settings?.require_2fa || isSensitiveRole
+
+    // 🛡️ BLOQUEO TOTAL: Si tiene 2FA o es un ROL SENSIBLE, debe estar verificado.
+    if ((hasAnyMFA || isRequired) && !isVerified) {
+        redirect('/verify-2fa')
+    }
 
     return (
-        <div className="flex min-h-screen bg-white dark:bg-black">
-            <SecurityEnforcer />
-            {/* Mobile Sidebar Overlay */}
-            {isSidebarOpen && (
-                <div
-                    className="fixed inset-0 bg-black/50 z-40 md:hidden animate-fade-in backdrop-blur-sm"
-                    onClick={() => setIsSidebarOpen(false)}
-                />
-            )}
-
-            {/* Sidebar Container */}
-            <div className={`
-                fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0
-                ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-                w-64 flex-shrink-0
-            `}>
-                <Sidebar onItemClick={() => setIsSidebarOpen(false)} />
-            </div>
-
-            <main className="flex-1 w-full bg-white dark:bg-black min-h-screen transition-colors duration-300 overflow-x-hidden">
-                <div className="flex items-center">
-                    {/* Mobile Menu Trigger */}
-                    <button
-                        onClick={() => setIsSidebarOpen(true)}
-                        className="p-4 md:hidden text-muted-foreground hover:text-primary transition-colors"
-                    >
-                        <Menu className="w-6 h-6" />
-                    </button>
-                    <div className="flex-1">
-                        <TopHeader />
-                    </div>
-                </div>
-
-                <div className="max-w-7xl mx-auto p-4 md:p-8">
-                    {children}
-                </div>
-            </main>
-        </div>
+        <DashboardClientLayout>
+            {children}
+        </DashboardClientLayout>
     )
 }

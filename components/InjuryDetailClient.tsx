@@ -44,19 +44,104 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     // Determine if fields should be read-only
     const readOnly = !canUpdate('injuries')
 
-    // Fetch assessments for this player period
+    // Fetch assessments for this player period (Generic + VALD + Strength + Mobility)
     useEffect(() => {
         const fetchAssessments = async () => {
             if (!injury.player_id) return
-            const { data } = await supabase
+            const endDateString = injury.actual_recovery_date ? new Date(injury.actual_recovery_date).toISOString() : new Date().toISOString()
+            const endDateOnly = endDateString.split('T')[0]
+            const startDateOnly = injury.injury_date.split('T')[0]
+
+            // 1. Fetch Generic assessments
+            const { data: generic } = await supabase
                 .from('assessments')
                 .select('*')
                 .eq('player_id', injury.player_id)
-                .gte('date', injury.injury_date)
-                .lte('date', injury.actual_recovery_date || new Date().toISOString())
+                .gte('date', startDateOnly)
+                .lte('date', endDateString)
                 .order('date', { ascending: false })
 
-            if (data) setAssessments(data)
+            // 2. Fetch VALD Tests
+            const { data: vald } = await supabase
+                .from('vald_tests')
+                .select('*')
+                .eq('player_id', injury.player_id)
+                .gte('test_date', startDateOnly)
+                .lte('test_date', endDateOnly)
+                .order('test_date', { ascending: false })
+
+            // 3. Fetch Strength Assessments
+            const { data: strength } = await supabase
+                .from('strength_assessments')
+                .select('*')
+                .eq('player_id', injury.player_id)
+                .gte('date', startDateOnly)
+                .lte('date', endDateString)
+
+            // 4. Fetch Mobility Assessments
+            const { data: mobility } = await supabase
+                .from('mobility_assessments')
+                .select('*')
+                .eq('player_id', injury.player_id)
+                .gte('assessment_date', startDateOnly)
+                .lte('assessment_date', endDateOnly)
+
+            const formattedAssessments: any[] = []
+
+            if (generic) {
+                formattedAssessments.push(...generic.map((a: any) => ({
+                    title: a.title,
+                    date: a.date,
+                    results: a.results || a.observations,
+                    score: a.score,
+                    type: 'Generic'
+                })))
+            }
+
+            if (vald) {
+                formattedAssessments.push(...vald.map((v: any) => {
+                    const diffValue = v.imbalance_pct !== null && v.imbalance_pct !== undefined ? v.imbalance_pct.toFixed(1) + '%' : '-';
+                    const titleStr = v.device ? `VALD: ${v.movement} (${v.device})` : `VALD: ${v.movement}`;
+                    const resStr = `Izq: ${v.left_value ?? '-'} | Der: ${v.right_value ?? '-'} | Desbalance: ${diffValue}`;
+                    // Simulated score from 0-10 based on symmetry (0% imbalance = 10)
+                    let simulatedScore = undefined;
+                    if (v.imbalance_pct !== null && v.imbalance_pct !== undefined) {
+                        simulatedScore = Math.max(0, Math.min(10, 10 - (Math.abs(v.imbalance_pct) / 2)));
+                        simulatedScore = Number(simulatedScore.toFixed(1));
+                    }
+                    return {
+                        title: titleStr,
+                        date: v.test_date,
+                        results: resStr,
+                        score: simulatedScore,
+                        type: 'VALD'
+                    };
+                }))
+            }
+
+            if (strength) {
+                formattedAssessments.push(...strength.map((s: any) => ({
+                    title: `Fuerza: ${s.exercise}`,
+                    date: s.date,
+                    results: `RM Estimado: ${s.estimated_rm}kg (${s.weight}kg x ${s.reps})`,
+                    score: undefined,
+                    type: 'Strength'
+                })))
+            }
+
+            if (mobility) {
+                formattedAssessments.push(...mobility.map((m: any) => ({
+                    title: `Movilidad General`,
+                    date: m.assessment_date,
+                    results: `Evolución anotada - Tocar puntas: ${m.toe_touch || '-'} | Extensión global: ${m.global_extension || '-'}`,
+                    score: undefined,
+                    type: 'Mobility'
+                })))
+            }
+
+            formattedAssessments.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+
+            setAssessments(formattedAssessments)
         }
         fetchAssessments()
     }, [injury.player_id, injury.injury_date, injury.actual_recovery_date])

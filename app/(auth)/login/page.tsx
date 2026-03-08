@@ -4,294 +4,299 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Trophy, Mail, Lock, Loader2, User, Activity, Shield, Fingerprint } from 'lucide-react'
+import { Trophy, Mail, Lock, Loader2, User, Activity, Shield, Fingerprint, ShieldCheck, KeyRound } from 'lucide-react'
 import { useTrustedDevice } from '@/hooks/useTrustedDevice'
 import { useWebAuthn } from '@/hooks/useWebAuthn'
+import { base64URLToBuffer, bufferToBase64URL } from '@/lib/utils'
+
+type LoginStep = 'credentials' | '2fa' | '2fa_setup_required'
 
 export default function LoginPage() {
+    const [step, setStep] = useState<LoginStep>('credentials')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [twoFACode, setTwoFACode] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(false)
     const [rememberDevice, setRememberDevice] = useState(false)
     const [showBiometric, setShowBiometric] = useState(false)
+    const [hasPasskeys, setHasPasskeys] = useState(false)
+    const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
+
     const router = useRouter()
     const supabase = createClient()
-    const { isDeviceTrusted, trustDevice, checkIfDeviceTrusted, loading: deviceLoading } = useTrustedDevice()
-    const { authenticate: webAuthnLogin, isAvailable: webAuthnAvailable, hasCredentials: webAuthnHasCredentials, loading: webAuthnLoading } = useWebAuthn()
+    const { isDeviceTrusted, trustDevice, checkIfDeviceTrusted } = useTrustedDevice()
+    const { authenticate: webAuthnLogin, loading: webAuthnLoading, authenticate: customWebAuthnVerify, hasCredentials: hasCustomPasskeys } = useWebAuthn()
 
     useEffect(() => {
-        // Show biometric button if:
-        // 1. WebAuthn is available AND
-        // 2. Either we know the user has credentials, OR the device supports conditional mediation (passkeys)
         const checkBiometricAvailability = async () => {
             if (!window.PublicKeyCredential) return
-
-            // Check localStorage flag first (fastest)
             if (localStorage.getItem('medsoccer_has_passkey') === 'true') {
                 setShowBiometric(true)
                 return
             }
-
-            // Check if device supports conditional mediation (platform authenticator)
             try {
                 const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-                if (available) {
-                    setShowBiometric(true)
-                }
-            } catch (e) {
-                // Ignore errors
-            }
+                if (available) setShowBiometric(true)
+            } catch (e) { }
         }
         checkBiometricAvailability()
     }, [])
 
+    const finalizeLogin = async () => {
+        // Set cookie manually call refresh and navigate
+        document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+
+        const { data: { user } } = await supabase.auth.getUser()
+        if (rememberDevice && user) {
+            await trustDevice(user.id)
+        }
+
+        router.push('/')
+        router.refresh()
+    }
+
     const handleWebAuthnLogin = async () => {
         setError(null)
         setLoading(true)
-
         try {
             const result = await webAuthnLogin()
             if (result && result.success) {
-                console.log('✅ Login con WebAuthn exitoso')
-                // WebAuthn logins satisfy the 2FA requirement
-                document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
-                // Save flag for future visits
                 localStorage.setItem('medsoccer_has_passkey', 'true')
-                router.push('/')
-                router.refresh()
+                await finalizeLogin()
             }
         } catch (err: any) {
             console.error('❌ Error en login WebAuthn:', err)
-            // Friendly message if no credentials found or domain mismatch
-            const isDomainError = err.name === 'NotAllowedError' || err.name === 'SecurityError'
-            const isNotFoundError = err.message?.includes('No credentials') || err.message?.includes('404') || err.message?.includes('not found')
-
-            if (isDomainError || isNotFoundError) {
-                setError('No se encontró ninguna Passkey válida para este dominio. Si has cambiado de dirección (ej: de Local a Vercel), inicia sesión con contraseña una vez y registra una nueva Passkey en Ajustes > Seguridad.')
-            } else {
-                setError(err.message || 'Error en la autenticación biométrica')
-            }
-        } finally {
+            setError(err.message || 'Error en la autenticación biométrica')
             setLoading(false)
         }
     }
 
-    const handleLogin = async (e: React.FormEvent) => {
+    const handleCredentialsLogin = async (e: React.FormEvent) => {
         e.preventDefault()
         setError(null)
         setLoading(true)
 
         try {
-            const { data: { user }, error } = await supabase.auth.signInWithPassword({
+            const { data: { user }, error: loginError } = await supabase.auth.signInWithPassword({
                 email,
                 password,
             })
 
-            if (error) throw error
+            if (loginError) throw loginError
 
             if (user) {
-                // Check if user has 2FA enabled (custom or native)
-                const { data: twoFactorData } = await supabase
-                    .from('user_2fa')
-                    .select('enabled')
-                    .eq('user_id', user.id)
-                    .single()
+                const [profileRes, factorsRes, custom2FARes, webAuthnRes] = await Promise.all([
+                    supabase.from('profiles').select('role').eq('id', user.id).single(),
+                    supabase.auth.mfa.listFactors(),
+                    supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
+                    supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
+                ])
 
-                const { data: webAuthnCredentials } = await supabase
-                    .from('webauthn_credentials')
-                    .select('id')
-                    .eq('user_id', user.id)
-                    .limit(1)
+                const profile = profileRes.data
+                const factors = factorsRes.data?.all || []
+                const hasNative = factors.some(f => f.status === 'verified')
+                const hasCustom = !!custom2FARes.data?.enabled
+                const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
 
-                const { data: nativeFactors } = await supabase.auth.mfa.listFactors()
-                const hasNativeMFA = nativeFactors?.all?.some(f => f.status === 'verified')
+                const hasAnyMFA = hasNative || hasCustom || hasWebAuthn
+                const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
+                const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
 
-                const hasAnyMFA = twoFactorData?.enabled || (webAuthnCredentials && webAuthnCredentials.length > 0) || hasNativeMFA
-                console.log('🔍 Estado MFA en Login:', { custom2FA: twoFactorData?.enabled, customWebAuthn: !!webAuthnCredentials?.length, nativeMFA: hasNativeMFA })
-
-                if (hasAnyMFA) {
-                    // Check if device is trusted (async check)
-                    console.log('🔍 Verificando si el dispositivo es confiable...')
-                    const isTrusted = await checkIfDeviceTrusted()
-                    console.log('🔍 Resultado de verificación:', isTrusted)
-
-                    // Check for verification cookie
-                    const isVerified = /2fa_verified=true/.test(document.cookie)
-
-                    if (isTrusted || isVerified) {
-                        // Skip 2FA for trusted device or if already verified in session
-                        console.log('✅ Dispositivo confiable o 2FA ya verificado, saltando 2FA')
-                        router.push('/')
-                        router.refresh()
-                        return
+                if (hasAnyMFA || isSensitiveRole) {
+                    if (!hasAnyMFA && isSensitiveRole) {
+                        setStep('2fa_setup_required')
+                    } else {
+                        setStep('2fa')
+                        setHasPasskeys(hasNative || hasWebAuthn)
                     }
-
-                    console.log('⚠️ Dispositivo no confiable y 2FA no verificado, requiere 2FA')
-
-                    // Store remember device preference for after 2FA
-                    if (rememberDevice) {
-                        console.log('💾 Guardando preferencia para recordar dispositivo después de 2FA')
-                        sessionStorage.setItem('remember_device_after_2fa', 'true')
-                        sessionStorage.setItem('user_id_for_trust', user.id)
-                    }
-
-                    router.push('/verify-2fa')
+                    setLoading(false)
                     return
-                }
-
-                // No 2FA enabled, trust device if requested
-                if (rememberDevice) {
-                    await trustDevice(user.id)
                 }
             }
 
-            router.push('/')
-            router.refresh()
+            await finalizeLogin()
         } catch (err: any) {
             setError(err.message || 'Error al iniciar sesión')
-            setLoading(false) // Only stop loading on error, otherwise keep loading while redirecting
+            setLoading(false)
+        }
+    }
+
+    const handle2FAVerify = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setError(null)
+        setLoading(true)
+        try {
+            const response = await fetch('/api/auth/2fa/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: twoFACode.replace(/\s/g, '') })
+            })
+            const data = await response.json()
+            if (!response.ok) throw new Error(data.error || 'Código incorrecto')
+            await finalizeLogin()
+        } catch (err: any) {
+            setError(err.message || 'Error al verificar código')
+            setLoading(false)
+        }
+    }
+
+    const handlePasskeyVerify = async () => {
+        setIsVerifyingPasskey(true)
+        setError(null)
+        try {
+            const { data: factors } = await supabase.auth.mfa.listFactors()
+            const webauthnFactor = factors?.all.find(f => f.factor_type === 'webauthn' && f.status === 'verified')
+
+            if (webauthnFactor) {
+                const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: webauthnFactor.id })
+                if (challengeError) throw challengeError
+
+                const webauthnChallenge = (challengeData as any).webauthn
+                const publicKey = webauthnChallenge.credential_options.publicKey
+
+                if (typeof publicKey.challenge === 'string') publicKey.challenge = base64URLToBuffer(publicKey.challenge)
+                if (publicKey.allowCredentials) {
+                    publicKey.allowCredentials = publicKey.allowCredentials.map((c: any) => {
+                        if (typeof c.id === 'string') c.id = base64URLToBuffer(c.id)
+                        return c
+                    })
+                }
+
+                const credential = await navigator.credentials.get({ publicKey })
+                if (!credential) throw new Error('No se recibieron credenciales.')
+
+                const verifyResponse = await supabase.auth.mfa.verify({
+                    factorId: webauthnFactor.id,
+                    challengeId: challengeData.id,
+                    webauthn: {
+                        rpId: webauthnChallenge.rpId || location.hostname,
+                        credential_response: {
+                            id: (credential as any).id,
+                            rawId: bufferToBase64URL((credential as any).rawId),
+                            type: (credential as any).type,
+                            response: {
+                                authenticatorData: bufferToBase64URL((credential as any).response.authenticatorData),
+                                clientDataJSON: bufferToBase64URL((credential as any).response.clientDataJSON),
+                                signature: bufferToBase64URL((credential as any).response.signature),
+                                userHandle: (credential as any).response.userHandle ? bufferToBase64URL((credential as any).response.userHandle) : undefined
+                            }
+                        } as any,
+                        type: 'request'
+                    }
+                })
+                if (verifyResponse.error) throw verifyResponse.error
+            } else if (hasCustomPasskeys) {
+                const result = await customWebAuthnVerify()
+                if (!result || !result.success) throw new Error('Error en la autenticación biométrica custom.')
+            }
+            await finalizeLogin()
+        } catch (error: any) {
+            setError(error.name === 'NotAllowedError' ? 'Operación cancelada.' : error.message || 'Error al verificar Passkey')
+        } finally {
+            setIsVerifyingPasskey(false)
         }
     }
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-950 to-slate-900 p-4">
-            {/* Background Pattern */}
             <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10 pointer-events-none" />
 
             <div className="w-full max-w-lg relative animate-fade-in-up">
-                {/* Logo Section */}
                 <div className="flex flex-col items-center mb-10">
                     <img src="/logo.png" alt="MedSoccer Pro" className="h-28 md:h-36 w-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]" />
                     <p className="text-blue-200/60 mt-4 font-black tracking-[0.2em] uppercase text-[10px]">Gestión Integral de Salud Deportiva</p>
                 </div>
 
-                {/* Login Card */}
-                <div className="bg-white/10 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-8 md:p-10 shadow-2xl">
-                    <div className="mb-8">
-                        <h2 className="text-2xl font-bold text-white mb-2">Bienvenido de nuevo</h2>
-                        <p className="text-blue-200/60">Introduce tus credenciales para acceder.</p>
-                    </div>
+                <div className="bg-white/10 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-8 md:p-10 shadow-2xl overflow-hidden min-h-[400px]">
 
-                    <form onSubmit={handleLogin} className="space-y-6">
-                        {error && (
-                            <div className="bg-red-500/10 border border-red-500/20 text-red-200 px-4 py-3 rounded-2xl text-sm flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                                {error}
+                    {step === 'credentials' && (
+                        <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+                            <div className="mb-8 text-center md:text-left">
+                                <h2 className="text-2xl font-bold text-white mb-2">Bienvenido de nuevo</h2>
+                                <p className="text-blue-200/60 text-sm">Introduce tus credenciales para acceder.</p>
                             </div>
-                        )}
 
-                        <div className="space-y-3">
-                            <label htmlFor="email" className="block text-sm font-bold text-blue-100/80 ml-1">
-                                Correo electrónico
-                            </label>
-                            <div className="relative group">
-                                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300 group-focus-within:text-blue-400 transition-colors">
-                                    <Mail className="w-5 h-5" />
+                            <form onSubmit={handleCredentialsLogin} className="space-y-6">
+                                {error && <div className="bg-red-500/10 border border-red-500/20 text-red-200 px-4 py-3 rounded-2xl text-sm flex items-center gap-2 animate-shake"><span className="w-1.5 h-1.5 rounded-full bg-red-400" />{error}</div>}
+
+                                <div className="space-y-3">
+                                    <label htmlFor="email" className="block text-sm font-bold text-blue-100/80 ml-1">Correo electrónico</label>
+                                    <div className="relative group">
+                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300 group-focus-within:text-blue-400 transition-colors"><Mail className="w-5 h-5" /></div>
+                                        <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-blue-200/20 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/10 transition-all font-medium" placeholder="tu@email.com" required />
+                                    </div>
                                 </div>
-                                <input
-                                    id="email"
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-blue-200/20 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/10 transition-all font-medium"
-                                    placeholder="tu@email.com"
-                                    required
-                                />
-                            </div>
-                        </div>
 
-                        <div className="space-y-3">
-                            <label htmlFor="password" className="block text-sm font-bold text-blue-100/80 ml-1">
-                                Contraseña
-                            </label>
-                            <div className="relative group">
-                                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300 group-focus-within:text-blue-400 transition-colors">
-                                    <Lock className="w-5 h-5" />
+                                <div className="space-y-3">
+                                    <label htmlFor="password" className="block text-sm font-bold text-blue-100/80 ml-1">Contraseña</label>
+                                    <div className="relative group">
+                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300 group-focus-within:text-blue-400 transition-colors"><Lock className="w-5 h-5" /></div>
+                                        <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-blue-200/20 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/10 transition-all font-medium" placeholder="••••••••" required />
+                                    </div>
                                 </div>
-                                <input
-                                    id="password"
-                                    type="password"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-blue-200/20 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/10 transition-all font-medium"
-                                    placeholder="••••••••"
-                                    required
-                                />
-                            </div>
-                        </div>
 
-                        {/* Remember Device Checkbox */}
-                        <div className="flex items-center gap-3 px-1">
-                            <input
-                                id="remember-device"
-                                type="checkbox"
-                                checked={rememberDevice}
-                                onChange={(e) => setRememberDevice(e.target.checked)}
-                                className="w-4 h-4 rounded border-white/20 bg-white/5 text-blue-600 focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-0 cursor-pointer"
-                            />
-                            <label
-                                htmlFor="remember-device"
-                                className="text-sm text-blue-100/80 cursor-pointer select-none flex items-center gap-2"
-                            >
-                                <Shield className="w-4 h-4 text-blue-300" />
-                                Recordar este dispositivo (30 días)
-                            </label>
-                        </div>
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3 px-1">
+                                        <input id="remember-device" type="checkbox" checked={rememberDevice} onChange={(e) => setRememberDevice(e.target.checked)} className="w-4 h-4 rounded border-white/20 bg-white/5 text-blue-600 focus:ring-2 focus:ring-blue-500/50 cursor-pointer" />
+                                        <label htmlFor="remember-device" className="text-sm text-blue-100/80 cursor-pointer select-none">Recordar equipo</label>
+                                    </div>
+                                    <Link href="/forgot-password" title="recuperar contraseña" className="text-xs font-bold text-blue-200/40 hover:text-blue-300 transition-colors">¿Olvidaste tu contraseña?</Link>
+                                </div>
 
-                        <div className="flex justify-end px-1">
-                            <Link
-                                href="/forgot-password"
-                                className="text-xs font-bold text-blue-200/40 hover:text-blue-300 transition-colors"
-                            >
-                                ¿Olvidaste tu contraseña?
-                            </Link>
-                        </div>
+                                <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 mt-2">{loading ? <><Loader2 className="w-5 h-5 animate-spin" />Iniciando...</> : 'Iniciar Sesión'}</button>
 
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-900/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
-                        >
-                            {loading && !webAuthnLoading ? (
-                                <>
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                    Iniciando...
-                                </>
-                            ) : (
-                                'Iniciar Sesión'
-                            )}
-                        </button>
-
-                        {/* WebAuthn Login Button - shown if device supports biometrics */}
-                        {showBiometric && (
-                            <button
-                                type="button"
-                                onClick={handleWebAuthnLogin}
-                                disabled={loading}
-                                className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-2xl border border-white/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2 animate-in fade-in duration-500"
-                            >
-                                {webAuthnLoading ? (
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                ) : (
-                                    <Fingerprint className="w-5 h-5 text-blue-400" />
+                                {showBiometric && (
+                                    <button type="button" onClick={handleWebAuthnLogin} disabled={loading} className="w-full bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-2xl border border-white/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 mt-2"><Fingerprint className="w-5 h-5 text-blue-400" />USAR BIOMETRÍA</button>
                                 )}
-                                USAR BIOMETRÍA
-                            </button>
-                        )}
-
-                        <div className="text-center mt-6">
-                            <p className="text-blue-200/60 text-sm">
-                                ¿No tienes cuenta?{' '}
-                                <Link
-                                    href="/register"
-                                    className="text-white font-bold hover:text-blue-300 transition-colors"
-                                >
-                                    Regístrate gratis
-                                </Link>
-                            </p>
+                            </form>
                         </div>
-                    </form>
+                    )}
+
+                    {step === '2fa' && (
+                        <div className="animate-in fade-in slide-in-from-right-4 duration-500 text-center flex flex-col items-center justify-center h-full min-h-[300px]">
+                            <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mb-6 border border-blue-400/30">
+                                <ShieldCheck className="w-8 h-8 text-blue-400" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-white mb-2">Verificación en 2 pasos</h2>
+                            <p className="text-blue-200/60 text-sm mb-8">Introduce el código de tu app de autenticación para continuar.</p>
+
+                            <form onSubmit={handle2FAVerify} className="w-full space-y-6">
+                                {error && <div className="bg-red-500/10 border border-red-500/20 text-red-200 px-4 py-3 rounded-xl text-sm">{error}</div>}
+
+                                <div className="relative group max-w-[240px] mx-auto">
+                                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300"><KeyRound className="w-5 h-5" /></div>
+                                    <input type="text" value={twoFACode} onChange={(e) => setTwoFACode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white text-center text-2xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono" placeholder="000000" maxLength={6} required autoFocus />
+                                </div>
+
+                                <button type="submit" disabled={loading || twoFACode.length !== 6} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verificar e Entrar'}</button>
+
+                                {hasPasskeys && (
+                                    <button type="button" onClick={handlePasskeyVerify} disabled={isVerifyingPasskey} className="w-full bg-white/5 hover:bg-white/10 text-white py-3 rounded-2xl flex items-center justify-center gap-2 text-sm border border-white/10">{isVerifyingPasskey ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fingerprint className="w-4 h-4" />} Usar Biometría</button>
+                                )}
+
+                                <button type="button" onClick={() => setStep('credentials')} className="text-blue-200/40 text-xs hover:text-white mt-4">Volver al inicio</button>
+                            </form>
+                        </div>
+                    )}
+
+                    {step === '2fa_setup_required' && (
+                        <div className="animate-in fade-in slide-in-from-right-4 duration-500 text-center flex flex-col items-center justify-center h-full min-h-[300px]">
+                            <div className="w-20 h-20 bg-blue-500/20 rounded-full flex items-center justify-center mb-6 border border-blue-400/30">
+                                <ShieldCheck className="w-10 h-10 text-blue-400" />
+                            </div>
+                            <h2 className="text-2xl font-black text-white uppercase mb-4">Seguridad Obligatoria</h2>
+                            <p className="text-blue-200/60 text-sm mb-8 px-4">
+                                Como miembro del <span className="text-blue-400 font-bold">Staff Médico</span>, debes configurar la autenticación de dos factores antes de acceder a la plataforma.
+                            </p>
+                            <Link href="/settings/security" className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">Configurar 2FA Ahora</Link>
+                            <button type="button" onClick={() => setStep('credentials')} className="text-blue-200/40 text-xs hover:text-white mt-8">Volver al inicio</button>
+                        </div>
+                    )}
+
+                    <div className="text-center mt-8 pb-2">
+                        <p className="text-blue-200/30 text-xs">Medsoccer Pro Security Layer v1.5</p>
+                    </div>
                 </div>
             </div>
         </div>
