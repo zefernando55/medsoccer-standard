@@ -30,12 +30,21 @@ const METRICS_MAP = [
     { id: 'explosive_efforts', label: 'Explosive Efforts', keywords: ['explosive', 'explosivos'] },
     { id: 'accelerations', label: 'Acc3 (Count)', keywords: ['acc3', 'acc >3', 'aceleraciones', 'accel', 'acceleration', 'band7plus'] },
     { id: 'decelerations', label: 'Dcc3 (Count)', keywords: ['dec3', 'dec >3', 'desaceleraciones', 'decel', 'deceleration', 'band2plus'] },
-    { id: 'hr_max', label: 'HR Max (bpm)', keywords: ['hr max', 'fc max', 'heart rate max', 'maximum heart rate', 'max_heart_rate'] },
-    { id: 'hr_max_percent', label: 'HR Max %', keywords: ['%hr', '%fc', 'heart rate %', 'hr max %', 'heart_rate_max_percent'] },
-    { id: 'red_zone', label: 'Red Zone (mins)', keywords: ['red zone', 'zona roja'] },
+    { id: 'hr_max', label: 'HR Max (bpm)', keywords: ['hr max', 'fc max', 'heart rate max', 'maximum heart rate', 'max_heart_rate', 'fcmax', 'f.c. max'] },
+    { id: 'hr_max_percent', label: 'HR Max %', keywords: ['%hr', '%fc', 'heart rate %', 'hr max %', 'heart_rate_max_percent', '% fc', 'fc max %', 'fcmax%'] },
+    { id: 'red_zone', label: 'Red Zone (mins)', keywords: ['red zone', 'zona roja', 'red_zone', 'zona_roja'] },
     { id: 'running_imbalance', label: 'Running Imbalance (%)', keywords: ['imbalance', 'asimetria', 'desbalance', 'running_imbalance'] },
     { id: 'start_time', label: 'Hora Inicio (HH:MM:SS)', keywords: ['start time', 'hora inicio', 'hora', 'start'] },
 ]
+
+const parseNumber = (val: any) => {
+    if (val === undefined || val === null || val === '') return 0;
+    if (typeof val === 'number') return val;
+    // Replace comma with dot and discard letters or % signs
+    const str = String(val).replace(',', '.').replace(/[^0-9.-]/g, '');
+    const num = parseFloat(str);
+    return isNaN(num) ? 0 : num;
+}
 
 export default function ImportGPSClient() {
     const [step, setStep] = useState(1) // 1: Upload, 2: Map, 3: Preview/Upload
@@ -158,10 +167,10 @@ export default function ImportGPSClient() {
                 const playerId = playersMap[csvName]
 
                 if (playerId) {
-                    let hsrTotal = parseFloat(row[mapping['hsr_total']] || 0)
-                    const hsr21 = parseFloat(row[mapping['hsr_21_24']] || 0)
-                    const hsr24 = parseFloat(row[mapping['hsr_24_28']] || 0)
-                    const hsr28 = parseFloat(row[mapping['hsr_plus_28']] || 0)
+                    let hsrTotal = parseNumber(row[mapping['hsr_total']])
+                    const hsr21 = parseNumber(row[mapping['hsr_21_24']])
+                    const hsr24 = parseNumber(row[mapping['hsr_24_28']])
+                    const hsr28 = parseNumber(row[mapping['hsr_plus_28']])
 
                     if (hsrTotal === 0 && (hsr21 > 0 || hsr24 > 0 || hsr28 > 0)) {
                         hsrTotal = hsr21 + hsr24 + hsr28
@@ -178,23 +187,23 @@ export default function ImportGPSClient() {
                         start_time: startTime,
                         session_type: sessionType,
                         // ... (rest of the fields as before)
-                        total_distance: parseFloat(row[mapping['total_distance']] || 0),
-                        total_distance_min: parseFloat(row[mapping['total_distance_min']] || 0),
-                        max_speed: parseFloat(row[mapping['max_speed']] || 0),
+                        total_distance: parseNumber(row[mapping['total_distance']]),
+                        total_distance_min: parseNumber(row[mapping['total_distance_min']]),
+                        max_speed: parseNumber(row[mapping['max_speed']]),
                         hsr_total: hsrTotal,
                         hsr_21_24: hsr21,
                         hsr_24_28: hsr24,
                         hsr_plus_28: hsr28,
-                        hsr_efforts: parseInt(row[mapping['hsr_efforts']] || 0),
-                        player_load: parseFloat(row[mapping['player_load']] || 0),
-                        hmld: parseFloat(row[mapping['hmld']] || 0),
-                        explosive_efforts: parseInt(row[mapping['explosive_efforts']] || 0),
-                        accelerations: parseInt(row[mapping['accelerations']] || 0),
-                        decelerations: parseInt(row[mapping['decelerations']] || 0),
-                        hr_max: parseInt(row[mapping['hr_max']] || 0),
-                        hr_max_percent: parseFloat(row[mapping['hr_max_percent']] || 0),
-                        red_zone: parseFloat(row[mapping['red_zone']] || 0),
-                        running_imbalance: parseFloat(row[mapping['running_imbalance']] || 0),
+                        hsr_efforts: parseNumber(row[mapping['hsr_efforts']]),
+                        player_load: parseNumber(row[mapping['player_load']]),
+                        hmld: parseNumber(row[mapping['hmld']]),
+                        explosive_efforts: parseNumber(row[mapping['explosive_efforts']]),
+                        accelerations: parseNumber(row[mapping['accelerations']]),
+                        decelerations: parseNumber(row[mapping['decelerations']]),
+                        hr_max: parseNumber(row[mapping['hr_max']]),
+                        hr_max_percent: parseNumber(row[mapping['hr_max_percent']]),
+                        red_zone: parseNumber(row[mapping['red_zone']]),
+                        running_imbalance: parseNumber(row[mapping['running_imbalance']]),
                         organization_id: organizationId
                     }
                 }

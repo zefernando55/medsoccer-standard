@@ -51,7 +51,7 @@ export async function POST() {
         // Determinar qué parámetros pedir a la API
         // Pedimos los mapeados por el usuario + los básicos por defecto
         const defaultParams = [
-            'total_distance', 'heart_rate_max_percent',
+            'total_distance', 'heart_rate_max_percent', 'max_heart_rate', 'red_zone',
             'max_vel', 'velocity_max', 'athlete_max_velocity',
             'meterage_per_minute', 'distance_per_minute',
             'total_player_load', 'player_load',
@@ -61,7 +61,8 @@ export async function POST() {
             'velocity_band4_total_distance', 'velocity_band5_total_distance', 'velocity_band6_total_distance',
             'gen2_acceleration_band7plus_total_effort_count', 'gen2_acceleration_band2plus_total_effort_count',
             'gen2_deceleration_band7plus_total_effort_count',
-            'running_imbalance'
+            'running_imbalance', 'max_heart_rate_percent', 'max_hr_percent', 'percentage_max_heart_rate',
+            '11d5314a-86f1-11e7-97a0-e5a382a19e37' // Max HR (% Max)
         ]
 
         const customParams = Object.values(userMappings).filter(Boolean) as string[]
@@ -101,24 +102,68 @@ export async function POST() {
 
                     // Helper para obtener valor basado en mapeo del usuario o fallback
                     const getMappedVal = (metricId: string, defaults: string[]) => {
-                        const customId = userMappings[metricId]
+                        const customId = userMappings[metricId] ? String(userMappings[metricId]).trim().toLowerCase() : null
+
+                        const safeParse = (v: any) => {
+                            if (v === undefined || v === null || v === '') return 0;
+                            if (typeof v === 'number') return v;
+
+                            // Extraer de Arrays y Objetos
+                            if (Array.isArray(v)) {
+                                if (v.length > 0) v = v[0];
+                                else return 0;
+                            }
+
+                            if (typeof v === 'object' && v !== null) {
+                                if (v.value !== undefined && v.value !== null) v = v.value;
+                                else if (v.total !== undefined && v.total !== null) v = v.total;
+                                else if (v.score !== undefined && v.score !== null) v = v.score;
+                                else {
+                                    // Búsqueda profunda de rescate por si el objeto tiene otra llave
+                                    const firstVal = Object.values(v)[0];
+                                    if (firstVal !== undefined && firstVal !== null) v = firstVal;
+                                    else return 0;
+                                }
+                            }
+
+                            const str = String(v).replace(',', '.').replace(/[^0-9.-]/g, '');
+                            const num = parseFloat(str);
+                            return isNaN(num) ? 0 : num;
+                        }
+
+                        // Catapult a veces devuelve los GUIDs en mayúsculas o minúsculas aleatoriamente
+                        const lowerStat = Object.keys(stat).reduce((acc: any, key) => {
+                            acc[key.toLowerCase()] = stat[key];
+                            return acc;
+                        }, {});
+
                         let val = 0
 
                         // 1. Intentar con customId
-                        if (customId && stat[customId] !== undefined) {
-                            val = Number(stat[customId])
+                        if (customId && lowerStat[customId] !== undefined && lowerStat[customId] !== null) {
+                            val = safeParse(lowerStat[customId])
                         }
 
                         // 2. Si es 0 o null, intentar con defaults
                         if (!val || val === 0) {
                             for (const d of defaults) {
-                                if (stat[d] !== undefined && stat[d] !== null && stat[d] !== 0) {
-                                    val = Number(stat[d])
-                                    break
+                                const dLower = d.toLowerCase();
+                                if (lowerStat[dLower] !== undefined && lowerStat[dLower] !== null) {
+                                    const parsed = safeParse(lowerStat[dLower]);
+                                    if (parsed !== 0) {
+                                        val = parsed;
+                                        break;
+                                    }
                                 }
                             }
                         }
-                        return isNaN(val) ? 0 : val
+
+                        // Si Catapult manda el porcentaje como decimal ej 0.96 en lugar de 96
+                        if (metricId === 'hr_max_percent' && val > 0 && val <= 1) {
+                            val = val * 100;
+                        }
+
+                        return val;
                     }
 
                     // Formatear hora de inicio (HH:MM:SS)
@@ -202,7 +247,7 @@ export async function POST() {
                         red_zone: getMappedVal('red_zone', ['red_zone', 'f67f1fae-3476-11ef-8148-06e64249fcaf']),
                         running_imbalance: getMappedVal('running_imbalance', ['running_imbalance', '350e0f6f-3477-11ef-8148-06e64249fcaf']),
                         hr_max: getMappedVal('hr_max', ['max_heart_rate', 'b8253b86-8484-11e2-97f1-53b3868817d9']),
-                        hr_max_percent: getMappedVal('hr_max_percent', ['heart_rate_max_percent']),
+                        hr_max_percent: getMappedVal('hr_max_percent', ['heart_rate_max_percent', 'max_heart_rate_percent', 'max_hr_percent', 'percentage_max_heart_rate', '11d5314a-86f1-11e7-97a0-e5a382a19e37']),
                         organization_id: config.organization_id,
                         updated_at: new Date().toISOString()
                     }
@@ -224,7 +269,7 @@ export async function POST() {
                 // Deduplicación contra la BASE DE DATOS: Si ya existe una sesión ese día con la misma distancia aproximada, no insertamos duplicado por culpa de la hora/zona horaria
                 const { data: existingSessions } = await supabase
                     .from('external_load')
-                    .select('player_id, date, total_distance, accelerations, hsr_total, start_time')
+                    .select('player_id, date, total_distance, accelerations, hsr_total, start_time, red_zone, hr_max, hr_max_percent')
                     .in('player_id', uniqueLoadEntries.map(e => e.player_id))
                     .in('date', uniqueLoadEntries.map(e => e.date))
 
@@ -255,12 +300,16 @@ export async function POST() {
                     }
 
                     // Si el existente tiene 0 en aceleraciones pero el nuevo tiene datos, lo dejamos pasar para que actualice
-                    if (existing.accelerations === 0 && entry.accelerations > 0) return true;
-                    if (existing.hsr_total === 0 && entry.hsr_total > 0) return true;
+                    if (!existing.accelerations && entry.accelerations > 0) return true;
+                    if (!existing.hsr_total && entry.hsr_total > 0) return true;
+                    if (!existing.red_zone && entry.red_zone > 0) return true;
+                    if (!existing.hr_max && entry.hr_max > 0) return true;
+                    if (!existing.hr_max_percent && entry.hr_max_percent > 0) return true;
 
-                    // Si la distancia del nuevo es mayor que el margen pero parecida, quizás es el mismo corregido.
-                    // Lo dejamos pasar si es una mejora sustancial o una actualización necesaria.
-                    return false;
+                    // Siempre actualizamos si existe. El UPSERT de Supabase es seguro y así garantizamos que
+                    // los valores como fc_max o hr_max_percent que se habían guardado mal como 0 se sobreescriban
+                    // sin importar cuándo hagamos click.
+                    return true;
                 });
 
                 if (finalEntries.length > 0) {
