@@ -649,11 +649,17 @@ export default function MedicalDashboardClient({
                                                                                         })()
                                                                             }
                                                                         </h4>
-                                                                        {item.status && <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${item.status === 'activo' || item.status === 'completed' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>
-                                                                            {item.status}
-                                                                        </span>}
+                                                                        {activeTab === 'injuries' ? (
+                                                                            <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${item.competitive_discharge_date ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>
+                                                                                {item.competitive_discharge_date ? t('injuries.recovered') : t('common.active')}
+                                                                            </span>
+                                                                        ) : item.status ? (
+                                                                            <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${item.status === 'activo' || item.status === 'completed' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}>
+                                                                                {item.status}
+                                                                            </span>
+                                                                        ) : null}
                                                                     </div>
-                                                                    <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground">
+                                                                    <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground flex-wrap">
                                                                         <span className="flex items-center gap-1.5">
                                                                             <Calendar className="w-3.5 h-3.5" />
                                                                             {new Date(item.test_date || item.consultation_date || item.injury_date).toLocaleDateString(t('common.locale_date'), { year: 'numeric', month: 'long', day: 'numeric' })}
@@ -663,6 +669,24 @@ export default function MedicalDashboardClient({
                                                                             <User className="w-3.5 h-3.5" />
                                                                             ID: {item.id.substring(0, 8)}
                                                                         </span>
+                                                                        {activeTab === 'injuries' && (
+                                                                            <>
+                                                                                <div className="w-1 h-1 rounded-full bg-slate-300" />
+                                                                                <span className="flex items-center gap-1.5">
+                                                                                    <Activity className="w-3.5 h-3.5" />
+                                                                                    {Math.floor(((item.competitive_discharge_date ? new Date(item.competitive_discharge_date) : new Date()).getTime() - new Date(item.injury_date).getTime()) / (1000 * 60 * 60 * 24))} {t('injuries.days')}
+                                                                                </span>
+                                                                                {item.competitive_discharge_date && (
+                                                                                    <>
+                                                                                        <div className="w-1 h-1 rounded-full bg-slate-300" />
+                                                                                        <span className="flex items-center gap-1.5 text-emerald-600">
+                                                                                            <Check className="w-3.5 h-3.5" />
+                                                                                            {new Date(item.competitive_discharge_date).toLocaleDateString(t('common.locale_date'), { year: 'numeric', month: 'short', day: 'numeric' })}
+                                                                                        </span>
+                                                                                    </>
+                                                                                )}
+                                                                            </>
+                                                                        )}
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -785,7 +809,11 @@ export default function MedicalDashboardClient({
                                                 <Activity className="w-3 h-3" /> {t('medical.modal.severity_status')}
                                             </p>
                                             <div className="h-14 bg-slate-50 border border-slate-100 rounded-2xl flex items-center px-5 font-bold text-slate-700 uppercase tracking-tight text-sm">
-                                                {selectedDetailItem.severity || selectedDetailItem.status || t('common.pending')}
+                                                {activeTab === 'injuries' ? (
+                                                    selectedDetailItem.competitive_discharge_date ? t('injuries.recovered') : t('common.active')
+                                                ) : (
+                                                    selectedDetailItem.severity || selectedDetailItem.status || t('common.pending')
+                                                )}
                                             </div>
                                         </div>
                                     </div>

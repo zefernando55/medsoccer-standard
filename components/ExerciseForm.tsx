@@ -7,6 +7,8 @@ import { Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useMethodology } from '@/hooks/useMethodology'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { PenTool } from 'lucide-react'
+import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 
 interface ExerciseFormProps {
     onSuccess: () => void
@@ -24,8 +26,10 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
         subtype: '',
         media_url: '',
         material: '',
-        description: ''
+        description: '',
+        tactical_board_data: null as any
     })
+    const [showTactical, setShowTactical] = useState(false)
 
     const supabase = createClient()
     const router = useRouter()
@@ -39,7 +43,8 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                 subtype: initialData.subtype || '',
                 media_url: initialData.media_url || '',
                 material: initialData.material || '',
-                description: initialData.description || ''
+                description: initialData.description || '',
+                tactical_board_data: initialData.tactical_board_data || null
             })
         } else if (exerciseTypes.length > 0 && !formData.type) {
             setFormData(prev => ({
@@ -139,6 +144,20 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                         label="Subir Media"
                     />
                 </div>
+                <div className="flex flex-col gap-2 mt-4 max-w-sm">
+                    <button
+                        type="button"
+                        onClick={() => setShowTactical(true)}
+                        className="btn bg-slate-800 text-white hover:bg-slate-700 flex items-center justify-center gap-2"
+                        disabled={readOnly}
+                    >
+                        <PenTool className="w-4 h-4" />
+                        {formData.tactical_board_data ? 'Editar Diseño Táctico' : 'Dibujar Tarea Interactivamente'}
+                    </button>
+                    {formData.tactical_board_data && (
+                        <p className="text-[10px] text-green-600 font-medium">✓ Diseño táctico guardado</p>
+                    )}
+                </div>
                 <p className="text-[10px] text-muted-foreground mt-2">
                     Puedes subir una imagen (se comprimirá) o pegar una URL de video.
                 </p>
@@ -180,6 +199,42 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                     </button>
                 )}
             </div>
+
+            {/* Tactical Board Modal */}
+            <TacticalBoardModal
+                isOpen={showTactical}
+                onClose={() => setShowTactical(false)}
+                initialData={typeof formData.tactical_board_data === 'string' ? formData.tactical_board_data : JSON.stringify(formData.tactical_board_data || [])}
+                onSave={async (dataStr, imageBase64) => {
+                    // Start saving process
+                    try {
+                        // We could upload base64 image to Supabase Storage, but for now we can just store the base64 or let the user visualize it
+                        // Or better, upload binary to supabase to get a real URI.
+                        const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+                        const buffer = Buffer.from(base64Data, 'base64');
+                        const fileName = `tactical_${Date.now()}.png`;
+
+                        const { data, error } = await supabase.storage
+                            .from('images')
+                            .upload(`exercises/${fileName}`, buffer, {
+                                contentType: 'image/png'
+                            });
+
+                        if (error) throw error;
+
+                        const { data: publicData } = supabase.storage.from('images').getPublicUrl(`exercises/${fileName}`);
+
+                        setFormData({
+                            ...formData,
+                            tactical_board_data: JSON.parse(dataStr),
+                            media_url: publicData.publicUrl
+                        })
+                        setShowTactical(false);
+                    } catch (e: any) {
+                        alert("Error guardando el diseño: " + e.message);
+                    }
+                }}
+            />
         </form>
     )
 }

@@ -7,8 +7,9 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
     Calendar, Clock, Target as TargetIcon, Target, Box, Activity, Eye, X, Users,
     Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
-    Link as LinkIcon, Image as ImageIcon, Copy
+    Link as LinkIcon, Image as ImageIcon, Copy, PenTool
 } from 'lucide-react'
+import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
@@ -1967,6 +1968,10 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
     const [material, setMaterial] = useState('')
     const [description, setDescription] = useState('')
 
+    // Tactical board
+    const [tacticalBoardData, setTacticalBoardData] = useState<any>(null)
+    const [showTactical, setShowTactical] = useState(false)
+
     const [loading, setLoading] = useState(false)
     const supabase = createClient()
 
@@ -1991,6 +1996,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
                 media_url: mediaUrl || photoUrl || null,
+                tactical_board_data: tacticalBoardData,
                 organization_id: organizationId
             }
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
@@ -2003,6 +2009,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             setPhotoUrl('')
             setMaterial('')
             setDescription('')
+            setTacticalBoardData(null)
         } catch (e: any) {
             alert(e.message)
         } finally {
@@ -2049,6 +2056,20 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                         <div>
                             <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.material') || 'Material'}</label>
                             <input value={material} onChange={e => setMaterial(e.target.value)} className="w-full h-10 px-4 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl" placeholder={t('session_form.material_placeholder')} />
+                        </div>
+
+                        <div className="col-span-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowTactical(true)}
+                                className="btn btn-sm bg-slate-800 text-white hover:bg-slate-700 flex items-center justify-center gap-2 px-4 py-2 rounded-xl border-border border"
+                            >
+                                <PenTool className="w-4 h-4" />
+                                {tacticalBoardData ? 'Editar Diseño Táctico' : 'Dibujar Tarea Interactivamente'}
+                            </button>
+                            {tacticalBoardData && (
+                                <p className="text-[10px] text-green-600 font-medium mt-1">✓ Diseño táctico guardado</p>
+                            )}
                         </div>
 
                         <div className="col-span-2">
@@ -2103,6 +2124,34 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                     </div>
                 </div>
             </div>
+            {/* Tactical Board Modal for New Exercise inside Session */}
+            <TacticalBoardModal
+                isOpen={showTactical}
+                onClose={() => setShowTactical(false)}
+                initialData={typeof tacticalBoardData === 'string' ? tacticalBoardData : JSON.stringify(tacticalBoardData || [])}
+                onSave={async (dataStr, imageBase64) => {
+                    try {
+                        const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+                        const buffer = Buffer.from(base64Data, 'base64');
+                        const fileName = `tactical_${Date.now()}.png`;
+
+                        const { data, error } = await supabase.storage
+                            .from('images')
+                            .upload(`exercises/${fileName}`, buffer, {
+                                contentType: 'image/png'
+                            });
+
+                        if (error) throw error;
+                        const { data: publicData } = supabase.storage.from('images').getPublicUrl(`exercises/${fileName}`);
+
+                        setTacticalBoardData(JSON.parse(dataStr));
+                        setPhotoUrl(publicData.publicUrl);
+                        setShowTactical(false);
+                    } catch (e: any) {
+                        alert("Error guardando el diseño: " + e.message);
+                    }
+                }}
+            />
         </div>
     )
 }

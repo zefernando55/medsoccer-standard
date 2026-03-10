@@ -7,8 +7,9 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor, ChevronDown, ChevronUp,
     Calendar, Clock, Target, Box, Activity, Eye, X, Bell, TrendingUp, Flame,
     Scale, Heart, Zap, Gauge, BarChart3, FileText, Printer, Weight, Users,
-    Link as LinkIcon, Image as ImageIcon, Copy
+    Link as LinkIcon, Image as ImageIcon, Copy, PenTool
 } from 'lucide-react'
+import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 import Image from 'next/image'
 import SessionReport from './SessionReport'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
@@ -1386,6 +1387,10 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
     const [material, setMaterial] = useState('')
     const [description, setDescription] = useState('')
 
+    // Tactical board
+    const [tacticalBoardData, setTacticalBoardData] = useState<any>(null)
+    const [showTactical, setShowTactical] = useState(false)
+
     const [loading, setLoading] = useState(false)
     const supabase = createClient()
 
@@ -1410,6 +1415,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                 description: description || t('session_form.desc_default') || 'Creado desde sesión',
                 material: material,
                 media_url: mediaUrl || photoUrl || null,
+                tactical_board_data: tacticalBoardData,
                 organization_id: organizationId
             }
 
@@ -1424,6 +1430,7 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             setPhotoUrl('')
             setMaterial('')
             setDescription('')
+            setTacticalBoardData(null)
         } catch (e: any) {
             alert(e.message)
         } finally {
@@ -1473,6 +1480,20 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                         </div>
 
                         <div className="col-span-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowTactical(true)}
+                                className="btn btn-sm bg-slate-800 text-white hover:bg-slate-700 flex items-center justify-center gap-2"
+                            >
+                                <PenTool className="w-4 h-4" />
+                                {tacticalBoardData ? 'Editar Diseño Táctico' : 'Dibujar Tarea Interactivamente'}
+                            </button>
+                            {tacticalBoardData && (
+                                <p className="text-[10px] text-green-600 font-medium mt-1">✓ Diseño táctico guardado</p>
+                            )}
+                        </div>
+
+                        <div className="col-span-2">
                             <label className="text-xs font-bold mb-1.5 block opacity-60">{t('session_form.photo_video_file')}</label>
                             <div className="flex flex-col md:flex-row items-center gap-4 p-4 bg-slate-50 dark:bg-zinc-800 rounded-2xl border border-border">
                                 <ImageUploader
@@ -1517,6 +1538,34 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                     </div>
                 </div>
             </div>
+            {/* Tactical Board Modal for New Exercise inside Session */}
+            <TacticalBoardModal
+                isOpen={showTactical}
+                onClose={() => setShowTactical(false)}
+                initialData={typeof tacticalBoardData === 'string' ? tacticalBoardData : JSON.stringify(tacticalBoardData || [])}
+                onSave={async (dataStr, imageBase64) => {
+                    try {
+                        const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+                        const buffer = Buffer.from(base64Data, 'base64');
+                        const fileName = `tactical_${Date.now()}.png`;
+
+                        const { data, error } = await supabase.storage
+                            .from('images')
+                            .upload(`exercises/${fileName}`, buffer, {
+                                contentType: 'image/png'
+                            });
+
+                        if (error) throw error;
+                        const { data: publicData } = supabase.storage.from('images').getPublicUrl(`exercises/${fileName}`);
+
+                        setTacticalBoardData(JSON.parse(dataStr));
+                        setPhotoUrl(publicData.publicUrl);
+                        setShowTactical(false);
+                    } catch (e: any) {
+                        alert("Error guardando el diseño: " + e.message);
+                    }
+                }}
+            />
         </div>
     )
 }
