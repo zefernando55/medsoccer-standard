@@ -428,10 +428,17 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         if (!e.target.files || e.target.files.length === 0) return
 
         const file = e.target.files[0]
+
+        // Límite de Supabase Free Plan es 50MB
+        const MAX_SIZE = 50 * 1024 * 1024;
+        if (file.size > MAX_SIZE) {
+            alert(t('common.file_too_large' as any) || `El archivo es demasiado grande (${(file.size / 1024 / 1024).toFixed(1)}MB). El tamaño máximo permitido es 50MB.`);
+            // Limpiar el input para que pueda volver a elegir
+            e.target.value = '';
+            return;
+        }
+
         const isImage = file.type.startsWith('image')
-        const fileExt = file.name.split('.').pop()
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
-        const filePath = `${target}/${injury.id}/${fileName}`
 
         setUploading(true)
         try {
@@ -442,10 +449,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 fileToUpload = await compressImage(file) as File
             }
 
+            const fileExt = fileToUpload.name.split('.').pop()
+            const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+            const filePath = `${target}/${injury.id}/${fileName}`
+
             const { error: uploadError } = await supabase.storage
                 .from('injury-media')
                 .upload(filePath, fileToUpload, {
-                    contentType: file.type,
+                    contentType: fileToUpload.type,
                     cacheControl: '3600',
                     upsert: false
                 })
@@ -461,7 +472,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 setFormData((prev: any) => ({ ...prev, video_analysis_url: publicUrl }))
             } else {
                 const type = isImage ? 'image' : 'video'
-                const newFile = { url: publicUrl, type, name: file.name, date: new Date().toISOString() }
+                const newFile = { url: publicUrl, type, name: fileToUpload.name, date: new Date().toISOString() }
                 setFormData((prev: any) => ({
                     ...prev,
                     diagnostic_files: [...prev.diagnostic_files, newFile]
@@ -1001,19 +1012,38 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 <div className="injury-card p-6 shadow-sm rounded-xl border border-border space-y-4">
                     <div className="flex justify-between items-center">
                         <h3 className="font-bold text-blue-900">Video Análisis</h3>
-                        <label className="w-8 h-8 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors cursor-pointer" title="Adjuntar video">
+                        <label className="w-8 h-8 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors cursor-pointer" title="Adjuntar archivo">
                             <Plus className="w-5 h-5" />
-                            <input type="file" accept="video/*" className="hidden" onChange={(e) => handleFileUpload(e, 'video_analysis')} disabled={uploading || readOnly} />
+                            <input type="file" accept="video/*,image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'video_analysis')} disabled={uploading || readOnly} />
                         </label>
                     </div>
 
                     <div className="aspect-video bg-[#0f172a] rounded-lg overflow-hidden relative group">
                         {formData.video_analysis_url ? (
                             <>
-                                <video src={formData.video_analysis_url} className="w-full h-full object-cover" controls />
-                                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {formData.video_analysis_url.toLowerCase().match(/\.(webp|jpeg|jpg|gif|png)$/) ? (
+                                    <img src={formData.video_analysis_url} className="w-full h-full object-contain" alt="Video Analysis / Screenshot" />
+                                ) : (
+                                    <video src={formData.video_analysis_url} className="w-full h-full object-cover" controls />
+                                )}
+                                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+                                    {!readOnly && (
+                                        <button
+                                            onClick={() => {
+                                                if (!confirm('¿Eliminar este archivo?')) return;
+                                                setFormData((prev: any) => ({ ...prev, video_analysis_url: '' }));
+                                            }}
+                                            className="bg-red-500/80 hover:bg-red-600 text-white p-2 rounded-full backdrop-blur-sm transition-colors shadow-sm"
+                                            title="Eliminar archivo"
+                                        >
+                                            <Trash2 className="w-5 h-5" />
+                                        </button>
+                                    )}
                                     <button
-                                        onClick={() => setModalContent({ url: formData.video_analysis_url, type: 'video' })}
+                                        onClick={() => setModalContent({ 
+                                            url: formData.video_analysis_url, 
+                                            type: formData.video_analysis_url.toLowerCase().match(/\.(webp|jpeg|jpg|gif|png)$/) ? 'image' : 'video' 
+                                        })}
                                         className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-sm"
                                     >
                                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
@@ -1027,7 +1057,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                 ) : (
                                     <>
                                         <svg className="w-8 h-8 mb-2 opacity-30" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                                        <span className="text-xs">Sin video asignado</span>
+                                        <span className="text-xs text-center px-4">Sin archivo adjunto<br/>(Admite Video o Imagen)</span>
                                     </>
                                 )}
                             </div>
