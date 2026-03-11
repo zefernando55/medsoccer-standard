@@ -10,7 +10,8 @@ export async function compressImage(file: File) {
         maxSizeMB: 0.5, // Aumentamos un poco el límite
         maxWidthOrHeight: 1200,
         useWebWorker: false, // Desactivamos web workers por errores de codificación
-        initialQuality: 0.8
+        initialQuality: 0.8,
+        fileType: file.type // IMPORTANTE: Mantiene el formato original (ej. image/png)
     };
 
     try {

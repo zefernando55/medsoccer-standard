@@ -444,7 +444,11 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             const { error: uploadError } = await supabase.storage
                 .from('injury-media')
-                .upload(filePath, fileToUpload)
+                .upload(filePath, fileToUpload, {
+                    contentType: file.type,
+                    cacheControl: '3600',
+                    upsert: false
+                })
 
             if (uploadError) throw uploadError
 
@@ -1060,10 +1064,27 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path></svg>
                                     </button>
 
-                                    <div className="absolute top-2 right-2 pointer-events-auto">
+                                    <div className="absolute top-2 right-2 flex gap-2 pointer-events-auto">
+                                        {!readOnly && (
+                                            <button
+                                                onClick={() => {
+                                                    if (!confirm('¿Eliminar esta prueba diagnóstica?')) return;
+                                                    setFormData((prev: any) => ({
+                                                        ...prev,
+                                                        diagnostic_files: prev.diagnostic_files.filter((_: any, idx: number) => idx !== diagIndex)
+                                                    }));
+                                                    setDiagIndex(prev => Math.max(0, prev - 1));
+                                                }}
+                                                className="bg-red-500/80 hover:bg-red-600 text-white p-2 rounded-full backdrop-blur-sm transition-colors shadow-sm"
+                                                title="Eliminar prueba diagnóstica"
+                                            >
+                                                <Trash2 className="w-5 h-5" />
+                                            </button>
+                                        )}
                                         <button
                                             onClick={() => setModalContent({ url: currentDiag.url, type: currentDiag.type })}
-                                            className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-sm"
+                                            className="bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-sm transition-colors shadow-sm"
+                                            title="Ver en pantalla completa"
                                         >
                                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
                                         </button>
