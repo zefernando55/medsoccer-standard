@@ -42,6 +42,9 @@
   "exclude": [
     "node_modules",
     "supabase",
-    "mobile"
+    "mobile",
+    "scripts",
+    "tests",
+    "vitest.config.ts"
   ]
 }

@@ -105,10 +105,10 @@ export default defineConfig({
   /* Servidor de desarrollo local para CI */
   webServer: process.env.CI
     ? {
-        command: 'npm run build && npm run start',
+        command: 'npm run start',
         url: BASE_URL,
-        reuseExistingServer: false,
-        timeout: 180_000,
+        reuseExistingServer: true,
+        timeout: 60_000,
         env: {
           NODE_ENV: 'production',
         },
