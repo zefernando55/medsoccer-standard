@@ -23,52 +23,46 @@ setup('autenticar como admin', async ({ page }) => {
   await page.goto('/login')
   await page.waitForLoadState('networkidle')
   
-  // Rellenar formulario de login con selectores robustos
-  const emailInput = page.locator('input[type="email"], input[name="email"], #email').first()
-  const passwordInput = page.locator('input[type="password"], input[name="password"], #password').first()
+  // Usar IDs exactos del código fuente (app/(auth)/login/page.tsx)
+  const emailInput = page.locator('#email')
+  const passwordInput = page.locator('#password')
+  const submitBtn = page.locator('button[type="submit"]')
 
   await expect(emailInput).toBeVisible({ timeout: 15_000 })
   await emailInput.fill(email)
   await passwordInput.fill(password)
-
-  // Pulsar botón de entrar
-  const submitBtn = page.locator('button[type="submit"], button:has-text("Entrar"), button:has-text("Iniciar sesión"), button:has-text("Login")').first()
   await submitBtn.click()
 
-  // --- DEBUG / RESILIENCIA ---
-  // Definimos locators para posibles mensajes de error
-  const loginError = page.locator('.error, [role="alert"]')
-  const genericErrorText = page.getByText(/incorrecta|inválida|error|failed/i)
-  
+  // --- MONITOREO DE RESULTADO ---
   try {
-    // Esperamos a que la URL cambie (ya no sea /login)
-    await page.waitForURL(url => !url.pathname.includes('/login'), { 
-      timeout: 20_000,
-      waitUntil: 'networkidle' 
-    })
-  } catch (e) {
-    // Si falla por timeout, comprobamos si hay un error visible en la web
-    const isVisibleError = await loginError.isVisible()
-    const isVisibleText = await genericErrorText.isVisible()
+    // Esperamos a que la navegación ocurra o cambie la UI
+    await Promise.race([
+      page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 20_000 }),
+      page.waitForSelector('text=/Verificación|código|2-pasos|MFA/i', { timeout: 20_000 })
+    ])
+
+    const currentUrl = page.url()
     
-    if (isVisibleError || isVisibleText) {
-      const errorText = isVisibleError ? await loginError.innerText() : await genericErrorText.innerText()
-      throw new Error(`Login fallido en CI. Error visible en pantalla: "${errorText}". Revisa los secrets de GitHub (TEST_ADMIN_EMAIL/PASSWORD).`)
+    // CASO A: Requiere 2FA (bloqueante para CI simple)
+    if (currentUrl.includes('/login') && (await page.getByText(/Verificación/i).isVisible())) {
+      throw new Error('EL LOGIN REQUIERE 2FA. La cuenta de test tiene un rol "sensible" o 2FA activo. Para el CI, usa una cuenta sin 2FA obligatorio.')
     }
-    throw e
+
+    // CASO B: Redirección exitosa (Dashboard o Home)
+    if (!currentUrl.includes('/login')) {
+      // Éxito. Guardar estado.
+      await page.context().storageState({ path: ADMIN_FILE })
+      return
+    }
+
+  } catch (e: any) {
+    // Si hay error, buscamos el mensaje en la pantalla
+    // El div de error no tiene .error ni role=alert, lo buscamos por estilo/texto
+    const errorMsg = page.locator('div.text-red-200, div:has-text("Error")').first()
+    if (await errorMsg.isVisible()) {
+      const txt = await errorMsg.innerText()
+      throw new Error(`Login Fallido. Error en pantalla: "${txt}". URL Actual: ${page.url()}`)
+    }
+    throw new Error(`Timeout en Login. URL Actual: ${page.url()}. Error orginal: ${e.message}`)
   }
-
-  // Guardar el estado de autenticación
-  await page.context().storageState({ path: ADMIN_FILE })
-
-  // Si hay 2FA custom, manejar cookie
-  const twoFaPage = page.url().includes('/verify-2fa')
-  if (twoFaPage) {
-    // En CI, asumimos que la cuenta de test NO tiene 2FA habilitado
-    // de lo contrario, usar el código TOTP desde TEST_TOTP_SECRET
-    await page.waitForURL(url => !url.pathname.includes('/verify-2fa'), { timeout: 15_000 })
-  }
-
-  // Guardar el estado de autenticación
-  await page.context().storageState({ path: ADMIN_FILE })
 })
