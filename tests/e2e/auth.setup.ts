@@ -36,8 +36,9 @@ setup('autenticar como admin', async ({ page }) => {
   await submitBtn.click()
 
   // --- DEBUG / RESILIENCIA ---
-  // Esperamos o la redirección o un mensaje de error
-  const loginError = page.locator('.error, [role="alert"], text=/incorrecta|inválida|error/i')
+  // Definimos locators para posibles mensajes de error
+  const loginError = page.locator('.error, [role="alert"]')
+  const genericErrorText = page.getByText(/incorrecta|inválida|error|failed/i)
   
   try {
     // Esperamos a que la URL cambie (ya no sea /login)
@@ -47,8 +48,11 @@ setup('autenticar como admin', async ({ page }) => {
     })
   } catch (e) {
     // Si falla por timeout, comprobamos si hay un error visible en la web
-    if (await loginError.isVisible()) {
-      const errorText = await loginError.innerText()
+    const isVisibleError = await loginError.isVisible()
+    const isVisibleText = await genericErrorText.isVisible()
+    
+    if (isVisibleError || isVisibleText) {
+      const errorText = isVisibleError ? await loginError.innerText() : await genericErrorText.innerText()
       throw new Error(`Login fallido en CI. Error visible en pantalla: "${errorText}". Revisa los secrets de GitHub (TEST_ADMIN_EMAIL/PASSWORD).`)
     }
     throw e
