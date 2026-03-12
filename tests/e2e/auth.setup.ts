@@ -22,20 +22,40 @@ setup('autenticar como admin', async ({ page }) => {
 
   await page.goto('/login')
   await page.waitForLoadState('networkidle')
-  await expect(page).toHaveURL(/login/)
-
+  
   // Rellenar formulario de login con selectores robustos
-  // (El form usa input[type=email], no <label> estándar)
-  const emailInput = page.locator('input[type="email"], input[name="email"], input[id*="email" i], input[placeholder*="email" i], input[autocomplete="email"]').first()
-  const passwordInput = page.locator('input[type="password"], input[name="password"], input[id*="password" i]').first()
+  const emailInput = page.locator('input[type="email"], input[name="email"], #email').first()
+  const passwordInput = page.locator('input[type="password"], input[name="password"], #password').first()
 
-  await emailInput.waitFor({ timeout: 15_000 })
+  await expect(emailInput).toBeVisible({ timeout: 15_000 })
   await emailInput.fill(email)
   await passwordInput.fill(password)
-  await page.getByRole('button', { name: /entrar|sign in|login|iniciar/i }).click()
 
-  // Esperar a que la sesión se establezca (Supabase redirige a /)
-  await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 30_000 })
+  // Pulsar botón de entrar
+  const submitBtn = page.locator('button[type="submit"], button:has-text("Entrar"), button:has-text("Iniciar sesión"), button:has-text("Login")').first()
+  await submitBtn.click()
+
+  // --- DEBUG / RESILIENCIA ---
+  // Esperamos o la redirección o un mensaje de error
+  const loginError = page.locator('.error, [role="alert"], text=/incorrecta|inválida|error/i')
+  
+  try {
+    // Esperamos a que la URL cambie (ya no sea /login)
+    await page.waitForURL(url => !url.pathname.includes('/login'), { 
+      timeout: 20_000,
+      waitUntil: 'networkidle' 
+    })
+  } catch (e) {
+    // Si falla por timeout, comprobamos si hay un error visible en la web
+    if (await loginError.isVisible()) {
+      const errorText = await loginError.innerText()
+      throw new Error(`Login fallido en CI. Error visible en pantalla: "${errorText}". Revisa los secrets de GitHub (TEST_ADMIN_EMAIL/PASSWORD).`)
+    }
+    throw e
+  }
+
+  // Guardar el estado de autenticación
+  await page.context().storageState({ path: ADMIN_FILE })
 
   // Si hay 2FA custom, manejar cookie
   const twoFaPage = page.url().includes('/verify-2fa')
