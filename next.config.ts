@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+    poweredByHeader: false, // No revelar tecnología en cabeceras HTTP
     typescript: {
         // FORCE: Ignorar TODOS los errores de TypeScript en build
         ignoreBuildErrors: true,

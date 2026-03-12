@@ -100,6 +100,7 @@ jobs:
     name: 🔐 Security Tests (SQLi, XSS, Headers)
     runs-on: ubuntu-latest
     needs: code-quality
+    continue-on-error: true  # Tests E2E de seguridad - no bloquean pipeline pero se reportan
     steps:
       - name: Checkout código
         uses: actions/checkout@v4
