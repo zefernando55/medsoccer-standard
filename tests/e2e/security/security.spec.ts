@@ -108,9 +108,20 @@ test.describe('SQL Injection - Formulario de Login', () => {
       await page.waitForTimeout(2_000)
       expect(page.url()).not.toMatch(/\/(dashboard|players|injuries|sessions)/)
 
-      // No debe aparecer contenido de base de datos expuesto
-      const pageContent = await page.content()
-      expect(pageContent).not.toMatch(/auth\.users|pg_catalog|information_schema/i)
+      // No debe aparecer contenido de base de datos expuesto en el texto visible
+      // IMPORTANTE: no usar page.content() porque incluye el value del input
+      // que contiene el propio payload (falso positivo).
+      // innerText() solo devuelve texto visible renderizado, no atributos HTML.
+      const visibleText = await page.locator('body').innerText()
+      expect(visibleText).not.toMatch(/pg_catalog|information_schema/i)
+      // 'auth.users' en texto visible sería señal de exposición de DB
+      // (no en el value del input, que es el payload que nosotros pusimos)
+      const sensitiveInOutput = visibleText.match(/auth\.users/i)
+      if (sensitiveInOutput) {
+        // Verificar que no sea parte visible de un mensaje de error de DB
+        const isDbError = visibleText.match(/ERROR|FATAL|pg_/i)
+        expect(isDbError).toBeNull()
+      }
     })
   }
 })

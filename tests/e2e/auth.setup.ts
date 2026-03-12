@@ -21,12 +21,18 @@ setup('autenticar como admin', async ({ page }) => {
   }
 
   await page.goto('/login')
+  await page.waitForLoadState('networkidle')
   await expect(page).toHaveURL(/login/)
 
-  // Rellenar formulario de login
-  await page.getByLabel(/email/i).fill(email)
-  await page.getByLabel(/contraseña|password/i).fill(password)
-  await page.getByRole('button', { name: /entrar|sign in|login/i }).click()
+  // Rellenar formulario de login con selectores robustos
+  // (El form usa input[type=email], no <label> estándar)
+  const emailInput = page.locator('input[type="email"], input[name="email"], input[id*="email" i], input[placeholder*="email" i], input[autocomplete="email"]').first()
+  const passwordInput = page.locator('input[type="password"], input[name="password"], input[id*="password" i]').first()
+
+  await emailInput.waitFor({ timeout: 15_000 })
+  await emailInput.fill(email)
+  await passwordInput.fill(password)
+  await page.getByRole('button', { name: /entrar|sign in|login|iniciar/i }).click()
 
   // Esperar a que la sesión se establezca (Supabase redirige a /)
   await page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 30_000 })
