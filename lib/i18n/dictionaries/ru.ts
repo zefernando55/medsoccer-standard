@@ -2340,7 +2340,17 @@ export const ru: Dictionary = {
         physical_status: 'Предварительное физическое и психическое состояние',
         rpe_training: 'RPE Тренировки',
         incident: 'Инцидент',
-        medical_alert: 'Медицинская Тревога'
+        medical_alert: 'Медицинская Тревога',
+        link_session: 'Связать с Сессией',
+        generic_session: 'Общий (без конкретной сессии)',
+        effort: 'Уровень Нагрузки',
+        very_light: 'Очень Лёгкий',
+        light_moderate: 'Лёгкий / Умеренный',
+        hard: 'Тяжёлый',
+        max: 'Максимальный',
+        notes_optional: 'Дополнительные комментарии к сессии...',
+        saving: 'Сохранение...',
+        register_effort: 'Записать Нагрузку',
     },
     plans: {
         basic: 'Базовый',

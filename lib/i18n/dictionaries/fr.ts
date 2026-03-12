@@ -2340,7 +2340,17 @@ export const fr: Dictionary = {
         physical_status: 'État physique et mental préalable',
         rpe_training: 'RPE Entraînement',
         incident: 'Incident',
-        medical_alert: 'Alerte Médicale'
+        medical_alert: 'Alerte Médicale',
+        link_session: 'Lier à une Session',
+        generic_session: 'Générique (sans session spécifique)',
+        effort: 'Niveau d\'Effort',
+        very_light: 'Très Léger',
+        light_moderate: 'Léger / Modéré',
+        hard: 'Difficile',
+        max: 'Maximum',
+        notes_optional: 'Commentaires optionnels sur la session...',
+        saving: 'Enregistrement...',
+        register_effort: 'Enregistrer l\'Effort',
     },
     plans: {
         basic: 'Basique',
