@@ -5,7 +5,13 @@ import { Stage, Layer, Rect, Circle, Text, Image as KonvaImage, Line, Arrow, Arc
 import useImage from 'use-image';
 import { v4 as uuidv4 } from 'uuid';
 import { ASSETS, BoardElement, DraggableItemType } from './types';
-import { MousePointer2, Move, Type, Trash, Undo2, ArrowRight, Save, X, Upload } from 'lucide-react';
+import {
+    Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
+    Calendar, Clock, Target as TargetIcon, Target, Box, Activity, Eye, X, Users,
+    Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
+    Link as LinkIcon, Image as ImageIcon, Copy, PenTool, MousePointer2, Move, ArrowRight, Undo2, Trash, Save, Upload
+} from 'lucide-react'
+;
 
 interface TacticalBoardProps {
     initialData?: string; // JSON string
@@ -70,9 +76,10 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
     const assetFileInputRef = useRef<HTMLInputElement>(null);
 
     const [elements, setElements] = useState<BoardElement[]>([]);
+    const [history, setHistory] = useState<BoardElement[][]>([]);
     const [customAssets, setCustomAssets] = useState<{ id: string, src: string }[]>([]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [drawingMode, setDrawingMode] = useState<'move' | 'arrow' | 'dashed'>('move');
+    const [drawingMode, setDrawingMode] = useState<'move' | 'arrow' | 'dashed' | 'arrow_straight' | 'dashed_straight'>('move');
 
     const [fieldBackground, setFieldBackground] = useState<string>('full');
 
@@ -212,6 +219,9 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
 
         if (isBg) {
             setSelectedId(null);
+            if (trRef.current) {
+                trRef.current.nodes([]);
+            }
         }
 
         if (drawingMode !== 'move') {
@@ -226,40 +236,59 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
 
         const stage = e.target.getStage();
         const point = stage.getPointerPosition();
-        setCurrentLine(prev => [...prev, point.x, point.y]);
+        
+        if (drawingMode === 'arrow_straight' || drawingMode === 'dashed_straight') {
+            setCurrentLine([currentLine[0], currentLine[1], point.x, point.y]);
+        } else {
+            setCurrentLine(prev => [...prev, point.x, point.y]);
+        }
     };
 
     const handleStageMouseUp = () => {
-        if (isDrawing.current && currentLine.length > 2) {
+        if (isDrawing.current && currentLine.length >= 4) {
             const newEl: BoardElement = {
                 id: uuidv4(),
-                type: drawingMode === 'dashed' ? 'line' : 'arrow',
+                type: (drawingMode === 'dashed' || drawingMode === 'dashed_straight') ? 'line' : 'arrow',
                 x: 0,
                 y: 0,
                 points: currentLine
             };
+            setHistory([...history, elements]);
             setElements([...elements, newEl]);
         }
         isDrawing.current = false;
         setCurrentLine([]);
     };
 
+    const undo = useCallback(() => {
+        if (history.length > 0) {
+            const prev = history[history.length - 1];
+            setElements(prev);
+            setHistory(history.slice(0, -1));
+            setSelectedId(null);
+        }
+    }, [history]);
+
     const deleteSelected = useCallback(() => {
         if (selectedId) {
+            setHistory([...history, elements]);
             setElements(els => els.filter(el => el.id !== selectedId));
             setSelectedId(null);
         }
-    }, [selectedId]);
+    }, [selectedId, elements, history]);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Backspace' || e.key === 'Delete') {
                 deleteSelected();
+            } else if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+                e.preventDefault();
+                undo();
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [deleteSelected]);
+    }, [deleteSelected, undo]);
 
     const saveBoard = () => {
         if (!stageRef.current) return;
@@ -269,12 +298,6 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
             const dataUri = stageRef.current.toDataURL({ pixelRatio: 2 });
             onSave(dataStr, dataUri);
         }, 100);
-    };
-
-    const CustomBgRenderer = ({ src }: { src: string }) => {
-        const [img] = useImage(src);
-        if (!img) return null;
-        return <KonvaImage image={img} width={800} height={500} />;
     };
 
     return (
@@ -348,7 +371,7 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                     <div>
                         <h3 className="text-[10px] uppercase text-slate-500 font-bold mb-2 flex justify-between items-center">
                             Propios
-                            <button onClick={() => assetFileInputRef.current?.click()} className="text-blue-400 hover:text-blue-300" title="Añadir Imagen">
+                            <button type="button" onClick={() => assetFileInputRef.current?.click()} className="text-blue-400 hover:text-blue-300" title="Añadir Imagen">
                                 <Upload size={14} />
                             </button>
                         </h3>
@@ -357,6 +380,7 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                             {customAssets.map(asset => (
                                 <div key={asset.id} className="p-1 bg-slate-700/50 rounded cursor-grab flex items-center justify-center hover:bg-slate-600 w-12 h-12 relative group" draggable onDragStart={(e) => handleDragStart(e as any, `custom:${asset.id}` as any)} title="Material Personalizado">
                                     <button
+                                        type="button"
                                         className="absolute -top-1 -right-1 bg-red-600 rounded-full p-0.5 opacity-0 group-hover:opacity-100 hidden group-hover:block"
                                         onClick={() => setCustomAssets(customAssets.filter(a => a.id !== asset.id))}
                                     >
@@ -396,6 +420,7 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                 )}
                             </select>
                             <button
+                                type="button"
                                 onClick={() => bgFileInputRef.current?.click()}
                                 className="bg-slate-700 hover:bg-slate-600 text-slate-300 p-2 rounded flex items-center justify-center"
                                 title="Subir Fondo Propio"
@@ -403,30 +428,53 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                 <Upload size={18} />
                             </button>
                         </div>
-                        <div className="flex gap-2 bg-slate-900/50 p-1 rounded-lg ml-2">
+                        <div className="flex gap-1 bg-slate-900/50 p-1 rounded-lg ml-2">
                             <button
+                                type="button"
                                 onClick={() => setDrawingMode('move')}
-                                className={`p-2 rounded flex items-center gap-1 text-sm ${drawingMode === 'move' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'move' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                title="Seleccionar y mover"
                             >
-                                <MousePointer2 size={16} /> Selección
+                                <MousePointer2 size={14} /> Selección
                             </button>
                             <button
+                                type="button"
                                 onClick={() => setDrawingMode('arrow')}
-                                className={`p-2 rounded flex items-center gap-1 text-sm ${drawingMode === 'arrow' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'arrow' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                title="Dibujo a pulso con flecha"
                             >
-                                <ArrowRight size={16} /> Pase (Flecha)
+                                <ArrowRight size={14} /> Pase (Libre)
                             </button>
                             <button
-                                onClick={() => setDrawingMode('dashed')}
-                                className={`p-2 rounded flex items-center gap-1 text-sm ${drawingMode === 'dashed' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                type="button"
+                                onClick={() => setDrawingMode('arrow_straight')}
+                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'arrow_straight' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                title="Flecha recta"
                             >
-                                <Move size={16} /> Carrera (Puntos)
+                                <ArrowRight size={14} className="rotate-[-45deg]" /> Pase (Recto)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setDrawingMode('dashed')}
+                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'dashed' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                title="Desplazamiento a pulso"
+                            >
+                                <Move size={14} /> Desplaz. (Libre)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setDrawingMode('dashed_straight')}
+                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'dashed_straight' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                title="Desplazamiento recto"
+                            >
+                                <Move size={14} className="rotate-[-45deg]" /> Desplaz. (Recto)
                             </button>
                         </div>
                     </div>
 
                     <div className="flex gap-2">
                         <button
+                            type="button"
                             onClick={deleteSelected}
                             disabled={!selectedId}
                             className="p-2 rounded bg-red-900/40 text-red-100 hover:bg-red-800/60 disabled:opacity-50 flex items-center gap-1 text-sm"
@@ -435,12 +483,16 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                             <Trash size={16} /> Borrar
                         </button>
                         <button
-                            onClick={() => setElements([])}
-                            className="p-2 rounded bg-slate-700 hover:bg-slate-600 flex items-center gap-1 text-sm"
+                            type="button"
+                            onClick={undo}
+                            disabled={history.length === 0}
+                            className="p-2 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1 text-sm"
+                            title="Deshacer (Ctrl+Z)"
                         >
-                            <Undo2 size={16} /> Limpiar
+                            <Undo2 size={16} /> Deshacer
                         </button>
                         <button
+                            type="button"
                             onClick={saveBoard}
                             className="p-2 px-4 rounded bg-blue-600 hover:bg-blue-500 font-bold flex items-center gap-1 text-sm text-white shadow-lg shadow-blue-500/20"
                         >
@@ -466,8 +518,8 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                             {/* Background Layer (Field) */}
                             <Layer name="bgLayer">
                                 <Rect width={800} height={500} fill={FIELD_COLOR} />
-                                {/* Watermark */}
-                                <Text text="Medsoccer Pro" x={30} y={30} fill="rgba(255,255,255,0.25)" fontSize={22} fontStyle="bold" listening={false} />
+                                 {/* Watermark */}
+                                <Text text="Medsoccer Pro" x={20} y={470} fill="rgba(255,255,255,0.15)" fontSize={14} fontStyle="bold italic" listening={false} />
 
                                 {fieldBackground === 'full' && (
                                     <>
@@ -489,17 +541,17 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                     <>
                                         <Rect x={20} y={20} width={760} height={460} stroke={FIELD_STROKE} strokeWidth={2} />
                                         {/* Penalty Box */}
-                                        <Rect x={180} y={20} width={440} height={150} stroke={FIELD_STROKE} strokeWidth={2} />
+                                        <Rect x={180} y={330} width={440} height={150} stroke={FIELD_STROKE} strokeWidth={2} />
                                         {/* Goal Area */}
-                                        <Rect x={300} y={20} width={200} height={60} stroke={FIELD_STROKE} strokeWidth={2} />
+                                        <Rect x={300} y={420} width={200} height={60} stroke={FIELD_STROKE} strokeWidth={2} />
                                         {/* Penalty Spot */}
-                                        <Circle x={400} y={130} radius={4} fill={FIELD_STROKE} />
+                                        <Circle x={400} y={370} radius={4} fill={FIELD_STROKE} />
                                         {/* Goal */}
-                                        <Rect x={360} y={5} width={80} height={15} stroke={FIELD_STROKE} strokeWidth={2} />
+                                        <Rect x={360} y={480} width={80} height={15} stroke={FIELD_STROKE} strokeWidth={2} />
                                         {/* Penalty Arc */}
-                                        <Arc x={400} y={130} innerRadius={80} outerRadius={80} angle={118} rotation={31} stroke={FIELD_STROKE} strokeWidth={2} />
+                                        <Arc x={400} y={370} innerRadius={80} outerRadius={80} angle={118} rotation={211} stroke={FIELD_STROKE} strokeWidth={2} />
                                         {/* Center Circle (bottom edge) */}
-                                        <Arc x={400} y={480} innerRadius={80} outerRadius={80} angle={180} rotation={180} stroke={FIELD_STROKE} strokeWidth={2} />
+                                        <Arc x={400} y={20} innerRadius={80} outerRadius={80} angle={180} rotation={0} stroke={FIELD_STROKE} strokeWidth={2} />
                                     </>
                                 )}
                                 {fieldBackground !== 'full' && fieldBackground !== 'half' && fieldBackground !== 'plain' && (
@@ -510,15 +562,16 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                             {/* Elements Layer */}
                             <Layer>
                                 {/* User Drawn Lines */}
-                                {elements.filter(el => el.type === 'line' || el.type === 'arrow').map(el => (
-                                    el.type === 'arrow' ? (
+                                {elements.filter(el => el.type === 'line' || el.type === 'arrow').map(el => {
+                                    const tension = (el.points && el.points.length <= 4) ? 0 : 0.3;
+                                    return el.type === 'arrow' ? (
                                         <Arrow
                                             key={el.id}
                                             points={el.points || []}
                                             stroke={selectedId === el.id ? 'yellow' : 'white'}
                                             strokeWidth={3}
                                             fill={selectedId === el.id ? 'yellow' : 'white'}
-                                            tension={0.3}
+                                            tension={tension}
                                             pointerLength={10}
                                             pointerWidth={10}
                                             onClick={() => setSelectedId(el.id)}
@@ -531,19 +584,19 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                             stroke={selectedId === el.id ? 'yellow' : 'rgba(255,255,255,0.8)'}
                                             strokeWidth={3}
                                             dash={[10, 5]}
-                                            tension={0.3}
+                                            tension={tension}
                                             onClick={() => setSelectedId(el.id)}
                                             onTap={() => setSelectedId(el.id)}
                                         />
-                                    )
-                                ))}
+                                    );
+                                })}
 
                                 {/* Current drawing line */}
-                                {isDrawing.current && currentLine.length > 0 && drawingMode === 'arrow' && (
-                                    <Arrow points={currentLine} stroke="white" strokeWidth={3} fill="white" tension={0.3} pointerLength={10} pointerWidth={10} />
+                                {isDrawing.current && currentLine.length > 0 && (drawingMode === 'arrow' || drawingMode === 'arrow_straight') && (
+                                    <Arrow points={currentLine} stroke="white" strokeWidth={3} fill="white" tension={drawingMode === 'arrow' ? 0.3 : 0} pointerLength={10} pointerWidth={10} />
                                 )}
-                                {isDrawing.current && currentLine.length > 0 && drawingMode === 'dashed' && (
-                                    <Line points={currentLine} stroke="rgba(255,255,255,0.8)" strokeWidth={3} dash={[10, 5]} tension={0.3} />
+                                {isDrawing.current && currentLine.length > 0 && (drawingMode === 'dashed' || drawingMode === 'dashed_straight') && (
+                                    <Line points={currentLine} stroke="rgba(255,255,255,0.8)" strokeWidth={3} dash={[10, 5]} tension={drawingMode === 'dashed' ? 0.3 : 0} />
                                 )}
 
                                 {/* Objects & Players */}

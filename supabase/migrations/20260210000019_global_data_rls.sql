@@ -15,16 +15,14 @@ AS $$
 DECLARE
     v_target_user_id UUID;
     v_uid UUID;
-    v_my_email TEXT;
     v_my_role TEXT;
 BEGIN
     v_uid := auth.uid();
     
-    -- Check Authorization
-    SELECT email INTO v_my_email FROM auth.users WHERE id = v_uid;
+    -- Check Authorization: solo por rol, nunca por email hardcodeado
     SELECT role INTO v_my_role FROM public.profiles WHERE id = v_uid;
 
-    IF v_my_email != 'zefernando55@gmail.com' AND v_my_role NOT IN ('admin', 'superadmin') THEN
+    IF v_my_role NOT IN ('admin', 'superadmin') THEN
         RAISE EXCEPTION 'Access Denied';
     END IF;
 
@@ -84,8 +82,6 @@ BEGIN
                 FOR ALL
                 USING (
                     (SELECT role FROM public.profiles WHERE id = auth.uid()) = ''superadmin''
-                    OR
-                    (SELECT email FROM auth.users WHERE id = auth.uid()) = ''zefernando55@gmail.com''
                 );
             ', t, t, t, t);
         END IF;

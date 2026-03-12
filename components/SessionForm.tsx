@@ -532,8 +532,11 @@ export default function SessionForm({
         setLoading(true)
 
         try {
-            if (type === 'readaptation' && !selectedPlayerId) throw new Error(t('session_form.error_select_player'))
-            if (type === 'prevention' && selectedPlayerIds.length === 0) throw new Error(t('session_form.error_select_players'))
+            // No validar jugador si estamos en medio de la creación de un ejercicio (evita error en pizarra táctica)
+            if (!isNewExerciseModalOpen) {
+                if (type === 'readaptation' && !selectedPlayerId) throw new Error(t('session_form.error_select_player'))
+                if (type === 'prevention' && selectedPlayerIds.length === 0) throw new Error(t('session_form.error_select_players'))
+            }
 
             // Combine exercises
             let finalExercises: Exercise[] = []
