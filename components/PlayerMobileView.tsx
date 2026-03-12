@@ -171,7 +171,7 @@ export default function PlayerMobileView({
                                 {isMounted ? new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) : '...'}
                             </p>
                             <h1 className="text-3xl font-black text-foreground tracking-tight">
-                                {t('mobile.home.welcome', { name: player.name.split(' ')[0].toUpperCase() })}
+                                {t('home.welcome', { name: player.name.split(' ')[0].toUpperCase() })}
                             </h1>
                         </div>
                         <div className="w-14 h-14 rounded-3xl overflow-hidden border-2 border-white dark:border-zinc-800 shadow-xl">
@@ -204,10 +204,10 @@ export default function PlayerMobileView({
                                     </div>
                                     <div className="text-left">
                                         <h3 className="font-black text-lg tracking-tight">
-                                            {wellnessDone ? t('mobile.home.wellness_completed') : t('mobile.home.log_wellness')}
+                                            {wellnessDone ? t('home.wellness_completed') : t('home.log_wellness')}
                                         </h3>
                                         <p className="text-[10px] font-bold uppercase tracking-widest opacity-60 mt-0.5">
-                                            {wellnessDone ? t('mobile.home.thanks_report') : t('mobile.home.physical_status')}
+                                            {wellnessDone ? t('home.thanks_report') : t('home.physical_status')}
                                         </p>
                                     </div>
                                 </div>
@@ -224,7 +224,7 @@ export default function PlayerMobileView({
                                 <div className="p-3 bg-purple-600 text-white rounded-2xl">
                                     <Dumbbell className="w-5 h-5" />
                                 </div>
-                                <span className="text-xs font-black uppercase tracking-widest text-purple-700 dark:text-purple-400">{t('mobile.home.rpe_training')}</span>
+                                <span className="text-xs font-black uppercase tracking-widest text-purple-700 dark:text-purple-400">{t('home.rpe_training')}</span>
                             </button>
                             <button
                                 onClick={() => setShowIncident(true)}
@@ -233,7 +233,7 @@ export default function PlayerMobileView({
                                 <div className="p-3 bg-red-600 text-white rounded-2xl">
                                     <AlertTriangle className="w-5 h-5" />
                                 </div>
-                                <span className="text-xs font-black uppercase tracking-widest text-red-700 dark:text-red-400">{t('mobile.home.incident')}</span>
+                                <span className="text-xs font-black uppercase tracking-widest text-red-700 dark:text-red-400">{t('home.incident')}</span>
                             </button>
                         </section>
 
@@ -241,7 +241,7 @@ export default function PlayerMobileView({
                         <section className="space-y-6">
                             <div className="flex justify-between items-end px-2">
                                 <h2 className="font-black text-xs uppercase tracking-widest text-muted-foreground">
-                                    {isInjured ? t('mobile.home.recovery_plan') : t('mobile.home.todays_agenda')}
+                                    {isInjured ? t('home.recovery_plan') : t('home.todays_agenda')}
                                 </h2>
                                 <CalendarIcon className="w-4 h-4 text-muted-foreground/40" />
                             </div>
@@ -251,7 +251,7 @@ export default function PlayerMobileView({
                                 <div className="p-8 rounded-[2.5rem] bg-rose-50 border border-rose-100 dark:bg-rose-900/10 dark:border-rose-950 shadow-sm space-y-6">
                                     <div className="flex items-center gap-3 pb-4 border-b border-rose-200/30 dark:border-rose-800/20">
                                         <div className="px-3 py-1 bg-rose-600 text-white text-[10px] font-black rounded-lg uppercase tracking-[0.2em]">
-                                            {t('mobile.home.treatments')}
+                                            {t('home.treatments')}
                                         </div>
                                     </div>
                                     <div className="space-y-4">
@@ -262,7 +262,7 @@ export default function PlayerMobileView({
                                                 </div>
                                                 <div className="flex-1">
                                                     <p className="text-[10px] font-black text-rose-600/60 dark:text-rose-400/60 uppercase tracking-widest">
-                                                        {tRec.treatment_time || '10:00'} AM - {t('mobile.home.treatments')}
+                                                        {tRec.treatment_time || '10:00'} AM - {t('home.treatments')}
                                                     </p>
                                                     <h4 className="font-bold text-foreground">
                                                         {tRec.technique || 'Fisioterapia'} con {tRec.staff?.last_name || 'Fisio'}
@@ -280,7 +280,7 @@ export default function PlayerMobileView({
                                 <div className="p-8 rounded-[2.5rem] bg-orange-50 border border-orange-100 dark:bg-orange-900/10 dark:border-orange-950 shadow-sm space-y-6">
                                     <div className="flex items-center gap-3 pb-4 border-orange-200/30 dark:border-orange-800/20">
                                         <div className="px-3 py-1 bg-orange-600 text-white text-[10px] font-black rounded-lg uppercase tracking-[0.2em]">
-                                            {t('mobile.home.readaptation')}
+                                            {t('home.readaptation')}
                                         </div>
                                     </div>
                                     <div className="space-y-4">
@@ -291,7 +291,7 @@ export default function PlayerMobileView({
                                                 </div>
                                                 <div className="flex-1">
                                                     <p className="text-[10px] font-black text-orange-600/60 dark:text-orange-400/60 uppercase tracking-widest">
-                                                        {s.session_time || '11:00'} AM - {t('mobile.home.readaptation')}
+                                                        {s.session_time || '11:00'} AM - {t('home.readaptation')}
                                                     </p>
                                                     <h4 className="font-bold text-foreground">
                                                         {s.objective || 'Sesión Funcional'}
@@ -309,7 +309,7 @@ export default function PlayerMobileView({
                                 <div className="p-8 rounded-[2.5rem] bg-indigo-50 border border-indigo-100 dark:bg-indigo-900/10 dark:border-indigo-950 shadow-sm space-y-6">
                                     <div className="flex items-center gap-3 pb-4 border-b border-indigo-200/30 dark:border-indigo-800/20">
                                         <div className="px-3 py-1 bg-indigo-600 text-white text-[10px] font-black rounded-lg uppercase tracking-[0.2em]">
-                                            {t('mobile.home.prevention')}
+                                            {t('home.prevention')}
                                         </div>
                                     </div>
                                     <div className="space-y-4">
@@ -324,14 +324,14 @@ export default function PlayerMobileView({
                                                 </div>
                                                 <div className="flex-1">
                                                     <p className="text-[10px] font-black text-indigo-600/60 dark:text-indigo-400/60 uppercase tracking-widest">
-                                                        {s.session_time || '11:00'} AM - {t('mobile.home.prevention')}
+                                                        {s.session_time || '11:00'} AM - {t('home.prevention')}
                                                     </p>
                                                     <h4 className="font-bold text-foreground">
                                                         {s.objective || 'Rutina Prevención'}
                                                     </h4>
                                                 </div>
                                                 <div className="px-3 py-1.5 bg-indigo-600 text-white text-[8px] font-black rounded-xl uppercase tracking-widest shadow-lg shadow-indigo-600/20">
-                                                    {t('mobile.home.view_routine')}
+                                                    {t('home.view_routine')}
                                                 </div>
                                             </div>
                                         ))}
@@ -342,7 +342,7 @@ export default function PlayerMobileView({
                             {/* Empty State */}
                             {todayTreatments.length === 0 && todaySessions.length === 0 && (
                                 <div className="p-8 rounded-[2.5rem] bg-gray-50 border border-gray-100 dark:bg-zinc-900/50 dark:border-zinc-800 text-center">
-                                    <p className="text-sm font-bold text-gray-400">{t('mobile.home.all_clear')}</p>
+                                    <p className="text-sm font-bold text-gray-400">{t('home.all_clear')}</p>
                                 </div>
                             )}
                         </section>
@@ -351,9 +351,9 @@ export default function PlayerMobileView({
                         <section className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 p-8 rounded-[2.5rem] shadow-sm flex items-center justify-between">
                             <div>
                                 <div className="mb-2">
-                                    <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">{t('mobile.home.yesterday_load')}</p>
+                                    <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">{t('home.yesterday_load')}</p>
                                     <h3 className="text-2xl font-black">
-                                        {yesterdayLoad > 800 ? t('mobile.home.max_effort') : yesterdayLoad > 400 ? t('mobile.home.high_load') : t('mobile.home.light_load')}
+                                        {yesterdayLoad > 800 ? t('home.max_effort') : yesterdayLoad > 400 ? t('home.high_load') : t('home.light_load')}
                                     </h3>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -369,7 +369,7 @@ export default function PlayerMobileView({
                                     <Clock className="w-6 h-6 text-blue-500" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black text-zinc-500 uppercase">{t('mobile.home.duration')}</p>
+                                    <p className="text-[10px] font-black text-zinc-500 uppercase">{t('home.duration')}</p>
                                     <p className="font-black text-lg">{yesterdayDuration} MIN</p>
                                 </div>
                             </div>
@@ -449,7 +449,7 @@ export default function PlayerMobileView({
                             <div className="space-y-6">
                                 {/* Select Session */}
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black uppercase text-gray-400 tracking-widest ml-1">{t('mobile.home.link_session')}</label>
+                                    <label className="text-xs font-black uppercase text-gray-400 tracking-widest ml-1">{t('home.link_session')}</label>
                                     <select
                                         className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 text-sm font-bold p-4 rounded-2xl outline-none"
                                         value={rpeData.sessionId}
@@ -463,7 +463,7 @@ export default function PlayerMobileView({
                                             });
                                         }}
                                     >
-                                        <option value="">{t('mobile.home.generic_session')}</option>
+                                        <option value="">{t('home.generic_session')}</option>
                                         {/* Deduplicate sessions for dropdown by ID to be safe, though usually unique by ID. 
                                                 If duplicates exist with different IDs but same content, we might want to filter? 
                                                 User complained about 'repeated records'. 
@@ -477,7 +477,7 @@ export default function PlayerMobileView({
                                             }, {})
                                         ).map((s: any) => (
                                             <option key={s.id} value={s.id}>
-                                                {s.rpe ? '✓ ' : ''}{s.session_time || '??:??'} - {typeof s.objective === 'string' ? s.objective : (s.session_type === 'readaptation' ? t('mobile.home.readaptation') : t('mobile.home.prevention'))}
+                                                {s.rpe ? '✓ ' : ''}{s.session_time || '??:??'} - {typeof s.objective === 'string' ? s.objective : (s.session_type === 'readaptation' ? t('home.readaptation') : t('home.prevention'))}
                                             </option>
                                         ))}
                                     </select>
@@ -486,7 +486,7 @@ export default function PlayerMobileView({
                                 {/* Slider */}
                                 <div className="space-y-4 pt-4">
                                     <div className="flex justify-between items-end">
-                                        <label className="text-xs font-black uppercase text-gray-400 tracking-widest ml-1">{t('mobile.home.effort')}</label>
+                                        <label className="text-xs font-black uppercase text-gray-400 tracking-widest ml-1">{t('home.effort')}</label>
                                         <span className="text-3xl font-black text-purple-600 dark:text-purple-400">{rpeData.value}</span>
                                     </div>
                                     <input
@@ -499,17 +499,17 @@ export default function PlayerMobileView({
                                         onChange={(e) => setRpeData({ ...rpeData, value: parseFloat(e.target.value) })}
                                     />
                                     <div className="flex justify-between text-[10px] uppercase font-black text-gray-300 tracking-widest">
-                                        <span>{t('mobile.home.very_light')}</span>
-                                        <span>{t('mobile.home.light_moderate')}</span>
-                                        <span>{t('mobile.home.hard')}</span>
-                                        <span>{t('mobile.home.max')}</span>
+                                        <span>{t('home.very_light')}</span>
+                                        <span>{t('home.light_moderate')}</span>
+                                        <span>{t('home.hard')}</span>
+                                        <span>{t('home.max')}</span>
                                     </div>
                                 </div>
 
                                 {/* Notes */}
                                 <div className="space-y-2">
                                     <textarea
-                                        placeholder={t('mobile.home.notes_optional')}
+                                        placeholder={t('home.notes_optional')}
                                         className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 text-sm p-4 rounded-2xl outline-none min-h-[100px]"
                                         value={rpeData.notes}
                                         onChange={(e) => setRpeData({ ...rpeData, notes: e.target.value })}
@@ -521,7 +521,7 @@ export default function PlayerMobileView({
                                     disabled={submitting}
                                     className="w-full py-4 bg-purple-600 active:bg-purple-700 text-white font-black rounded-[2rem] shadow-xl shadow-purple-600/20 active:scale-95 transition-all flex justify-center items-center gap-2"
                                 >
-                                    {submitting ? t('mobile.home.saving') : t('mobile.home.register_effort')}
+                                    {submitting ? t('home.saving') : t('home.register_effort')}
                                 </button>
                             </div>
                         </div>

@@ -2351,7 +2351,17 @@ export const es = {
         physical_status: 'Estado físico y mental previo',
         rpe_training: 'RPE Entreno',
         incident: 'Incidencia',
-        medical_alert: 'Alerta Médica'
+        medical_alert: 'Alerta Médica',
+        link_session: 'Vincular a Sesión',
+        generic_session: 'Genérico (sin sesión específica)',
+        effort: 'Nivel de Esfuerzo',
+        very_light: 'Muy Suave',
+        light_moderate: 'Suave / Moderado',
+        hard: 'Duro',
+        max: 'Máximo',
+        notes_optional: 'Observaciones opcionales sobre la sesión...',
+        saving: 'Guardando...',
+        register_effort: 'Registrar Esfuerzo',
     },
     plans: {
         basic: 'Básico',

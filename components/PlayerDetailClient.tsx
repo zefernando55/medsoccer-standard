@@ -967,7 +967,7 @@ export default function PlayerDetailClient({
                         {valdTests.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-3xl border border-dashed border-border text-muted-foreground shadow-sm">
                                 <Activity className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                                <p className="font-medium text-sm">{t('players.vald.no_data') || 'Sin datos de VALD disponibles'}</p>
+                                <p className="font-medium text-sm">{t('vald.no_data') || 'Sin datos de VALD disponibles'}</p>
                             </div>
                         ) : (
                             <div className="space-y-8">
@@ -1212,11 +1212,11 @@ export default function PlayerDetailClient({
                                             <thead>
                                                 <tr className="bg-muted/10 text-muted-foreground uppercase font-black border-b border-border">
                                                     <th className="p-5 font-black tracking-widest">{t('common.date')}</th>
-                                                    <th className="p-5 font-black tracking-widest">{t('players.vald.test_type')}</th>
-                                                    <th className="p-5 font-black tracking-widest">{t('players.vald.device')}</th>
+                                                    <th className="p-5 font-black tracking-widest">{t('vald.test_type')}</th>
+                                                    <th className="p-5 font-black tracking-widest">{t('vald.device')}</th>
                                                     <th className="p-5 font-black tracking-widest">L</th>
                                                     <th className="p-5 font-black tracking-widest">R</th>
-                                                    <th className="p-5 font-black tracking-widest text-center">{t('players.vald.asymmetry')}</th>
+                                                    <th className="p-5 font-black tracking-widest text-center">{t('vald.asymmetry')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border">
