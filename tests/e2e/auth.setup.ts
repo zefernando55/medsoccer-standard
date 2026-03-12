@@ -35,30 +35,34 @@ setup('autenticar como admin', async ({ page }) => {
 
   // --- MONITOREO DE RESULTADO ---
   try {
-    // Esperamos a que la navegación ocurra o cambie la UI
+    // Esperamos a que la navegación ocurra o aparezca algún texto de cambio de estado
     await Promise.race([
-      page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 20_000 }),
-      page.waitForSelector('text=/Verificación|código|2-pasos|MFA/i', { timeout: 20_000 })
+      page.waitForURL(url => !url.pathname.includes('/login'), { timeout: 25_000 }),
+      page.waitForSelector('text=/Verificación|código|2-pasos|MFA|Seguridad Obligatoria/i', { timeout: 25_000 })
     ])
 
     const currentUrl = page.url()
+    const pageContent = await page.locator('body').innerText()
     
-    // CASO A: Requiere 2FA (bloqueante para CI simple)
-    if (currentUrl.includes('/login') && (await page.getByText(/Verificación/i).isVisible())) {
-      throw new Error('EL LOGIN REQUIERE 2FA. La cuenta de test tiene un rol "sensible" o 2FA activo. Para el CI, usa una cuenta sin 2FA obligatorio.')
+    // CASO A: Requiere configuración de 2FA (bloqueante para CI)
+    if (pageContent.includes('Seguridad Obligatoria')) {
+      throw new Error('EL LOGIN REQUIERE CONFIGURAR 2FA. Esta cuenta de admin tiene 2FA obligatorio por su rol. Para el CI, usa un rol no sensible o desactiva la obligatoriedad de MFA en el código para este entorno.')
     }
 
-    // CASO B: Redirección exitosa (Dashboard o Home)
+    // CASO B: Requiere código de 2FA
+    if (pageContent.match(/Verificación|código/i) && currentUrl.includes('/login')) {
+      throw new Error('EL LOGIN PIDE CÓDIGO 2FA. La cuenta tiene MFA activo. No se puede automatizar sin el secreto TOTP.')
+    }
+
+    // CASO C: Redirección exitosa
     if (!currentUrl.includes('/login')) {
-      // Éxito. Guardar estado.
       await page.context().storageState({ path: ADMIN_FILE })
       return
     }
 
   } catch (e: any) {
     // Si hay error, buscamos el mensaje en la pantalla
-    // El div de error no tiene .error ni role=alert, lo buscamos por estilo/texto
-    const errorMsg = page.locator('div.text-red-200, div:has-text("Error")').first()
+    const errorMsg = page.locator('div.text-red-200, div:has-text("Error"), .animate-shake').first()
     if (await errorMsg.isVisible()) {
       const txt = await errorMsg.innerText()
       throw new Error(`Login Fallido. Error en pantalla: "${txt}". URL Actual: ${page.url()}`)
