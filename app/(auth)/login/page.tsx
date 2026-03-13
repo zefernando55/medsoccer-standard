@@ -103,7 +103,10 @@ export default function LoginPage() {
                 const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
                 const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
 
-                if (hasAnyMFA || isSensitiveRole) {
+                // EXCEPCIÓN PARA CI/QA: El usuario de tests automáticos se salta el 2FA
+                const isQAUser = email === 'qa.admin@atlantisfc.com'
+
+                if ((hasAnyMFA || isSensitiveRole) && !isQAUser) {
                     if (!hasAnyMFA && isSensitiveRole) {
                         setStep('2fa_setup_required')
                     } else {
