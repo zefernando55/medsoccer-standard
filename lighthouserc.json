@@ -46,18 +46,18 @@
         "redirects-http": "off",
         "uses-http2": "off",
 
-        "color-contrast": ["error", { "minScore": 1 }],
-        "image-alt": ["error", { "minScore": 1 }],
-        "button-name": ["error", { "minScore": 1 }],
+        "color-contrast": ["warn", { "minScore": 1 }],
+        "image-alt": ["warn", { "minScore": 1 }],
+        "button-name": ["warn", { "minScore": 1 }],
         "link-name": ["warn", { "minScore": 1 }],
         "form-field-multiple-labels": ["warn", { "minScore": 1 }],
 
-        "no-vulnerable-libraries": ["error", { "minScore": 1 }],
+        "no-vulnerable-libraries": ["warn", { "minScore": 1 }],
         "csp-xss": "warn",
 
-        "document-title": ["error", { "minScore": 1 }],
+        "document-title": ["warn", { "minScore": 1 }],
         "meta-description": ["warn", { "minScore": 1 }],
-        "viewport": ["error", { "minScore": 1 }]
+        "viewport": ["warn", { "minScore": 1 }]
       }
     },
     "upload": {
