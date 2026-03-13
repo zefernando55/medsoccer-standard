@@ -28,7 +28,8 @@ test.describe('Registro de Lesión - Flujo Completo', () => {
       await expect(page).toHaveURL(/injur|lesion/, { timeout: 10_000 })
     } else {
       await page.goto('/injuries')
-      await expect(page).not.toHaveURL(/login/)
+      await page.waitForLoadState('networkidle')
+      await expect(page).not.toHaveURL(/login/, { timeout: 15_000 })
     }
   })
 

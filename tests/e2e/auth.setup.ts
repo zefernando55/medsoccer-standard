@@ -56,6 +56,9 @@ setup('autenticar como admin', async ({ page }) => {
 
     // CASO C: Redirección exitosa
     if (!currentUrl.includes('/login')) {
+      // Pequeña espera para asegurar que las cookies se asienten 
+      await page.waitForTimeout(2000)
+      // Guardar estado.
       await page.context().storageState({ path: ADMIN_FILE })
       return
     }

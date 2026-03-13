@@ -2,6 +2,18 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
     poweredByHeader: false, // No revelar tecnología en cabeceras HTTP
+    async headers() {
+        return [
+            {
+                source: '/(.*)',
+                headers: [
+                    { key: 'X-Content-Type-Options', value: 'nosniff' },
+                    { key: 'X-Frame-Options', value: 'DENY' },
+                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
+                ],
+            },
+        ]
+    },
     typescript: {
         // FORCE: Ignorar TODOS los errores de TypeScript en build
         ignoreBuildErrors: true,
