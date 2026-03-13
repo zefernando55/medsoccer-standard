@@ -21,7 +21,7 @@ setup('autenticar como admin', async ({ page }) => {
   }
 
   await page.goto('/login')
-  await page.waitForLoadState('networkidle')
+  await page.waitForLoadState('load')
   
   // Usar IDs exactos del código fuente (app/(auth)/login/page.tsx)
   const emailInput = page.locator('#email')

@@ -28,7 +28,7 @@ test.describe('Registro de Lesión - Flujo Completo', () => {
       await expect(page).toHaveURL(/injur|lesion/, { timeout: 10_000 })
     } else {
       await page.goto('/injuries')
-      await page.waitForLoadState('networkidle')
+      await page.waitForLoadState('load')
       await expect(page).not.toHaveURL(/login/, { timeout: 15_000 })
     }
   })
@@ -114,7 +114,7 @@ test.describe('Registro de Lesión - Flujo Completo', () => {
 
   test('los datos de lesiones mostrados NO contienen datos de otra organización', async ({ page }) => {
     await page.goto('/injuries')
-    await page.waitForLoadState('networkidle')
+    await page.waitForLoadState('load')
 
     // Verificar que el contenido de la página no contiene el nombre de
     // otra organización de prueba conocida (test de aislamiento básico)
@@ -159,7 +159,7 @@ test.describe('Visualización de Gráficos de Lesiones', () => {
 
   test('gráficos no exponen datos crudos en el HTML (información sensible)', async ({ page }) => {
     await page.goto('/injuries')
-    await page.waitForLoadState('networkidle')
+    await page.waitForLoadState('load')
 
     const pageSource = await page.content()
 

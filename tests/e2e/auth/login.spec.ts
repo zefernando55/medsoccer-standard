@@ -75,7 +75,7 @@ test.describe('Autenticación - Login', () => {
     
     test('logout limpia la sesión y redirige a /login', async ({ page, context }) => {
       await page.goto('/')
-      await page.waitForLoadState('networkidle')
+      await page.waitForLoadState('load')
 
       // Buscar botón de logout en el sidebar o menú
       const logoutBtn = page.locator('button:has-text("Salir"), button:has-text("Cerrar sesión"), [data-testid="logout-btn"]').first()

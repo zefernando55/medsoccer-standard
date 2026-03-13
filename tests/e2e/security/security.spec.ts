@@ -84,7 +84,7 @@ test.describe('SQL Injection - Formulario de Login', () => {
   for (const payload of SQL_INJECTION_PAYLOADS) {
     test(`SQLi en campo email: ${payload.substring(0, 30)}...`, async ({ page }) => {
       await page.goto('/login')
-      await page.waitForLoadState('networkidle')
+      await page.waitForLoadState('load')
 
       // Selector robusto compatible con el formulario real de la app
       const emailField = page.locator(EMAIL_SELECTOR).first()
@@ -130,7 +130,7 @@ test.describe('SQL Injection - Formulario de Login', () => {
 test.describe('XSS - Formulario de Login', () => {
   test('campo de email sanitiza payloads XSS', async ({ page }) => {
     await page.goto('/login')
-    await page.waitForLoadState('networkidle')
+    await page.waitForLoadState('load')
 
     // Escuchar diálogos (alert, confirm, prompt)
     let alertTriggered = false
