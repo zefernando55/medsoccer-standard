@@ -37,10 +37,10 @@ export async function POST(request: NextRequest) {
         // Detect rpID and origin from request
         const host = request.headers.get('host') || 'localhost'
         const domain = host.split(':')[0]
-        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain
+        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain || 'localhost'
 
         const proto = request.headers.get('x-forwarded-proto') || 'http'
-        const origin = process.env.NEXT_PUBLIC_ORIGIN || `${proto}://${host}`
+        const origin = process.env.NEXT_PUBLIC_ORIGIN || `${proto}://${host}` || 'http://localhost:3000'
 
         console.log(`🔐 Verifying registration with: rpID=${rpID}, origin=${origin}`)
 

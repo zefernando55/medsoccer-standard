@@ -13,10 +13,11 @@ type DeepKeys<T> = T extends object
     : never
 
 // Utility to get nested value safely
-function getNestedValue(obj: any, path: string): string {
-    return path.split('.').reduce((prev, curr) => {
-        return prev ? prev[curr] : null
-    }, obj) as string || path
+function getNestedValue(obj: Record<string, any>, path: string): string {
+    const value = path.split('.').reduce((prev, curr) => {
+        return prev && typeof prev === 'object' ? (prev as Record<string, any>)[curr] : undefined
+    }, obj)
+    return typeof value === 'string' ? value : path
 }
 
 interface I18nContextProps {

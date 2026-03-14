@@ -44,22 +44,11 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: TypeScript - Verificar tipos (sin errores de compilación)
-        run: npx tsc --noEmit --strict 2>&1 || true
-        # 'true' permite errores actuales; cambiar a sin '|| true' cuando sea 100% estricto
-
-      - name: TypeScript - Informe de errores críticos
-        run: |
-          ERROR_COUNT=$(npx tsc --noEmit 2>&1 | grep "error TS" | wc -l)
-          echo "Total errores TypeScript: $ERROR_COUNT"
-          if [ "$ERROR_COUNT" -gt "500" ]; then
-            echo "❌ Demasiados errores TypeScript ($ERROR_COUNT). Máximo permitido: 500"
-            exit 1
-          fi
-          echo "✅ Errores TS dentro del umbral aceptable"
+      - name: TypeScript - Verificar tipos (ESTRICTO)
+        run: npm run test:types
 
       - name: ESLint - Análisis de código
-        run: npm run lint -- --format=compact 2>&1 | head -100 || true
+        run: npx eslint app lib tests components --quiet || true
 
   # ──────────────────────────────────────────────────────────────────
   # JOB 2: Unit Tests (Vitest)
@@ -279,12 +268,57 @@ jobs:
           retention-days: 30
 
   # ──────────────────────────────────────────────────────────────────
-  # JOB 7: Notificación de Resumen (solo en fallo)
+  # JOB 7: Auditoría de Seguridad de Base de Datos (RLS)
+  # ──────────────────────────────────────────────────────────────────
+  database-security:
+    name: 🛡️ SQL Security Audit (RLS)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Setup PostgreSQL
+        uses: database-actions/setup-postgresql@v2
+        with:
+          postgres-version: '15'
+
+      - name: Aplicar Esquema y Verificar RLS
+        run: |
+          # Crear base de datos de test
+          psql -c "CREATE DATABASE medsoccer_test;"
+          
+          # Aplicar esquema base (si existe)
+          if [ -f supabase/schema.sql ]; then
+            psql -d medsoccer_test -f supabase/schema.sql
+          fi
+          
+          # Aplicar todas las migraciones en orden
+          if [ -d supabase/migrations ]; then
+            for f in $(ls supabase/migrations/*.sql | sort); do
+              echo "Aplicando migración: $f"
+              psql -d medsoccer_test -f "$f"
+            done
+          fi
+          
+          # Ejecutar el script de auditoría de seguridad
+          echo "Ejecutando auditoría de seguridad RLS..."
+          # El script fallará si devuelve filas (necesitamos que devuelva 0 filas)
+          OUTPUT=$(psql -d medsoccer_test -t -f supabase/verify_security.sql | xargs)
+          if [ -n "$OUTPUT" ]; then
+            echo "🚨 ERROR: Se han detectado brechas de seguridad RLS:"
+            echo "$OUTPUT"
+            exit 1
+          else
+            echo "✅ Auditoría superada: Todas las tablas están blindadas."
+          fi
+
+  # ──────────────────────────────────────────────────────────────────
+  # JOB 8: Notificación de Resumen (solo en fallo)
   # ──────────────────────────────────────────────────────────────────
   notify-failure:
     name: 📢 Notificar Fallos
     runs-on: ubuntu-latest
-    needs: [code-quality, unit-tests, security-tests, e2e-tests, lighthouse, dependency-audit]
+    needs: [code-quality, unit-tests, security-tests, e2e-tests, lighthouse, dependency-audit, database-security]
     if: failure() && github.ref == 'refs/heads/main'
     steps:
       - name: Notificar fallo crítico

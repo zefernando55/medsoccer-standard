@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef } from 'react'
 import { MapPin, Info, Crosshair } from 'lucide-react'
+import { APP_ASSETS } from '@/lib/constants'
 
 interface AnatomySelectorProps {
     selectedZone?: string
@@ -95,7 +96,7 @@ const AnatomySelector: React.FC<AnatomySelectorProps> = ({
                     onClick={handleImageClick}
                 >
                     <img
-                        src="/images/body_map_full.png"
+                        src={APP_ASSETS.BODY_MAP}
                         alt="Anatomical Chart"
                         className="w-full h-full object-contain"
                         draggable={false}

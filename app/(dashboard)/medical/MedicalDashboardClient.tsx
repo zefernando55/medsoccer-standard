@@ -32,6 +32,7 @@ import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { usePlan } from '@/hooks/usePlan'
+import { APP_ASSETS } from '@/lib/constants'
 import { Lock } from 'lucide-react'
 import AllergiesPortal from '@/components/medical/history/AllergiesPortal'
 import MedicationsPortal from '@/components/medical/history/MedicationsPortal'
@@ -274,7 +275,7 @@ export default function MedicalDashboardClient({
                         message: t('medical.alerts.notification_message'),
                         actionType: 'medical_questionnaire',
                         // Obtener la URL pública dinámicamente
-                        actionId: supabase.storage.from('documents').getPublicUrl('medical_questionnaire_rcd.pdf').data.publicUrl
+                        actionId: APP_ASSETS.QUESTIONNAIRE_PDF
                     })
                 })
             }

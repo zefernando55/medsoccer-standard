@@ -122,7 +122,9 @@ export const calculateEWMA = (
     let acuteEWMA = 0
     let chronicEWMA = 0
 
-    const firstDate = parseISO(sortedLoads[0].date)
+    const firstEntry = sortedLoads[0]
+    if (!firstEntry) return { acute: 0, chronic: 0, ratio: 0 }
+    const firstDate = parseISO(firstEntry.date)
     const lastDate = parseISO(targetDate)
     const totalDays = differenceInDays(lastDate, firstDate)
 

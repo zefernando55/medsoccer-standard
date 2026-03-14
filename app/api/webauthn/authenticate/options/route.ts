@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
         // Detect rpID from request host if not fixed in env
         const host = request.headers.get('host') || 'localhost'
         const domain = host.split(':')[0]
-        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain
+        const rpID = process.env.NEXT_PUBLIC_RP_ID || domain || 'localhost'
 
         console.log(`🔧 Using rpID: ${rpID} (detected from host: ${host})`)
 
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
             userVerification: 'preferred',
             allowCredentials: credentials.map(cred => ({
                 id: cred.credential_id, // Already base64 string from DB
-                transports: (cred as any).transports || ['internal', 'hybrid'],
+                transports: ['internal', 'hybrid'] as AuthenticatorTransportFuture[],
             })),
         }
 
@@ -67,12 +67,13 @@ export async function POST(request: NextRequest) {
         })
 
         return response
-    } catch (error: any) {
+    } catch (error) {
         console.error('❌ Error generating authentication options:', error)
+        const message = error instanceof Error ? error.message : 'Error desconocido'
         return NextResponse.json(
             {
                 error: 'Failed to generate authentication options',
-                details: error.message,
+                details: message,
                 env_check: {
                     has_url: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
                     has_service_key: !!process.env.SUPABASE_SERVICE_ROLE_KEY

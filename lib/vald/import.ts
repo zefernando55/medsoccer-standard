@@ -98,7 +98,7 @@ export async function importVALDData(
 
             // Buscar la línea de encabezado de forma más precisa
             for (let i = 0; i < Math.min(lines.length, 20); i++) {
-                const l = lines[i].toLowerCase();
+                const l = lines[i]?.toLowerCase() ?? '';
                 // VALD suele tener 'Name' y 'Date' o 'Test Type'
                 if ((l.includes('name') || l.includes('nombre')) &&
                     (l.includes('date') || l.includes('fecha') || l.includes('test') || l.includes('trial'))) {
@@ -111,7 +111,7 @@ export async function importVALDData(
             const cleanTextLines = lines.slice(headerIndex === -1 ? 0 : headerIndex);
 
             // Limpiar comillas de la línea de cabeceras antes de pasar a PapaParse
-            if (cleanTextLines.length > 0) {
+            if (cleanTextLines.length > 0 && cleanTextLines[0]) {
                 cleanTextLines[0] = cleanTextLines[0].replace(/["']/g, '');
             }
 
@@ -124,7 +124,9 @@ export async function importVALDData(
         } else {
             const workbook = XLSX.read(buffer, { type: 'buffer' })
             const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) throw new Error('El archivo Excel no tiene hojas.');
             const firstSheet = workbook.Sheets[firstSheetName];
+            if (!firstSheet) throw new Error('No se pudo encontrar la primera hoja del Excel.');
             data = XLSX.utils.sheet_to_json(firstSheet)
         }
 
@@ -247,21 +249,21 @@ export async function importVALDData(
             const dateRaw = row.test_date || row.TestDate || row['Test Date'] || row.Date || row.assessment_date || row['Trial Date'] || row['Assessment Date'] || '';
             if (!dateRaw) continue;
 
-            let dateStr = String(dateRaw).split('T')[0].trim();
+            let dateStr = String(dateRaw || '').split('T')[0]?.trim() || '';
             if (dateStr.includes('/') || dateStr.includes('.')) {
                 const sep = dateStr.includes('/') ? '/' : '.';
                 const parts = dateStr.split(sep);
-                if (parts[2]?.length === 4) dateStr = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-                else if (parts[0]?.length === 4) dateStr = `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+                if (parts[2] && parts[2].length === 4) dateStr = `${parts[2]}-${(parts[1] || '').padStart(2, '0')}-${(parts[0] || '').padStart(2, '0')}`;
+                else if (parts[0] && parts[0].length === 4) dateStr = `${parts[0]}-${(parts[1] || '').padStart(2, '0')}-${(parts[2] || '').padStart(2, '0')}`;
             } else if (dateStr.includes(' ')) {
-                dateStr = dateStr.split(' ')[0];
+                dateStr = dateStr.split(' ')[0] || '';
             }
 
             if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
                 const numDate = parseFloat(dateStr);
                 if (!isNaN(numDate) && numDate > 40000) {
                     const excelDate = new Date((numDate - 25569) * 86400 * 1000);
-                    dateStr = excelDate.toISOString().split('T')[0];
+                    dateStr = excelDate.toISOString().split('T')[0] || '';
                 } else continue;
             }
 

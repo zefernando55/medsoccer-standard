@@ -54,3 +54,13 @@ export const MATERIALS = [
     'Balones',
     'Aros'
 ]
+
+// Supabase Storage URLs
+export const STORAGE_URL = 'https://dvlzetgbrweqqwmoqgiw.supabase.co/storage/v1/object/public/app-assets'
+
+export const APP_ASSETS = {
+    BODY_MAP: `${STORAGE_URL}/body_map_full.png`,
+    QUESTIONNAIRE_PDF: `${STORAGE_URL}/medical_questionnaire_rcd.pdf`,
+    LOGO: `${STORAGE_URL}/logo.png`,
+}
+

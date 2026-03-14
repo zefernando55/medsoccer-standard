@@ -15,8 +15,16 @@ export const runtime = 'nodejs'
 // Expo Push Notification endpoint
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 
-async function sendExpoPushNotification(tokens: string[], title: string, body: string, data?: any) {
-    const messages = tokens.map(token => ({
+interface ExpoMessage {
+    to: string;
+    sound: string;
+    title: string;
+    body: string;
+    data: Record<string, any>;
+}
+
+async function sendExpoPushNotification(tokens: string[], title: string, body: string, data?: Record<string, any>) {
+    const messages: ExpoMessage[] = tokens.map(token => ({
         to: token,
         sound: 'default',
         title,
@@ -80,11 +88,10 @@ export async function GET(request: NextRequest) {
 
         const { data, error } = await query
 
-        if (error) throw error
-
         return NextResponse.json({ notifications: data })
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Error desconocido'
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }
 
@@ -195,9 +202,10 @@ export async function POST(request: NextRequest) {
             pushSent: profiles?.filter(p => p.expo_push_token).length || 0
         })
 
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error creating notification:', error)
-        return NextResponse.json({ error: error.message }, { status: 500 })
+        const message = error instanceof Error ? error.message : 'Error desconocido'
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }
 
@@ -241,11 +249,10 @@ export async function PATCH(request: NextRequest) {
             .select()
             .single()
 
-        if (error) throw error
-
         return NextResponse.json({ success: true, notification: data })
 
-    } catch (error: any) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Error desconocido'
+        return NextResponse.json({ error: message }, { status: 500 })
     }
 }

@@ -196,10 +196,11 @@ export async function POST(request: NextRequest) {
             }
         })
 
-    } catch (error: any) {
+    } catch (error) {
         console.error('Unexpected error:', error)
+        const message = error instanceof Error ? error.message : 'Error inesperado'
         return NextResponse.json(
-            { error: error.message || 'Error inesperado' },
+            { error: message },
             { status: 500 }
         )
     }

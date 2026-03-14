@@ -70,7 +70,7 @@ export default function AdminOrganizations() {
                 throw error
             }
 
-            setOrganizations((data as any) || [])
+            setOrganizations((data as Organization[]) || [])
         } catch (error) {
             console.error('Error fetching organizations:', error)
         } finally {
@@ -118,9 +118,10 @@ export default function AdminOrganizations() {
             setNewOrgName('')
             setNewOrgOwnerEmail('')
             setNewOrgOwnerName('')
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error creating org:', error)
-            alert(t('admin.organizations.alerts_list.create_error', { message: error.message || 'Error desconocido' }))
+            const message = error instanceof Error ? error.message : 'Error desconocido'
+            alert(t('admin.organizations.alerts_list.create_error', { message }))
         } finally {
             setCreating(false)
         }
@@ -139,8 +140,9 @@ export default function AdminOrganizations() {
             } else {
                 alert(t('admin.organizations.alerts_list.delete_error', { message: result.message }))
             }
-        } catch (error: any) {
-            alert(t('admin.organizations.alerts_list.delete_error', { message: error.message }))
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Error desconocido'
+            alert(t('admin.organizations.alerts_list.delete_error', { message }))
         }
     }
 
