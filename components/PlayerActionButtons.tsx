@@ -176,6 +176,23 @@ export default function PlayerActionButtons({ playerId }: PlayerActionButtonsPro
                     organization_id: organizationId
                 })
             }
+            
+            // Sync with sessions table for calendar display
+            if (rpeData.sessionId) {
+                const { data: linkedSession } = await supabase
+                    .from('sessions')
+                    .select('id')
+                    .eq('event_id', rpeData.sessionId)
+                    .eq('player_id', playerId)
+                    .maybeSingle()
+                
+                if (linkedSession) {
+                    await supabase
+                        .from('sessions')
+                        .update({ rpe: rpeData.value })
+                        .eq('id', linkedSession.id)
+                }
+            }
 
             // Refresh sessions to show updated check marks
             await fetchTodaySessions()

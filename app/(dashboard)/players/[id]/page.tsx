@@ -306,6 +306,7 @@ export default async function PlayerPage(props: any) {
                 sessions={sessions || []}
                 treatments={treatments || []}
                 calendarEvents={calendarEvents || []}
+                rpeLogs={rpeLogs || []}
                 userRole={profile?.role}
             />
 

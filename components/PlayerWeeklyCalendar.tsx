@@ -11,12 +11,13 @@ interface PlayerWeeklyCalendarProps {
     sessions: any[]
     treatments: any[]
     calendarEvents?: any[]
+    rpeLogs?: any[]
     userRole?: string
 }
 
 const STAFF_ROLES = ['admin', 'owner', 'superadmin', 'fisio', 'fisioterapeuta', 'physiotherapist', 'medico', 'doctor', 'staff', 'readaptador', 'readaptation']
 
-export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, calendarEvents = [], userRole }: PlayerWeeklyCalendarProps) {
+export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, calendarEvents = [], rpeLogs = [], userRole }: PlayerWeeklyCalendarProps) {
     useEffect(() => {
         console.log('PlayerWeeklyCalendar role:', userRole)
     }, [userRole])
@@ -151,6 +152,25 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
             })
         })
 
+        // 4. Enrich with RPE logs where missing
+        Object.keys(grouped).forEach(day => {
+            grouped[day] = grouped[day].map((event: any) => {
+                if (event.type !== 'treatment' && !event.rpe) {
+                    // Try to find in rpeLogs
+                    // In rpe_logs, session_id refers to the calendar_event.id
+                    const log = rpeLogs.find(l => 
+                        l.session_id === event.id || 
+                        l.session_id === (event.event_id) ||
+                        (l.player_id === playerId && l.calendar_events?.event_date === day && l.calendar_events?.event_time?.substring(0, 5) === event.time)
+                    )
+                    if (log) {
+                        return { ...event, rpe: log.rpe_value }
+                    }
+                }
+                return event
+            })
+        })
+
         // Sort each day by time
         Object.keys(grouped).forEach(day => {
             grouped[day].sort((a, b) => (a.time || '').localeCompare(b.time || ''))
@@ -225,7 +245,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
     const weekTitle = `${weekDays[0].toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} - ${weekDays[6].toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`
 
     return (
-        <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-xl">
+        <div className="card bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-xl overflow-visible">
             {/* Header */}
             <div className="p-6 border-b border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/50 dark:bg-zinc-800/30">
                 <div className="flex items-center gap-3">
@@ -271,7 +291,7 @@ export default function PlayerWeeklyCalendar({ playerId, sessions, treatments, c
                             </div>
 
                             {/* Events List */}
-                            <div className="flex-1 p-3 space-y-2 overflow-y-auto max-h-[350px] scrollbar-hide border-b border-slate-50 dark:border-zinc-800/50">
+                            <div className="flex-1 p-3 space-y-2 border-b border-slate-50 dark:border-zinc-800/50">
                                 {dayEvents.map((event) => (
                                     <div key={event.idStr} className="group relative">
                                         <div className={`

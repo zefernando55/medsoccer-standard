@@ -32,4 +32,5 @@ export interface BoardElement {
     scaleX?: number;
     scaleY?: number;
     rotation?: number;
+    color?: string;
 }

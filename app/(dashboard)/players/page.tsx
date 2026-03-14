@@ -61,11 +61,16 @@ export default async function PlayersPage() {
         .is('actual_recovery_date', null)
         .is('deleted_at', null)
 
+    // Fetch wellness for today (fetch last 2 days to account for timezone shifts)
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayStr = yesterday.toLocaleDateString('en-CA')
+
     const { data: wellness } = await supabase
         .from('wellness_logs')
         .select('*')
         .eq('organization_id', organizationId)
-        .eq('log_date', new Date().toLocaleDateString('en-CA'))
+        .gte('log_date', yesterdayStr)
 
     return (
         <PlayersPageClient

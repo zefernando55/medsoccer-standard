@@ -231,7 +231,7 @@ export default function PlayerCalendar({ player, userRole }: PlayerCalendarProps
             </div>
 
             {/* Calendar Grid */}
-            <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border">
+            <div className="card bg-card p-6 rounded-2xl shadow-lg border border-border overflow-visible">
                 {/* Weekday Headers */}
                 <div className="grid grid-cols-7 gap-2 mb-2">
                     {['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].map((day) => (
@@ -269,7 +269,7 @@ export default function PlayerCalendar({ player, userRole }: PlayerCalendarProps
                                         {day}
                                     </div>
 
-                                    <div className="flex-1 space-y-1 overflow-y-auto max-h-[200px] custom-scrollbar">
+                                    <div className="flex-1 space-y-1">
                                         {dayEvents.map((event) => {
                                             const eventType = EVENT_TYPES[event.event_type]
                                             return (

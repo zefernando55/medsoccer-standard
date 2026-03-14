@@ -9,7 +9,7 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
     Calendar, Clock, Target as TargetIcon, Target, Box, Activity, Eye, X, Users,
     Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
-    Link as LinkIcon, Image as ImageIcon, Copy, PenTool, MousePointer2, Move, ArrowRight, Undo2, Trash, Save, Upload
+    Link as LinkIcon, Image as ImageIcon, Copy, PenTool, MousePointer2, Move, ArrowRight, Undo2, Trash, Save, Upload, Type
 } from 'lucide-react'
 ;
 
@@ -79,7 +79,8 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
     const [history, setHistory] = useState<BoardElement[][]>([]);
     const [customAssets, setCustomAssets] = useState<{ id: string, src: string }[]>([]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [drawingMode, setDrawingMode] = useState<'move' | 'arrow' | 'dashed' | 'arrow_straight' | 'dashed_straight'>('move');
+    const [drawingMode, setDrawingMode] = useState<'move' | 'arrow' | 'dashed' | 'arrow_straight' | 'dashed_straight' | 'text'>('move');
+    const [selectedColor, setSelectedColor] = useState('#FFFFFF');
 
     const [fieldBackground, setFieldBackground] = useState<string>('full');
 
@@ -224,6 +225,26 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
             }
         }
 
+        if (drawingMode === 'text') {
+            const pos = e.target.getStage().getPointerPosition();
+            const txt = window.prompt("Introduce el texto:");
+            if (txt) {
+                const newEl: BoardElement = {
+                    id: uuidv4(),
+                    type: 'text',
+                    x: pos.x,
+                    y: pos.y,
+                    text: txt,
+                    color: selectedColor
+                };
+                setHistory([...history, elements]);
+                setElements([...elements, newEl]);
+                setDrawingMode('move');
+                setSelectedId(newEl.id);
+            }
+            return;
+        }
+
         if (drawingMode !== 'move') {
             isDrawing.current = true;
             const pos = e.target.getStage().getPointerPosition();
@@ -251,13 +272,21 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                 type: (drawingMode === 'dashed' || drawingMode === 'dashed_straight') ? 'line' : 'arrow',
                 x: 0,
                 y: 0,
-                points: currentLine
+                points: currentLine,
+                color: selectedColor
             };
             setHistory([...history, elements]);
             setElements([...elements, newEl]);
         }
         isDrawing.current = false;
         setCurrentLine([]);
+    };
+
+    const handleColorChange = (color: string) => {
+        setSelectedColor(color);
+        if (selectedId) {
+            setElements(els => els.map(el => el.id === selectedId ? { ...el, color } : el));
+        }
     };
 
     const undo = useCallback(() => {
@@ -400,9 +429,9 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                 onDragOver={(e) => e.preventDefault()}
             >
                 {/* Toolbar */}
-                <div className="h-14 bg-slate-800 border-b border-slate-700 flex items-center px-4 justify-between sticky top-0 z-10 w-full shadow-md overflow-x-auto">
-                    <div className="flex gap-2">
-                        <div className="flex items-center gap-1">
+                <div className="min-h-14 py-2 bg-slate-800 border-b border-slate-700 flex flex-wrap items-center px-4 justify-between sticky top-0 z-10 w-full shadow-md gap-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-1 group">
                             <select
                                 value={['full', 'half', 'plain'].includes(fieldBackground) ? fieldBackground : 'custom'}
                                 onChange={(e) => {
@@ -410,93 +439,116 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                         setFieldBackground(e.target.value);
                                     }
                                 }}
-                                className="bg-slate-700 text-sm text-white rounded p-2 border-none outline-none font-bold cursor-pointer max-w-[160px]"
+                                className="bg-slate-700 text-sm text-white rounded p-2 border-none outline-none font-bold cursor-pointer max-w-[140px] md:max-w-[160px]"
                             >
-                                <option value="full">⚽️ Campo Completo</option>
-                                <option value="half">🥅 Medio Campo</option>
+                                <option value="full">⚽️ Campo</option>
+                                <option value="half">🥅 Medio</option>
                                 <option value="plain">🌿 Solo Césped</option>
                                 {['full', 'half', 'plain'].includes(fieldBackground) === false && (
-                                    <option value="custom">🖼️ Imagen Propia</option>
+                                    <option value="custom">🖼️ Propio</option>
                                 )}
                             </select>
                             <button
                                 type="button"
                                 onClick={() => bgFileInputRef.current?.click()}
-                                className="bg-slate-700 hover:bg-slate-600 text-slate-300 p-2 rounded flex items-center justify-center"
+                                className="bg-slate-700 hover:bg-slate-600 text-slate-300 p-2 rounded flex items-center justify-center shrink-0"
                                 title="Subir Fondo Propio"
                             >
                                 <Upload size={18} />
                             </button>
                         </div>
-                        <div className="flex gap-1 bg-slate-900/50 p-1 rounded-lg ml-2">
+                        
+                        {/* Drawing Modes Group */}
+                        <div className="flex flex-wrap gap-1 bg-slate-900/50 p-1 rounded-lg">
                             <button
                                 type="button"
                                 onClick={() => setDrawingMode('move')}
-                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'move' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[10px] md:text-[11px] ${drawingMode === 'move' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
                                 title="Seleccionar y mover"
                             >
-                                <MousePointer2 size={14} /> Selección
+                                <MousePointer2 size={14} /> <span className="hidden sm:inline">Selección</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setDrawingMode('arrow')}
-                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'arrow' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[10px] md:text-[11px] ${drawingMode === 'arrow' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
                                 title="Dibujo a pulso con flecha"
                             >
-                                <ArrowRight size={14} /> Pase (Libre)
+                                <ArrowRight size={14} /> <span className="hidden sm:inline">Pase (L)</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setDrawingMode('arrow_straight')}
-                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'arrow_straight' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[10px] md:text-[11px] ${drawingMode === 'arrow_straight' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
                                 title="Flecha recta"
                             >
-                                <ArrowRight size={14} className="rotate-[-45deg]" /> Pase (Recto)
+                                <ArrowRight size={14} className="rotate-[-45deg]" /> <span className="hidden sm:inline">Pase (R)</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setDrawingMode('dashed')}
-                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'dashed' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[10px] md:text-[11px] ${drawingMode === 'dashed' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
                                 title="Desplazamiento a pulso"
                             >
-                                <Move size={14} /> Desplaz. (Libre)
+                                <Move size={14} /> <span className="hidden sm:inline">Desp. (L)</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setDrawingMode('dashed_straight')}
-                                className={`p-2 rounded flex items-center gap-1 text-[11px] ${drawingMode === 'dashed_straight' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                className={`p-2 rounded flex items-center gap-1 text-[10px] md:text-[11px] ${drawingMode === 'dashed_straight' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
                                 title="Desplazamiento recto"
                             >
-                                <Move size={14} className="rotate-[-45deg]" /> Desplaz. (Recto)
+                                <Move size={14} className="rotate-[-45deg]" /> <span className="hidden sm:inline">Desp. (R)</span>
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => setDrawingMode('text')}
+                                className={`p-2 rounded flex items-center gap-1 text-[10px] md:text-[11px] ${drawingMode === 'text' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700'}`}
+                                title="Añadir Texto"
+                            >
+                                <Type size={14} /> <span className="hidden sm:inline">Texto</span>
+                            </button>
+                        </div>
+
+                        {/* Color Picker Container */}
+                        <div className="flex flex-wrap gap-1.5 bg-slate-900/50 p-1.5 rounded-lg items-center">
+                            {['#FFFFFF', '#FFEB3B', '#F44336', '#2196F3', '#4CAF50', '#000000'].map(color => (
+                                <button
+                                    key={color}
+                                    type="button"
+                                    onClick={() => handleColorChange(color)}
+                                    className={`w-4 h-4 md:w-5 md:h-5 rounded-full border-2 transition-transform ${selectedColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent hover:scale-110'}`}
+                                    style={{ backgroundColor: color }}
+                                />
+                            ))}
                         </div>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2 items-center">
                         <button
                             type="button"
                             onClick={deleteSelected}
                             disabled={!selectedId}
-                            className="p-2 rounded bg-red-900/40 text-red-100 hover:bg-red-800/60 disabled:opacity-50 flex items-center gap-1 text-sm"
+                            className="p-2 rounded bg-red-900/40 text-red-100 hover:bg-red-800/60 disabled:opacity-50 flex items-center gap-1 text-[11px] md:text-sm"
                             title="Borrar Seleccionado (Suprimir)"
                         >
-                            <Trash size={16} /> Borrar
+                            <Trash size={16} /> <span className="hidden xs:inline">Borrar</span>
                         </button>
                         <button
                             type="button"
                             onClick={undo}
                             disabled={history.length === 0}
-                            className="p-2 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1 text-sm"
+                            className="p-2 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-50 flex items-center gap-1 text-[11px] md:text-sm text-slate-200"
                             title="Deshacer (Ctrl+Z)"
                         >
-                            <Undo2 size={16} /> Deshacer
+                            <Undo2 size={16} /> <span className="hidden xs:inline">Deshacer</span>
                         </button>
                         <button
                             type="button"
                             onClick={saveBoard}
-                            className="p-2 px-4 rounded bg-blue-600 hover:bg-blue-500 font-bold flex items-center gap-1 text-sm text-white shadow-lg shadow-blue-500/20"
+                            className="p-2 px-3 md:px-4 rounded bg-blue-600 hover:bg-blue-500 font-bold flex items-center gap-1 text-[11px] md:text-sm text-white shadow-lg shadow-blue-500/20"
                         >
-                            <Save size={16} /> Guardar Diseño
+                            <Save size={16} /> <span className="hidden sm:inline">Guardar Diseño</span><span className="sm:hidden">Guardar</span>
                         </button>
                     </div>
                 </div>
@@ -568,9 +620,9 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                         <Arrow
                                             key={el.id}
                                             points={el.points || []}
-                                            stroke={selectedId === el.id ? 'yellow' : 'white'}
+                                            stroke={selectedId === el.id ? 'yellow' : (el.color || 'white')}
                                             strokeWidth={3}
-                                            fill={selectedId === el.id ? 'yellow' : 'white'}
+                                            fill={selectedId === el.id ? 'yellow' : (el.color || 'white')}
                                             tension={tension}
                                             pointerLength={10}
                                             pointerWidth={10}
@@ -581,7 +633,7 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                         <Line
                                             key={el.id}
                                             points={el.points || []}
-                                            stroke={selectedId === el.id ? 'yellow' : 'rgba(255,255,255,0.8)'}
+                                            stroke={selectedId === el.id ? 'yellow' : (el.color || 'rgba(255,255,255,0.8)')}
                                             strokeWidth={3}
                                             dash={[10, 5]}
                                             tension={tension}
@@ -593,10 +645,10 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
 
                                 {/* Current drawing line */}
                                 {isDrawing.current && currentLine.length > 0 && (drawingMode === 'arrow' || drawingMode === 'arrow_straight') && (
-                                    <Arrow points={currentLine} stroke="white" strokeWidth={3} fill="white" tension={drawingMode === 'arrow' ? 0.3 : 0} pointerLength={10} pointerWidth={10} />
+                                    <Arrow points={currentLine} stroke={selectedColor} strokeWidth={3} fill={selectedColor} tension={drawingMode === 'arrow' ? 0.3 : 0} pointerLength={10} pointerWidth={10} />
                                 )}
                                 {isDrawing.current && currentLine.length > 0 && (drawingMode === 'dashed' || drawingMode === 'dashed_straight') && (
-                                    <Line points={currentLine} stroke="rgba(255,255,255,0.8)" strokeWidth={3} dash={[10, 5]} tension={drawingMode === 'dashed' ? 0.3 : 0} />
+                                    <Line points={currentLine} stroke={selectedColor} strokeWidth={3} dash={[10, 5]} tension={drawingMode === 'dashed' ? 0.3 : 0} />
                                 )}
 
                                 {/* Objects & Players */}
@@ -649,6 +701,45 @@ export default function TacticalBoard({ initialData, onSave, onClose }: Tactical
                                                     listening={false}
                                                 />
                                             </React.Fragment>
+                                        );
+                                    }
+
+                                     if (el.type === 'text') {
+                                        return (
+                                            <Text
+                                                key={el.id}
+                                                id={el.id}
+                                                x={el.x}
+                                                y={el.y}
+                                                text={el.text || ''}
+                                                fontSize={20}
+                                                fill={isSelected ? 'yellow' : (el.color || 'white')}
+                                                fontStyle="bold"
+                                                draggable={drawingMode === 'move'}
+                                                onClick={() => drawingMode === 'move' && setSelectedId(el.id)}
+                                                onTap={() => drawingMode === 'move' && setSelectedId(el.id)}
+                                                onDblClick={() => {
+                                                    const txt = window.prompt("Editar texto:", el.text);
+                                                    if (txt !== null) {
+                                                        setElements(elements.map(item => item.id === el.id ? { ...item, text: txt } : item));
+                                                    }
+                                                }}
+                                                onDragEnd={(e) => {
+                                                    const newEls = elements.map(item => item.id === el.id ? { ...item, x: e.target.x(), y: e.target.y() } : item);
+                                                    setElements(newEls);
+                                                }}
+                                                onTransformEnd={(e: any) => {
+                                                    const node = e.target;
+                                                    setElements(elements.map(item => item.id === el.id ? {
+                                                        ...item,
+                                                        x: node.x(),
+                                                        y: node.y(),
+                                                        scaleX: node.scaleX(),
+                                                        scaleY: node.scaleY(),
+                                                        rotation: node.rotation()
+                                                    } : item));
+                                                }}
+                                            />
                                         );
                                     }
 

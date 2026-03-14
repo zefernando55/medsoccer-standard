@@ -179,7 +179,7 @@ export default function SupplementsClient({
             let updateAll = false;
 
             if (editingId && isGroup) {
-                updateAll = window.confirm('Esta pauta pertenece a un grupo de jugadores.\\n\\n¿Deseas aplicar estos cambios a TODOS ellos o guardarlo solo como una pauta individual para los jugadores seleccionados ahora?\\n\\nAceptar = Aplicar a todos (Grupo)\\nCancelar = Guardar como individual');
+                updateAll = window.confirm('Esta pauta pertenece a un grupo de jugadores compartida.\n\n¿Quieres aplicar estos cambios a TODOS los jugadores que comparten esta pauta o solo a este jugador particular?\n\nAceptar = Aplicar a todo el grupo\nCancelar = Solo a este jugador');
             }
 
             if (editingId && !updateAll && !isGroup) {
@@ -834,8 +834,13 @@ export default function SupplementsClient({
                                                                     placeholder="Selecciona o escribe..."
                                                                     className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
                                                                     value={item.supplement_name}
-                                                                    onFocus={() => setActiveDropdown(item.id)}
-                                                                    onBlur={() => setTimeout(() => { if (activeDropdown === item.id) setActiveDropdown(null) }, 200)}
+                                                                    onFocus={() => {
+                                                                        setActiveDropdown(item.id);
+                                                                    }}
+                                                                    onBlur={() => {
+                                                                        // Pequeño delay para permitir que el onMouseDown del botón se ejecute antes de cerrar el dropdown
+                                                                        setTimeout(() => setActiveDropdown(null), 200);
+                                                                    }}
                                                                     onChange={(e) => updateSupplementItem(item.id, 'supplement_name', e.target.value)}
                                                                 />
                                                                 {activeDropdown === item.id && (
