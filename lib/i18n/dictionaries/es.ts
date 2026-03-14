@@ -732,6 +732,23 @@ export const es = {
         unit_ua: 'ua',
         unit_ratio: 'ratio',
         unit_idx: 'idx',
+        
+        // Goalkeeper specific
+        gk_metrics: 'Métricas Portero',
+        dive_count: 'Dives Totales',
+        dive_left: 'Dives Izquierda',
+        dive_right: 'Dives Derecha',
+        dive_center: 'Dives Centro',
+        dive_load_left: 'Carga Dive Izq.',
+        dive_load_right: 'Carga Dive Der.',
+        dive_load_center: 'Carga Dive Centro',
+        impact_dive_load_left_high: 'Impacto Dive Izq (Alta)',
+        impact_dive_load_right_high: 'Impacto Dive Der (Alta)',
+        total_jumps: 'Saltos Totales',
+        ima_jump_count_high: 'Saltos IMA (H)',
+        accel_b1_avg_efforts: 'Media Accel B1',
+        decel_b1_avg_efforts: 'Media Decel B1',
+        accel_decel_efforts: 'Esfuerzos Accel + Decel',
 
         // Detail Dashboards
         daily_vs_acute_chronic: 'Carga Diaria vs Aguda (Amarillo) vs Crónica (Violeta)',

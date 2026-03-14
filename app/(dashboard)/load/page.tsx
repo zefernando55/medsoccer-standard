@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
-import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge, Heart, Filter, ChevronRight, BarChart3, LineChart as LineChartIcon, Plus, User } from 'lucide-react'
+import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge, Heart, Filter, ChevronRight, BarChart3, LineChart as LineChartIcon, Plus, User, Shield, MoveUp } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Line, LineChart, Legend, ReferenceArea, ReferenceLine, ComposedChart, Area } from 'recharts'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
@@ -146,6 +146,10 @@ export default function InternalLoadPage() {
             const avgDist = playerGps.length > 0 ? Math.round(playerGps.reduce((acc, g) => acc + Number(g.total_distance || 0), 0) / playerGps.length) : '-'
             const avgHsr = playerGps.length > 0 ? Math.round(playerGps.reduce((acc, g) => acc + Number(g.hsr_total || 0), 0) / playerGps.length) : '-'
             const maxSpeed = playerGps.length > 0 ? Math.max(...playerGps.map(g => Number(g.max_speed || 0))).toFixed(1) : '-'
+            
+            const avgDives = playerGps.length > 0 ? Math.round(playerGps.reduce((acc, g) => acc + Number(g.dive_count || 0), 0) / playerGps.length) : '-'
+            const avgDiveLoad = playerGps.length > 0 ? Math.round(playerGps.reduce((acc, g) => acc + (Number(g.dive_load_left || 0) + Number(g.dive_load_right || 0) + Number(g.dive_load_center || 0)), 0) / playerGps.length) : '-'
+            const avgTotalJumps = playerGps.length > 0 ? Math.round(playerGps.reduce((acc, g) => acc + Number(g.total_jumps || 0), 0) / playerGps.length) : '-'
 
             return {
                 ...p,
@@ -156,9 +160,13 @@ export default function InternalLoadPage() {
                 avgDist,
                 avgHsr,
                 maxSpeed,
+                avgDives,
+                avgDiveLoad,
+                avgTotalJumps,
                 gpsCount: playerGps.length
             }
         })
+
         setPlayersData(calculatedPlayers)
         setLoading(false)
     }
@@ -496,6 +504,12 @@ export default function InternalLoadPage() {
                                         <MiniMetricBox icon={Activity} value={player.avgWellness} label={t('load.wellness')} color="blue" />
                                         <MiniMetricBox icon={Dumbbell} value={player.avgRpe} label={t('load.rpe_avg')} color="purple" />
                                         <MiniMetricBox icon={TrendingUp} value={player.totalLoad} label={t('load.load_units')} color="amber" />
+                                    </>
+                                ) : (player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? (
+                                    <>
+                                        <MiniMetricBox icon={Shield} value={player.avgDives} label={t('load.dive_count') || 'Dives'} color="blue" />
+                                        <MiniMetricBox icon={Activity} value={player.avgDiveLoad} label="D. Load" color="orange" />
+                                        <MiniMetricBox icon={MoveUp} value={player.avgTotalJumps} label={t('load.total_jumps') || 'Jumps'} color="emerald" />
                                     </>
                                 ) : (
                                     <>

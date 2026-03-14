@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Activity, TrendingUp, Zap, Gauge, Target, Calendar, Heart } from 'lucide-react'
+import { ArrowLeft, Activity, TrendingUp, Zap, Gauge, Target, Calendar, Heart, Shield, MoveUp } from 'lucide-react'
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -172,7 +172,11 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
             return { value: getValue(maxSession, key), date: maxSession.date }
         }
 
-        const metrics = [
+        const isGk = player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')
+        
+        const metrics = isGk ? [
+            'dive_count', 'dive_load_left', 'dive_load_right', 'dive_load_center', 'total_jumps', 'accel_decel_efforts'
+        ] : [
             'total_distance', 'total_distance_min', 'hsr_total', 'hsr_21_24', 'hsr_24_28',
             'hsr_plus_28', 'max_speed', 'player_load', 'hmld', 'accelerations',
             'decelerations', 'red_zone', 'hsr_efforts', 'hr_max', 'hr_max_percent'
@@ -505,63 +509,82 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                         </div>
                     </div>
 
-                    <div className="space-y-6">
-                        {/* Categoría 1: Intensidad y Velocidad */}
-                        <div>
-                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
-                                <Activity className="w-4 h-4" />
-                                {t('load.intensity_velocity')}
-                            </h3>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                {renderMetricWithPct(t('load.total_distance'), selectedSession.total_distance, 'm', Activity, 'total_distance')}
-                                {renderMetricWithPct(t('load.dist_min'), selectedSession.total_distance_min, 'm/min', TrendingUp, 'total_distance_min')}
-                                {renderMetricWithPct(t('load.vmax'), selectedSession.max_speed, 'km/h', Gauge, 'max_speed')}
-                                {renderMetricWithPct(t('load.player_load'), selectedSession.player_load, 'ua', Target, 'player_load')}
+                    {/* Si es portero, saltamos las métricas de campo y solo mostramos las de portero. Si no es portero, mostramos el Dashboard normal. */}
+                    {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? (
+                        <div className="space-y-6">
+                            {/* Categoría 1: Intensidad y Velocidad */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Activity className="w-4 h-4" />
+                                    {t('load.intensity_velocity')}
+                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    {renderMetricWithPct(t('load.total_distance'), selectedSession.total_distance, 'm', Activity, 'total_distance')}
+                                    {renderMetricWithPct(t('load.dist_min'), selectedSession.total_distance_min, 'm/min', TrendingUp, 'total_distance_min')}
+                                    {renderMetricWithPct(t('load.vmax'), selectedSession.max_speed, 'km/h', Gauge, 'max_speed')}
+                                    {renderMetricWithPct(t('load.player_load'), selectedSession.player_load, 'ua', Target, 'player_load')}
+                                </div>
                             </div>
-                        </div>
 
-                        {/* Categoría 2: High Speed Running */}
-                        <div>
-                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
-                                <Zap className="w-4 h-4" />
-                                {t('load.hsr_section')}
-                            </h3>
-                            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                                {renderMetricWithPct(t('load.hsr_total'), selectedSession.hsr_total, 'm', Zap, 'hsr_total')}
-                                {renderMetricWithPct(t('load.hsr_21_24'), selectedSession.hsr_21_24, 'm', Zap, 'hsr_21_24')}
-                                {renderMetricWithPct(t('load.hsr_24_28'), selectedSession.hsr_24_28, 'm', Zap, 'hsr_24_28')}
-                                {renderMetricWithPct(t('load.hsr_plus_28'), selectedSession.hsr_plus_28, 'm', Zap, 'hsr_plus_28')}
-                                {renderMetricWithPct(t('load.hsr_efforts'), selectedSession.hsr_efforts, '', Zap, 'hsr_efforts')}
+                            {/* Categoría 2: High Speed Running */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Zap className="w-4 h-4" />
+                                    {t('load.hsr_section')}
+                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                    {renderMetricWithPct(t('load.hsr_total'), selectedSession.hsr_total, 'm', Zap, 'hsr_total')}
+                                    {renderMetricWithPct(t('load.hsr_21_24'), selectedSession.hsr_21_24, 'm', Zap, 'hsr_21_24')}
+                                    {renderMetricWithPct(t('load.hsr_24_28'), selectedSession.hsr_24_28, 'm', Zap, 'hsr_24_28')}
+                                    {renderMetricWithPct(t('load.hsr_plus_28'), selectedSession.hsr_plus_28, 'm', Zap, 'hsr_plus_28')}
+                                    {renderMetricWithPct(t('load.hsr_efforts'), selectedSession.hsr_efforts, '', Zap, 'hsr_efforts')}
+                                </div>
                             </div>
-                        </div>
 
-                        {/* Categoría 3: Neuromuscular */}
-                        <div>
-                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
-                                <Target className="w-4 h-4" />
-                                {t('load.neuromuscular')}
-                            </h3>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {renderMetricWithPct(t('load.hmld'), selectedSession.hmld, 'm', Target, 'hmld')}
-                                {renderMetricWithPct(t('load.accelerations'), selectedSession.accelerations, '', TrendingUp, 'accelerations')}
-                                {renderMetricWithPct(t('load.decelerations'), selectedSession.decelerations, '', TrendingUp, 'decelerations')}
+                            {/* Categoría 3: Neuromuscular */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Target className="w-4 h-4" />
+                                    {t('load.neuromuscular')}
+                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {renderMetricWithPct(t('load.hmld'), selectedSession.hmld, 'm', Target, 'hmld')}
+                                    {renderMetricWithPct(t('load.accelerations'), selectedSession.accelerations, '', TrendingUp, 'accelerations')}
+                                    {renderMetricWithPct(t('load.decelerations'), selectedSession.decelerations, '', TrendingUp, 'decelerations')}
+                                </div>
                             </div>
-                        </div>
 
-                        {/* Categoría 4: Salud y Biomecánica */}
-                        <div>
-                            <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
-                                <Activity className="w-4 h-4" />
-                                {t('load.health_biomechanics')}
-                            </h3>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                {renderMetricWithPct(t('load.red_zone_min'), selectedSession.red_zone, 'min', Activity, 'red_zone')}
-                                {renderMetricWithPct(t('load.hr_max'), selectedSession.hr_max, 'bpm', Heart, 'hr_max')}
-                                {renderMetricWithPct(t('load.hr_max_percent'), selectedSession.hr_max_percent, '%', Activity, 'hr_max_percent')}
-                                {renderMetricWithPct(t('load.r_imbalance'), selectedSession.running_imbalance, '%', Activity, 'running_imbalance')}
+                            {/* Categoría 4: Salud y Biomecánica */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Activity className="w-4 h-4" />
+                                    {t('load.health_biomechanics')}
+                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    {renderMetricWithPct(t('load.red_zone_min'), selectedSession.red_zone, 'min', Activity, 'red_zone')}
+                                    {renderMetricWithPct(t('load.hr_max'), selectedSession.hr_max, 'bpm', Heart, 'hr_max')}
+                                    {renderMetricWithPct(t('load.hr_max_percent'), selectedSession.hr_max_percent, '%', Activity, 'hr_max_percent')}
+                                    {renderMetricWithPct(t('load.r_imbalance'), selectedSession.running_imbalance, '%', Activity, 'running_imbalance')}
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    ) : (
+                        <div className="space-y-6">
+                            {/* Categoría 5: Porteros */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Shield className="w-4 h-4" />
+                                    Métricas de Portero
+                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    {renderMetricWithPct(t('load.dive_count') || 'Dives', selectedSession.dive_count, '', Shield, 'dive_count')}
+                                    {renderMetricWithPct('Dive Load', Number(selectedSession.dive_load_left || 0) + Number(selectedSession.dive_load_right || 0) + Number(selectedSession.dive_load_center || 0), 'ua', Activity, 'dive_load')}
+                                    {renderMetricWithPct(t('load.total_jumps') || 'Jumps', selectedSession.total_jumps, '', MoveUp, 'total_jumps')}
+                                    {renderMetricWithPct('Spec. Efforts', selectedSession.accel_decel_efforts, '', Target, 'accel_decel_efforts')}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -578,7 +601,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                         <div>
                             <h3 className="text-lg font-black text-foreground mb-4 uppercase tracking-tight text-primary">📊 {t('load.accumulated')}</h3>
                             <div className="grid grid-cols-2 gap-3">
-                                {[
+                                {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? [
                                     { label: t('load.total_distance'), value: weeklyData.total_distance.sum, unit: 'm' },
                                     { label: t('load.dist_min'), value: weeklyData.total_distance_min.sum, unit: 'm/min' },
                                     { label: t('load.hsr_total'), value: weeklyData.hsr_total.sum, unit: 'm' },
@@ -603,6 +626,19 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                         </p>
                                         <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
                                     </div>
+                                )) : [
+                                    { label: t('load.dive_count') || 'Dives', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_count) || 0), 0), unit: '' },
+                                    { label: 'Dive Load', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_load_left || 0) + Number(s.dive_load_right || 0) + Number(s.dive_load_center || 0)), 0), unit: 'ua' },
+                                    { label: t('load.total_jumps') || 'Jumps', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.total_jumps) || 0), 0), unit: '' },
+                                    { label: 'Spec. Efforts', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.accel_decel_efforts) || 0), 0), unit: '' },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-primary/5/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30">
+                                        <p className="text-lg font-black text-foreground">
+                                            {metric.value}
+                                            <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
+                                    </div>
                                 ))}
                             </div>
                         </div>
@@ -611,7 +647,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                         <div>
                             <h3 className="text-lg font-black text-foreground mb-4 uppercase tracking-tight text-emerald-600">📈 {t('load.averages')}</h3>
                             <div className="grid grid-cols-2 gap-3">
-                                {[
+                                {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? [
                                     { label: t('load.total_distance'), value: weeklyData.total_distance.avg, unit: 'm' },
                                     { label: t('load.dist_min'), value: weeklyData.total_distance_min.avg, unit: 'm/min' },
                                     { label: t('load.hsr_total'), value: weeklyData.hsr_total.avg, unit: 'm' },
@@ -632,6 +668,19 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                     <div key={idx} className="bg-emerald-50/50 dark:bg-emerald-900/10 p-3 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
                                         <p className="text-lg font-black text-foreground">
                                             {metric.value.toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' ? 1 : 0)}
+                                            <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
+                                        </p>
+                                        <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
+                                    </div>
+                                )) : [
+                                    { label: t('load.dive_count') || 'Dives', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_count) || 0), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: '' },
+                                    { label: 'Dive Load', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_load_left || 0) + Number(s.dive_load_right || 0) + Number(s.dive_load_center || 0)), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: 'ua' },
+                                    { label: t('load.total_jumps') || 'Jumps', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.total_jumps) || 0), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: '' },
+                                    { label: 'Spec. Efforts', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.accel_decel_efforts) || 0), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: '' },
+                                ].map((metric, idx) => (
+                                    <div key={idx} className="bg-emerald-50/50 dark:bg-emerald-900/10 p-3 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
+                                        <p className="text-lg font-black text-foreground">
+                                            {Math.round(metric.value)}
                                             <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
                                         </p>
                                         <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
@@ -657,7 +706,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                             {t('load.match_icon')}
                         </h3>
                         <div className="space-y-2">
-                            {[
+                            {(!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? [
                                 { label: t('load.total_distance'), key: 'total_distance', unit: 'm' },
                                 { label: t('load.dist_min'), key: 'total_distance_min', unit: 'm/min' },
                                 { label: t('load.hsr_total'), key: 'hsr_total', unit: 'm' },
@@ -674,18 +723,25 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: t('load.hr_max'), key: 'hr_max', unit: 'bpm' },
                                 { label: t('load.hr_max_percent'), key: 'hr_max_percent', unit: '%' },
                                 { label: `${t('load.r_imbalance')} (${t('load.averages').toLowerCase()})`, key: 'running_imbalance', unit: '%' },
-                            ].map((metric, idx) => (
+                            ] : [
+                                { label: t('load.dive_count') || 'Dives', key: 'dive_count', unit: '' },
+                                { label: 'Dive Load Left', key: 'dive_load_left', unit: 'ua' },
+                                { label: 'Dive Load Right', key: 'dive_load_right', unit: 'ua' },
+                                { label: 'Dive Load Center', key: 'dive_load_center', unit: 'ua' },
+                                { label: t('load.total_jumps') || 'Jumps', key: 'total_jumps', unit: '' },
+                                { label: 'Spec. Efforts', key: 'accel_decel_efforts', unit: '' },
+                            ]).map((metric, idx) => (
                                 <div key={idx} className="bg-red-50/50 dark:bg-red-900/10 p-3 rounded-xl border border-red-100 dark:border-red-800/30 flex justify-between items-center">
                                     <div>
                                         <p className="text-xs font-bold text-muted-foreground uppercase">{metric.label}</p>
                                         <p className="text-xl font-black text-foreground">
-                                            {(metric.key === 'running_imbalance' && maxValues.match[metric.key].value > 100
+                                            {maxValues.match[metric.key] ? (metric.key === 'running_imbalance' && maxValues.match[metric.key].value > 100
                                                 ? maxValues.match[metric.key].value / 100
-                                                : maxValues.match[metric.key].value).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.key === 'running_imbalance' ? 1 : 0)}
+                                                : maxValues.match[metric.key].value).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.key === 'running_imbalance' ? 1 : 0) : 0}
                                             <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
                                         </p>
                                     </div>
-                                    {maxValues.match[metric.key].date && (
+                                    {maxValues.match[metric.key] && maxValues.match[metric.key].date && (
                                         <p className="text-xs text-muted-foreground font-medium">
                                             {new Date(maxValues.match[metric.key].date).toLocaleDateString(currentLocaleStr, { day: '2-digit', month: 'short' })}
                                         </p>
@@ -701,7 +757,7 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                             {t('load.training_icon')}
                         </h3>
                         <div className="space-y-2">
-                            {[
+                            {(!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? [
                                 { label: t('load.total_distance'), key: 'total_distance', unit: 'm' },
                                 { label: t('load.dist_min'), key: 'total_distance_min', unit: 'm/min' },
                                 { label: t('load.hsr_total'), key: 'hsr_total', unit: 'm' },
@@ -718,18 +774,25 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: t('load.hr_max'), key: 'hr_max', unit: 'bpm' },
                                 { label: t('load.hr_max_percent'), key: 'hr_max_percent', unit: '%' },
                                 { label: `${t('load.r_imbalance')} (${t('load.averages').toLowerCase()})`, key: 'running_imbalance', unit: '%' },
-                            ].map((metric, idx) => (
+                            ] : [
+                                { label: t('load.dive_count') || 'Dives', key: 'dive_count', unit: '' },
+                                { label: 'Dive Load Left', key: 'dive_load_left', unit: 'ua' },
+                                { label: 'Dive Load Right', key: 'dive_load_right', unit: 'ua' },
+                                { label: 'Dive Load Center', key: 'dive_load_center', unit: 'ua' },
+                                { label: t('load.total_jumps') || 'Jumps', key: 'total_jumps', unit: '' },
+                                { label: 'Spec. Efforts', key: 'accel_decel_efforts', unit: '' },
+                            ]).map((metric, idx) => (
                                 <div key={idx} className="bg-primary/5/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30 flex justify-between items-center">
                                     <div>
                                         <p className="text-xs font-bold text-muted-foreground uppercase">{metric.label}</p>
                                         <p className="text-xl font-black text-foreground">
-                                            {(metric.key === 'running_imbalance' && maxValues.training[metric.key].value > 100
+                                            {maxValues.training[metric.key] ? (metric.key === 'running_imbalance' && maxValues.training[metric.key].value > 100
                                                 ? maxValues.training[metric.key].value / 100
-                                                : maxValues.training[metric.key].value).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.key === 'running_imbalance' ? 1 : 0)}
+                                                : maxValues.training[metric.key].value).toFixed(metric.unit === 'km/h' || metric.unit === 'm/min' || metric.key === 'running_imbalance' ? 1 : 0) : 0}
                                             <span className="text-xs text-muted-foreground ml-1">{metric.unit}</span>
                                         </p>
                                     </div>
-                                    {maxValues.training[metric.key].date && (
+                                    {maxValues.training[metric.key] && maxValues.training[metric.key].date && (
                                         <p className="text-xs text-muted-foreground font-medium">
                                             {new Date(maxValues.training[metric.key].date).toLocaleDateString(currentLocaleStr, { day: '2-digit', month: 'short' })}
                                         </p>

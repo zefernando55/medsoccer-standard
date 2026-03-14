@@ -326,6 +326,7 @@ export default async function PlayerPage(props: any) {
                 userRole={profile?.role || 'jugador'}
                 currentUserId={user.id}
                 playerUserId={player.user_id}
+                player={player}
             />
         </div>
     )

@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { Printer, X, Calendar, Activity, TrendingUp, MapPin, Dumbbell, Stethoscope, Award, User, FileText } from 'lucide-react'
+import { Printer, X, Calendar, Activity, TrendingUp, MapPin, Dumbbell, Stethoscope, Award, User, FileText, Shield, MoveUp } from 'lucide-react'
 import { format, differenceInDays } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useMethodology } from '@/hooks/useMethodology'
@@ -282,7 +282,14 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
             acuteChronicRatio: acwrValue, // Use the new EWMA value
             progressPercent,
             dailyEvolution,
-            currentPhase: currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'available'
+            currentPhase: currentPhaseObj ? getTranslatedName(currentPhaseObj) : 'available',
+            gkMetrics: {
+                isGoalkeeper: injury.player?.position?.toLowerCase().includes('portero') || injury.player?.position?.toLowerCase().includes('goalkeeper'),
+                totalDives: allGPSItems.reduce((sum, s) => sum + (Number(s.dive_count) || 0), 0),
+                totalDiveLoad: allGPSItems.reduce((sum, s) => sum + (Number(s.dive_load_left || 0) + Number(s.dive_load_right || 0) + Number(s.dive_load_center || 0)), 0),
+                totalJumps: allGPSItems.reduce((sum, s) => sum + (Number(s.total_jumps) || 0), 0),
+                highImpacts: allGPSItems.reduce((sum, s) => sum + (Number(s.impact_dive_load_left_high || 0) + Number(s.impact_dive_load_right_high || 0)), 0),
+            }
         }
     }, [injury, treatments, sessions, externalLoad, phases, language, t, getTranslatedName, dailyRecovery])
 
@@ -813,6 +820,37 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                 </div>
                             </div>
                         </div>
+
+                        {/* KPI Extra: Goalkeeper Metrics */}
+                        {stats.gkMetrics.isGoalkeeper && (
+                            <div className="bg-slate-900 rounded-xl border-2 border-slate-800 p-5 print:p-4 text-white">
+                                <h3 className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-4 flex items-center justify-between">
+                                    Métricas Portero (Total)
+                                    <Shield size={12} className="text-emerald-400" />
+                                </h3>
+                                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                                    <div>
+                                        <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Dives Totales</p>
+                                        <p className="text-xl font-black text-white">{stats.gkMetrics.totalDives}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Dive Load</p>
+                                        <p className="text-xl font-black text-blue-400">{Math.round(stats.gkMetrics.totalDiveLoad)}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Saltos Totales</p>
+                                        <p className="text-xl font-black text-white flex items-center gap-1">
+                                            {stats.gkMetrics.totalJumps}
+                                            <MoveUp size={10} className="text-emerald-400" />
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Impactos HI</p>
+                                        <p className="text-xl font-black text-red-400">{stats.gkMetrics.highImpacts}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* KPI 5: ACWR (EWMA) */}
                         <div className="bg-white rounded-xl border-2 border-slate-100 p-5 print:p-4 text-center flex flex-col items-center justify-center">

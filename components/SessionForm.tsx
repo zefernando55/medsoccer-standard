@@ -7,7 +7,7 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor,
     Calendar, Clock, Target as TargetIcon, Target, Box, Activity, Eye, X, Users,
     Link, Bell, Info, ChevronDown, Weight, ChevronUp, FileText, Printer, TrendingUp, Zap, Flame, Heart,
-    Link as LinkIcon, Image as ImageIcon, Copy, PenTool
+    Link as LinkIcon, Image as ImageIcon, Copy, PenTool, ArrowLeft, ArrowRight, MoveUp, Shield
 } from 'lucide-react'
 import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 import Image from 'next/image'
@@ -137,6 +137,14 @@ export default function SessionForm({
         photo_url: initialData?.photo_url || '',
         session_type: type
     })
+
+    const isGoalkeeper = useMemo(() => {
+        const targetPid = type === 'readaptation' ? selectedPlayerId : (selectedPlayerIds.length === 1 ? selectedPlayerIds[0] : null);
+        if (!targetPid) return false;
+        const p = players.find(p => p.id === targetPid);
+        const pos = p?.position?.toLowerCase() || '';
+        return pos.includes('portero') || pos.includes('goalkeeper');
+    }, [selectedPlayerId, selectedPlayerIds, players, type]);
 
     const [showReportPreview, setShowReportPreview] = useState(false)
     const [showBulkUpdateModal, setShowBulkUpdateModal] = useState(false)
@@ -1558,6 +1566,110 @@ export default function SessionForm({
                                         </div>
                                     </div>
                                 </div>
+
+                                {isGoalkeeper && (
+                                    <div className="mt-6 pt-6 border-t border-slate-800/50">
+                                        <div className="flex items-center gap-2 mb-6">
+                                            <Shield className="w-5 h-5 text-emerald-400" />
+                                            <h4 className="text-sm font-black uppercase tracking-widest text-emerald-400">{t('load.gk_metrics')}</h4>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            {/* Dives Summary */}
+                                            <div className="bg-slate-800/40 rounded-3xl p-5 border border-emerald-500/20 backdrop-blur-sm">
+                                                <p className="text-[10px] font-black opacity-40 uppercase mb-3">{t('load.dive_count')}</p>
+                                                <p className="text-3xl font-black mb-4">{externalLoad.dive_count || 0}</p>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <div className="bg-slate-900/40 p-2 rounded-xl text-center">
+                                                        <ArrowLeft className="w-3 h-3 mx-auto mb-1 opacity-40" />
+                                                        <p className="text-[8px] font-black opacity-40 uppercase">L</p>
+                                                        <p className="text-xs font-black">{externalLoad.dive_left_count || 0}</p>
+                                                    </div>
+                                                    <div className="bg-slate-900/40 p-2 rounded-xl text-center">
+                                                        <div className="w-3 h-3 mx-auto mb-1 border-2 border-dashed border-white/20 rounded-sm"></div>
+                                                        <p className="text-[8px] font-black opacity-40 uppercase">C</p>
+                                                        <p className="text-xs font-black">{externalLoad.dive_center_count || 0}</p>
+                                                    </div>
+                                                    <div className="bg-slate-900/40 p-2 rounded-xl text-center">
+                                                        <ArrowRight className="w-3 h-3 mx-auto mb-1 opacity-40" />
+                                                        <p className="text-[8px] font-black opacity-40 uppercase">R</p>
+                                                        <p className="text-xs font-black">{externalLoad.dive_right_count || 0}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Dive Load */}
+                                            <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm">
+                                                <div className="flex items-center justify-between mb-4">
+                                                    <p className="text-[10px] font-black opacity-40 uppercase">Dive Load</p>
+                                                </div>
+                                                <div className="space-y-3">
+                                                    <div className="flex justify-between items-center bg-slate-900/40 p-2 rounded-xl">
+                                                        <span className="text-[9px] font-black opacity-40">LEFT</span>
+                                                        <span className="text-sm font-black text-blue-400">{Math.round(externalLoad.dive_load_left || 0)}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center bg-slate-900/40 p-2 rounded-xl">
+                                                        <span className="text-[9px] font-black opacity-40">CENTER</span>
+                                                        <span className="text-sm font-black text-slate-300">{Math.round(externalLoad.dive_load_center || 0)}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center bg-slate-900/40 p-2 rounded-xl">
+                                                        <span className="text-[9px] font-black opacity-40">RIGHT</span>
+                                                        <span className="text-sm font-black text-blue-400">{Math.round(externalLoad.dive_load_right || 0)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* High Intensity Impacts & Jumps */}
+                                            <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm">
+                                                <p className="text-[10px] font-black opacity-40 uppercase mb-4">Impacts & Jumps</p>
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <div className="flex justify-between text-[8px] font-black opacity-40 mb-1">
+                                                            <span>HI IMPACTS (L/R)</span>
+                                                        </div>
+                                                        <div className="flex gap-2">
+                                                            <div className="flex-1 bg-red-500/10 border border-red-500/20 p-2 rounded-xl text-center">
+                                                                <span className="text-xs font-black text-red-400">{externalLoad.impact_dive_load_left_high || 0}</span>
+                                                            </div>
+                                                            <div className="flex-1 bg-red-500/10 border border-red-500/20 p-2 rounded-xl text-center">
+                                                                <span className="text-xs font-black text-red-400">{externalLoad.impact_dive_load_right_high || 0}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center justify-between pt-2 border-t border-slate-700/50">
+                                                        <div className="flex items-center gap-2">
+                                                            <MoveUp className="w-3 h-3 text-emerald-400" />
+                                                            <span className="text-[9px] font-black opacity-40">{t('load.total_jumps')}</span>
+                                                        </div>
+                                                        <span className="text-sm font-black">{externalLoad.total_jumps || 0}</span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[9px] font-black opacity-40 ml-5">{t('load.ima_jump_count_high')}</span>
+                                                        <span className="text-sm font-black text-emerald-400">{externalLoad.ima_jump_count_high || 0}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Efforts & Gen 2 */}
+                                            <div className="bg-slate-800/40 rounded-3xl p-5 border border-slate-700/40 backdrop-blur-sm">
+                                                <p className="text-[10px] font-black opacity-40 uppercase mb-4">Specific Efforts</p>
+                                                <div className="space-y-3">
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-[9px] font-black opacity-40">{t('load.accel_b1_avg_efforts')}</span>
+                                                        <span className="text-sm font-black">{externalLoad.accel_b1_avg_efforts || 0}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-[9px] font-black opacity-40">{t('load.decel_b1_avg_efforts')}</span>
+                                                        <span className="text-sm font-black">{externalLoad.decel_b1_avg_efforts || 0}</span>
+                                                    </div>
+                                                    <div className="pt-2 border-t border-slate-700/50 flex justify-between items-center">
+                                                        <span className="text-[9px] font-black opacity-40">{t('load.accel_decel_efforts')}</span>
+                                                        <span className="text-lg font-black text-yellow-400">{externalLoad.accel_decel_efforts || 0}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

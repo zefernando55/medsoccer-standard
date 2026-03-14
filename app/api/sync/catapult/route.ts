@@ -24,6 +24,20 @@ interface ExternalLoadEntry {
     running_imbalance: number;
     hr_max: number;
     hr_max_percent: number;
+    dive_count: number;
+    dive_left_count: number;
+    dive_right_count: number;
+    dive_center_count: number;
+    dive_load_left: number;
+    dive_load_right: number;
+    dive_load_center: number;
+    impact_dive_load_left_high: number;
+    impact_dive_load_right_high: number;
+    total_jumps: number;
+    ima_jump_count_high: number;
+    accel_b1_avg_efforts: number;
+    decel_b1_avg_efforts: number;
+    accel_decel_efforts: number;
     organization_id: string;
     updated_at: string;
 }
@@ -87,7 +101,17 @@ export async function POST() {
             'gen2_acceleration_band7plus_total_effort_count', 'gen2_acceleration_band2plus_total_effort_count',
             'gen2_deceleration_band7plus_total_effort_count',
             'running_imbalance', 'max_heart_rate_percent', 'max_hr_percent', 'percentage_max_heart_rate',
-            '11d5314a-86f1-11e7-97a0-e5a382a19e37' // Max HR (% Max)
+            '11d5314a-86f1-11e7-97a0-e5a382a19e37', // Max HR (% Max)
+            // Goalkeeper specific
+            'total_dive_count', 'dive_count', 'dive_left_count', 'dive_right_count', 'dive_center_count', 'dive_centre_count',
+            'total_dive_load_left', 'total_dive_load_right', 'total_dive_load_centre', 'total_dive_load_center',
+            'total_impact_dive_load_left_high_intensity', 'total_impact_dive_load_right_high_intensity',
+            'total_jump_count', 'total_jumps', 'ima_jump_count_high_band',
+            'acceleration_b1_average_efforts_session_gen_2', 'deceleration_b1_average_efforts_session_gen_2', 'accel_decel_efforts',
+            // Specific strings from user
+            "Total Dive Count", "Dive Left Count", "Dive Right Count", "Dive Centre Count", "Total Dive Load Left", "Total Dive Load Right",
+            "Total Impact Dive Load Left High Intensity", "Total Impact Dive Load Right High Intensity", "Total Jumps", "IMA Jump Count High Band",
+            "Total Dive Load Centre", "Acceleration B1 Average Efforts (Session) (Gen 2)", "Deceleration B1 Average Efforts (Session) (Gen 2)", "Accel + Decel Efforts"
         ]
 
         const customParams = Object.values(userMappings).filter(Boolean) as string[]
@@ -118,6 +142,11 @@ export async function POST() {
                     const catapultId = String(stat.athlete_id || '').trim()
                     const internalPlayerId = playerMap.get(catapultId)
                     if (!internalPlayerId) return null
+
+                    // Debug: log first athlete's raw keys to see parameter names
+                    if (activities.indexOf(activity) === 0 && athleteStats.indexOf(stat) === 0) {
+                        console.log('Catapult Stats Keys found:', Object.keys(stat));
+                    }
 
                     const getMappedVal = (metricId: string, defaults: string[]) => {
                         const customId = userMappings[metricId] ? String(userMappings[metricId]).trim().toLowerCase() : null
@@ -222,6 +251,20 @@ export async function POST() {
                         running_imbalance: getMappedVal('running_imbalance', ['running_imbalance', '350e0f6f-3477-11ef-8148-06e64249fcaf']),
                         hr_max: getMappedVal('hr_max', ['max_heart_rate', 'b8253b86-8484-11e2-97f1-53b3868817d9']),
                         hr_max_percent: getMappedVal('hr_max_percent', ['heart_rate_max_percent', 'max_heart_rate_percent', 'max_hr_percent', 'percentage_max_heart_rate', '11d5314a-86f1-11e7-97a0-e5a382a19e37']),
+                        dive_count: getMappedVal('dive_count', ['total_dive_count', 'dive_count']),
+                        dive_left_count: getMappedVal('dive_left_count', ['dive_left_count']),
+                        dive_right_count: getMappedVal('dive_right_count', ['dive_right_count']),
+                        dive_center_count: getMappedVal('dive_center_count', ['dive_centre_count', 'dive_center_count']),
+                        dive_load_left: getMappedVal('dive_load_left', ['total_dive_load_left']),
+                        dive_load_right: getMappedVal('dive_load_right', ['total_dive_load_right']),
+                        dive_load_center: getMappedVal('dive_load_center', ['total_dive_load_centre', 'total_dive_load_center']),
+                        impact_dive_load_left_high: getMappedVal('impact_dive_load_left_high', ['total_impact_dive_load_left_high_intensity']),
+                        impact_dive_load_right_high: getMappedVal('impact_dive_load_right_high', ['total_impact_dive_load_right_high_intensity']),
+                        total_jumps: getMappedVal('total_jumps', ['total_jump_count', 'total_jumps']),
+                        ima_jump_count_high: getMappedVal('ima_jump_count_high', ['ima_jump_count_high_band']),
+                        accel_b1_avg_efforts: getMappedVal('accel_b1_avg_efforts', ['acceleration_b1_average_efforts_session_gen_2']),
+                        decel_b1_avg_efforts: getMappedVal('decel_b1_avg_efforts', ['deceleration_b1_average_efforts_session_gen_2']),
+                        accel_decel_efforts: getMappedVal('accel_decel_efforts', ['accel_decel_efforts']),
                         organization_id: config.organization_id,
                         updated_at: new Date().toISOString()
                     }
