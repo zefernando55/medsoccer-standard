@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import Image from 'next/image'
 import { getPermissions } from '@/lib/permissions'
 import { getThumbnailUrl } from '@/lib/utils/media'
-import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle, Gauge, Utensils, FlaskConical, FileText } from 'lucide-react'
+import { Activity, Stethoscope, Dumbbell, Calendar, Clock, AlertTriangle, ArrowRight, User, TrendingUp, TrendingDown, ShieldCheck, Heart, Upload, AlertCircle, Gauge, Utensils, FlaskConical, FileText, Shield, MoveUp } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { format, parseISO, subDays, startOfDay } from 'date-fns'
@@ -27,6 +27,7 @@ interface PlayerDetailClientProps {
     userRole?: string
     currentUserId?: string
     playerUserId?: string
+    player?: any
 }
 
 
@@ -47,7 +48,8 @@ export default function PlayerDetailClient({
     menuData,
     userRole = 'jugador',
     currentUserId,
-    playerUserId
+    playerUserId,
+    player
 }: PlayerDetailClientProps) {
     const { t } = useI18n()
     const searchParams = useSearchParams()
@@ -681,7 +683,7 @@ export default function PlayerDetailClient({
                         ) : (
                             <>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                    {[
+                                    {(!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? [
                                         { label: t('load.gym_load_7d'), value: sessions.filter(s => new Date(s.session_date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((sum, s) => sum + (Number(s.gym_volume) || 0), 0), unit: 'kg', icon: Dumbbell },
                                         {
                                             label: t('load.dist_avg_7d'),
@@ -715,7 +717,7 @@ export default function PlayerDetailClient({
                                                 </div>
                                             ) : null
                                         },
-                                    ].map((stat, i) => (
+                                    ] : []).map((stat, i) => (
                                         <div key={i} className="bg-card p-5 rounded-2xl border border-border shadow-sm flex flex-col justify-between">
                                             <div>
                                                 <div className="flex items-center gap-2 mb-1">
@@ -730,9 +732,46 @@ export default function PlayerDetailClient({
                                                 <p className="text-[9px] text-slate-400 mt-1 font-medium">{stat.secondary}</p>
                                             ) : stat.secondary}
                                         </div>
-                                    ))
-                                    }
+                                    ))}
                                 </div>
+
+                                {/* Goalkeeper Specific Summary */}
+                                {(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) && (
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                                        <div className="bg-slate-900 rounded-2xl p-5 shadow-lg text-white">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <Shield className="w-3 h-3 text-emerald-400" />
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('load.dive_count')}</p>
+                                            </div>
+                                            <span className="text-2xl font-black">{externalLoad.length > 0 ? Math.round(externalLoad.reduce((acc, l) => acc + (Number(l.dive_count) || 0), 0) / externalLoad.length) : 0}</span>
+                                            <span className="text-[10px] font-bold text-slate-500 ml-1">avg</span>
+                                        </div>
+                                        <div className="bg-slate-900 rounded-2xl p-5 shadow-lg text-white">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <Activity className="w-3 h-3 text-blue-400" />
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Dive Load</p>
+                                            </div>
+                                            <span className="text-2xl font-black text-blue-400">{externalLoad.length > 0 ? Math.round(externalLoad.reduce((acc, l) => acc + (Number(l.dive_load_left || 0) + Number(l.dive_load_right || 0) + Number(l.dive_load_center || 0)), 0) / externalLoad.length) : 0}</span>
+                                            <span className="text-[10px] font-bold text-slate-500 ml-1">avg</span>
+                                        </div>
+                                        <div className="bg-slate-900 rounded-2xl p-5 shadow-lg text-white">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <MoveUp className="w-3 h-3 text-emerald-400" />
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('load.total_jumps')}</p>
+                                            </div>
+                                            <span className="text-2xl font-black text-emerald-400">{externalLoad.length > 0 ? Math.round(externalLoad.reduce((acc, l) => acc + (Number(l.total_jumps) || 0), 0) / externalLoad.length) : 0}</span>
+                                            <span className="text-[10px] font-bold text-slate-500 ml-1">avg</span>
+                                        </div>
+                                        <div className="bg-slate-900 rounded-2xl p-5 shadow-lg text-white">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <TrendingUp className="w-3 h-3 text-red-400" />
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Specific Efforts</p>
+                                            </div>
+                                            <span className="text-2xl font-black text-yellow-400">{externalLoad.length > 0 ? Math.round(externalLoad.reduce((acc, l) => acc + (Number(l.accel_decel_efforts) || 0), 0) / externalLoad.length) : 0}</span>
+                                            <span className="text-[10px] font-bold text-slate-500 ml-1">avg</span>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Main Chart: HSR Stacked Breakdown */}
                                 <div className="bg-card p-6 rounded-xl border border-border shadow-sm h-80">
@@ -805,6 +844,13 @@ export default function PlayerDetailClient({
                                                     <th className="p-4">{t('load.player_load')}</th>
                                                     <th className="p-4">{t('load.hmld')}</th>
                                                     <th className="p-4">{t('load.acc_label')}/{t('load.dec_label')}</th>
+                                                    {(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) && (
+                                                        <>
+                                                            <th className="p-4">{t('load.dive_count')}</th>
+                                                            <th className="p-4">D. Load</th>
+                                                            <th className="p-4">{t('load.total_jumps')}</th>
+                                                        </>
+                                                    )}
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-border">
@@ -856,6 +902,13 @@ export default function PlayerDetailClient({
                                                         <td className="p-4">
                                                             <span className="text-green-600">+{log.accelerations || 0}</span> / <span className="text-red-500">-{log.decelerations || 0}</span>
                                                         </td>
+                                                        {(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) && (
+                                                            <>
+                                                                <td className="p-4 font-bold text-indigo-600">{log.dive_count || 0}</td>
+                                                                <td className="p-4 font-semibold text-blue-600">{Math.round(Number(log.dive_load_left || 0) + Number(log.dive_load_right || 0) + Number(log.dive_load_center || 0))}</td>
+                                                                <td className="p-4 font-bold text-emerald-600">{log.total_jumps || 0}</td>
+                                                            </>
+                                                        )}
                                                     </tr>
                                                 ))}
                                             </tbody>

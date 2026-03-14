@@ -725,6 +725,23 @@ export const en: Dictionary = {
         unit_ratio: 'ratio',
         unit_idx: 'idx',
 
+        // Goalkeeper specific
+        gk_metrics: 'Goalkeeper Metrics',
+        dive_count: 'Total Dives',
+        dive_left: 'Dives Left',
+        dive_right: 'Dives Right',
+        dive_center: 'Dives Center',
+        dive_load_left: 'Dive Load Left',
+        dive_load_right: 'Dive Load Right',
+        dive_load_center: 'Dive Load Center',
+        impact_dive_load_left_high: 'Impact Dive L (High)',
+        impact_dive_load_right_high: 'Impact Dive R (High)',
+        total_jumps: 'Total Jumps',
+        ima_jump_count_high: 'IMA Jumps (H)',
+        accel_b1_avg_efforts: 'Avg Accel B1',
+        decel_b1_avg_efforts: 'Avg Decel B1',
+        accel_decel_efforts: 'Accel + Decel Efforts',
+
         // Detail Dashboards
         daily_vs_acute_chronic: 'Daily Load vs Acute (Yellow) vs Chronic (Purple)',
         days_14: '14 Days',

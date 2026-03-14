@@ -628,6 +628,23 @@ export const ru: Dictionary = {
         internal: 'ВНУТРЕННЯЯ',
         external: 'ВНЕШНЯЯ',
 
+        // Goalkeeper specific
+        gk_metrics: 'Метрики Вратаря',
+        dive_count: 'Прыжки (Всего)',
+        dive_left: 'Прыжки Влево',
+        dive_right: 'Прыжки Вправо',
+        dive_center: 'Прыжки по Центру',
+        dive_load_left: 'Нагрузка Прыжков Влево',
+        dive_load_right: 'Нагрузка Прыжков Вправо',
+        dive_load_center: 'Нагрузка Прыжков по Центру',
+        impact_dive_load_left_high: 'Удар при Прыжке Влево (Выс)',
+        impact_dive_load_right_high: 'Удар при Прыжке Вправо (Выс)',
+        total_jumps: 'Всего Прыжков (Вертикальные)',
+        ima_jump_count_high: 'Прыжки IMA (H)',
+        accel_b1_avg_efforts: 'Сред. Ускорения B1',
+        decel_b1_avg_efforts: 'Сред. Замедления B1',
+        accel_decel_efforts: 'Усилия Ускор + Замед',
+
         // Period filters
         day: '1 День',
         week: '7 Дней',

@@ -623,6 +623,22 @@ export const fr: Dictionary = {
         subtitle_internal: 'Surveillance du Bien-être et RPE x Durée',
         subtitle_external: 'Métriques de déplacement et haute vitesse',
         status: 'Statut',
+        // Goalkeeper specific
+        gk_metrics: 'Métriques Gardien',
+        dive_count: 'Plongeons (Total)',
+        dive_left: 'Plongeon Gauche',
+        dive_right: 'Plongeon Droit',
+        dive_center: 'Plongeon Centre',
+        dive_load_left: 'Charge Plongeon Gauche',
+        dive_load_right: 'Charge Plongeon Droit',
+        dive_load_center: 'Charge Plongeon Centre',
+        impact_dive_load_left_high: 'Impact Plongeon Gauche (Intense)',
+        impact_dive_load_right_high: 'Impact Plongeon Droit (Intense)',
+        total_jumps: 'Sauts Totaux',
+        ima_jump_count_high: 'Sauts IMA (H)',
+        accel_b1_avg_efforts: 'Accélérations B1 Moy',
+        decel_b1_avg_efforts: 'Décélérations B1 Moy',
+        accel_decel_efforts: 'Efforts Acc + Dec',
 
         // View toggles
         internal: 'INTERNE',
