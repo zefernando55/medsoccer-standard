@@ -962,7 +962,15 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                                                         );
                                                     })()}
                                                 </td>
-                                                <td className="py-4 px-6 font-black text-primary">{s.total_distance || 0} m</td>
+                                                <td className="py-4 px-6 font-black text-primary">
+                                                    {(() => {
+                                                        const elMatch = externalLoad.find(el => 
+                                                            el.session_id === s.id || 
+                                                            (el.date === s.session_date?.split('T')[0] && !el.session_id)
+                                                        );
+                                                        return (elMatch?.total_distance || s.total_distance || 0).toLocaleString();
+                                                    })()} m
+                                                </td>
                                                 <td className="py-4 px-6 font-black text-amber-600">{s.gym_volume || 0} kg</td>
                                             </tr>
                                         ))}
