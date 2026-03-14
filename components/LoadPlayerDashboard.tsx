@@ -569,18 +569,46 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-6">
-                            {/* Categoría 5: Porteros */}
+                        <div className="space-y-6 flex flex-col h-full max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
+                            {/* Dives */}
                             <div>
                                 <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
                                     <Shield className="w-4 h-4" />
-                                    Métricas de Portero
+                                    {t('load.gk_metrics') || 'Métricas de Portero'} - Dives
                                 </h3>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                    {renderMetricWithPct(t('load.dive_count') || 'Dives', selectedSession.dive_count, '', Shield, 'dive_count')}
-                                    {renderMetricWithPct('Dive Load', Number(selectedSession.dive_load_left || 0) + Number(selectedSession.dive_load_right || 0) + Number(selectedSession.dive_load_center || 0), 'ua', Activity, 'dive_load')}
-                                    {renderMetricWithPct(t('load.total_jumps') || 'Jumps', selectedSession.total_jumps, '', MoveUp, 'total_jumps')}
-                                    {renderMetricWithPct('Spec. Efforts', selectedSession.accel_decel_efforts, '', Target, 'accel_decel_efforts')}
+                                    {renderMetricWithPct(t('load.dive_count'), selectedSession.dive_count, '', Shield, 'dive_count')}
+                                    {renderMetricWithPct(t('load.dive_left'), selectedSession.dive_left, '', Shield, 'dive_left')}
+                                    {renderMetricWithPct(t('load.dive_right'), selectedSession.dive_right, '', Shield, 'dive_right')}
+                                    {renderMetricWithPct(t('load.dive_center'), selectedSession.dive_center, '', Shield, 'dive_center')}
+                                </div>
+                            </div>
+                            {/* Dive Load */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Activity className="w-4 h-4" />
+                                    Dive Load
+                                </h3>
+                                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                                    {renderMetricWithPct(t('load.dive_load_left'), selectedSession.dive_load_left, 'ua', Activity, 'dive_load_left')}
+                                    {renderMetricWithPct(t('load.dive_load_right'), selectedSession.dive_load_right, 'ua', Activity, 'dive_load_right')}
+                                    {renderMetricWithPct(t('load.dive_load_center'), selectedSession.dive_load_center, 'ua', Activity, 'dive_load_center')}
+                                    {renderMetricWithPct(t('load.impact_dive_load_left_high'), selectedSession.impact_dive_load_left_high, 'ua', Activity, 'impact_dive_load_left_high')}
+                                    {renderMetricWithPct(t('load.impact_dive_load_right_high'), selectedSession.impact_dive_load_right_high, 'ua', Activity, 'impact_dive_load_right_high')}
+                                </div>
+                            </div>
+                            {/* Jumps and Efforts */}
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-white/80 mb-3 flex items-center gap-2">
+                                    <Target className="w-4 h-4" />
+                                    Jumps & Efforts
+                                </h3>
+                                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                                    {renderMetricWithPct(t('load.total_jumps'), selectedSession.total_jumps, '', MoveUp, 'total_jumps')}
+                                    {renderMetricWithPct(t('load.ima_jump_count_high'), selectedSession.ima_jump_count_high, '', MoveUp, 'ima_jump_count_high')}
+                                    {renderMetricWithPct(t('load.accel_b1_avg_efforts'), selectedSession.accel_b1_avg_efforts, '', TrendingUp, 'accel_b1_avg_efforts')}
+                                    {renderMetricWithPct(t('load.decel_b1_avg_efforts'), selectedSession.decel_b1_avg_efforts, '', TrendingUp, 'decel_b1_avg_efforts')}
+                                    {renderMetricWithPct(t('load.accel_decel_efforts'), selectedSession.accel_decel_efforts, '', Target, 'accel_decel_efforts')}
                                 </div>
                             </div>
                         </div>
@@ -724,12 +752,20 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: t('load.hr_max_percent'), key: 'hr_max_percent', unit: '%' },
                                 { label: `${t('load.r_imbalance')} (${t('load.averages').toLowerCase()})`, key: 'running_imbalance', unit: '%' },
                             ] : [
-                                { label: t('load.dive_count') || 'Dives', key: 'dive_count', unit: '' },
-                                { label: 'Dive Load Left', key: 'dive_load_left', unit: 'ua' },
-                                { label: 'Dive Load Right', key: 'dive_load_right', unit: 'ua' },
-                                { label: 'Dive Load Center', key: 'dive_load_center', unit: 'ua' },
-                                { label: t('load.total_jumps') || 'Jumps', key: 'total_jumps', unit: '' },
-                                { label: 'Spec. Efforts', key: 'accel_decel_efforts', unit: '' },
+                                    { key: 'dive_count', label: t('load.dive_count'), unit: '' },
+                                    { key: 'dive_left', label: t('load.dive_left'), unit: '' },
+                                    { key: 'dive_right', label: t('load.dive_right'), unit: '' },
+                                    { key: 'dive_center', label: t('load.dive_center'), unit: '' },
+                                    { key: 'dive_load_left', label: t('load.dive_load_left'), unit: 'ua' },
+                                    { key: 'dive_load_right', label: t('load.dive_load_right'), unit: 'ua' },
+                                    { key: 'dive_load_center', label: t('load.dive_load_center'), unit: 'ua' },
+                                    { key: 'impact_dive_load_left_high', label: t('load.impact_dive_load_left_high'), unit: 'ua' },
+                                    { key: 'impact_dive_load_right_high', label: t('load.impact_dive_load_right_high'), unit: 'ua' },
+                                    { key: 'total_jumps', label: t('load.total_jumps'), unit: '' },
+                                    { key: 'ima_jump_count_high', label: t('load.ima_jump_count_high'), unit: '' },
+                                    { key: 'accel_b1_avg_efforts', label: t('load.accel_b1_avg_efforts'), unit: '' },
+                                    { key: 'decel_b1_avg_efforts', label: t('load.decel_b1_avg_efforts'), unit: '' },
+                                    { key: 'accel_decel_efforts', label: t('load.accel_decel_efforts'), unit: '' },
                             ]).map((metric, idx) => (
                                 <div key={idx} className="bg-red-50/50 dark:bg-red-900/10 p-3 rounded-xl border border-red-100 dark:border-red-800/30 flex justify-between items-center">
                                     <div>
@@ -775,12 +811,20 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: t('load.hr_max_percent'), key: 'hr_max_percent', unit: '%' },
                                 { label: `${t('load.r_imbalance')} (${t('load.averages').toLowerCase()})`, key: 'running_imbalance', unit: '%' },
                             ] : [
-                                { label: t('load.dive_count') || 'Dives', key: 'dive_count', unit: '' },
-                                { label: 'Dive Load Left', key: 'dive_load_left', unit: 'ua' },
-                                { label: 'Dive Load Right', key: 'dive_load_right', unit: 'ua' },
-                                { label: 'Dive Load Center', key: 'dive_load_center', unit: 'ua' },
-                                { label: t('load.total_jumps') || 'Jumps', key: 'total_jumps', unit: '' },
-                                { label: 'Spec. Efforts', key: 'accel_decel_efforts', unit: '' },
+                                    { key: 'dive_count', label: t('load.dive_count'), unit: '' },
+                                    { key: 'dive_left', label: t('load.dive_left'), unit: '' },
+                                    { key: 'dive_right', label: t('load.dive_right'), unit: '' },
+                                    { key: 'dive_center', label: t('load.dive_center'), unit: '' },
+                                    { key: 'dive_load_left', label: t('load.dive_load_left'), unit: 'ua' },
+                                    { key: 'dive_load_right', label: t('load.dive_load_right'), unit: 'ua' },
+                                    { key: 'dive_load_center', label: t('load.dive_load_center'), unit: 'ua' },
+                                    { key: 'impact_dive_load_left_high', label: t('load.impact_dive_load_left_high'), unit: 'ua' },
+                                    { key: 'impact_dive_load_right_high', label: t('load.impact_dive_load_right_high'), unit: 'ua' },
+                                    { key: 'total_jumps', label: t('load.total_jumps'), unit: '' },
+                                    { key: 'ima_jump_count_high', label: t('load.ima_jump_count_high'), unit: '' },
+                                    { key: 'accel_b1_avg_efforts', label: t('load.accel_b1_avg_efforts'), unit: '' },
+                                    { key: 'decel_b1_avg_efforts', label: t('load.decel_b1_avg_efforts'), unit: '' },
+                                    { key: 'accel_decel_efforts', label: t('load.accel_decel_efforts'), unit: '' },
                             ]).map((metric, idx) => (
                                 <div key={idx} className="bg-primary/5/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30 flex justify-between items-center">
                                     <div>

@@ -837,18 +837,32 @@ export default function PlayerDetailClient({
                                                     <th className="p-4">{t('common.date')}</th>
                                                     <th className="p-4">{t('common.type')}</th>
                                                     <th className="p-4">{t('players.metrics.gym_volume')} (kg)</th>
-                                                    <th className="p-4">{t('load.total_distance')} (m)</th>
-                                                    <th className="p-4">{t('load.dist_min')}</th>
-                                                    <th className="p-4">{t('load.hsr_total')}</th>
-                                                    <th className="p-4">{t('load.vmax')}</th>
-                                                    <th className="p-4">{t('load.player_load')}</th>
-                                                    <th className="p-4">{t('load.hmld')}</th>
-                                                    <th className="p-4">{t('load.acc_label')}/{t('load.dec_label')}</th>
-                                                    {(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) && (
+                                                    {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? (
+                                                        <>
+                                                            <th className="p-4">{t('load.total_distance')} (m)</th>
+                                                            <th className="p-4">{t('load.dist_min')}</th>
+                                                            <th className="p-4">{t('load.hsr_total')}</th>
+                                                            <th className="p-4">{t('load.vmax')}</th>
+                                                            <th className="p-4">{t('load.player_load')}</th>
+                                                            <th className="p-4">{t('load.hmld')}</th>
+                                                            <th className="p-4">{t('load.acc_label')}/{t('load.dec_label')}</th>
+                                                        </>
+                                                    ) : (
                                                         <>
                                                             <th className="p-4">{t('load.dive_count')}</th>
-                                                            <th className="p-4">D. Load</th>
+                                                            <th className="p-4">{t('load.dive_left')}</th>
+                                                            <th className="p-4">{t('load.dive_right')}</th>
+                                                            <th className="p-4">{t('load.dive_center')}</th>
+                                                            <th className="p-4">{t('load.dive_load_left')}</th>
+                                                            <th className="p-4">{t('load.dive_load_right')}</th>
+                                                            <th className="p-4">{t('load.dive_load_center')}</th>
+                                                            <th className="p-4">{t('load.impact_dive_load_left_high')}</th>
+                                                            <th className="p-4">{t('load.impact_dive_load_right_high')}</th>
                                                             <th className="p-4">{t('load.total_jumps')}</th>
+                                                            <th className="p-4">{t('load.ima_jump_count_high')}</th>
+                                                            <th className="p-4">{t('load.accel_b1_avg_efforts')}</th>
+                                                            <th className="p-4">{t('load.decel_b1_avg_efforts')}</th>
+                                                            <th className="p-4">{t('load.accel_decel_efforts')}</th>
                                                         </>
                                                     )}
                                                 </tr>
@@ -888,25 +902,39 @@ export default function PlayerDetailClient({
                                                                 </span>
                                                             </div>
                                                         </td>
-                                                        <td className="p-4 font-black text-foreground">{(Number(log.total_distance) || 0).toFixed(0)}</td>
-                                                        <td className="p-4 font-semibold text-primary/50">{(Number(log.total_distance_min) || 0).toFixed(1)}</td>
-                                                        <td className="p-4">
-                                                            <div className="flex flex-col">
-                                                                <span className="font-bold text-orange-600">{(Number(log.hsr_total) || 0).toFixed(0)}</span>
-                                                                <span className="text-[9px] text-slate-400">{(Number(log.hsr_efforts) || 0)} {t('load.efforts')}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="p-4 font-bold text-red-600">{(Number(log.max_speed) || 0).toFixed(1)}</td>
-                                                        <td className="p-4">{(Number(log.player_load) || 0).toFixed(1)}</td>
-                                                        <td className="p-4">{(Number(log.hmld) || 0).toFixed(0)}</td>
-                                                        <td className="p-4">
-                                                            <span className="text-green-600">+{log.accelerations || 0}</span> / <span className="text-red-500">-{log.decelerations || 0}</span>
-                                                        </td>
-                                                        {(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) && (
+                                                        {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? (
                                                             <>
-                                                                <td className="p-4 font-bold text-indigo-600">{log.dive_count || 0}</td>
-                                                                <td className="p-4 font-semibold text-blue-600">{Math.round(Number(log.dive_load_left || 0) + Number(log.dive_load_right || 0) + Number(log.dive_load_center || 0))}</td>
-                                                                <td className="p-4 font-bold text-emerald-600">{log.total_jumps || 0}</td>
+                                                                <td className="p-4 font-black text-foreground">{(Number(log.total_distance) || 0).toFixed(0)}</td>
+                                                                <td className="p-4 font-semibold text-primary/50">{(Number(log.total_distance_min) || 0).toFixed(1)}</td>
+                                                                <td className="p-4">
+                                                                    <div className="flex flex-col">
+                                                                        <span className="font-bold text-orange-600">{(Number(log.hsr_total) || 0).toFixed(0)}</span>
+                                                                        <span className="text-[9px] text-slate-400">{(Number(log.hsr_efforts) || 0)} {t('load.efforts')}</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="p-4 font-bold text-red-600">{(Number(log.max_speed) || 0).toFixed(1)}</td>
+                                                                <td className="p-4">{(Number(log.player_load) || 0).toFixed(1)}</td>
+                                                                <td className="p-4">{(Number(log.hmld) || 0).toFixed(0)}</td>
+                                                                <td className="p-4">
+                                                                    <span className="text-green-600">+{log.accelerations || 0}</span> / <span className="text-red-500">-{log.decelerations || 0}</span>
+                                                                </td>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <td className="p-4">{Number(log.dive_count) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_left) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_right) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_center) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_load_left) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_load_right) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_load_center) || 0}</td>
+                                                                <td className="p-4">{Number(log.impact_dive_load_left_high) || 0}</td>
+                                                                <td className="p-4">{Number(log.impact_dive_load_right_high) || 0}</td>
+                                                                <td className="p-4">{Number(log.total_jumps) || 0}</td>
+                                                                <td className="p-4">{Number(log.ima_jump_count_high) || 0}</td>
+                                                                <td className="p-4">{Number(log.accel_b1_avg_efforts) || 0}</td>
+                                                                <td className="p-4">{Number(log.decel_b1_avg_efforts) || 0}</td>
+                                                                <td className="p-4">{Number(log.accel_decel_efforts) || 0}</td>
                                                             </>
                                                         )}
                                                     </tr>
