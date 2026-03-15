@@ -1615,6 +1615,14 @@ export default function SessionForm({
                                                         <span className="text-[9px] font-black opacity-40">RIGHT</span>
                                                         <span className="text-sm font-black text-blue-400">{Math.round(externalLoad.dive_load_right || 0)}</span>
                                                     </div>
+                                                    <div className="flex justify-between items-center bg-slate-100/5 p-2 rounded-xl border border-white/5">
+                                                        <span className="text-[9px] font-black opacity-40">CARGA / MIN</span>
+                                                        <span className="text-sm font-black text-blue-300">{externalLoad.dive_load_min || 0}</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center bg-slate-100/5 p-2 rounded-xl border border-white/5">
+                                                        <span className="text-[9px] font-black opacity-40">TIEMPO PIES (s)</span>
+                                                        <span className="text-sm font-black text-rose-300">{externalLoad.avg_time_to_feet || 0}</span>
+                                                    </div>
                                                 </div>
                                             </div>
 

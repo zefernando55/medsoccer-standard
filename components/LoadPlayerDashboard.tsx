@@ -89,7 +89,13 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                     'total_distance', 'total_distance_min', 'hsr_total', 'hsr_distance',
                     'hsr_21_24', 'hsr_24_28', 'hsr_plus_28', 'hsr_efforts',
                     'player_load', 'hmld', 'explosive_efforts', 'accelerations', 'decelerations',
-                    'red_zone'
+                    'red_zone',
+                    'dive_count', 'dive_left_count', 'dive_right_count', 'dive_center_count',
+                    'dive_load_left', 'dive_load_right', 'dive_load_center',
+                    'impact_dive_load_left_high', 'impact_dive_load_right_high',
+                    'total_jumps', 'ima_jump_count_high',
+                    'accel_b1_avg_efforts', 'decel_b1_avg_efforts', 'accel_decel_efforts',
+                    'dive_load_min', 'avg_time_to_feet'
                 ]
 
                 for (let i = 1; i < dailyResults.length; i++) {
@@ -174,9 +180,16 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
 
         const isGk = player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')
         
-        const metrics = isGk ? [
-            'dive_count', 'dive_load_left', 'dive_load_right', 'dive_load_center', 'total_jumps', 'accel_decel_efforts'
-        ] : [
+        const gkMetricsKeys = [
+            'dive_count', 'dive_left_count', 'dive_right_count', 'dive_center_count',
+            'dive_load_left', 'dive_load_right', 'dive_load_center',
+            'impact_dive_load_left_high', 'impact_dive_load_right_high',
+            'total_jumps', 'ima_jump_count_high',
+            'accel_b1_avg_efforts', 'decel_b1_avg_efforts', 'accel_decel_efforts',
+            'dive_load_min', 'avg_time_to_feet'
+        ]
+
+        const metrics = isGk ? gkMetricsKeys : [
             'total_distance', 'total_distance_min', 'hsr_total', 'hsr_21_24', 'hsr_24_28',
             'hsr_plus_28', 'max_speed', 'player_load', 'hmld', 'accelerations',
             'decelerations', 'red_zone', 'hsr_efforts', 'hr_max', 'hr_max_percent'
@@ -578,9 +591,9 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 </h3>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                     {renderMetricWithPct(t('load.dive_count'), selectedSession.dive_count, '', Shield, 'dive_count')}
-                                    {renderMetricWithPct(t('load.dive_left'), selectedSession.dive_left, '', Shield, 'dive_left')}
-                                    {renderMetricWithPct(t('load.dive_right'), selectedSession.dive_right, '', Shield, 'dive_right')}
-                                    {renderMetricWithPct(t('load.dive_center'), selectedSession.dive_center, '', Shield, 'dive_center')}
+                                    {renderMetricWithPct(t('load.dive_left'), selectedSession.dive_left_count, '', Shield, 'dive_left_count')}
+                                    {renderMetricWithPct(t('load.dive_right'), selectedSession.dive_right_count, '', Shield, 'dive_right_count')}
+                                    {renderMetricWithPct(t('load.dive_center'), selectedSession.dive_center_count, '', Shield, 'dive_center_count')}
                                 </div>
                             </div>
                             {/* Dive Load */}
@@ -595,6 +608,8 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                     {renderMetricWithPct(t('load.dive_load_center'), selectedSession.dive_load_center, 'ua', Activity, 'dive_load_center')}
                                     {renderMetricWithPct(t('load.impact_dive_load_left_high'), selectedSession.impact_dive_load_left_high, 'ua', Activity, 'impact_dive_load_left_high')}
                                     {renderMetricWithPct(t('load.impact_dive_load_right_high'), selectedSession.impact_dive_load_right_high, 'ua', Activity, 'impact_dive_load_right_high')}
+                                    {renderMetricWithPct(t('load.dive_load_min'), selectedSession.dive_load_min, 'ua/min', Activity, 'dive_load_min')}
+                                    {renderMetricWithPct(t('load.avg_time_to_feet'), selectedSession.avg_time_to_feet, 's', Activity, 'avg_time_to_feet')}
                                 </div>
                             </div>
                             {/* Jumps and Efforts */}
@@ -655,11 +670,27 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                         <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
                                     </div>
                                 )) : [
-                                    { label: t('load.dive_count') || 'Dives', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_count) || 0), 0), unit: '' },
-                                    { label: 'Dive Load', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_load_left || 0) + Number(s.dive_load_right || 0) + Number(s.dive_load_center || 0)), 0), unit: 'ua' },
-                                    { label: t('load.total_jumps') || 'Jumps', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.total_jumps) || 0), 0), unit: '' },
-                                    { label: 'Spec. Efforts', value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.accel_decel_efforts) || 0), 0), unit: '' },
-                                ].map((metric, idx) => (
+                                    { key: 'dive_count', label: t('load.dive_count'), unit: '' },
+                                    { key: 'dive_left_count', label: t('load.dive_left'), unit: '' },
+                                    { key: 'dive_right_count', label: t('load.dive_right'), unit: '' },
+                                    { key: 'dive_center_count', label: t('load.dive_center'), unit: '' },
+                                    { key: 'dive_load_left', label: t('load.dive_load_left'), unit: 'ua' },
+                                    { key: 'dive_load_right', label: t('load.dive_load_right'), unit: 'ua' },
+                                    { key: 'dive_load_center', label: t('load.dive_load_center'), unit: 'ua' },
+                                    { key: 'impact_dive_load_left_high', label: t('load.impact_dive_load_left_high'), unit: 'ua' },
+                                    { key: 'impact_dive_load_right_high', label: t('load.impact_dive_load_right_high'), unit: 'ua' },
+                                    { key: 'total_jumps', label: t('load.total_jumps'), unit: '' },
+                                    { key: 'ima_jump_count_high', label: t('load.ima_jump_count_high'), unit: '' },
+                                    { key: 'accel_b1_avg_efforts', label: t('load.accel_b1_avg_efforts'), unit: '' },
+                                    { key: 'decel_b1_avg_efforts', label: t('load.decel_b1_avg_efforts'), unit: '' },
+                                    { key: 'accel_decel_efforts', label: t('load.accel_decel_efforts'), unit: '' },
+                                    { key: 'dive_load_min', label: t('load.dive_load_min'), unit: 'ua/min' },
+                                    { key: 'avg_time_to_feet', label: t('load.avg_time_to_feet'), unit: 's' },
+                                ].map(m => ({
+                                    label: m.label || '', 
+                                    unit: m.unit, 
+                                    value: uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number((s as any)[m.key]) || 0), 0)
+                                })).map((metric, idx) => (
                                     <div key={idx} className="bg-primary/5/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30">
                                         <p className="text-lg font-black text-foreground">
                                             {metric.value}
@@ -701,11 +732,31 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                         <p className="text-[9px] uppercase font-bold text-muted-foreground">{metric.label}</p>
                                     </div>
                                 )) : [
-                                    { label: t('load.dive_count') || 'Dives', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_count) || 0), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: '' },
-                                    { label: 'Dive Load', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.dive_load_left || 0) + Number(s.dive_load_right || 0) + Number(s.dive_load_center || 0)), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: 'ua' },
-                                    { label: t('load.total_jumps') || 'Jumps', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.total_jumps) || 0), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: '' },
-                                    { label: 'Spec. Efforts', value: uniqueSessions.length > 0 ? (uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).reduce((acc:number, s:any) => acc + (Number(s.accel_decel_efforts) || 0), 0) / uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length) || 0 : 0, unit: '' },
-                                ].map((metric, idx) => (
+                                    { key: 'dive_count', label: t('load.dive_count'), unit: '' },
+                                    { key: 'dive_left_count', label: t('load.dive_left'), unit: '' },
+                                    { key: 'dive_right_count', label: t('load.dive_right'), unit: '' },
+                                    { key: 'dive_center_count', label: t('load.dive_center'), unit: '' },
+                                    { key: 'dive_load_left', label: t('load.dive_load_left'), unit: 'ua' },
+                                    { key: 'dive_load_right', label: t('load.dive_load_right'), unit: 'ua' },
+                                    { key: 'dive_load_center', label: t('load.dive_load_center'), unit: 'ua' },
+                                    { key: 'impact_dive_load_left_high', label: t('load.impact_dive_load_left_high'), unit: 'ua' },
+                                    { key: 'impact_dive_load_right_high', label: t('load.impact_dive_load_right_high'), unit: 'ua' },
+                                    { key: 'total_jumps', label: t('load.total_jumps'), unit: '' },
+                                    { key: 'ima_jump_count_high', label: t('load.ima_jump_count_high'), unit: '' },
+                                    { key: 'accel_b1_avg_efforts', label: t('load.accel_b1_avg_efforts'), unit: '' },
+                                    { key: 'decel_b1_avg_efforts', label: t('load.decel_b1_avg_efforts'), unit: '' },
+                                    { key: 'accel_decel_efforts', label: t('load.accel_decel_efforts'), unit: '' },
+                                    { key: 'dive_load_min', label: t('load.dive_load_min'), unit: 'ua/min' },
+                                    { key: 'avg_time_to_feet', label: t('load.avg_time_to_feet'), unit: 's' },
+                                ].map(m => {
+                                    const validSessions = uniqueSessions.filter((s:any) => new Date(s.date) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+                                    const avg = validSessions.length > 0 ? (validSessions.reduce((acc:number, s:any) => acc + (Number((s as any)[m.key]) || 0), 0) / validSessions.length) : 0;
+                                    return {
+                                        label: m.label || '',
+                                        unit: m.unit,
+                                        value: avg
+                                    }
+                                }).map((metric, idx) => (
                                     <div key={idx} className="bg-emerald-50/50 dark:bg-emerald-900/10 p-3 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
                                         <p className="text-lg font-black text-foreground">
                                             {Math.round(metric.value)}
@@ -753,9 +804,9 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: `${t('load.r_imbalance')} (${t('load.averages').toLowerCase()})`, key: 'running_imbalance', unit: '%' },
                             ] : [
                                     { key: 'dive_count', label: t('load.dive_count'), unit: '' },
-                                    { key: 'dive_left', label: t('load.dive_left'), unit: '' },
-                                    { key: 'dive_right', label: t('load.dive_right'), unit: '' },
-                                    { key: 'dive_center', label: t('load.dive_center'), unit: '' },
+                                    { key: 'dive_left_count', label: t('load.dive_left'), unit: '' },
+                                    { key: 'dive_right_count', label: t('load.dive_right'), unit: '' },
+                                    { key: 'dive_center_count', label: t('load.dive_center'), unit: '' },
                                     { key: 'dive_load_left', label: t('load.dive_load_left'), unit: 'ua' },
                                     { key: 'dive_load_right', label: t('load.dive_load_right'), unit: 'ua' },
                                     { key: 'dive_load_center', label: t('load.dive_load_center'), unit: 'ua' },
@@ -766,6 +817,8 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                     { key: 'accel_b1_avg_efforts', label: t('load.accel_b1_avg_efforts'), unit: '' },
                                     { key: 'decel_b1_avg_efforts', label: t('load.decel_b1_avg_efforts'), unit: '' },
                                     { key: 'accel_decel_efforts', label: t('load.accel_decel_efforts'), unit: '' },
+                                    { key: 'dive_load_min', label: t('load.dive_load_min'), unit: 'ua/min' },
+                                    { key: 'avg_time_to_feet', label: t('load.avg_time_to_feet'), unit: 's' },
                             ]).map((metric, idx) => (
                                 <div key={idx} className="bg-red-50/50 dark:bg-red-900/10 p-3 rounded-xl border border-red-100 dark:border-red-800/30 flex justify-between items-center">
                                     <div>
@@ -812,9 +865,9 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                 { label: `${t('load.r_imbalance')} (${t('load.averages').toLowerCase()})`, key: 'running_imbalance', unit: '%' },
                             ] : [
                                     { key: 'dive_count', label: t('load.dive_count'), unit: '' },
-                                    { key: 'dive_left', label: t('load.dive_left'), unit: '' },
-                                    { key: 'dive_right', label: t('load.dive_right'), unit: '' },
-                                    { key: 'dive_center', label: t('load.dive_center'), unit: '' },
+                                    { key: 'dive_left_count', label: t('load.dive_left'), unit: '' },
+                                    { key: 'dive_right_count', label: t('load.dive_right'), unit: '' },
+                                    { key: 'dive_center_count', label: t('load.dive_center'), unit: '' },
                                     { key: 'dive_load_left', label: t('load.dive_load_left'), unit: 'ua' },
                                     { key: 'dive_load_right', label: t('load.dive_load_right'), unit: 'ua' },
                                     { key: 'dive_load_center', label: t('load.dive_load_center'), unit: 'ua' },
@@ -825,6 +878,8 @@ export default function LoadPlayerDashboard({ player, sessions }: LoadPlayerDash
                                     { key: 'accel_b1_avg_efforts', label: t('load.accel_b1_avg_efforts'), unit: '' },
                                     { key: 'decel_b1_avg_efforts', label: t('load.decel_b1_avg_efforts'), unit: '' },
                                     { key: 'accel_decel_efforts', label: t('load.accel_decel_efforts'), unit: '' },
+                                    { key: 'dive_load_min', label: t('load.dive_load_min'), unit: 'ua/min' },
+                                    { key: 'avg_time_to_feet', label: t('load.avg_time_to_feet'), unit: 's' },
                             ]).map((metric, idx) => (
                                 <div key={idx} className="bg-primary/5/50 dark:bg-blue-900/10 p-3 rounded-xl border border-blue-100 dark:border-blue-800/30 flex justify-between items-center">
                                     <div>

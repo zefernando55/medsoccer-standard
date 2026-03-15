@@ -22,6 +22,23 @@ const APP_METRICS = [
     { id: 'hr_max_percent', label: 'FC Máx (%)' },
     { id: 'red_zone', label: 'Zona Roja (min)' },
     { id: 'running_imbalance', label: 'Desbalance (%)' },
+    // Goalkeeper Metrics
+    { id: 'dive_count', label: 'GK: Dives Totales (n)' },
+    { id: 'dive_left_count', label: 'GK: Dives Izquierda (n)' },
+    { id: 'dive_center_count', label: 'GK: Dives Centro (n)' },
+    { id: 'dive_right_count', label: 'GK: Dives Derecha (n)' },
+    { id: 'dive_load_left', label: 'GK: Carga Dive Izq' },
+    { id: 'dive_load_center', label: 'GK: Carga Dive Centro' },
+    { id: 'dive_load_right', label: 'GK: Carga Dive Der' },
+    { id: 'impact_dive_load_left_high', label: 'GK: Impacto Dive Izq (Alta)' },
+    { id: 'impact_dive_load_right_high', label: 'GK: Impacto Dive Der (Alta)' },
+    { id: 'total_jumps', label: 'GK: Saltos Totales' },
+    { id: 'ima_jump_count_high', label: 'GK: Saltos IMA (H)' },
+    { id: 'accel_b1_avg_efforts', label: 'GK: Media Accel B1' },
+    { id: 'decel_b1_avg_efforts', label: 'GK: Media Decel B1' },
+    { id: 'accel_decel_efforts', label: 'GK: Esfuerzos Accel + Decel' },
+    { id: 'dive_load_min', label: 'GK: Carga Dive / min' },
+    { id: 'avg_time_to_feet', label: 'GK: Tiempo a Pies (s)' },
 ]
 
 export default function CatapultSyncManager() {

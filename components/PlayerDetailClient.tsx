@@ -60,6 +60,13 @@ export default function PlayerDetailClient({
         setMounted(true)
     }, [])
 
+    const processedExternalLoad = useMemo(() => {
+        return externalLoad.map(log => ({
+            ...log,
+            dive_load_total: (Number(log.dive_load_left) || 0) + (Number(log.dive_load_right) || 0) + (Number(log.dive_load_center) || 0)
+        }))
+    }, [externalLoad])
+
     useEffect(() => {
         const tab = searchParams.get('tab')
         if (tab && ['injuries', 'treatments', 'readaptation', 'prevention', 'nutrition', 'load', 'gps', 'vald', 'consultations', 'analytics', 'cpk'].includes(tab)) {
@@ -777,7 +784,7 @@ export default function PlayerDetailClient({
                                 <div className="bg-card p-6 rounded-xl border border-border shadow-sm h-80">
                                     <h3 className="font-bold text-foreground mb-4">{t('load.hsr_profile')}</h3>
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={[...externalLoad].reverse()}>
+                                        <BarChart data={[...processedExternalLoad].reverse()}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                                             <XAxis
                                                 dataKey="date"
@@ -792,9 +799,19 @@ export default function PlayerDetailClient({
                                                 labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
                                             />
                                             <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                                            <Bar dataKey="hsr_21_24" name="21-24 km/h" fill="#FCD34D" stackId="key" radius={[0, 0, 0, 0]} />
-                                            <Bar dataKey="hsr_24_28" name="24-28 km/h" fill="#F59E0B" stackId="key" radius={[0, 0, 0, 0]} />
-                                            <Bar dataKey="hsr_plus_28" name=">28 km/h" fill="#EF4444" stackId="key" radius={[4, 4, 0, 0]} />
+                                            {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? (
+                                                <>
+                                                    <Bar dataKey="hsr_21_24" name="21-24 km/h" fill="#FCD34D" stackId="key" radius={[0, 0, 0, 0]} />
+                                                    <Bar dataKey="hsr_24_28" name="24-28 km/h" fill="#F59E0B" stackId="key" radius={[0, 0, 0, 0]} />
+                                                    <Bar dataKey="hsr_plus_28" name=">28 km/h" fill="#EF4444" stackId="key" radius={[4, 4, 0, 0]} />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Bar dataKey="dive_left_count" name={t('load.dive_left')} fill="#3B82F6" stackId="key" radius={[0, 0, 0, 0]} />
+                                                    <Bar dataKey="dive_center_count" name={t('load.dive_center')} fill="#94A3B8" stackId="key" radius={[0, 0, 0, 0]} />
+                                                    <Bar dataKey="dive_right_count" name={t('load.dive_right')} fill="#1D4ED8" stackId="key" radius={[4, 4, 0, 0]} />
+                                                </>
+                                            )}
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -803,7 +820,7 @@ export default function PlayerDetailClient({
                                 <div className="bg-card p-6 rounded-xl border border-border shadow-sm h-80">
                                     <h3 className="font-bold text-foreground mb-4">Carga Mecánica & Fisiológica</h3>
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart data={[...externalLoad].reverse()}>
+                                        <LineChart data={[...processedExternalLoad].reverse()}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                                             <XAxis
                                                 dataKey="date"
@@ -819,8 +836,17 @@ export default function PlayerDetailClient({
                                                 labelFormatter={(val) => mounted ? new Date(val).toLocaleDateString() : val}
                                             />
                                             <Legend iconType="plainline" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                                            <Line yAxisId="left" type="monotone" dataKey="hmld" name="HMLD (m)" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} />
-                                            <Line yAxisId="right" type="monotone" dataKey="red_zone" name={`${t('load.red_zone')} (min)`} stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
+                                            {!(player?.position?.toLowerCase().includes('portero') || player?.position?.toLowerCase().includes('goalkeeper')) ? (
+                                                <>
+                                                    <Line yAxisId="left" type="monotone" dataKey="hmld" name="HMLD (m)" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} />
+                                                    <Line yAxisId="right" type="monotone" dataKey="red_zone" name={`${t('load.red_zone')} (min)`} stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Line yAxisId="left" type="monotone" dataKey="dive_load_total" name={t('load.dive_load_total')} stroke="#3B82F6" strokeWidth={3} dot={{ r: 4 }} />
+                                                    <Line yAxisId="right" type="monotone" dataKey="accel_decel_efforts" name={t('load.accel_decel_efforts')} stroke="#F59E0B" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 3 }} />
+                                                </>
+                                            )}
                                         </LineChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -863,6 +889,8 @@ export default function PlayerDetailClient({
                                                             <th className="p-4">{t('load.accel_b1_avg_efforts')}</th>
                                                             <th className="p-4">{t('load.decel_b1_avg_efforts')}</th>
                                                             <th className="p-4">{t('load.accel_decel_efforts')}</th>
+                                                            <th className="p-4">{t('load.dive_load_min')}</th>
+                                                            <th className="p-4">{t('load.avg_time_to_feet')}</th>
                                                         </>
                                                     )}
                                                 </tr>
@@ -922,9 +950,9 @@ export default function PlayerDetailClient({
                                                         ) : (
                                                             <>
                                                                 <td className="p-4">{Number(log.dive_count) || 0}</td>
-                                                                <td className="p-4">{Number(log.dive_left) || 0}</td>
-                                                                <td className="p-4">{Number(log.dive_right) || 0}</td>
-                                                                <td className="p-4">{Number(log.dive_center) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_left_count) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_right_count) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_center_count) || 0}</td>
                                                                 <td className="p-4">{Number(log.dive_load_left) || 0}</td>
                                                                 <td className="p-4">{Number(log.dive_load_right) || 0}</td>
                                                                 <td className="p-4">{Number(log.dive_load_center) || 0}</td>
@@ -935,6 +963,8 @@ export default function PlayerDetailClient({
                                                                 <td className="p-4">{Number(log.accel_b1_avg_efforts) || 0}</td>
                                                                 <td className="p-4">{Number(log.decel_b1_avg_efforts) || 0}</td>
                                                                 <td className="p-4">{Number(log.accel_decel_efforts) || 0}</td>
+                                                                <td className="p-4">{Number(log.dive_load_min) || 0}</td>
+                                                                <td className="p-4">{Number(log.avg_time_to_feet) || 0}</td>
                                                             </>
                                                         )}
                                                     </tr>

@@ -749,6 +749,9 @@ export const es = {
         accel_b1_avg_efforts: 'Media Accel B1',
         decel_b1_avg_efforts: 'Media Decel B1',
         accel_decel_efforts: 'Esfuerzos Accel + Decel',
+        dive_load_min: 'Carga Dive / min',
+        avg_time_to_feet: 'Media Tiempo a Pies',
+        dive_load_total: 'Carga Dive Total',
 
         // Detail Dashboards
         daily_vs_acute_chronic: 'Carga Diaria vs Aguda (Amarillo) vs Crónica (Violeta)',
