@@ -293,10 +293,10 @@ export async function POST() {
                 const { data: existingSessions } = await supabase
                     .from('external_load')
                     .select('player_id, date, total_distance, accelerations, hsr_total, start_time, red_zone, hr_max, hr_max_percent')
-                    .in('player_id', uniqueLoadEntries.map(e => e.player_id))
-                    .in('date', uniqueLoadEntries.map(e => e.date))
+                    .in('player_id', uniqueLoadEntries.map((e: any) => e.player_id))
+                    .in('date', uniqueLoadEntries.map((e: any) => e.date))
 
-                const finalEntries = uniqueLoadEntries.filter(entry => {
+                const finalEntries = uniqueLoadEntries.filter((entry: any) => {
                     if (!existingSessions) return true;
 
                     // Buscamos si ya existe algo parecido en este día para este jugador

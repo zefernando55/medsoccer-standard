@@ -741,6 +741,9 @@ export const en: Dictionary = {
         accel_b1_avg_efforts: 'Avg Accel B1',
         decel_b1_avg_efforts: 'Avg Decel B1',
         accel_decel_efforts: 'Accel + Decel Efforts',
+        dive_load_min: 'Dive Load / min',
+        avg_time_to_feet: 'Avg. Time to Feet',
+        dive_load_total: 'Total Dive Load',
 
         // Detail Dashboards
         daily_vs_acute_chronic: 'Daily Load vs Acute (Yellow) vs Chronic (Purple)',

@@ -644,6 +644,9 @@ export const ru: Dictionary = {
         accel_b1_avg_efforts: 'Сред. Ускорения B1',
         decel_b1_avg_efforts: 'Сред. Замедления B1',
         accel_decel_efforts: 'Усилия Ускор + Замед',
+        dive_load_min: 'Нагрузка Прыжков / мин',
+        avg_time_to_feet: 'Ср. время подъёма на ноги',
+        dive_load_total: 'Общая нагрузка прыжков',
 
         // Period filters
         day: '1 День',

@@ -639,6 +639,9 @@ export const fr: Dictionary = {
         accel_b1_avg_efforts: 'Accélérations B1 Moy',
         decel_b1_avg_efforts: 'Décélérations B1 Moy',
         accel_decel_efforts: 'Efforts Acc + Dec',
+        dive_load_min: 'Charge Plongeon / min',
+        avg_time_to_feet: 'Moyenne Temps à Pieds',
+        dive_load_total: 'Charge Plongeon Totale',
 
         // View toggles
         internal: 'INTERNE',
