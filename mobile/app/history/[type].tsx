@@ -42,8 +42,9 @@ export default function HistoryDetailScreen() {
     const [submittingMenu, setSubmittingMenu] = useState(false);
 
     useEffect(() => {
-        if (type) fetchData();
-    }, [type]);
+        if (type && player) fetchData();
+    }, [type, player]);
+
 
     const fetchData = async () => {
         if (!player) return;
@@ -149,6 +150,27 @@ export default function HistoryDetailScreen() {
                             base.hsr_efforts = items.reduce((sum, i) => sum + (Number(i.hsr_efforts) || 0), 0);
                             base.hmld = items.reduce((sum, i) => sum + (Number(i.hmld) || 0), 0);
                             base.running_imbalance = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.running_imbalance) || 0), 0) / items.length : 0;
+
+                            // GK Metrics
+                            base.dive_count = items.reduce((sum, i) => sum + (Number(i.dive_count) || 0), 0);
+                            base.dive_left_count = items.reduce((sum, i) => sum + (Number(i.dive_left_count) || 0), 0);
+                            base.dive_right_count = items.reduce((sum, i) => sum + (Number(i.dive_right_count) || 0), 0);
+                            base.dive_center_count = items.reduce((sum, i) => sum + (Number(i.dive_center_count) || 0), 0);
+                            base.dive_load_left = items.reduce((sum, i) => sum + (Number(i.dive_load_left) || 0), 0);
+                            base.dive_load_right = items.reduce((sum, i) => sum + (Number(i.dive_load_right) || 0), 0);
+                            base.dive_load_center = items.reduce((sum, i) => sum + (Number(i.dive_load_center) || 0), 0);
+                            base.impact_dive_load_left_high = items.reduce((sum, i) => sum + (Number(i.impact_dive_load_left_high) || 0), 0);
+                            base.impact_dive_load_right_high = items.reduce((sum, i) => sum + (Number(i.impact_dive_load_right_high) || 0), 0);
+                            base.total_jumps = items.reduce((sum, i) => sum + (Number(i.total_jumps) || 0), 0);
+                            base.ima_jump_count_high = items.reduce((sum, i) => sum + (Number(i.ima_jump_count_high) || 0), 0);
+                            base.accel_b1_avg_efforts = items.reduce((sum, i) => sum + (Number(i.accel_b1_avg_efforts) || 0), 0);
+                            base.decel_b1_avg_efforts = items.reduce((sum, i) => sum + (Number(i.decel_b1_avg_efforts) || 0), 0);
+                            base.accel_decel_efforts = items.reduce((sum, i) => sum + (Number(i.accel_decel_efforts) || 0), 0);
+                            base.dive_load_min = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.dive_load_min) || 0), 0) / items.length : 0;
+                            base.avg_time_to_feet = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.avg_time_to_feet) || 0), 0) / items.length : 0;
+                            base._is_gk_data = items.some(i => (i.dive_count !== undefined && i.dive_count !== null) || Number(i.dive_count) > 0 || Number(i.total_jumps) > 0);
+
+
 
                             aggregated.push(base);
                         });
@@ -748,6 +770,21 @@ export default function HistoryDetailScreen() {
                 );
             case 'carga_externa':
                 const isCargaExpanded = expandedItem === index;
+                const isGk = player?.position?.toLowerCase().includes('port') || 
+                             player?.position?.toLowerCase().includes('goalkeeper') || 
+                             player?.position?.toLowerCase().includes('arquero') || 
+                             player?.position?.toLowerCase().includes('gk') ||
+                             player?.number === 1 || player?.number === 13 || player?.number === 25 ||
+                             (item.dive_count !== undefined && item.dive_count !== null && Number(item.dive_count) > 0) ||
+                             (item.total_jumps !== undefined && item.total_jumps !== null && Number(item.total_jumps) > 2) ||
+                             (typeKey === 'carga_externa' && item.dive_count !== undefined); // Fallback if dive_count exists at all
+
+
+
+
+
+
+
                 return (
                     <TouchableOpacity
                         key={index}
@@ -758,7 +795,7 @@ export default function HistoryDetailScreen() {
                         <View className="flex-row items-center justify-between mb-4">
                             <View className="flex-row items-center gap-2">
                                 <TrendingUp size={16} color={iconColor} />
-                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Catapult Core</Text>
+                                <Text className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{isGk ? t('mobile.history.details.gk_metrics') : t('mobile.history.details.catapult_core')}</Text>
                             </View>
                             <Text className="text-xs font-bold text-slate-400">
                                 {new Date(item.date || item.created_at).toLocaleDateString(language === 'en' ? 'en-US' : (language === 'fr' ? 'fr-FR' : (language === 'ru' ? 'ru-RU' : 'es-ES')), { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' })}
@@ -767,58 +804,131 @@ export default function HistoryDetailScreen() {
 
                         {/* Summary Metrics */}
                         <View className="flex-row flex-wrap gap-2 mb-2">
-                            {[
-                                { l: t('mobile.history.details.dist'), v: item.total_distance ? `${formatValue(item.total_distance)} m` : '-', c: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' },
-                                { l: t('mobile.history.details.vmax'), v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-', c: 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400' },
-                                { l: t('mobile.history.details.player_load'), v: item.player_load ? formatValue(item.player_load) : '-', c: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-400' },
-                                { l: t('mobile.history.details.dist_min'), v: item.total_distance_min ? `${formatValue(item.total_distance_min)} m/min` : '-', c: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' }
-                            ].map((m, i) => (
-                                <View key={i} className={`px-3 py-2 rounded-xl flex-1 min-w-[45%] ${m.c.split(' ').filter(x => x.includes('bg')).join(' ')}`}>
-                                    <Text className={`text-[8px] font-black uppercase mb-0.5 ${m.c.split(' ').filter(x => x.includes('text')).join(' ')}`}>{m.l}</Text>
-                                    <Text className="text-sm font-black text-slate-900 dark:text-white">{m.v}</Text>
-                                </View>
-                            ))}
+                            {isGk ? (
+                                [
+                                    { l: t('mobile.history.details.dive_count') || 'Dives', v: item.dive_count ?? '-', c: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' },
+                                    { l: t('mobile.history.details.dive_load') || 'Dive Load', v: Math.round(Number(item.dive_load_left || 0) + Number(item.dive_load_right || 0) + Number(item.dive_load_center || 0)) ?? '-', c: 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400' },
+                                    { l: t('mobile.history.details.total_jumps') || 'Jumps', v: item.total_jumps ?? '-', c: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-400' },
+                                    { l: t('mobile.history.details.player_load') || 'P. Load', v: item.player_load !== undefined ? formatValue(item.player_load) : '-', c: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' }
+
+                                ].map((m, i) => (
+                                    <View key={i} className={`px-3 py-2 rounded-xl flex-1 min-w-[45%] ${m.c.split(' ').filter(x => x.includes('bg')).join(' ')}`}>
+                                        <Text className={`text-[8px] font-black uppercase mb-0.5 ${m.c.split(' ').filter(x => x.includes('text')).join(' ')}`}>{m.l}</Text>
+                                        <Text className="text-sm font-black text-slate-900 dark:text-white">{m.v}</Text>
+                                    </View>
+                                ))
+                            ) : (
+                                [
+                                    { l: t('mobile.history.details.dist'), v: item.total_distance ? `${formatValue(item.total_distance)} m` : '-', c: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' },
+                                    { l: t('mobile.history.details.vmax'), v: item.max_speed ? `${formatValue(item.max_speed)} km/h` : '-', c: 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400' },
+                                    { l: t('mobile.history.details.player_load'), v: item.player_load ? formatValue(item.player_load) : '-', c: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-400' },
+                                    { l: t('mobile.history.details.dist_min'), v: item.total_distance_min ? `${formatValue(item.total_distance_min)} m/min` : '-', c: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' }
+                                ].map((m, i) => (
+                                    <View key={i} className={`px-3 py-2 rounded-xl flex-1 min-w-[45%] ${m.c.split(' ').filter(x => x.includes('bg')).join(' ')}`}>
+                                        <Text className={`text-[8px] font-black uppercase mb-0.5 ${m.c.split(' ').filter(x => x.includes('text')).join(' ')}`}>{m.l}</Text>
+                                        <Text className="text-sm font-black text-slate-900 dark:text-white">{m.v}</Text>
+                                    </View>
+                                ))
+                            )}
                         </View>
 
                         {isCargaExpanded && (
                             <View className="mt-4 pt-4 border-t border-slate-50 dark:border-slate-800 animate-fade-in">
-                                {/* HSR Section */}
-                                <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">High Speed Running (HSR)</Text>
-                                <View className="flex-row flex-wrap gap-2 mb-4">
-                                    {[
-                                        { l: 'TOTAL', v: item.hsr_total || item.hsr_distance ? `${formatValue(item.hsr_total || item.hsr_distance)} m` : '-' },
-                                        { l: '21-24 km/h', v: item.hsr_21_24 ? `${formatValue(item.hsr_21_24)} m` : '-' },
-                                        { l: '24-28 km/h', v: item.hsr_24_28 ? `${formatValue(item.hsr_24_28)} m` : '-' },
-                                        { l: '+28 km/h', v: item.hsr_plus_28 ? `${formatValue(item.hsr_plus_28)} m` : '-' },
-                                        { l: t('mobile.history.details.efforts'), v: item.hsr_efforts || '-' }
-                                    ].map((m, i) => (
-                                        <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
-                                            <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
-                                            <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
-                                        </View>
-                                    ))}
-                                </View>
+                                {isGk ? (
+                                    <>
+                                        {/* GK Dives Section */}
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">{t('mobile.history.details.dives')}</Text>
+                                        <View className="flex-row flex-wrap gap-2 mb-4">
+                                            {[
+                                                { l: t('mobile.history.details.dive_left'), v: item.dive_left_count ?? '-' },
+                                                { l: t('mobile.history.details.dive_center'), v: item.dive_center_count ?? '-' },
+                                                { l: t('mobile.history.details.dive_right'), v: item.dive_right_count ?? '-' },
+                                                { l: t('mobile.history.details.dive_count'), v: item.dive_count ?? '-' }
+                                            ].map((m, i) => (
 
-                                {/* Neuromuscular Section */}
-                                <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">Neuromuscular</Text>
-                                <View className="flex-row flex-wrap gap-2 mb-4">
-                                    {[
-                                        { l: 'HMLD', v: item.hmld ? `${formatValue(item.hmld)} m` : '-' },
-                                        { l: t('mobile.history.details.acc'), v: item.accelerations || '-' },
-                                        { l: t('mobile.history.details.dec'), v: item.decelerations || '-' }
-                                    ].map((m, i) => (
-                                        <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
-                                            <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
-                                            <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[22%] dark:bg-slate-800/50">
+                                                    <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                                    <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                                </View>
+                                            ))}
                                         </View>
-                                    ))}
-                                </View>
 
-                                {/* Health Section */}
-                                <View className="flex-row justify-between items-center bg-red-50 p-3 rounded-2xl dark:bg-red-900/20">
-                                    <Text className="text-[9px] font-black text-red-600 uppercase">{t('mobile.history.details.imbalance')}</Text>
-                                    <Text className="text-sm font-black text-red-700 dark:text-red-400">{item.running_imbalance ? `${formatValue(item.running_imbalance)}%` : '0%'}</Text>
-                                </View>
+                                        {/* GK Dive Load Section */}
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">{t('mobile.history.details.dive_load')}</Text>
+                                        <View className="flex-row flex-wrap gap-2 mb-4">
+                                            {[
+                                                { l: t('mobile.history.details.dive_load_left'), v: formatValue(item.dive_load_left) },
+                                                { l: t('mobile.history.details.dive_load_center'), v: formatValue(item.dive_load_center) },
+                                                { l: t('mobile.history.details.dive_load_right'), v: formatValue(item.dive_load_right) },
+                                                { l: t('mobile.history.details.impact_dive_load_left_high'), v: formatValue(item.impact_dive_load_left_high) },
+                                                { l: t('mobile.history.details.impact_dive_load_right_high'), v: formatValue(item.impact_dive_load_right_high) },
+                                                { l: t('mobile.history.details.dive_load_min'), v: formatValue(item.dive_load_min) }
+                                            ].map((m, i) => (
+                                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
+                                                    <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                                    <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                                </View>
+                                            ))}
+                                        </View>
+
+                                        {/* GK Jumps & Others */}
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">{t('mobile.history.details.jumps_others')}</Text>
+                                        <View className="flex-row flex-wrap gap-2 mb-4">
+                                            {[
+                                                { l: t('mobile.history.details.total_jumps'), v: item.total_jumps ?? '-' },
+                                                { l: t('mobile.history.details.ima_jump_count_high'), v: item.ima_jump_count_high ?? '-' },
+                                                { l: t('mobile.history.details.avg_time_to_feet'), v: item.avg_time_to_feet ? `${formatValue(item.avg_time_to_feet)}s` : '-' },
+                                                { l: t('mobile.history.details.accel_decel_efforts'), v: item.accel_decel_efforts ?? '-' }
+                                            ].map((m, i) => (
+
+                                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[45%] dark:bg-slate-800/50">
+                                                    <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                                    <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                                </View>
+                                            ))}
+                                        </View>
+                                    </>
+                                ) : (
+                                    <>
+                                        {/* HSR Section */}
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">High Speed Running (HSR)</Text>
+                                        <View className="flex-row flex-wrap gap-2 mb-4">
+                                            {[
+                                                { l: 'TOTAL', v: item.hsr_total || item.hsr_distance ? `${formatValue(item.hsr_total || item.hsr_distance)} m` : '-' },
+                                                { l: '21-24 km/h', v: item.hsr_21_24 ? `${formatValue(item.hsr_21_24)} m` : '-' },
+                                                { l: '24-28 km/h', v: item.hsr_24_28 ? `${formatValue(item.hsr_24_28)} m` : '-' },
+                                                { l: '+28 km/h', v: item.hsr_plus_28 ? `${formatValue(item.hsr_plus_28)} m` : '-' },
+                                                { l: t('mobile.history.details.efforts'), v: item.hsr_efforts || '-' }
+                                            ].map((m, i) => (
+                                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
+                                                    <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                                    <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                                </View>
+                                            ))}
+                                        </View>
+
+                                        {/* Neuromuscular Section */}
+                                        <Text className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">Neuromuscular</Text>
+                                        <View className="flex-row flex-wrap gap-2 mb-4">
+                                            {[
+                                                { l: 'HMLD', v: item.hmld ? `${formatValue(item.hmld)} m` : '-' },
+                                                { l: t('mobile.history.details.acc'), v: item.accelerations || '-' },
+                                                { l: t('mobile.history.details.dec'), v: item.decelerations || '-' }
+                                            ].map((m, i) => (
+                                                <View key={i} className="bg-slate-50 px-3 py-2 rounded-xl flex-1 min-w-[30%] dark:bg-slate-800/50">
+                                                    <Text className="text-[7px] font-black text-slate-400 mb-0.5">{m.l}</Text>
+                                                    <Text className="text-[11px] font-black text-slate-700 dark:text-slate-300">{m.v}</Text>
+                                                </View>
+                                            ))}
+                                        </View>
+
+                                        {/* Health Section */}
+                                        <View className="flex-row justify-between items-center bg-red-50 p-3 rounded-2xl dark:bg-red-900/20">
+                                            <Text className="text-[9px] font-black text-red-600 uppercase">{t('mobile.history.details.imbalance')}</Text>
+                                            <Text className="text-sm font-black text-red-700 dark:text-red-400">{item.running_imbalance ? `${formatValue(item.running_imbalance)}%` : '0%'}</Text>
+                                        </View>
+                                    </>
+                                )}
                             </View>
                         )}
 

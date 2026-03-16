@@ -5,7 +5,12 @@ import { hasPermission, Role } from '@/lib/permissions'
 
 export const dynamic = 'force-dynamic'
 
-export default async function NewAssessmentPage() {
+export default async function NewAssessmentPage({
+    searchParams
+}: {
+    searchParams: { teamId?: string }
+}) {
+    const teamId = searchParams.teamId
     const supabase = await createClient()
 
     const {
@@ -36,12 +41,17 @@ export default async function NewAssessmentPage() {
     }
 
     // Get players for the organization
-    const { data: players } = await supabase
+    let playersQuery = supabase
         .from('players')
-        .select('id, name, number, photo_url')
+        .select('*, player_teams!inner(team_id)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('number')
+
+    if (teamId) {
+        playersQuery = playersQuery.eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('number')
 
     return <NewAssessmentClient players={players || []} />
 }

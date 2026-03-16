@@ -25,6 +25,7 @@ import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
 import { optimizeImage } from '@/lib/utils/media'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 
 // History Portals
 import AllergiesPortal from './medical/history/AllergiesPortal'
@@ -51,6 +52,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
     const editId = searchParams.get('edit')
     const supabase = createClient()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [loadingEdit, setLoadingEdit] = useState(false)
     const [step, setStep] = useState(1)
@@ -184,7 +186,8 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                 consent: formData.consent,
                 vitals: formData.vitals,
                 attachments: formData.attachments,
-                organization_id: organizationId
+                organization_id: organizationId,
+                team_id: selectedTeamId || null
             }
 
             if (editId) {

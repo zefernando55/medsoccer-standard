@@ -18,6 +18,7 @@ import {
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 import MedicalConsultationForm from '@/components/MedicalConsultationForm'
 import NewInjuryClient from '@/components/NewInjuryClient'
 
@@ -38,6 +39,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
     const searchParams = useSearchParams()
     const supabase = createClient()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
 
     const [activeType, setActiveType] = useState<string | null>(searchParams.get('type') || null)
     const [selectedPlayerId, setSelectedPlayerId] = useState<string>(searchParams.get('playerId') || '')
@@ -85,7 +87,8 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                 ferritin: analyticsData.ferritin ? parseFloat(analyticsData.ferritin) : null,
                 vitamin_d: analyticsData.vitamin_d ? parseFloat(analyticsData.vitamin_d) : null,
                 cpk: analyticsData.cpk ? parseFloat(analyticsData.cpk) : null,
-                notes: analyticsData.notes
+                notes: analyticsData.notes,
+                team_id: selectedTeamId || null
             }])
 
             if (error) throw error
@@ -110,7 +113,8 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                 organization_id: organizationId,
                 test_date: cpkData.test_date,
                 cpk_value: parseFloat(cpkData.cpk_value),
-                notes: cpkData.notes
+                notes: cpkData.notes,
+                team_id: selectedTeamId || null
             }])
 
             if (error) throw error

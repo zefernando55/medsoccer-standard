@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import { Plus, Trash2, X, Activity } from 'lucide-react'
 import TechniqueForm from './physiotherapy/TechniqueForm'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 
 interface TreatmentFormProps {
     activeInjuries?: any[]
@@ -59,6 +60,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
     const supabase = createClient()
     const router = useRouter()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
 
     useEffect(() => {
         if (organizationId) {
@@ -94,12 +96,17 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
     const loadPlayers = async () => {
         if (!organizationId) return
-        const { data } = await supabase
+        let query = supabase
             .from('players')
-            .select('id, name, number')
+            .select('*, player_teams!inner(team_id)')
             .eq('organization_id', organizationId)
             .is('deleted_at', null)
-            .order('name')
+
+        if (selectedTeamId) {
+            query = query.eq('player_teams.team_id', selectedTeamId)
+        }
+
+        const { data } = await query.order('name')
         setPlayers(data || [])
     }
 
@@ -179,7 +186,8 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                 staff_id: formData.staff_id || null,
                 injury_id: formData.treatment_type === 'lesion' ? formData.injury_id : null,
                 technique: primaryTech.technique_name,
-                body_zone: primaryTech.body_zone
+                body_zone: primaryTech.body_zone,
+                team_id: selectedTeamId || null
             }
 
             let treatmentId = initialData?.id;

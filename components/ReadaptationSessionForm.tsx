@@ -9,6 +9,7 @@ import {
     Scale, Heart, Zap, Gauge, BarChart3, FileText, Printer, Weight, Users,
     Link as LinkIcon, Image as ImageIcon, Copy, PenTool
 } from 'lucide-react'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 import Image from 'next/image'
 import SessionReport from './SessionReport'
@@ -84,6 +85,7 @@ export default function ReadaptationSessionForm({
     const { t } = useI18n()
     const { phases, exerciseTypes, loading: methodologyLoading, getTranslatedName } = useMethodology()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
 
     const parsedExercises = useMemo(() => {
         if (!initialData?.exercises) return [];
@@ -483,7 +485,8 @@ export default function ReadaptationSessionForm({
 
                 exercises: JSON.stringify(finalExercises),
                 gym_volume: gymVolume,
-                staff_id: formData.staff_id || null
+                staff_id: formData.staff_id || null,
+                team_id: selectedTeamId || null
             }
 
             console.log('Guardando sesión con payload:', payload)

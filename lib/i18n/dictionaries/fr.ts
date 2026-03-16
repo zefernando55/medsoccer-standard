@@ -995,7 +995,7 @@ export const fr: Dictionary = {
                 post: 'Post-Session'
             },
             lugar_options: {
-                abegondo: 'Abegondo',
+                abegondo: 'Cité Sportive',
                 hotel: 'Hôtel',
                 otro: 'Autre'
             },

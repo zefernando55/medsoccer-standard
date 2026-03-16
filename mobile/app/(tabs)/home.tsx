@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActivityIndicator, Platform, StatusBar, Image } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActivityIndicator, Platform, StatusBar, Image, Alert } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/auth';
 import { supabase } from '../../lib/supabase';
@@ -240,7 +241,7 @@ export default function HomeScreen() {
                     <Text className="text-[11px] font-black text-slate-400 uppercase tracking-[2px] mb-4 ml-1 dark:text-slate-500">{t('mobile.home.quick_actions')}</Text>
                     <View className="flex-row gap-3">
                         <TouchableOpacity
-                            onPress={() => setActiveModal('wellness')}
+                            onPress={() => player ? setActiveModal('wellness') : Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'))}
                             className="flex-1 bg-white p-4 rounded-[32px] min-h-[150px] items-center justify-center border border-slate-200 border-b-4"
                         >
                             <View className="w-12 h-12 bg-slate-100 rounded-full items-center justify-center mb-3">
@@ -253,7 +254,7 @@ export default function HomeScreen() {
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            onPress={() => setActiveModal('rpe')}
+                            onPress={() => player ? setActiveModal('rpe') : Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'))}
                             className="flex-1 bg-blue-600 p-4 rounded-[32px] min-h-[150px] items-center justify-center border-b-4 border-blue-800"
                         >
                             <View className="w-12 h-12 bg-white/20 rounded-full items-center justify-center mb-3">
@@ -266,7 +267,7 @@ export default function HomeScreen() {
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            onPress={() => setActiveModal('incident')}
+                            onPress={() => player ? setActiveModal('incident') : Alert.alert(t('mobile.common.error'), t('mobile.common.no_profile'))}
                             className="flex-1 bg-red-600 p-4 rounded-[32px] min-h-[150px] items-center justify-center border-b-4 border-red-800"
                         >
                             <View className="w-12 h-12 bg-white/20 rounded-full items-center justify-center mb-3">
@@ -277,6 +278,7 @@ export default function HomeScreen() {
                                 <Text className="text-red-100 text-[8px] font-black uppercase tracking-wider text-center mt-1">{t('mobile.home.incident_desc')}</Text>
                             </View>
                         </TouchableOpacity>
+
                     </View>
                 </View>
 

@@ -9,6 +9,7 @@ import { es } from 'date-fns/locale'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 import Link from 'next/link'
 
 interface ChartDataPoint {
@@ -69,6 +70,7 @@ export default function NutritionOverviewClient({
     const router = useRouter()
     const supabase = createClient()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
     const [period, setPeriod] = useState<'week' | 'month' | 'all'>('week')
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
 
@@ -83,9 +85,10 @@ export default function NutritionOverviewClient({
                 .upsert({
                     player_id: item.player_id,
                     pauta_id: item.id,
-                    date: today,
+                     date: today,
                     completed: newStatus,
-                    organization_id: organizationId
+                    organization_id: organizationId,
+                    team_id: selectedTeamId || null
                 }, { onConflict: 'player_id, pauta_id, date' })
 
             if (error) {

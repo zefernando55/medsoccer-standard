@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import InjuriesPageClient from '@/components/InjuriesPageClient'
 
-export default async function InjuriesPage() {
+export default async function InjuriesPage({ searchParams }: { searchParams: Promise<{ teamId?: string }> }) {
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     const {
@@ -34,9 +35,8 @@ export default async function InjuriesPage() {
 
     const canManage = ['admin', 'owner', 'fisio', 'readaptador', 'medico', 'superadmin'].includes(profile?.role || '')
 
-    // Get injuries filtered by organization
-    let injuries = []
-    const { data: injuriesWithSalary, error: injuriesError } = await supabase
+    // Get injuries filtered by organization and team
+    let injuriesQuery = supabase
         .from('injuries')
         .select(`
             *,
@@ -44,49 +44,38 @@ export default async function InjuriesPage() {
         `)
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('injury_date', { ascending: false })
 
-    if (injuriesError) {
-        const { data: injuriesLegacy } = await supabase
-            .from('injuries')
-            .select(`
-                *,
-                player:players(id, name, number, photo_url, status)
-            `)
-            .eq('organization_id', organizationId)
-            .is('deleted_at', null)
-            .order('injury_date', { ascending: false })
-        injuries = injuriesLegacy || []
-    } else {
-        injuries = injuriesWithSalary || []
+    if (teamId) {
+        injuriesQuery = injuriesQuery.eq('team_id', teamId)
     }
 
-    // Get treatments filtered by organization
-    const { data: treatments } = await supabase
+    const { data: injuries, error: injuriesError } = await injuriesQuery.order('injury_date', { ascending: false })
+
+    // Get treatments filtered by organization and team
+    let treatmentsQuery = supabase
         .from('treatments')
         .select('id, treatment_date, technique, player_id, injury_id')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
 
-    // Get all sessions filtered by organization
-    let sessions = null
-    const { data: sessionsWithFilter, error: filterError } = await supabase
+    if (teamId) {
+        treatmentsQuery = treatmentsQuery.eq('team_id', teamId)
+    }
+
+    const { data: treatments } = await treatmentsQuery
+
+    // Get all sessions filtered by organization and team
+    let sessionsQuery = supabase
         .from('sessions')
         .select('id, session_date, phase, player_id, injury_id, session_type, duration_minutes, rpe')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('session_date', { ascending: true })
 
-    if (filterError && filterError.code === '42703') {
-        const { data: sessionsWithoutFilter } = await supabase
-            .from('sessions')
-            .select('id, session_date, phase, player_id, injury_id, session_type, duration_minutes, rpe')
-            .eq('organization_id', organizationId)
-            .order('session_date', { ascending: true })
-        sessions = sessionsWithoutFilter
-    } else {
-        sessions = sessionsWithFilter
+    if (teamId) {
+        sessionsQuery = sessionsQuery.eq('team_id', teamId)
     }
+
+    const { data: sessions } = await sessionsQuery.order('session_date', { ascending: true })
 
     return (
         <InjuriesPageClient

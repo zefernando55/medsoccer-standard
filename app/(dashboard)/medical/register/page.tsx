@@ -2,7 +2,12 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import UnifiedMedicalRegistrationClient from '@/components/UnifiedMedicalRegistrationClient'
 
-export default async function UnifiedRegistrationPage() {
+export default async function UnifiedRegistrationPage({
+    searchParams
+}: {
+    searchParams: { teamId?: string }
+}) {
+    const teamId = searchParams.teamId
     const supabase = await createClient()
 
     const {
@@ -32,12 +37,17 @@ export default async function UnifiedRegistrationPage() {
     }
 
     // Fetch players for the selector
-    const { data: players } = await supabase
+    let playersQuery = supabase
         .from('players')
-        .select('id, name, number, photo_url, status')
+        .select('*, player_teams!inner(team_id)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('name')
+
+    if (teamId) {
+        playersQuery = playersQuery.eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('name')
 
     return (
         <UnifiedMedicalRegistrationClient players={players || []} />

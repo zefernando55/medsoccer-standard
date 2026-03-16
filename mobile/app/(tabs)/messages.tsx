@@ -26,6 +26,13 @@ export default function HistorialScreen() {
     const { t, language } = useI18n();
     const { colorScheme } = useColorScheme();
     const { user, player } = useAuth();
+    const isGk = player?.position?.toLowerCase().includes('port') || 
+                 player?.position?.toLowerCase().includes('goalkeeper') || 
+                 player?.position?.toLowerCase().includes('arquero') || 
+                 player?.position?.toLowerCase().includes('gk') ||
+                 player?.number === 1 || player?.number === 13 || player?.number === 25;
+
+
     const isDark = colorScheme === 'dark';
     const [loading, setLoading] = useState(true);
     const [summaryData, setSummaryData] = useState({
@@ -44,7 +51,7 @@ export default function HistorialScreen() {
         if (user && player) {
             fetchSummaryData();
         }
-    }, [user, player]);
+    }, [user, player, language]); // Refetch on language change to update units/labels
 
     const fetchSummaryData = async () => {
         if (!player) {
@@ -122,13 +129,17 @@ export default function HistorialScreen() {
             const latestTest = tests[0];
 
             // ...
+            // ... (isGk is already defined at component scope)
+
+
+
+
             setSummaryData({
                 nutricion: {
                     total: 0,
                     last: lastMenu?.title || (lastMenu?.week_start_date ? `Semana ${lastMenu.week_start_date}` : t('mobile.history.no_data') || 'Sin menús'),
                     status: lastMenu ? (t('mobile.history.statuses.active') || 'Activo') : '-'
                 },
-                // ...
                 lesiones: {
                     total: injuries?.length || 0,
                     current: activeInjury?.diagnosis || t('mobile.history.no_injuries'),
@@ -149,7 +160,13 @@ export default function HistorialScreen() {
                     trend: 'stable',
                     variation: '0'
                 },
-                carga_externa: {
+                carga_externa: isGk ? {
+                    distancia: `${externalLoad?.dive_count || 0}`,
+                    hsr: `${Math.round(Number(externalLoad?.dive_load_left || 0) + Number(externalLoad?.dive_load_right || 0) + Number(externalLoad?.dive_load_center || 0))}`,
+                    sprints: externalLoad?.total_jumps || 0,
+                    velocidad_max: `${Number(externalLoad?.player_load || 0).toFixed(1)} PL`,
+                    trend: 'stable'
+                } : {
                     distancia: externalLoad?.total_distance ? `${(Number(externalLoad.total_distance) / 1000).toFixed(1)}${t('mobile.history.units.kmh').replace('/h', '')}` : `0.0${t('mobile.history.units.kmh').replace('/h', '')}`,
                     hsr: externalLoad?.hsr_distance ? `${Number(externalLoad.hsr_distance).toFixed(1)}${t('mobile.history.units.m')}` : `0.0${t('mobile.history.units.m')}`,
                     sprints: externalLoad?.sprint_count || 0,
@@ -356,7 +373,7 @@ export default function HistorialScreen() {
                                 icon={<Zap size={18} color="#3B82F6" />}
                                 value={summaryData.carga_externa.distancia}
                                 subValue={summaryData.carga_externa.hsr}
-                                label={t('mobile.history.stats.distance')}
+                                label={isGk ? t('mobile.history.details.gk_metrics') : t('mobile.history.stats.distance')}
                                 description={t('dashboard.recent_activity')}
                                 onPress={() => navigateToDetail('carga_externa')}
                             />

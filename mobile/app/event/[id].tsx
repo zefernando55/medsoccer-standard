@@ -23,7 +23,7 @@ import { useI18n } from '../../context/i18n';
 export default function EventDetailScreen() {
     const { t, language } = useI18n();
     const { id, from } = useLocalSearchParams();
-    const { user, initialized } = useAuth();
+    const { user, player, initialized } = useAuth();
     const { colorScheme } = useColorScheme();
     const isDark = colorScheme === 'dark';
     const [loading, setLoading] = useState(true);
@@ -344,17 +344,34 @@ export default function EventDetailScreen() {
                             )}
                             {externalLoad && (
                                 <>
-                                    {[
-                                        { label: t('mobile.event.total_distance'), value: `${externalLoad.total_distance?.toLocaleString() || 0} m` },
-                                        { label: t('mobile.event.hsr_distance'), value: `${externalLoad.hsr_distance?.toLocaleString() || 0} m` },
-                                        { label: t('mobile.event.sprint_distance'), value: `${externalLoad.sprint_distance?.toLocaleString() || 0} m` },
-                                        { label: t('mobile.event.max_speed'), value: `${externalLoad.max_speed || 0} km/h` }
-                                    ].map((stat, i) => (
-                                        <View key={i} className="w-[47.5%] bg-white p-4 rounded-2xl border border-slate-200 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
-                                            <Text className="text-[10px] font-bold text-slate-400 uppercase mb-1 dark:text-slate-500">{stat.label}</Text>
-                                            <Text className="text-base font-black text-slate-900 dark:text-white">{stat.value}</Text>
-                                        </View>
-                                    ))}
+                                    {(() => {
+                                        const isGk = player?.position?.toLowerCase().includes('port') || 
+                                                     player?.position?.toLowerCase().includes('goalkeeper') || 
+                                                     player?.position?.toLowerCase().includes('arquero') || 
+                                                     player?.position?.toLowerCase().includes('gk') ||
+                                                     player?.number === 1 || player?.number === 13 || player?.number === 25 ||
+                                                     Number(externalLoad.dive_count) > 0;
+
+
+                                        const stats = isGk ? [
+                                            { label: t('mobile.history.details.dive_count'), value: `${externalLoad.dive_count || 0}` },
+                                            { label: 'Dive Load', value: Math.round(Number(externalLoad.dive_load_left || 0) + Number(externalLoad.dive_load_right || 0) + Number(externalLoad.dive_load_center || 0)) },
+                                            { label: t('mobile.history.details.total_jumps'), value: externalLoad.total_jumps || 0 },
+                                            { label: t('mobile.history.details.player_load'), value: Number(externalLoad.player_load || 0).toFixed(1) }
+                                        ] : [
+                                            { label: t('mobile.event.total_distance'), value: `${externalLoad.total_distance?.toLocaleString() || 0} m` },
+                                            { label: t('mobile.event.hsr_distance'), value: `${externalLoad.hsr_distance?.toLocaleString() || 0} m` },
+                                            { label: t('mobile.event.sprint_distance'), value: `${externalLoad.sprint_distance?.toLocaleString() || 0} m` },
+                                            { label: t('mobile.event.max_speed'), value: `${externalLoad.max_speed || 0} km/h` }
+                                        ];
+
+                                        return stats.map((stat, i) => (
+                                            <View key={i} className="w-[47.5%] bg-white p-4 rounded-2xl border border-slate-200 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                                                <Text className="text-[10px] font-bold text-slate-400 uppercase mb-1 dark:text-slate-500">{stat.label}</Text>
+                                                <Text className="text-base font-black text-slate-900 dark:text-white">{stat.value}</Text>
+                                            </View>
+                                        ));
+                                    })()}
                                 </>
                             )}
                         </View>

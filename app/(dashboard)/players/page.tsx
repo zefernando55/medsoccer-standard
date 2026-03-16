@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import PlayersPageClient from '@/components/PlayersPageClient'
 
-export default async function PlayersPage() {
+export default async function PlayersPage({ searchParams }: { searchParams: Promise<{ teamId?: string }> }) {
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     const {
@@ -35,9 +36,24 @@ export default async function PlayersPage() {
     // Get players based on role and organization
     let playersQuery = supabase
         .from('players')
-        .select('*')
+        .select(`
+            *,
+            player_teams!left(team_id)
+        `)
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
+
+    // Filter by team if specified
+    if (teamId) {
+        // When filtering by teamId, we use a post-filtering approach or a more complex query
+        // but for now, we can use the inner join approach ONLY when teamId is present
+        playersQuery = supabase
+            .from('players')
+            .select('*, player_teams!inner(team_id)')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+            .eq('player_teams.team_id', teamId)
+    }
 
     // If user is a player, only show their own profile
     if (profile?.role === 'jugador') {
@@ -47,30 +63,48 @@ export default async function PlayersPage() {
     const { data: players } = await playersQuery.order('name')
 
     // Fetch alerts filtered by organization
-    const { data: incidents } = await supabase
+    let incidentsQuery = supabase
         .from('incidents')
         .select('*')
         .eq('organization_id', organizationId)
         .eq('active', true)
 
+    if (teamId) {
+        incidentsQuery = incidentsQuery.eq('team_id', teamId)
+    }
+
+    const { data: incidents } = await incidentsQuery
+
     // Fetch active injuries filtered by organization
-    const { data: activeInjuries } = await supabase
+    let injuriesQuery = supabase
         .from('injuries')
         .select('id, player_id, competitive_discharge_date')
         .eq('organization_id', organizationId)
         .is('actual_recovery_date', null)
         .is('deleted_at', null)
 
+    if (teamId) {
+        injuriesQuery = injuriesQuery.eq('team_id', teamId)
+    }
+
+    const { data: activeInjuries } = await injuriesQuery
+
     // Fetch wellness for today (fetch last 2 days to account for timezone shifts)
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
     const yesterdayStr = yesterday.toLocaleDateString('en-CA')
 
-    const { data: wellness } = await supabase
+    let wellnessQuery = supabase
         .from('wellness_logs')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('log_date', yesterdayStr)
+
+    if (teamId) {
+        wellnessQuery = wellnessQuery.eq('team_id', teamId)
+    }
+
+    const { data: wellness } = await wellnessQuery
 
     return (
         <PlayersPageClient

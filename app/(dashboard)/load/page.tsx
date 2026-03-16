@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
 import { Activity, Dumbbell, Calendar, Clock, TrendingUp, Zap, Gauge, Heart, Filter, ChevronRight, BarChart3, LineChart as LineChartIcon, Plus, User, Shield, MoveUp } from 'lucide-react'
@@ -14,6 +15,8 @@ import WellnessCSVImport from '@/components/WellnessCSVImport'
 
 export default function InternalLoadPage() {
     const { t, language } = useI18n()
+    const searchParams = useSearchParams()
+    const teamId = searchParams.get('teamId')
     const { organizationId, loading: orgLoading } = useCurrentOrganization()
     const { hasFeature, canAccess, plan } = usePlan()
     const supabase = createClient()
@@ -33,7 +36,7 @@ export default function InternalLoadPage() {
         } else if (!orgLoading && !organizationId) {
             setLoading(false)
         }
-    }, [period, organizationId, orgLoading])
+    }, [period, organizationId, orgLoading, teamId])
 
     const fetchLoadData = async () => {
         if (!organizationId) return
@@ -52,11 +55,40 @@ export default function InternalLoadPage() {
         if (period === 'month') displayStartDate.setDate(today.getDate() - 30)
         const displayStartDateStr = displayStartDate.toISOString().split('T')[0]
 
-        const { data: players } = await supabase.from('players').select('id, name, photo_url, position').eq('organization_id', organizationId).is('deleted_at', null).order('name')
-        const { data: wellness } = await supabase.from('wellness_logs').select('*').eq('organization_id', organizationId).gte('log_date', fetchStartDate)
-        const { data: rpeLogsData } = await supabase.from('rpe_logs').select('*').eq('organization_id', organizationId).gte('created_at', fetchStartDate)
-        const { data: sessionRpe } = await supabase.from('sessions').select('player_id, rpe, duration_minutes, session_date').eq('organization_id', organizationId).gte('session_date', fetchStartDate).not('rpe', 'is', null)
-        const { data: gps } = await supabase.from('external_load').select('*').eq('organization_id', organizationId).gte('date', fetchStartDate)
+        // Players Query
+        let playersQuery = supabase
+            .from('players')
+            .select('id, name, photo_url, position, player_teams!left(team_id)')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+
+        if (teamId) {
+            playersQuery = supabase
+                .from('players')
+                .select('id, name, photo_url, position, player_teams!inner(team_id)')
+                .eq('organization_id', organizationId)
+                .is('deleted_at', null)
+                .eq('player_teams.team_id', teamId)
+        }
+        const { data: players } = await playersQuery.order('name')
+
+        // Other tables
+        let wellnessQuery = supabase.from('wellness_logs').select('*').eq('organization_id', organizationId).gte('log_date', fetchStartDate)
+        let rpeQuery = supabase.from('rpe_logs').select('*').eq('organization_id', organizationId).gte('created_at', fetchStartDate)
+        let sessionRpeQuery = supabase.from('sessions').select('player_id, rpe, duration_minutes, session_date').eq('organization_id', organizationId).gte('session_date', fetchStartDate).not('rpe', 'is', null)
+        let gpsQuery = supabase.from('external_load').select('*').eq('organization_id', organizationId).gte('date', fetchStartDate)
+
+        if (teamId) {
+            wellnessQuery = wellnessQuery.eq('team_id', teamId)
+            rpeQuery = rpeQuery.eq('team_id', teamId)
+            sessionRpeQuery = sessionRpeQuery.eq('team_id', teamId)
+            gpsQuery = gpsQuery.eq('team_id', teamId)
+        }
+
+        const { data: wellness } = await wellnessQuery
+        const { data: rpeLogsData } = await rpeQuery
+        const { data: sessionRpe } = await sessionRpeQuery
+        const { data: gps } = await gpsQuery
 
         if (gps) {
             const daysMap: Record<string, any> = {}

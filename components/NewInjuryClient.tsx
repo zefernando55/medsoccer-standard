@@ -7,6 +7,7 @@ import { User, Calendar, ArrowRight, Activity, ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 import AnatomySelector from './AnatomySelector'
 import { ZONE_OPTIONS } from '@/lib/constants/zones'
 
@@ -27,6 +28,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
     const supabase = createClient()
     const { t } = useI18n()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
     const [loading, setLoading] = useState(false)
     const [selectedPlayer, setSelectedPlayer] = useState('')
     const [date, setDate] = useState(new Date().toISOString().split('T')[0])
@@ -49,7 +51,8 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                     injury_type: t('injuries.form.default_type'),
                     body_zone: bodyZone || t('injuries.form.default_zone'),
                     body_zone_point: bodyZonePoint,
-                    organization_id: organizationId
+                    organization_id: organizationId,
+                    team_id: selectedTeamId || null
                 })
                 .select()
                 .single()

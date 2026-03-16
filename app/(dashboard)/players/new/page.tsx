@@ -9,6 +9,8 @@ import Image from 'next/image'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { assignPlayerToTeams } from '@/app/actions/players'
+import { useEffect } from 'react'
 
 export default function NewPlayerPage() {
     const router = useRouter()
@@ -19,7 +21,9 @@ export default function NewPlayerPage() {
     const [error, setError] = useState<string | null>(null)
     const [success, setSuccess] = useState<string | null>(null)
     const [showPassword, setShowPassword] = useState(false)
-    const [createAccount, setCreateAccount] = useState(false) // Por defecto NO crear cuenta para jugadores
+    const [createAccount, setCreateAccount] = useState(false)
+    const [teams, setTeams] = useState<any[]>([])
+    const [selectedTeams, setSelectedTeams] = useState<string[]>([])
 
     const [formData, setFormData] = useState({
         name: '',
@@ -35,6 +39,20 @@ export default function NewPlayerPage() {
         password: '',
         monthly_salary: ''
     })
+
+    useEffect(() => {
+        if (!organizationId) return
+        const fetchTeams = async () => {
+            const { data } = await supabase
+                .from('teams')
+                .select('id, name')
+                .eq('organization_id', organizationId)
+                .is('deleted_at', null)
+                .order('name')
+            if (data) setTeams(data)
+        }
+        fetchTeams()
+    }, [organizationId, supabase])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -109,12 +127,18 @@ export default function NewPlayerPage() {
                         .eq('id', playerData.id)
                 }
 
+                // Asignar equipos
+                const finalPlayerId = result.userId ? (await supabase.from('players').select('id').eq('user_id', result.userId).single()).data?.id : null
+                if (finalPlayerId && selectedTeams.length > 0) {
+                    await assignPlayerToTeams(finalPlayerId, selectedTeams)
+                }
+
                 setSuccess(`${t('players.form.success_account')} Email: ${formData.email}`)
             } else {
                 // ===== CREAR SIN CUENTA (método anterior) =====
                 const { email, password, ...playerData } = formData
 
-                const { error: insertError } = await supabase
+                const { data: newPlayer, error: insertError } = await supabase
                     .from('players')
                     .insert([
                         {
@@ -126,12 +150,26 @@ export default function NewPlayerPage() {
                             height: playerData.height ? parseFloat(playerData.height) : null,
                             weight: playerData.weight ? parseFloat(playerData.weight) : null,
                             photo_url: playerData.photo_url || null,
-                            organization_id: organizationId, // Add organization_id
+                            organization_id: organizationId,
                             monthly_salary: playerData.monthly_salary ? parseFloat(playerData.monthly_salary) : 0
                         },
                     ])
+                    .select('id')
+                    .single()
 
                 if (insertError) throw insertError
+
+                if (newPlayer && selectedTeams.length > 0) {
+                    try {
+                        await assignPlayerToTeams(newPlayer.id, selectedTeams)
+                    } catch (teamError: any) {
+                        console.error('Error assigning teams:', teamError)
+                        // Note: Player IS created at this point, but teams failed
+                        // We could throw or just warn. Let's throw for now to be safe.
+                        throw new Error(`Jugador creado pero error al asignar equipos: ${teamError.message}`)
+                    }
+                }
+
                 setSuccess(t('players.form.success_no_account'))
             }
 
@@ -306,6 +344,33 @@ export default function NewPlayerPage() {
                             value={formData.monthly_salary}
                             onChange={handleChange}
                         />
+                    </div>
+
+                    {/* Team Selection */}
+                    <div className="md:col-span-2">
+                        <label className="label">Asignar a Equipos</label>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                            {teams.map(team => (
+                                <label key={team.id} className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors">
+                                    <input
+                                        type="checkbox"
+                                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                        checked={selectedTeams.includes(team.id)}
+                                        onChange={(e) => {
+                                            if (e.target.checked) {
+                                                setSelectedTeams([...selectedTeams, team.id])
+                                            } else {
+                                                setSelectedTeams(selectedTeams.filter(id => id !== team.id))
+                                            }
+                                        }}
+                                    />
+                                    <span className="text-sm font-medium text-text-primary">{team.name}</span>
+                                </label>
+                            ))}
+                        </div>
+                        {teams.length === 0 && (
+                            <p className="text-xs text-text-secondary mt-1 italic">No hay equipos creados aún. Crea equipos en Configuración para asignarlos aquí.</p>
+                        )}
                     </div>
                 </div>
 

@@ -413,6 +413,7 @@ export const es = {
         }
     },
     players: {
+        title: 'Jugadores',
         filter_by_player: 'Filtrar por Jugador',
         list_title: 'Plantilla',
         player: 'Jugador',
@@ -1005,7 +1006,7 @@ export const es = {
                 post: 'Post-Sesión'
             },
             lugar_options: {
-                abegondo: 'Abegondo',
+                abegondo: 'Ciudad Deportiva',
                 hotel: 'Hotel',
                 otro: 'Otro'
             },
@@ -2178,7 +2179,9 @@ export const es = {
             table: {
                 collaborator: 'Colaborador',
                 role: 'Rol Asignado',
-                management: 'Gestión'
+                management: 'Gestión',
+                team: 'Equipo',
+                players: 'Jugadores'
             },
             no_staff: 'No hay personal registrado en este club.',
             add_staff_title: 'Añadir Staff',
@@ -2200,6 +2203,14 @@ export const es = {
                 professional: 'Plan Profesional (299€)',
                 enterprise: 'Plan Enterprise / Custom'
             },
+            teams_title: 'Equipos / Divisiones',
+            teams_desc: 'Gestión de equipos dentro de la organización.',
+            add_team: 'Añadir Equipo',
+            no_teams: 'No hay equipos registrados en esta organización.',
+            edit_team: {
+                title: 'Editar Equipo'
+            },
+            set_default_team: 'Establecer como equipo por defecto',
             alerts: {
                 org_updated: 'Organización actualizada correctamente',
                 member_updated: 'Miembro actualizado correctamente',
@@ -2207,7 +2218,11 @@ export const es = {
                 remove_confirm: '¿Estás seguro de eliminar a {email} de esta organización?',
                 remove_success: 'Miembro eliminado correctamente',
                 invite_sent: 'Invitación enviada correctamente',
-                invite_error: 'Error al enviar invitación'
+                invite_error: 'Error al enviar invitación',
+                team_created: 'Equipo creado correctamente',
+                team_updated: 'Equipo actualizado correctamente',
+                team_deleted: 'Equipo eliminado correctamente',
+                delete_team_confirm: '¿Estás seguro de eliminar el equipo "{name}"? Todos los jugadores asociados perderán su vinculación.'
             }
         }
     },
@@ -2311,7 +2326,8 @@ export const es = {
                 skinfolds: 'PLIEGUES ({count})',
                 weight: 'PESO',
                 muscle: 'MÚSCULO',
-                hint: 'Toca para ver desglose',
+                hint: 'PRUEBA WEB',
+
                 dist: 'Dist.',
                 hsr: 'HSR',
                 acc: 'Acc.',

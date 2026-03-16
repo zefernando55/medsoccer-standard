@@ -15,7 +15,8 @@ interface DashboardStats {
     totalCost: number
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ teamId?: string }> }) {
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     // Get current user
@@ -61,29 +62,53 @@ export default async function DashboardPage() {
         }
     }
 
-    const { data: players } = await supabase
+    let playersQuery = supabase
         .from('players')
-        .select('*')
+        .select(`
+            *,
+            player_teams!left(team_id)
+        `)
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('name')
+
+    if (teamId) {
+        playersQuery = supabase
+            .from('players')
+            .select('*, player_teams!inner(team_id)')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+            .eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('name')
 
     // --- DATA FETCHING: ALL INJURIES ---
-    const { data: allInjuries } = await supabase
+    let injuriesQuery = supabase
         .from('injuries')
         .select('*, player:players(*)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('injury_date', { ascending: false })
+
+    if (teamId) {
+        injuriesQuery = injuriesQuery.eq('team_id', teamId)
+    }
+
+    const { data: allInjuries } = await injuriesQuery.order('injury_date', { ascending: false })
 
     const activeInjuries = allInjuries?.filter(i => !i.competitive_discharge_date) || []
 
     // Fetch recent sessions
-    const { data: recentSessions } = await supabase
+    let sessionsQuery = supabase
         .from('sessions')
         .select('*')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
+
+    if (teamId) {
+        sessionsQuery = sessionsQuery.eq('team_id', teamId)
+    }
+
+    const { data: recentSessions } = await sessionsQuery
         .order('session_date', { ascending: false })
         .limit(500)
 
@@ -115,11 +140,17 @@ export default async function DashboardPage() {
 
     // --- NEW: DAILY AVAILABILITY (SEMAFORO) ---
     let todayStr = new Date().toLocaleDateString('en-CA')
-    const { data: todayAvailability } = await supabase
+    let todayAvailabilityQuery = supabase
         .from('daily_availability')
         .select('player_id, manual_status')
         .eq('report_date', todayStr)
         .eq('organization_id', organizationId)
+
+    if (teamId) {
+        todayAvailabilityQuery = todayAvailabilityQuery.eq('team_id', teamId)
+    }
+
+    const { data: todayAvailability } = await todayAvailabilityQuery
 
     const availabilityMap: Record<string, string> = {}
     todayAvailability?.forEach(a => {
@@ -176,12 +207,17 @@ export default async function DashboardPage() {
     sevenDaysAgo.setDate(today.getDate() - 6)
 
     // Reuse todayStr for consistency
-    const { data: logs } = await supabase
+    let wellnessLogsQuery = supabase
         .from('wellness_logs')
         .select('log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level')
         .eq('organization_id', organizationId)
         .gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
-        .order('log_date', { ascending: true })
+
+    if (teamId) {
+        wellnessLogsQuery = wellnessLogsQuery.eq('team_id', teamId)
+    }
+
+    const { data: logs } = await wellnessLogsQuery.order('log_date', { ascending: true })
 
     // Group logs by date to get averages for Chart
     const dailyStats: Record<string, { sum: number, count: number, load: number }> = {}
@@ -227,10 +263,16 @@ export default async function DashboardPage() {
     const sixtyDaysAgo = new Date(today)
     sixtyDaysAgo.setDate(today.getDate() - 60)
 
-    const { data: rpeLogsData } = await supabase.from('rpe_logs')
+    let rpeQuery = supabase.from('rpe_logs')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('created_at', sixtyDaysAgo.toISOString())
+
+    if (teamId) {
+        rpeQuery = rpeQuery.eq('team_id', teamId)
+    }
+
+    const { data: rpeLogsData } = await rpeQuery
 
     const { data: sessionRpe } = await supabase.from('sessions')
         .select('player_id, rpe, duration_minutes, session_date')
@@ -408,10 +450,16 @@ export default async function DashboardPage() {
     // Simpler approach: Fetch active, then filter in JS to match "Today" logic requested.
 
     // Simplified: Fetch more incidents to handle history
-    const { data: allIncidents } = await supabase
+    let incidentsQuery = supabase
         .from('incidents')
         .select('*, players(name)')
         .eq('organization_id', organizationId)
+
+    if (teamId) {
+        incidentsQuery = incidentsQuery.eq('team_id', teamId)
+    }
+
+    const { data: allIncidents } = await incidentsQuery
         .order('created_at', { ascending: false })
         .limit(50)
 

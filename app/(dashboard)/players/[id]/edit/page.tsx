@@ -7,6 +7,8 @@ import { ChevronLeft, Save, User } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import ImageUploader from '@/components/shared/ImageUploader'
+import { assignPlayerToTeams, getPlayerTeams } from '@/app/actions/players'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 export default function EditPlayerPage() {
     const params = useParams()
@@ -15,6 +17,9 @@ export default function EditPlayerPage() {
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const { organizationId } = useOrganizationId()
+    const [teams, setTeams] = useState<any[]>([])
+    const [selectedTeams, setSelectedTeams] = useState<string[]>([])
 
     const [formData, setFormData] = useState({
         name: '',
@@ -62,8 +67,32 @@ export default function EditPlayerPage() {
             setLoading(false)
         }
 
+        const fetchTeams = async () => {
+            if (!organizationId) return
+            const { data } = await supabase
+                .from('teams')
+                .select('id, name')
+                .eq('organization_id', organizationId)
+                .is('deleted_at', null)
+                .order('name')
+            if (data) setTeams(data)
+        }
+
+        const fetchAssignments = async () => {
+            const playerId = params?.id as string
+            if (!playerId) return
+            try {
+                const teamIds = await getPlayerTeams(playerId)
+                setSelectedTeams(teamIds)
+            } catch (err) {
+                console.error('Error fetching player teams:', err)
+            }
+        }
+
         fetchPlayer()
-    }, [params?.id])
+        fetchTeams()
+        fetchAssignments()
+    }, [params?.id, organizationId])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -91,6 +120,9 @@ export default function EditPlayerPage() {
                 .eq('id', params.id)
 
             if (updateError) throw updateError
+
+            // Actualizar asignación de equipos
+            await assignPlayerToTeams(params.id as string, selectedTeams)
 
             router.push(`/players/${params.id}`)
             router.refresh()
@@ -257,6 +289,36 @@ export default function EditPlayerPage() {
                             <p className="text-xs text-muted-foreground mt-1">Usado para calcular el coste estimado de las lesiones.</p>
                         </div>
                     </div>
+                </div>
+
+                {/* Team Selection */}
+                <div className="border-t border-gray-100 pt-6">
+                    <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <User className="w-5 h-5 text-blue-600" />
+                        Asignación de Equipos
+                    </h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        {teams.map(team => (
+                            <label key={team.id} className="flex items-center gap-2 p-3 bg-gray-50 rounded-xl border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors">
+                                <input
+                                    type="checkbox"
+                                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                    checked={selectedTeams.includes(team.id)}
+                                    onChange={(e) => {
+                                        if (e.target.checked) {
+                                            setSelectedTeams([...selectedTeams, team.id])
+                                        } else {
+                                            setSelectedTeams(selectedTeams.filter(id => id !== team.id))
+                                        }
+                                    }}
+                                />
+                                <span className="text-sm font-medium text-text-primary">{team.name}</span>
+                            </label>
+                        ))}
+                    </div>
+                    {teams.length === 0 && (
+                        <p className="text-xs text-text-secondary mt-1 italic">No hay equipos creados aún. Crea equipos en Configuración para asignarlos aquí.</p>
+                    )}
                 </div>
 
                 {error && (

@@ -2,7 +2,12 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import NutritionOverviewClient from './NutritionOverviewClient'
 
-export default async function NutritionOverview() {
+export default async function NutritionOverview({
+    searchParams
+}: {
+    searchParams: { teamId?: string }
+}) {
+    const teamId = searchParams.teamId
     const supabase = await createClient()
 
     const { data: { user } } = await supabase.auth.getUser()
@@ -40,10 +45,16 @@ export default async function NutritionOverview() {
     console.log('🔍 DEBUG - Today:', todayDate)
 
     // Get active supplement guidelines count
-    const { data: allSupplements, error: suppError } = await supabase
+    let supplementsQuery = supabase
         .from('nutrition_supplements')
         .select('start_date, end_date')
         .eq('organization_id', organizationId)
+
+    if (teamId) {
+        supplementsQuery = supplementsQuery.eq('team_id', teamId)
+    }
+
+    const { data: allSupplements, error: suppError } = await supplementsQuery
 
     console.log('🔍 DEBUG - All Supplements:', allSupplements)
     console.log('🔍 DEBUG - Supplements Error:', suppError)
@@ -63,10 +74,16 @@ export default async function NutritionOverview() {
     const sevenDaysAgo = new Date()
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
 
-    const { data: hydrationLogs, error: hydrationError } = await supabase
+    let hydrationQuery = supabase
         .from('hydration_logs')
         .select('*')
         .eq('organization_id', organizationId)
+
+    if (teamId) {
+        hydrationQuery = hydrationQuery.eq('team_id', teamId)
+    }
+
+    const { data: hydrationLogs, error: hydrationError } = await hydrationQuery
         .order('date', { ascending: false })
 
     console.log('🔍 DEBUG - Hydration Logs Count:', hydrationLogs?.length)
@@ -100,32 +117,52 @@ export default async function NutritionOverview() {
         }
     }
 
-    // Get active weekly menus count
-    const { data: allMenus } = await supabase
+    let menusQuery = supabase
         .from('weekly_menus')
         .select('id')
         .eq('organization_id', organizationId)
         .eq('status', 'sent')
 
+    if (teamId) {
+        menusQuery = menusQuery.eq('team_id', teamId)
+    }
+
+    const { data: allMenus } = await menusQuery
+
     const activeMenus = (allMenus || []).length
 
     // Fetch players for the filter
-    const { data: players } = await supabase
+    let playersQuery = supabase
         .from('players')
-        .select('id, name, number, photo_url, position')
+        .select('*, player_teams!left(team_id)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('number')
+
+    if (teamId) {
+        playersQuery = supabase
+            .from('players')
+            .select('*, player_teams!inner(team_id)')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+            .eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('number')
 
     // Fetch today's intake logs
-    const { data: todayLogs } = await supabase
+    let intakeQuery = supabase
         .from('nutrition_intake_logs')
         .select('*')
         .eq('date', todayDate)
         .eq('organization_id', organizationId)
 
-    // Get specific supplements with items for the schedule
-    const { data: upcomingSupplements } = await supabase
+    if (teamId) {
+        intakeQuery = intakeQuery.eq('team_id', teamId)
+    }
+
+    const { data: todayLogs } = await intakeQuery
+
+    let upcomingSuppQuery = supabase
         .from('nutrition_supplements')
         .select(`
             id,
@@ -137,6 +174,12 @@ export default async function NutritionOverview() {
             supplement_items:nutrition_supplement_items(id, supplement_name, timing, dosage, type)
         `)
         .eq('organization_id', organizationId)
+
+    if (teamId) {
+        upcomingSuppQuery = upcomingSuppQuery.eq('team_id', teamId)
+    }
+
+    const { data: upcomingSupplements } = await upcomingSuppQuery
 
     const todayDayOfWeek = new Date().getDay()
     const filteredUpcoming = (upcomingSupplements || []).filter(supp => {

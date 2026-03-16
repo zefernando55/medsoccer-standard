@@ -8,7 +8,7 @@ import { usePermissions } from '@/hooks/usePermissions'
 import Link from 'next/link'
 import Image from 'next/image'
 import imageCompression from 'browser-image-compression'
-import { inviteUserToOrg, updateOrganization, removeUserFromOrg, updateUserRole, resendInvitation, updateOrgMember } from '@/app/actions/admin'
+import { inviteUserToOrg, updateOrganization, removeUserFromOrg, updateUserRole, resendInvitation, updateOrgMember, createTeam, updateTeam, deleteTeam } from '@/app/actions/admin'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface OrgMember {
@@ -17,6 +17,15 @@ interface OrgMember {
     role: string
     full_name: string | null
     joined_at: string
+}
+
+interface Team {
+    id: string
+    name: string
+    color: string
+    is_default: boolean
+    created_at: string
+    player_count: number
 }
 
 export default function OrganizationDetailPage() {
@@ -30,11 +39,20 @@ export default function OrganizationDetailPage() {
     const [loading, setLoading] = useState(true)
     const [organization, setOrganization] = useState<any>(null)
     const [members, setMembers] = useState<OrgMember[]>([])
+    const [teams, setTeams] = useState<Team[]>([])
     const [newMemberEmail, setNewMemberEmail] = useState('')
     const [newMemberName, setNewMemberName] = useState('')
     const [addingMember, setAddingMember] = useState(false)
     const [resendingId, setResendingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
+
+    // Team Edit state
+    const [editingTeam, setEditingTeam] = useState<Team | null>(null)
+    const [teamName, setTeamName] = useState('')
+    const [teamColor, setTeamColor] = useState('#3B82F6')
+    const [teamIsDefault, setTeamIsDefault] = useState(false)
+    const [savingTeam, setSavingTeam] = useState(false)
+    const [isCreatingTeam, setIsCreatingTeam] = useState(false)
 
     // Edit state
     const [editName, setEditName] = useState('')
@@ -59,6 +77,72 @@ export default function OrganizationDetailPage() {
         setEditMemberName(member.full_name || '')
         setEditMemberEmail(member.email)
         setEditMemberRole(member.role)
+    }
+
+    const handleEditTeam = (team: Team) => {
+        setEditingTeam(team)
+        setTeamName(team.name)
+        setTeamColor(team.color || '#3B82F6')
+        setTeamIsDefault(team.is_default)
+        setIsCreatingTeam(false)
+    }
+
+    const handleCreateTeamReset = () => {
+        setEditingTeam(null)
+        setTeamName('')
+        setTeamColor('#3B82F6')
+        setTeamIsDefault(false)
+        setIsCreatingTeam(true)
+    }
+
+    const handleSaveTeam = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setSavingTeam(true)
+        try {
+            let result
+            if (editingTeam) {
+                result = await updateTeam(orgId, editingTeam.id, {
+                    name: teamName,
+                    color: teamColor,
+                    is_default: teamIsDefault
+                })
+            } else {
+                result = await createTeam(orgId, {
+                    name: teamName,
+                    color: teamColor,
+                    is_default: teamIsDefault
+                })
+            }
+
+            if (result.success) {
+                alert(editingTeam ? t('admin.organizations.alerts.team_updated') : t('admin.organizations.alerts.team_created'))
+                setEditingTeam(null)
+                setIsCreatingTeam(false)
+                fetchDetails()
+            } else {
+                alert(t('common.error') + ': ' + result.message)
+            }
+        } catch (err: any) {
+            alert(t('common.error') + ': ' + err.message)
+        } finally {
+            setSavingTeam(false)
+        }
+    }
+
+    const handleDeleteTeam = async (teamId: string, name: string) => {
+        if (!confirm(t('admin.organizations.alerts.delete_team_confirm', { name }))) return
+
+        try {
+            const result = await deleteTeam(orgId, teamId)
+            if (result.success) {
+                alert(t('admin.organizations.alerts.team_deleted'))
+                fetchDetails()
+            } else {
+                alert(t('common.error') + ': ' + result.message)
+            }
+        } catch (err: any) {
+            alert(t('common.error') + ': ' + err.message)
+        }
     }
 
     const handleSaveMember = async (e: React.FormEvent) => {
@@ -109,9 +193,15 @@ export default function OrganizationDetailPage() {
             if (memError) throw memError
             setMembers(mems || [])
 
+            const { data: teamList, error: teamError } = await supabase.rpc('get_org_teams_admin', { target_org_id: orgId })
+            if (teamError) throw teamError
+            setTeams(teamList || [])
+
         } catch (err: any) {
             console.error('Error fetching org details:', err)
-            setError(err.message)
+            // Handle Postgrest error objects or standard Errors
+            const errorMessage = err.message || (typeof err === 'object' ? JSON.stringify(err) : String(err))
+            setError(errorMessage)
         } finally {
             setLoading(false)
         }
@@ -467,6 +557,83 @@ export default function OrganizationDetailPage() {
                     <div className="bg-white dark:bg-zinc-900 rounded-[2.5rem] border border-slate-200 shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden">
                         <div className="px-10 py-8 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/50 flex justify-between items-center">
                             <div>
+                                <h2 className="text-2xl font-black text-slate-900 dark:text-white">{t('admin.organizations.teams_title')}</h2>
+                                <p className="text-slate-500 text-sm font-medium">{t('admin.organizations.teams_desc')}</p>
+                            </div>
+                            <button
+                                onClick={handleCreateTeamReset}
+                                className="bg-indigo-600 hover:bg-black text-white px-5 py-2 rounded-2xl text-sm font-black transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 dark:shadow-none"
+                            >
+                                <Plus className="w-4 h-4" />
+                                {t('admin.organizations.add_team').toUpperCase()}
+                            </button>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-slate-50/50 border-b border-slate-100 dark:border-zinc-800">
+                                    <tr>
+                                        <th className="text-left px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('admin.organizations.table.team')}</th>
+                                        <th className="text-left px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('admin.organizations.table.players')}</th>
+                                        <th className="text-right px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('admin.organizations.table.management')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+                                    {teams.map(team => (
+                                        <tr key={team.id} className="hover:bg-slate-50/30 transition-colors">
+                                            <td className="px-10 py-6">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm" style={{ backgroundColor: team.color }}>
+                                                        <Users className="w-4 h-4 text-white" />
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                                            {team.name}
+                                                            {team.is_default && (
+                                                                <span className="text-[8px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full uppercase tracking-tighter">Default</span>
+                                                            )}
+                                                        </p>
+                                                        <p className="text-[9px] text-slate-400 font-mono tracking-widest uppercase">{team.id.substring(0, 8)}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-10 py-6">
+                                                <span className="text-xs font-black text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-zinc-800 px-3 py-1.5 rounded-full">{team.player_count} {t('players.title')}</span>
+                                            </td>
+                                            <td className="px-10 py-6 text-right">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <button
+                                                        onClick={() => handleEditTeam(team)}
+                                                        className="p-3 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-2xl text-slate-400 hover:text-indigo-600 transition-all shadow-sm"
+                                                        title={t('common.edit')}
+                                                    >
+                                                        <Edit2 className="w-5 h-5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteTeam(team.id, team.name)}
+                                                        className="bg-red-50 hover:bg-red-500 text-red-500 hover:text-white p-3 rounded-2xl transition-all shadow-sm active:scale-90"
+                                                        title={t('common.delete')}
+                                                    >
+                                                        <Trash2 className="w-5 h-5" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {teams.length === 0 && (
+                                        <tr>
+                                            <td colSpan={3} className="px-10 py-12 text-center text-slate-400 font-medium italic">
+                                                {t('admin.organizations.no_teams')}
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-zinc-900 rounded-[2.5rem] border border-slate-200 shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden">
+                        <div className="px-10 py-8 border-b border-slate-100 dark:border-zinc-800 bg-slate-50/50 flex justify-between items-center">
+                            <div>
                                 <h2 className="text-2xl font-black text-slate-900 dark:text-white">{t('admin.organizations.staff_title')}</h2>
                                 <p className="text-slate-500 text-sm font-medium">{t('admin.organizations.staff_desc')}</p>
                             </div>
@@ -634,6 +801,75 @@ export default function OrganizationDetailPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Edit/Create Team Modal */}
+            {(editingTeam || isCreatingTeam) && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-zinc-900 w-full max-w-md rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-zinc-800 animate-in zoom-in-95 duration-200 overflow-hidden">
+                        <div className="flex justify-between items-center bg-slate-50 dark:bg-zinc-800 p-8 border-b border-slate-100 dark:border-zinc-800">
+                            <div>
+                                <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                                    <Users className="w-5 h-5 text-indigo-600" />
+                                    {editingTeam ? t('admin.organizations.edit_team.title') : t('admin.organizations.add_team')}
+                                </h2>
+                                {editingTeam && <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">ID: {editingTeam.id}</p>}
+                            </div>
+                            <button onClick={() => { setEditingTeam(null); setIsCreatingTeam(false); }} className="p-2 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-full transition-colors">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSaveTeam} className="p-8 space-y-6">
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">{t('admin.organizations.name_label')}</label>
+                                <input
+                                    required
+                                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-bold outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                    value={teamName}
+                                    onChange={e => setTeamName(e.target.value)}
+                                    placeholder="Ej: Equipo Filial, Sub-21..."
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-black tracking-widest uppercase text-slate-400 ml-1">{t('admin.organizations.visual_identity')}</label>
+                                <div className="flex items-center gap-4">
+                                    <input
+                                        type="color"
+                                        className="w-12 h-12 rounded-xl border-none cursor-pointer bg-transparent"
+                                        value={teamColor}
+                                        onChange={e => setTeamColor(e.target.value)}
+                                    />
+                                    <input
+                                        type="text"
+                                        className="flex-1 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-2xl px-5 py-3.5 font-mono text-xs outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                        value={teamColor}
+                                        onChange={e => setTeamColor(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-zinc-800 rounded-2xl border border-slate-200 dark:border-zinc-700">
+                                <input
+                                    type="checkbox"
+                                    id="isDefault"
+                                    checked={teamIsDefault}
+                                    onChange={e => setTeamIsDefault(e.target.checked)}
+                                    className="w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                />
+                                <label htmlFor="isDefault" className="text-sm font-bold text-slate-700 dark:text-slate-300 flex-1 cursor-pointer">
+                                    {t('admin.organizations.set_default_team')}
+                                </label>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={savingTeam}
+                                className="w-full bg-indigo-600 hover:bg-black text-white py-4 rounded-2xl font-black uppercase tracking-widest mt-4 shadow-xl shadow-indigo-100 dark:shadow-none flex items-center justify-center gap-2 transition-all active:scale-95"
+                            >
+                                {savingTeam ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                                {savingTeam ? t('common.saving') : t('common.save').toUpperCase()}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* Edit Member Modal */}
             {editingMember && (

@@ -35,6 +35,7 @@ import type { PlanFeature } from '@/lib/plans'
 import { PLAN_DISPLAY_NAMES } from '@/lib/plans'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 
 interface NavItem {
     name: string
@@ -66,8 +67,8 @@ export default function Sidebar({ onItemClick, onTeamChange }: SidebarProps) {
     const [unreadCount, setUnreadCount] = useState(0)
     const [userEmail, setUserEmail] = useState<string | null>(null)
     const [userRole, setUserRole] = useState<string | null>(null)
-    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null)
     const [lockedTooltip, setLockedTooltip] = useState<string | null>(null)
+    const { selectedTeamId, setSelectedTeamId } = useTeamSelection()
 
     useEffect(() => {
         setMounted(true)
@@ -203,7 +204,7 @@ export default function Sidebar({ onItemClick, onTeamChange }: SidebarProps) {
             <div className="flex h-full flex-col">
                 {/* Logo Section */}
                 <div className="p-6 pb-4">
-                    <Link href="/" className="flex items-center gap-3 group">
+                    <Link href={selectedTeamId ? `/?teamId=${selectedTeamId}` : "/"} className="flex items-center gap-3 group">
                         <div className="w-10 h-10 relative flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                             <Image src="/logo.png" alt="MedSoccer Pro" fill className="object-contain" priority />
                         </div>
@@ -301,10 +302,12 @@ export default function Sidebar({ onItemClick, onTeamChange }: SidebarProps) {
                                 ? 'bg-primary text-white shadow-md'
                                 : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 
+                            const href = selectedTeamId ? `${item.href}${item.href.includes('?') ? '&' : '?'}teamId=${selectedTeamId}` : item.href
+
                             return (
                                 <Link
                                     key={item.href}
-                                    href={item.href}
+                                    href={href}
                                     onClick={onItemClick}
                                     className={`group flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-all relative ${activeClass}`}
                                 >

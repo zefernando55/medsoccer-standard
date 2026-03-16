@@ -8,6 +8,7 @@ import ImportBodyCompositionModal from '@/components/ImportBodyCompositionModal'
 import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 
 interface NewAssessmentClientProps {
     players: any[]
@@ -29,6 +30,7 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
     const supabase = createClient()
     const { t } = useI18n()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
 
     const ASSESSMENT_TYPES = [
         { id: 'field', name: t('assessments.test_types.field'), icon: Activity, color: 'blue', description: t('assessments.test_types.field_desc') },
@@ -241,7 +243,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_right: tt.is_unilateral ? parseFloat(tt.value_right) || null : null,
                     value_bilateral: !tt.is_unilateral ? parseFloat(tt.value_bilateral) || null : null,
                     unit: mobilityTestTypes.find(mt => mt.name === tt.name)?.unit || '°',
-                    organization_id: organizationId
+                    organization_id: organizationId,
+                    team_id: selectedTeamId || null
                 }))
                 .filter(r => r.value_left !== null || r.value_right !== null || r.value_bilateral !== null)
 
@@ -442,7 +445,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
                     value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
                     notes: strengthData.notes,
-                    organization_id: organizationId
+                    organization_id: organizationId,
+                    team_id: selectedTeamId || null
                 })),
                 ...isometricTests.map(t => ({
                     player_id: selectedPlayer,
@@ -454,7 +458,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                     value_right: t.is_unilateral ? parseFloat(t.value_right) || null : null,
                     value_bilateral: !t.is_unilateral ? parseFloat(t.value_bilateral) || null : null,
                     notes: strengthData.notes,
-                    organization_id: organizationId
+                    organization_id: organizationId,
+                    team_id: selectedTeamId || null
                 }))
             ].filter(r => r.value_left !== null || r.value_right !== null || r.value_bilateral !== null)
 
@@ -485,7 +490,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 ...Object.fromEntries(Object.entries(data).map(([k, v]) => [
                     k, v === '' ? null : (stringFields.includes(k) ? v : parseFloat(v as string))
                 ])),
-                organization_id: organizationId
+                organization_id: organizationId,
+                team_id: selectedTeamId || null
             }
 
             // Correct date field depending on the table
@@ -575,7 +581,8 @@ export default function NewAssessmentClient({ players }: NewAssessmentClientProp
                 faulkner_residual_percent: parseFloat(bodyData.faulkner_residual_percent) || null,
                 lee_muscle_kg: parseFloat(bodyData.lee_muscle_kg) || null,
                 notes: bodyData.notes,
-                organization_id: organizationId
+                organization_id: organizationId,
+                team_id: selectedTeamId || null
             }
             const { error } = await supabase.from('body_composition').upsert(payload, { onConflict: 'player_id, assessment_date' })
             if (error) throw error

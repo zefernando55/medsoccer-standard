@@ -406,6 +406,7 @@ export const en: Dictionary = {
         }
     },
     players: {
+        title: 'Players',
         filter_by_player: 'Filter by Player',
         list_title: 'Squad',
         player: 'Player',
@@ -996,7 +997,7 @@ export const en: Dictionary = {
                 post: 'Post-Session'
             },
             lugar_options: {
-                abegondo: 'Abegondo',
+                abegondo: 'Training complex',
                 hotel: 'Hotel',
                 otro: 'Other'
             },
@@ -2168,7 +2169,9 @@ export const en: Dictionary = {
             table: {
                 collaborator: 'Collaborator',
                 role: 'Assigned Role',
-                management: 'Management'
+                management: 'Management',
+                team: 'Team',
+                players: 'Players'
             },
             no_staff: 'No staff registered in this club.',
             add_staff_title: 'Add Staff',
@@ -2181,6 +2184,14 @@ export const en: Dictionary = {
                 title: 'Edit Profile',
                 save_btn: 'Save Changes'
             },
+            teams_title: 'Teams / Divisions',
+            teams_desc: 'Management of teams within the organization.',
+            add_team: 'Add Team',
+            no_teams: 'No teams registered in this organization.',
+            edit_team: {
+                title: 'Edit Team'
+            },
+            set_default_team: 'Set as default team',
             invite_info: 'They will receive an official link to activate their medical/technical profile.',
             audit_status: 'Audited',
             access_denied: 'Access denied. Super Admins only.',
@@ -2197,7 +2208,11 @@ export const en: Dictionary = {
                 remove_confirm: 'Are you sure you want to remove {email} from this organization?',
                 remove_success: 'Member removed successfully',
                 invite_sent: 'Invitation sent successfully',
-                invite_error: 'Error sending invitation'
+                invite_error: 'Error sending invitation',
+                team_created: 'Team created successfully',
+                team_updated: 'Team updated successfully',
+                team_deleted: 'Team deleted successfully',
+                delete_team_confirm: 'Are you sure you want to delete the team "{name}"? All associated players will lose their link.'
             }
         }
     },

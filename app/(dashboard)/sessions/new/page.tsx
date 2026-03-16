@@ -5,8 +5,9 @@ import NewSessionClient from './NewSessionClient'
 export default async function NewSessionPage({
     searchParams,
 }: {
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+    searchParams: Promise<{ [key: string]: string | string[] | undefined, teamId?: string }>
 }) {
+    const { teamId, copy_from } = await searchParams
     const supabase = await createClient()
     const {
         data: { user },
@@ -39,8 +40,6 @@ export default async function NewSessionPage({
         return <div className="p-8 text-center text-muted-foreground">No se ha seleccionado ninguna organización.</div>
     }
 
-    const { copy_from } = await searchParams
-
     let initialSessionData = null
     if (copy_from && typeof copy_from === 'string') {
         const { data } = await supabase
@@ -61,20 +60,30 @@ export default async function NewSessionPage({
     }
 
     // 1. Fetch Players
-    const { data: players } = await supabase
+    let playersQuery = supabase
         .from('players')
-        .select('id, name, number, photo_url, status')
+        .select('*, player_teams!inner(team_id)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('name')
+
+    if (teamId) {
+        playersQuery = playersQuery.eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('name')
 
     // 2. Fetch Active Injuries
-    const { data: activeInjuries } = await supabase
+    let injuriesQuery = supabase
         .from('injuries')
         .select('*')
         .eq('organization_id', organizationId)
         .is('actual_recovery_date', null)
-        .order('injury_date', { ascending: false })
+
+    if (teamId) {
+        injuriesQuery = injuriesQuery.eq('team_id', teamId)
+    }
+
+    const { data: activeInjuries } = await injuriesQuery.order('injury_date', { ascending: false })
 
     // 3. Fetch Exercises
     const { data: exercises } = await supabase

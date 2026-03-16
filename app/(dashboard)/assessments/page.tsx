@@ -3,7 +3,12 @@ import AssessmentsTeamDashboard from '@/components/AssessmentsTeamDashboard'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AssessmentsPage() {
+export default async function AssessmentsPage({
+    searchParams
+}: {
+    searchParams: { teamId?: string }
+}) {
+    const teamId = searchParams.teamId
     const supabase = await createClient()
 
     const { data: { user } } = await supabase.auth.getUser()
@@ -39,65 +44,123 @@ export default async function AssessmentsPage() {
     const isValdConfigured = !!valdConfig;
 
     // Get all players for this organization
-    const { data: players } = await supabase
+    let playersQuery = supabase
         .from('players')
-        .select('id, name, number, photo_url')
+        .select('*, player_teams!left(team_id)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('number')
+
+    if (teamId) {
+        playersQuery = supabase
+            .from('players')
+            .select('*, player_teams!inner(team_id)')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+            .eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('name')
 
     // Get recent field tests (last 30 days)
     const thirtyDaysAgo = new Date()
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
     const dateStr = thirtyDaysAgo.toISOString().split('T')[0]
 
-    const { data: fieldTests } = await supabase
+    let fieldTestsQuery = supabase
         .from('field_tests')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
 
-    const { data: strengthTests } = await supabase
+    if (teamId) {
+        fieldTestsQuery = fieldTestsQuery.eq('team_id', teamId)
+    }
+
+    const { data: fieldTests } = await fieldTestsQuery
+
+    let strengthTestsQuery = supabase
         .from('strength_assessments')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
 
-    const { data: jumpTests } = await supabase
+    if (teamId) {
+        strengthTestsQuery = strengthTestsQuery.eq('team_id', teamId)
+    }
+
+    const { data: strengthTests } = await strengthTestsQuery
+
+    let jumpTestsQuery = supabase
         .from('jump_tests')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
 
-    const { data: bodyComposition } = await supabase
+    if (teamId) {
+        jumpTestsQuery = jumpTestsQuery.eq('team_id', teamId)
+    }
+
+    const { data: jumpTests } = await jumpTestsQuery
+
+    let bodyCompositionQuery = supabase
         .from('body_composition')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
 
-    const { data: valdTests } = await supabase
+    if (teamId) {
+        bodyCompositionQuery = bodyCompositionQuery.eq('team_id', teamId)
+    }
+
+    const { data: bodyComposition } = await bodyCompositionQuery
+
+    let valdTestsQuery = supabase
         .from('vald_tests')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('test_date', dateStr)
 
-    const { data: performanceResults } = await supabase
+    if (teamId) {
+        valdTestsQuery = valdTestsQuery.eq('team_id', teamId)
+    }
+
+    const { data: valdTests } = await valdTestsQuery
+
+    let performanceResultsQuery = supabase
         .from('performance_test_results')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
 
-    const { data: mobilityTests } = await supabase
+    if (teamId) {
+        performanceResultsQuery = performanceResultsQuery.eq('team_id', teamId)
+    }
+
+    const { data: performanceResults } = await performanceResultsQuery
+
+    let mobilityTestsQuery = supabase
         .from('mobility_assessments')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
 
-    const { data: genericAssessments } = await supabase
+    if (teamId) {
+        mobilityTestsQuery = mobilityTestsQuery.eq('team_id', teamId)
+    }
+
+    const { data: mobilityTests } = await mobilityTestsQuery
+
+    let genericAssessmentsQuery = supabase
         .from('assessments')
         .select('*')
         .eq('organization_id', organizationId)
         .gte('assessment_date', dateStr)
+
+    if (teamId) {
+        genericAssessmentsQuery = genericAssessmentsQuery.eq('team_id', teamId)
+    }
+
+    const { data: genericAssessments } = await genericAssessmentsQuery
 
     return (
         <AssessmentsTeamDashboard

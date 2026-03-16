@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import TreatmentsPageClient from '@/components/TreatmentsPageClient'
 
-export default async function TreatmentsPage() {
+export default async function TreatmentsPage({ searchParams }: { searchParams: Promise<{ teamId?: string }> }) {
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     const {
@@ -34,8 +35,8 @@ export default async function TreatmentsPage() {
 
     const canManage = ['admin', 'owner', 'fisio', 'readaptador'].includes(profile?.role || '')
 
-    // Get treatments filtered by organization
-    const { data: treatments } = await supabase
+    // Get treatments filtered by organization and team
+    let treatmentsQuery = supabase
         .from('treatments')
         .select(`
             *,
@@ -45,33 +46,59 @@ export default async function TreatmentsPage() {
         `)
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
+
+    if (teamId) {
+        treatmentsQuery = treatmentsQuery.eq('team_id', teamId)
+    }
+
+    const { data: treatments } = await treatmentsQuery
         .order('treatment_date', { ascending: false })
         .order('treatment_time', { ascending: false })
         .limit(200)
 
-    // Get active injuries filtered by organization
-    const { data: activeInjuries } = await supabase
+    // Get active injuries filtered by organization and team
+    let injuriesQuery = supabase
         .from('injuries')
         .select('id, diagnosis, player_id, injury_date, expected_recovery_date, medical_discharge_date, sport_discharge_date, competitive_discharge_date')
         .eq('organization_id', organizationId)
         .is('actual_recovery_date', null)
-        .order('injury_date', { ascending: false })
 
-    // Get readaptation sessions for phase calculation
-    const { data: sessions } = await supabase
+    if (teamId) {
+        injuriesQuery = injuriesQuery.eq('team_id', teamId)
+    }
+
+    const { data: activeInjuries } = await injuriesQuery.order('injury_date', { ascending: false })
+
+    // Get readaptation sessions for phase calculation filtered by team
+    let sessionsQuery = supabase
         .from('sessions')
         .select('id, session_date, phase, readaptation_phase, injury_id, player_id')
         .eq('organization_id', organizationId)
         .eq('session_type', 'readaptation')
-        .order('session_date', { ascending: false })
 
-    // Get players filtered by organization
-    const { data: players } = await supabase
+    if (teamId) {
+        sessionsQuery = sessionsQuery.eq('team_id', teamId)
+    }
+
+    const { data: sessions } = await sessionsQuery.order('session_date', { ascending: false })
+
+    // Get players filtered by organization and team
+    let playersQuery = supabase
         .from('players')
-        .select('id, name, number, photo_url')
+        .select('*, player_teams!left(team_id)')
         .eq('organization_id', organizationId)
         .is('deleted_at', null)
-        .order('name')
+
+    if (teamId) {
+        playersQuery = supabase
+            .from('players')
+            .select('*, player_teams!inner(team_id)')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+            .eq('player_teams.team_id', teamId)
+    }
+
+    const { data: players } = await playersQuery.order('name')
 
     return (
         <TreatmentsPageClient

@@ -996,7 +996,7 @@ export const ru: Dictionary = {
                 post: 'После тренировки'
             },
             lugar_options: {
-                abegondo: 'Абегондо',
+                abegondo: 'спортивная база',
                 hotel: 'Отель',
                 otro: 'Другое'
             },

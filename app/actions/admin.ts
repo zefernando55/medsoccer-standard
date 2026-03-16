@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
+import { PLAN_LIMITS, PlanName } from '@/lib/plans'
 
 /**
  * Checks if the current authenticated user is a superadmin.
@@ -23,6 +24,29 @@ async function checkSuperAdmin() {
         .single()
 
     return profile?.role === 'superadmin' || profile?.role === 'admin'
+}
+
+/**
+ * Checks if the current user is an admin or owner of a specific organization.
+ */
+async function checkOrgAdmin(orgId: string) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) return false
+
+    // Super admin bypass
+    const isSuper = await checkSuperAdmin()
+    if (isSuper) return true
+
+    const { data: membership } = await supabase
+        .from('organization_members')
+        .select('role')
+        .eq('organization_id', orgId)
+        .eq('user_id', user.id)
+        .single()
+
+    return membership?.role === 'owner' || membership?.role === 'admin'
 }
 
 /**
@@ -375,6 +399,131 @@ export async function resendInvitation(email: string) {
     } catch (error: any) {
         console.error('Error resending invite:', error)
         return { success: false, message: error.message || 'Error al enviar el correo' }
+    }
+}
+
+/**
+ * Creates a new team within an organization.
+ */
+export async function createTeam(orgId: string, data: { name: string, color?: string, is_default?: boolean }) {
+    const isAuthorized = await checkOrgAdmin(orgId) 
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        // 1. Get current count and limit
+        const { data: org, error: orgError } = await adminClient
+            .from('organizations')
+            .select('plan, plan_max_teams')
+            .eq('id', orgId)
+            .single()
+
+        if (orgError) throw orgError
+
+        const { count, error: countError } = await adminClient
+            .from('teams')
+            .select('*', { count: 'exact', head: true })
+            .eq('organization_id', orgId)
+
+        if (countError) throw countError
+
+        const limit = org.plan_max_teams || PLAN_LIMITS[org.plan as PlanName]?.maxTeams || 1
+
+        if (count !== null && count >= limit) {
+            return { success: false, message: `Límite de equipos alcanzado para este plan (${limit})` }
+        }
+
+        // 2. If this is default, unset other defaults
+        if (data.is_default) {
+            await adminClient
+                .from('teams')
+                .update({ is_default: false })
+                .eq('organization_id', orgId)
+        }
+
+        // 3. Insert
+        const { data: team, error } = await adminClient
+            .from('teams')
+            .insert({
+                organization_id: orgId,
+                name: data.name,
+                color: data.color || '#3B82F6',
+                is_default: data.is_default || false
+            })
+            .select()
+            .single()
+
+        if (error) throw error
+
+        revalidatePath(`/admin/organizations/${orgId}`)
+        return { success: true, data: team }
+    } catch (error: any) {
+        console.error('Error in createTeam:', error)
+        return { success: false, message: error.message || 'Error al crear el equipo' }
+    }
+}
+
+/**
+ * Updates a team's details.
+ */
+export async function updateTeam(orgId: string, teamId: string, data: { name?: string, color?: string, is_default?: boolean }) {
+    const isAuthorized = await checkOrgAdmin(orgId)
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        // If setting as default, unset others
+        if (data.is_default) {
+            await adminClient
+                .from('teams')
+                .update({ is_default: false })
+                .eq('organization_id', orgId)
+        }
+
+        const { error } = await adminClient
+            .from('teams')
+            .update({
+                ...data,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', teamId)
+            .eq('organization_id', orgId)
+
+        if (error) throw error
+
+        revalidatePath(`/admin/organizations/${orgId}`)
+        return { success: true, message: 'Equipo actualizado' }
+    } catch (error: any) {
+        console.error('Error in updateTeam:', error)
+        return { success: false, message: error.message || 'Error al actualizar el equipo' }
+    }
+}
+
+/**
+ * Deletes a team.
+ */
+export async function deleteTeam(orgId: string, teamId: string) {
+    const isAuthorized = await checkOrgAdmin(orgId)
+    if (!isAuthorized) return { success: false, message: 'No autorizado' }
+
+    const adminClient = createAdminClient()
+    try {
+        // Prevent deleting the default team if it's the only one? 
+        // Or just let it happen and handle it in the UI.
+        
+        const { error } = await adminClient
+            .from('teams')
+            .update({ deleted_at: new Date().toISOString() })
+            .eq('id', teamId)
+            .eq('organization_id', orgId)
+
+        if (error) throw error
+
+        revalidatePath(`/admin/organizations/${orgId}`)
+        return { success: true, message: 'Equipo eliminado' }
+    } catch (error: any) {
+        console.error('Error in deleteTeam:', error)
+        return { success: false, message: error.message || 'Error al eliminar el equipo' }
     }
 }
 

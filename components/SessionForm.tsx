@@ -12,6 +12,7 @@ import {
 import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
@@ -154,6 +155,7 @@ export default function SessionForm({
     const supabase = createClient()
     const router = useRouter()
     const { organizationId } = useOrganizationId()
+    const { selectedTeamId } = useTeamSelection()
 
     const handleDuplicate = () => {
         if (!initialData?.id) return
@@ -569,7 +571,8 @@ export default function SessionForm({
                 exercises: JSON.stringify(finalExercises),
                 gym_volume: gymVolume,
                 staff_id: formData.staff_id || null,
-                photo_url: (typeof isScheduling !== 'undefined' && isScheduling) ? '' : formData.photo_url
+                photo_url: (typeof isScheduling !== 'undefined' && isScheduling) ? '' : formData.photo_url,
+                team_id: selectedTeamId || null
             }
 
             // --- RECURRENCE / SCHEDULING ---

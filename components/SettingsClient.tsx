@@ -9,6 +9,7 @@ import MethodologySettingsForm from './MethodologySettingsForm'
 import OrganizationSelector from './settings/OrganizationSelector'
 import IntegrationsTab from './settings/IntegrationsTab'
 import StaffTab from './settings/StaffTab'
+import TeamsTab from './settings/TeamsTab'
 
 interface SettingsClientProps {
     currentTab: string
@@ -49,6 +50,15 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
                     <Users className="w-4 h-4" />
                     {t('settings.staff.title')}
                 </Link>
+                {hasFeature('team_selector') && (
+                    <Link
+                        href="/settings?tab=teams"
+                        className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'teams' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
+                    >
+                        <Users className="w-4 h-4" />
+                        {t('admin.organizations.teams_title')}
+                    </Link>
+                )}
                 <Link
                     href={canAccess('integrations') ? "/settings?tab=integrations" : "#"}
                     className={`flex items-center gap-2 px-6 py-3 border-b-2 font-bold text-sm transition-all whitespace-nowrap ${currentTab === 'integrations' ? 'border-primary text-primary bg-primary/5' : 'border-transparent text-gray-500 hover:text-gray-900'} ${!canAccess('integrations') && 'opacity-60 cursor-not-allowed grayscale'}`}
@@ -97,6 +107,10 @@ export default function SettingsClient({ currentTab, canManage }: SettingsClient
 
                     {currentTab === 'staff' && (
                         <StaffTab />
+                    )}
+
+                    {currentTab === 'teams' && hasFeature('team_selector') && (
+                        <TeamsTab />
                     )}
                 </>
             ) : (

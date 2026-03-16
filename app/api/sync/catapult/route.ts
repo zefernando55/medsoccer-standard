@@ -68,7 +68,9 @@ export async function POST() {
             'total_dive_load_left', 'total_dive_load_right', 'total_dive_load_centre',
             'diveloadleft_band3_total_impact_dive_load', 'diveloadright_band3_total_impact_dive_load',
             'total_jumps', 'ima_jump_count_high_band', 'accel&decel_efforts',
-            'gen2_acceleration_band6_total_effort_count', 'gen2_acceleration_band3_total_effort_count'
+            'gen2_acceleration_band6_total_effort_count', 'gen2_acceleration_band3_total_effort_count',
+            'b361a660-349f-11ef-8148-06e64249fcaf', // GK Dive Load / min
+            'b3644f10-349f-11ef-8148-06e64249fcaf'  // Avg Time To Feet
         ]
 
         const customParams = Object.values(userMappings).filter(Boolean) as string[]
@@ -225,7 +227,7 @@ export async function POST() {
                         hsrTotal = v4 + v5 + v6
                     }
 
-                    return {
+                    const res: any = {
                         player_id: internalPlayerId,
                         date: dateObj.toISOString().split('T')[0],
                         start_time: startTime,
@@ -270,10 +272,19 @@ export async function POST() {
                         accel_b1_avg_efforts: getMappedVal('accel_b1_avg_efforts', ['gen2_acceleration_band6_total_effort_count']),
                         decel_b1_avg_efforts: getMappedVal('decel_b1_avg_efforts', ['gen2_acceleration_band3_total_effort_count']),
                         accel_decel_efforts: getMappedVal('accel_decel_efforts', ['accel&decel_efforts']),
+                        dive_load_min: getMappedVal('dive_load_min', ['b361a660-349f-11ef-8148-06e64249fcaf']),
+                        avg_time_to_feet: getMappedVal('avg_time_to_feet', ['b3644f10-349f-11ef-8148-06e64249fcaf']),
+                        dive_load_total: 0, // Se calculará después o se puede sumar aquí
+
 
                         organization_id: config.organization_id,
                         updated_at: new Date().toISOString()
-                    }
+                    };
+
+                    // Cálculo de Carga Total de Saltos si existe
+                    res.dive_load_total = Number(res.dive_load_left || 0) + Number(res.dive_load_right || 0) + Number(res.dive_load_center || 0);
+                    
+                    return res;
                 }).filter(Boolean)
 
                 // Deduplicación PREVIA: Si Catapult nos manda dos "actividades" para el mismo atleta el mismo día con métricas idénticas, las unificamos.

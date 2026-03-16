@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useCurrentOrganization } from '@/hooks/useCurrentOrganization'
 import { usePlan } from '@/hooks/usePlan'
 
+import { useTeamSelection } from '@/hooks/useTeamSelection'
+
 interface Team {
     id: string
     name: string
@@ -14,20 +16,30 @@ interface Team {
 }
 
 interface TeamSelectorProps {
-    selectedTeamId: string | null
-    onTeamChange: (teamId: string | null) => void
+    selectedTeamId?: string | null
+    onTeamChange?: (teamId: string | null) => void
     className?: string
 }
 
-export default function TeamSelector({ selectedTeamId, onTeamChange, className = '' }: TeamSelectorProps) {
+export default function TeamSelector({ selectedTeamId: propTeamId, onTeamChange: propOnTeamChange, className = '' }: TeamSelectorProps) {
     const { organization } = useCurrentOrganization()
     const { hasFeature } = usePlan()
+    const { selectedTeamId: hookTeamId, setSelectedTeamId: hookSetTeamId } = useTeamSelection()
     const supabase = createClient()
     const [teams, setTeams] = useState<Team[]>([])
     const [isOpen, setIsOpen] = useState(false)
 
+    // Use hook state if props are not provided
+    const effectiveSelectedTeamId = propTeamId !== undefined ? propTeamId : hookTeamId
+    const effectiveSetSelectedTeamId = (id: string | null) => {
+        if (propOnTeamChange) propOnTeamChange(id)
+        else hookSetTeamId(id)
+    }
+
     useEffect(() => {
-        if (!organization?.id || !hasFeature('team_selector')) return
+        if (!organization?.id) return
+        // No longer returning early if !hasFeature('team_selector')
+        // We will fetch teams first to decide visibility
         fetchTeams()
     }, [organization?.id])
 
@@ -36,15 +48,21 @@ export default function TeamSelector({ selectedTeamId, onTeamChange, className =
             .from('teams')
             .select('id, name, color, is_default')
             .eq('organization_id', organization!.id)
+            .is('deleted_at', null)
             .order('is_default', { ascending: false })
             .order('name')
 
         if (!error && data) setTeams(data)
     }
 
-    if (!hasFeature('team_selector')) return null
+    // Selector is visible if:
+    // 1. The plan includes the feature
+    // 2. OR there are multiple teams (manual bypass for superadmin-created teams)
+    const isVisible = hasFeature('team_selector') || teams.length > 1
 
-    const selectedTeam = teams.find(t => t.id === selectedTeamId)
+    if (!isVisible) return null
+
+    const selectedTeam = teams.find(t => t.id === effectiveSelectedTeamId)
     const displayName = selectedTeam?.name ?? 'Todos los Equipos'
 
     return (
@@ -71,8 +89,8 @@ export default function TeamSelector({ selectedTeamId, onTeamChange, className =
                     {/* All Teams option */}
                     <button
                         type="button"
-                        onClick={() => { onTeamChange(null); setIsOpen(false) }}
-                        className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold transition-colors ${!selectedTeamId ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}`}
+                        onClick={() => { effectiveSetSelectedTeamId(null); setIsOpen(false) }}
+                        className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold transition-colors ${!effectiveSelectedTeamId ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'}`}
                     >
                         <div className="w-6 h-6 rounded-lg bg-muted flex items-center justify-center">
                             <Users className="w-3 h-3 text-muted-foreground" />
@@ -84,8 +102,8 @@ export default function TeamSelector({ selectedTeamId, onTeamChange, className =
                         <button
                             key={team.id}
                             type="button"
-                            onClick={() => { onTeamChange(team.id); setIsOpen(false) }}
-                            className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold transition-colors ${selectedTeamId === team.id ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
+                            onClick={() => { effectiveSetSelectedTeamId(team.id); setIsOpen(false) }}
+                            className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs font-bold transition-colors ${effectiveSelectedTeamId === team.id ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'}`}
                         >
                             <div
                                 className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
