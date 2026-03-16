@@ -406,6 +406,7 @@ export const ru: Dictionary = {
         }
     },
     players: {
+        title: 'Игроки',
         list_title: 'Состав',
         player: 'Игрок',
         new_player: 'Новый Игрок',
@@ -2167,7 +2168,9 @@ export const ru: Dictionary = {
             table: {
                 collaborator: 'Сотрудник',
                 role: 'Назначенная Роль',
-                management: 'Управление'
+                management: 'Управление',
+                team: 'Команда',
+                players: 'Игроки'
             },
             no_staff: 'В этом клубе нет зарегистрированного персонала.',
             add_staff_title: 'Добавить Персонал',
@@ -2189,6 +2192,14 @@ export const ru: Dictionary = {
                 professional: 'Профессиональный План (299€)',
                 enterprise: 'Enterprise / Custom План'
             },
+            teams_title: 'Команды / Дивизионы',
+            teams_desc: 'Управление командами внутри организации.',
+            add_team: 'Добавить Команду',
+            no_teams: 'В этой организации нет зарегистрированных команд.',
+            edit_team: {
+                title: 'Редактировать Команду'
+            },
+            set_default_team: 'Установить как команду по умолчанию',
             alerts: {
                 org_updated: 'Организация успешно обновлена',
                 member_updated: 'Пользователь успешно обновлен',
@@ -2196,7 +2207,11 @@ export const ru: Dictionary = {
                 remove_confirm: 'Вы уверены, что хотите удалить {email} из этой организации?',
                 remove_success: 'Пользователь успешно удален',
                 invite_sent: 'Приглашение успешно отправлено',
-                invite_error: 'Ошибка при отправке приглашения'
+                invite_error: 'Ошибка при отправке приглашения',
+                team_created: 'Команда успешно создана',
+                team_updated: 'Команда успешно обновлена',
+                team_deleted: 'Команда успешно удалена',
+                delete_team_confirm: 'Вы уверены, что хотите удалить команду "{name}"? Все связанные игроки потеряют свою привязку.'
             }
         }
     },

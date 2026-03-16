@@ -406,6 +406,7 @@ export const fr: Dictionary = {
         }
     },
     players: {
+        title: 'Joueurs',
         list_title: 'Effectif',
         player: 'Joueur',
         new_player: 'Nouveau Joueur',
@@ -2166,7 +2167,9 @@ export const fr: Dictionary = {
             table: {
                 collaborator: 'Collaborateur',
                 role: 'Rôle Assigné',
-                management: 'Gestion'
+                management: 'Gestion',
+                team: 'Équipe',
+                players: 'Joueurs'
             },
             no_staff: 'Aucun membre du personnel enregistré dans ce club.',
             add_staff_title: 'Ajouter du Staff',
@@ -2188,6 +2191,14 @@ export const fr: Dictionary = {
                 professional: 'Plan Professionnel (299€)',
                 enterprise: 'Plan Enterprise / Custom'
             },
+            teams_title: 'Équipes / Divisions',
+            teams_desc: 'Gestion des équipes au sein de l\'organisation.',
+            add_team: 'Ajouter une Équipe',
+            no_teams: 'Aucune équipe enregistrée dans cette organisation.',
+            edit_team: {
+                title: 'Modifier l\'Équipe'
+            },
+            set_default_team: 'Définir comme équipe par défaut',
             alerts: {
                 org_updated: 'Organisation mise à jour avec succès',
                 member_updated: 'Membre mis à jour avec succès',
@@ -2195,7 +2206,11 @@ export const fr: Dictionary = {
                 remove_confirm: 'Êtes-vous sûr de vouloir supprimer {email} de cette organisation?',
                 remove_success: 'Membre supprimé avec succès',
                 invite_sent: 'Invitation envoyée avec succès',
-                invite_error: 'Erreur lors de l\'envoi de l\'invitation'
+                invite_error: 'Erreur lors de l\'envoi de l\'invitation',
+                team_created: 'Équipe créée avec succès',
+                team_updated: 'Équipe mise à jour avec succès',
+                team_deleted: 'Équipe supprimée avec succès',
+                delete_team_confirm: 'Êtes-vous sûr de vouloir supprimer l\'équipe "{name}"? Tous les joueurs associés perdront leur lien.'
             }
         }
     },
