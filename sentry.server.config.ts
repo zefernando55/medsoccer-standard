@@ -8,7 +8,7 @@ Sentry.init({
   dsn: "https://21c8e47b2615564452d57c3ecface49f@o4511037936369664.ingest.de.sentry.io/4511037971038288",
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  tracesSampleRate: 0.1,
 
   // Enable logs to be sent to Sentry
   enableLogs: true,
