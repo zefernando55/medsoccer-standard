@@ -48,13 +48,27 @@ export default function HistoryDetailScreen() {
                pos.includes('goalkeeper') || 
                pos.includes('arquero') || 
                pos.includes('gk') ||
+               pos.includes('goalie') ||
+               pos.includes('glk') ||
                number === 1 || number === 13 || number === 25;
     }, [player]);
 
-    console.log('[HistoryDetail] Screen Init - type:', type, 'player:', player?.name, 'pos:', player?.position, 'isGk:', isPlayerGk);
+    console.log('[HistoryDetail] Screen Init - type:', type, 'player:', player?.name, 'isGk:', isPlayerGk);
 
     useEffect(() => {
-        if (type && player) fetchData();
+        // Force a re-fetch of the player profile to bypass stale cache
+        const refreshProfile = async () => {
+             if (user?.id) {
+                 const { data } = await supabase.from('players').select('*').or(`user_id.eq.${user.id},id.eq.${user.id}`).maybeSingle();
+                 if (data) {
+                     console.log('[HistoryDetail] Profile refreshed from server:', data.position);
+                 }
+             }
+        };
+        
+        if (type && player) {
+            refreshProfile().then(() => fetchData());
+        }
     }, [type, player]);
 
 
@@ -1161,7 +1175,10 @@ export default function HistoryDetailScreen() {
                         >
                             <ChevronLeft color={isDark ? '#FFF' : '#0F172A'} size={24} />
                         </TouchableOpacity>
-                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{t(`mobile.history.${type}` as any)}</Text>
+                        <View className="items-center">
+                            <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{t(`mobile.history.${type}` as any)}</Text>
+                            <Text className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tighter">v1.0.5</Text>
+                        </View>
                         <View className="w-10 h-10 items-center justify-center">
                             {(() => {
                                 const iconColor = isDark ? '#3B82F6' : '#2563EB';
