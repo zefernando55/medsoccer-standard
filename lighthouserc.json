@@ -3,8 +3,8 @@
     "collect": {
       "numberOfRuns": 3,
       "startServerCommand": "npm run start",
-      "startServerReadyPattern": "ready on",
-      "startServerReadyTimeout": 30000,
+      "startServerReadyPattern": "Ready in|localhost:3000",
+      "startServerReadyTimeout": 60000,
       "url": [
         "http://localhost:3000/login",
         "http://localhost:3000/"
