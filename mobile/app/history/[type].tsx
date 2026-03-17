@@ -40,6 +40,18 @@ export default function HistoryDetailScreen() {
     const [isMenuModalVisible, setIsMenuModalVisible] = useState(false);
     const [menuLoading, setMenuLoading] = useState(false);
     const [submittingMenu, setSubmittingMenu] = useState(false);
+    
+    const isPlayerGk = React.useMemo(() => {
+        const pos = player?.position?.toLowerCase() || '';
+        const number = Number(player?.number);
+        return pos.includes('port') || 
+               pos.includes('goalkeeper') || 
+               pos.includes('arquero') || 
+               pos.includes('gk') ||
+               number === 1 || number === 13 || number === 25;
+    }, [player]);
+
+    console.log('[HistoryDetail] Screen Init - type:', type, 'player:', player?.name, 'pos:', player?.position, 'isGk:', isPlayerGk);
 
     useEffect(() => {
         if (type && player) fetchData();
@@ -107,9 +119,10 @@ export default function HistoryDetailScreen() {
                     }
                     response = await supabase
                         .from('external_load')
-                        .select('*, session:sessions(objective, observations)')
+                        .select('*')
                         .eq('player_id', player.id)
                         .order('date', { ascending: false })
+                        .order('created_at', { ascending: false })
                         .limit(500);
 
                     if (response.data) {
@@ -117,17 +130,15 @@ export default function HistoryDetailScreen() {
                         const groups: Record<string, any[]> = {};
 
                         response.data.forEach((item: any) => {
-                            // Force date to YYYY-MM-DD ignoring timezone/time
-                            let d = item.date;
-                            if (d) {
-                                d = typeof d === 'string' ? d.split('T')[0] : new Date(d).toISOString().split('T')[0];
-                            } else {
-                                try {
-                                    d = new Date(item.created_at).toISOString().split('T')[0];
-                                } catch (e) {
-                                    d = "unknown";
-                                }
+                            // Extract YYYY-MM-DD safely
+                            let d: string = "unknown";
+                            if (item.date) {
+                                // If it's a string, take the first 10 chars (YYYY-MM-DD)
+                                d = typeof item.date === 'string' ? item.date.substring(0, 10) : new Date(item.date).toISOString().substring(0, 10);
+                            } else if (item.created_at) {
+                                d = typeof item.created_at === 'string' ? item.created_at.substring(0, 10) : new Date(item.created_at).toISOString().substring(0, 10);
                             }
+                            
                             if (!groups[d]) groups[d] = [];
                             groups[d].push(item);
                         });
@@ -777,19 +788,10 @@ export default function HistoryDetailScreen() {
                 );
             case 'carga_externa':
                 const isCargaExpanded = expandedItem === index;
-                const isGk = item._is_gk_data || 
-                             player?.position?.toLowerCase().includes('port') || 
-                             player?.position?.toLowerCase().includes('goalkeeper') || 
-                             player?.position?.toLowerCase().includes('arquero') || 
-                             player?.position?.toLowerCase().includes('gk') ||
-                             player?.number === 1 || player?.number === 13 || player?.number === 25;
+                const isGk = isPlayerGk || item._is_gk_data;
                 
                 if (index === 0) {
-                    console.log('[HistoryDetail] Carga Externa - isGk:', isGk, 'Reason:', {
-                        dataSignal: item._is_gk_data,
-                        position: player?.position,
-                        number: player?.number
-                    });
+                    console.log('[HistoryDetail] Row 0 - isGk:', isGk, 'dataSignal:', item._is_gk_data, 'diveCount:', item.dive_count);
                 }
 
 
