@@ -98,7 +98,7 @@ export default function HistoryDetailScreen() {
                         .select('*')
                         .eq('player_id', player.id)
                         .order('created_at', { ascending: false })
-                        .limit(30);
+                        .limit(200);
                     break;
                 case 'carga_externa':
                     if (!player?.id) {
@@ -110,7 +110,7 @@ export default function HistoryDetailScreen() {
                         .select('*, session:sessions(objective, observations)')
                         .eq('player_id', player.id)
                         .order('date', { ascending: false })
-                        .limit(50);
+                        .limit(500);
 
                     if (response.data) {
                         const aggregated: any[] = [];
@@ -179,13 +179,13 @@ export default function HistoryDetailScreen() {
                     break;
                 case 'valoraciones':
                     const [resPerf, resJump, resField, resMobility, resVald, resSprint, resStrengthClassic] = await Promise.all([
-                        supabase.from('performance_test_results').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
-                        supabase.from('jump_tests').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
-                        supabase.from('field_tests').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
-                        supabase.from('mobility_assessments').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
-                        supabase.from('vald_tests').select('*').eq('player_id', player.id).order('test_date', { ascending: false }).limit(20),
-                        supabase.from('sprint_kinematics').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20),
-                        supabase.from('strength_assessments').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(20)
+                        supabase.from('performance_test_results').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(100),
+                        supabase.from('jump_tests').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(100),
+                        supabase.from('field_tests').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(100),
+                        supabase.from('mobility_assessments').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(100),
+                        supabase.from('vald_tests').select('*').eq('player_id', player.id).order('test_date', { ascending: false }).limit(100),
+                        supabase.from('sprint_kinematics').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(100),
+                        supabase.from('strength_assessments').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(100)
                     ]);
 
                     let combined: any[] = [];
@@ -770,14 +770,13 @@ export default function HistoryDetailScreen() {
                 );
             case 'carga_externa':
                 const isCargaExpanded = expandedItem === index;
-                const isGk = player?.position?.toLowerCase().includes('port') || 
+                const isGk = item._is_gk_data || 
+                             player?.position?.toLowerCase().includes('port') || 
                              player?.position?.toLowerCase().includes('goalkeeper') || 
                              player?.position?.toLowerCase().includes('arquero') || 
                              player?.position?.toLowerCase().includes('gk') ||
                              player?.number === 1 || player?.number === 13 || player?.number === 25 ||
-                             (item.dive_count !== undefined && item.dive_count !== null && Number(item.dive_count) > 0) ||
-                             (item.total_jumps !== undefined && item.total_jumps !== null && Number(item.total_jumps) > 2) ||
-                             (typeKey === 'carga_externa' && item.dive_count !== undefined); // Fallback if dive_count exists at all
+                             (item.dive_count !== undefined && item.dive_count !== null && Number(item.dive_count) > 0);
 
 
 
