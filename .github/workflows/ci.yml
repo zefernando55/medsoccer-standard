@@ -243,6 +243,7 @@ jobs:
           name: lighthouse-results
           path: .lighthouseci/
           retention-days: 30
+          if-no-files-found: ignore
 
   # ──────────────────────────────────────────────────────────────────
   # JOB 6: Auditoría de Dependencias (npm audit)
