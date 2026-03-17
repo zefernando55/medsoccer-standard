@@ -125,18 +125,20 @@ export function Provider({ children }: { children: React.ReactNode }) {
             }
 
             try {
+                console.log('[Auth] Querying profile for user:', id);
                 const { data, error, status, statusText } = await (supabase.from('profiles').select('*').eq('id', id).maybeSingle() as any);
                 if (error) {
-                    console.warn('Supabase Error [fetchProfile]:', { message: error.message, code: error.code, status, statusText });
+                    console.warn('[Auth] Supabase Error [fetchProfile]:', { message: error.message, code: error.code, status, statusText });
                     throw error;
                 }
 
                 if (data) {
-                    console.log('Profile fetched successfully:', data.full_name);
+                    console.log('[Auth] Profile fetched:', data.full_name, 'Role:', data.role);
                     setProfile(data);
                     saveData(STORAGE_KEYS.USER_PROFILE, data);
 
                     if (data.role === 'jugador') {
+                        console.log('[Auth] Role is jugador, fetching player details...');
                         const { data: playerData, error: playerError } = await supabase
                             .from('players')
                             .select('*')
@@ -145,24 +147,25 @@ export function Provider({ children }: { children: React.ReactNode }) {
                             .maybeSingle();
 
                         if (playerData) {
-                            console.log('Player fetched successfully:', playerData.name);
+                            console.log('[Auth] Player record found:', playerData.name, 'Position:', playerData.position, 'Number:', playerData.number);
                             setPlayer(playerData);
                             saveData(STORAGE_KEYS.PLAYER_DATA, playerData);
                         } else {
-                            if (playerError) console.warn('Player Fetch Error:', playerError);
-                            console.log('No player record found or error for this user');
+                            if (playerError) console.warn('[Auth] Player Fetch Error:', playerError);
+                            console.log('[Auth] No player record found for user_id:', id);
                             setPlayer(null);
                             removeData(STORAGE_KEYS.PLAYER_DATA);
                         }
                     } else {
+                        console.log('[Auth] Role is not jugador, skipping player fetch');
                         setPlayer(null);
                         removeData(STORAGE_KEYS.PLAYER_DATA);
                     }
                 } else {
-                    console.log('No profile record found for this user');
+                    console.log('[Auth] No profile record found for id:', id);
                 }
             } catch (e: any) {
-                console.warn('Network or Logic error in fetchProfile:', e?.message || e);
+                console.warn('[Auth] Network or Logic error in fetchProfile:', e?.message || e);
             }
         };
 
@@ -244,8 +247,30 @@ export function Provider({ children }: { children: React.ReactNode }) {
     }, [user]);
 
     const signOut = async () => {
-        await clearAllAppStorage();
-        await supabase.auth.signOut();
+        console.log('[Auth] Initiating sign out...');
+        try {
+            await clearAllAppStorage();
+            await supabase.auth.signOut();
+            
+            // Explicitly clear local state
+            setUser(null);
+            setSession(null);
+            setProfile(null);
+            setPlayer(null);
+            
+            console.log('[Auth] Sign out completed, redirecting to login...');
+            // In iOS, the Guard sometimes doesn't catch the change immediately if 
+            // the component is unmounting or navigating. Force direct navigation.
+            router.replace('/login');
+        } catch (e: any) {
+            console.error('[Auth] Logout error:', e?.message || e);
+            // Fallback clear and redirect
+            setUser(null);
+            setSession(null);
+            setProfile(null);
+            setPlayer(null);
+            router.replace('/login');
+        }
     };
 
     return (

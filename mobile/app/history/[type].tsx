@@ -159,6 +159,7 @@ export default function HistoryDetailScreen() {
                             base.dive_load_left = items.reduce((sum, i) => sum + (Number(i.dive_load_left) || 0), 0);
                             base.dive_load_right = items.reduce((sum, i) => sum + (Number(i.dive_load_right) || 0), 0);
                             base.dive_load_center = items.reduce((sum, i) => sum + (Number(i.dive_load_center) || 0), 0);
+                            base.dive_load_total = items.reduce((sum, i) => sum + (Number(i.dive_load_total) || 0), 0);
                             base.impact_dive_load_left_high = items.reduce((sum, i) => sum + (Number(i.impact_dive_load_left_high) || 0), 0);
                             base.impact_dive_load_right_high = items.reduce((sum, i) => sum + (Number(i.impact_dive_load_right_high) || 0), 0);
                             base.total_jumps = items.reduce((sum, i) => sum + (Number(i.total_jumps) || 0), 0);
@@ -168,7 +169,13 @@ export default function HistoryDetailScreen() {
                             base.accel_decel_efforts = items.reduce((sum, i) => sum + (Number(i.accel_decel_efforts) || 0), 0);
                             base.dive_load_min = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.dive_load_min) || 0), 0) / items.length : 0;
                             base.avg_time_to_feet = items.length > 0 ? items.reduce((sum, i) => sum + (Number(i.avg_time_to_feet) || 0), 0) / items.length : 0;
-                            base._is_gk_data = items.some(i => (i.dive_count !== undefined && i.dive_count !== null) || Number(i.dive_count) > 0 || Number(i.total_jumps) > 0);
+                            
+                            // A data entry is considered GK data if it has dives or specialized load
+                            base._is_gk_data = items.some(i => 
+                                (i.dive_count !== undefined && i.dive_count !== null && Number(i.dive_count) > 0) || 
+                                (i.total_jumps !== undefined && i.total_jumps !== null && Number(i.total_jumps) > 0) ||
+                                (i.dive_load_total !== undefined && i.dive_load_total !== null && Number(i.dive_load_total) > 0)
+                            );
 
 
 
@@ -775,8 +782,15 @@ export default function HistoryDetailScreen() {
                              player?.position?.toLowerCase().includes('goalkeeper') || 
                              player?.position?.toLowerCase().includes('arquero') || 
                              player?.position?.toLowerCase().includes('gk') ||
-                             player?.number === 1 || player?.number === 13 || player?.number === 25 ||
-                             (item.dive_count !== undefined && item.dive_count !== null && Number(item.dive_count) > 0);
+                             player?.number === 1 || player?.number === 13 || player?.number === 25;
+                
+                if (index === 0) {
+                    console.log('[HistoryDetail] Carga Externa - isGk:', isGk, 'Reason:', {
+                        dataSignal: item._is_gk_data,
+                        position: player?.position,
+                        number: player?.number
+                    });
+                }
 
 
 
@@ -806,7 +820,7 @@ export default function HistoryDetailScreen() {
                             {isGk ? (
                                 [
                                     { l: t('mobile.history.details.dive_count') || 'Dives', v: item.dive_count ?? '-', c: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' },
-                                    { l: t('mobile.history.details.dive_load') || 'Dive Load', v: Math.round(Number(item.dive_load_left || 0) + Number(item.dive_load_right || 0) + Number(item.dive_load_center || 0)) ?? '-', c: 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400' },
+                                    { l: t('mobile.history.details.dive_load') || 'Dive Load', v: Math.round(Number(item.dive_load_total || (Number(item.dive_load_left || 0) + Number(item.dive_load_right || 0) + Number(item.dive_load_center || 0)))), c: 'bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400' },
                                     { l: t('mobile.history.details.total_jumps') || 'Jumps', v: item.total_jumps ?? '-', c: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-400' },
                                     { l: t('mobile.history.details.player_load') || 'P. Load', v: item.player_load !== undefined ? formatValue(item.player_load) : '-', c: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' }
 

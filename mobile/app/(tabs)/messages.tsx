@@ -32,6 +32,8 @@ export default function HistorialScreen() {
                  player?.position?.toLowerCase().includes('gk') ||
                  player?.number === 1 || player?.number === 13 || player?.number === 25;
 
+    console.log('[HistorySummary] isGk:', isGk, 'Player:', player?.name, 'Pos:', player?.position, 'Num:', player?.number);
+
 
     const isDark = colorScheme === 'dark';
     const [loading, setLoading] = useState(true);
