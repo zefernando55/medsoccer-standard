@@ -26,13 +26,17 @@ export default function HistorialScreen() {
     const { t, language } = useI18n();
     const { colorScheme } = useColorScheme();
     const { user, player } = useAuth();
-    const isGk = player?.position?.toLowerCase().includes('port') || 
-                 player?.position?.toLowerCase().includes('goalkeeper') || 
-                 player?.position?.toLowerCase().includes('arquero') || 
-                 player?.position?.toLowerCase().includes('gk') ||
-                 player?.number === 1 || player?.number === 13 || player?.number === 25;
+    const isPlayerGk = React.useMemo(() => {
+        const pos = player?.position?.toLowerCase() || '';
+        const number = Number(player?.number);
+        return pos.includes('port') || 
+               pos.includes('goalkeeper') || 
+               pos.includes('arquero') || 
+               pos.includes('gk') ||
+               number === 1 || number === 13 || number === 25;
+    }, [player]);
 
-    console.log('[HistorySummary] isGk:', isGk, 'Player:', player?.name, 'Pos:', player?.position, 'Num:', player?.number);
+    console.log('[HistorySummary] isGk:', isPlayerGk, 'Player:', player?.name, 'Pos:', player?.position, 'Num:', player?.number);
 
 
     const isDark = colorScheme === 'dark';
@@ -92,7 +96,7 @@ export default function HistorialScreen() {
                 supabase.from('treatments').select('*').eq('player_id', player.id).gte('treatment_date', firstDayOfMonth).is('deleted_at', null).order('treatment_date', { ascending: false }),
                 supabase.from('calendar_events').select('session_id, event_type').eq('player_id', player.id).gte('event_date', firstDayOfMonth).is('deleted_at', null).not('session_id', 'is', null),
                 supabase.from('rpe_logs').select('rpe_value').eq('player_id', player.id).gte('created_at', thirtyDaysAgo).order('created_at', { ascending: false }),
-                supabase.from('external_load').select('*').eq('player_id', player.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+                supabase.from('external_load').select('*, dive_count, total_jumps, dive_load_total, dive_load_left, dive_load_right, dive_load_center').eq('player_id', player.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
                 supabase.from('body_composition').select('*').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
                 supabase.from('jump_tests').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
                 supabase.from('performance_test_results').select('*, assessment_date').eq('player_id', player.id).order('assessment_date', { ascending: false }).limit(1).maybeSingle(),
@@ -135,6 +139,15 @@ export default function HistorialScreen() {
 
 
 
+
+            // Combined detection for the summary
+            const isGk = isPlayerGk || (externalLoad && (
+                (Number(externalLoad.dive_count) > 0) || 
+                (Number(externalLoad.total_jumps) > 0) || 
+                (Number(externalLoad.dive_load_total) > 0)
+            ));
+
+            console.log('[HistorySummary] Final decision - isGk:', isGk, 'dataSignal:', !!externalLoad, 'posSignal:', isPlayerGk);
 
             setSummaryData({
                 nutricion: {
@@ -375,7 +388,7 @@ export default function HistorialScreen() {
                                 icon={<Zap size={18} color="#3B82F6" />}
                                 value={summaryData.carga_externa.distancia}
                                 subValue={summaryData.carga_externa.hsr}
-                                label={isGk ? t('mobile.history.details.gk_metrics') : t('mobile.history.stats.distance')}
+                                label={isPlayerGk ? t('mobile.history.details.gk_metrics') : t('mobile.history.stats.distance')}
                                 description={t('dashboard.recent_activity')}
                                 onPress={() => navigateToDetail('carga_externa')}
                             />

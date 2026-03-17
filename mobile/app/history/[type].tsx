@@ -119,7 +119,7 @@ export default function HistoryDetailScreen() {
                     }
                     response = await supabase
                         .from('external_load')
-                        .select('*')
+                        .select('*, dive_count, total_jumps, dive_load_total, dive_load_left, dive_load_right, dive_load_center')
                         .eq('player_id', player.id)
                         .order('date', { ascending: false })
                         .order('created_at', { ascending: false })
@@ -788,10 +788,20 @@ export default function HistoryDetailScreen() {
                 );
             case 'carga_externa':
                 const isCargaExpanded = expandedItem === index;
-                const isGk = isPlayerGk || item._is_gk_data;
+                // Force GK view if any GK-specific data is present, even if player position is missing
+                const hasGkData = (item.dive_count && Number(item.dive_count) > 0) || 
+                                 (item.dive_load_total && Number(item.dive_load_total) > 0) ||
+                                 (item.total_jumps && Number(item.total_jumps) > 0) ||
+                                 item._is_gk_data;
+                const isGk = isPlayerGk || hasGkData;
                 
                 if (index === 0) {
-                    console.log('[HistoryDetail] Row 0 - isGk:', isGk, 'dataSignal:', item._is_gk_data, 'diveCount:', item.dive_count);
+                    console.log('[HistoryDetail] Row 0 - isGk:', isGk, 'dataSignals:', { 
+                        playerGk: isPlayerGk, 
+                        dataGk: hasGkData,
+                        diveCount: item.dive_count,
+                        load: item.dive_load_total 
+                    });
                 }
 
 
