@@ -1175,10 +1175,7 @@ export default function HistoryDetailScreen() {
                         >
                             <ChevronLeft color={isDark ? '#FFF' : '#0F172A'} size={24} />
                         </TouchableOpacity>
-                        <View className="items-center">
-                            <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{t(`mobile.history.${type}` as any)}</Text>
-                            <Text className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tighter">v1.0.5</Text>
-                        </View>
+                        <Text className="text-lg font-black text-slate-900 dark:text-white capitalize">{t(`mobile.history.${type}` as any)}</Text>
                         <View className="w-10 h-10 items-center justify-center">
                             {(() => {
                                 const iconColor = isDark ? '#3B82F6' : '#2563EB';

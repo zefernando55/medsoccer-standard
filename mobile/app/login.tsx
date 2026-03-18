@@ -2,9 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Dimensions, Image, KeyboardAvoidingView, ScrollView, Platform, Linking } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
-import { Mail, Lock, ArrowRight, ScanFace, RefreshCw } from 'lucide-react-native';
-import * as Updates from 'expo-updates';
-import Constants from 'expo-constants';
+import { Mail, Lock, ArrowRight, ScanFace } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBiometrics } from '../hooks/useBiometrics';
 import { useI18n } from '../context/i18n';
@@ -23,28 +21,11 @@ export default function Login() {
 
     useEffect(() => {
         checkBiometricsAvailability();
-        checkForUpdates();
     }, []);
 
     const checkBiometricsAvailability = async () => {
         if (await getStoredCredentials()) {
             setCanUseBiometrics(true);
-        }
-    };
-
-    const checkForUpdates = async () => {
-        try {
-            const update = await Updates.checkForUpdateAsync();
-            if (update.isAvailable) {
-                await Updates.fetchUpdateAsync();
-                Alert.alert(
-                    'Actualización disponible',
-                    'Se ha descargado una nueva versión. La aplicación se reiniciará para aplicarla.',
-                    [{ text: 'Reiniciar', onPress: () => Updates.reloadAsync() }]
-                );
-            }
-        } catch (e) {
-            console.log('Update check skipped or failed:', e);
         }
     };
 
@@ -226,25 +207,8 @@ export default function Login() {
                             </TouchableOpacity>
                         </View>
 
-                        {/* Version Info & Update Check */}
-                        <View className="mt-8 mb-8 items-center bg-slate-100/50 p-4 rounded-2xl dark:bg-white/5 border border-slate-200 dark:border-white/10">
-                            <Text className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">
-                                Sistema v{Constants.expoConfig?.version} • SDK {Constants.expoConfig?.sdkVersion}
-                            </Text>
-                            <Text className="text-[8px] font-bold text-slate-400 dark:text-slate-600 mb-1">
-                                Update ID: {Updates.updateId?.substring(0, 8) || 'N/A'} • Channel: {Updates.channel || 'N/A'}
-                            </Text>
-                            <TouchableOpacity 
-                                onPress={checkForUpdates}
-                                className="flex-row items-center mt-2 px-3 py-1 bg-white border border-slate-200 rounded-lg dark:bg-slate-800 dark:border-slate-700"
-                            >
-                                <RefreshCw size={10} color="#64748B" />
-                                <Text className="text-[10px] font-bold text-slate-500 ml-1">Check Updates</Text>
-                            </TouchableOpacity>
-                        </View>
-
                         {/* Legal Links */}
-                        <View className="mb-8 items-center">
+                        <View className="mt-12 mb-8 items-center">
                             <TouchableOpacity onPress={() => WebBrowser.openBrowserAsync('https://medsoccer-pro.vercel.app/privacy')}>
                                 <Text className="text-slate-400 text-xs dark:text-slate-500 underline">
                                     {t('mobile.profile.privacy.policy_btn')}
