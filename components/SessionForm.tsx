@@ -309,25 +309,25 @@ export default function SessionForm({
     useEffect(() => {
         const fetchRpeLogs = async () => {
             if (type === 'prevention' && selectedPlayerIds.length > 0) {
-                // Fetch from rpe_logs
-                const { data: rpeLogs } = await supabase
-                    .from('rpe_logs')
-                    .select('player_id, rpe_value')
-                    .in('player_id', selectedPlayerIds)
-                    .gte('created_at', `${formData.session_date}T00:00:00`)
-                    .lte('created_at', `${formData.session_date}T23:59:59`)
-
-                // Fetch from sessions
-                const { data: sessionLogs } = await supabase
-                    .from('sessions')
-                    .select('player_id, rpe')
-                    .in('player_id', selectedPlayerIds)
-                    .eq('session_date', formData.session_date)
-                    .gt('rpe', 0)
+                // Paralelizamos las búsquedas de RPE
+                const [rpeRes, sessionRes] = await Promise.all([
+                    supabase
+                        .from('rpe_logs')
+                        .select('player_id, rpe_value')
+                        .in('player_id', selectedPlayerIds)
+                        .gte('created_at', `${formData.session_date}T00:00:00`)
+                        .lte('created_at', `${formData.session_date}T23:59:59`),
+                    supabase
+                        .from('sessions')
+                        .select('player_id, rpe')
+                        .in('player_id', selectedPlayerIds)
+                        .eq('session_date', formData.session_date)
+                        .gt('rpe', 0)
+                ])
 
                 const combined = [
-                    ...(rpeLogs || []).map(l => ({ player_id: l.player_id, rpe_value: l.rpe_value })),
-                    ...(sessionLogs?.map(s => ({ player_id: s.player_id, rpe_value: s.rpe })) || [])
+                    ...(rpeRes.data || []).map(l => ({ player_id: l.player_id, rpe_value: l.rpe_value })),
+                    ...(sessionRes.data?.map(s => ({ player_id: s.player_id, rpe_value: s.rpe })) || [])
                 ]
 
                 const unique = combined.reduce((acc: any[], curr) => {
@@ -350,8 +350,7 @@ export default function SessionForm({
                 else setPlayersRpeLogs([])
             }
         }
-        fetchRpeLogs()
-
+        
         // Fetch GPS Max Values if one player is selected
         const fetchGpsMax = async () => {
             const pid = type === 'readaptation' ? selectedPlayerId : (selectedPlayerIds.length === 1 ? selectedPlayerIds[0] : null)
@@ -379,7 +378,9 @@ export default function SessionForm({
                 setGpsMaxValues({ match: maxes })
             }
         }
-        fetchGpsMax()
+
+        // Ejecutamos ambas en paralelo
+        Promise.all([fetchRpeLogs(), fetchGpsMax()])
     }, [selectedPlayerIds, selectedPlayerId, formData.session_date, type])
 
     const getLabelColor = (label: string) => {

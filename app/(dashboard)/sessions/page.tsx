@@ -39,85 +39,80 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
 
     const canManage = ['admin', 'owner', 'preparador', 'fisio', 'readaptador'].includes(profile?.role || '')
 
-    // Get sessions filtered by organization and team
-    let sessionsQuery = supabase
-        .from('sessions')
-        .select(`
-            *,
-            player:players(id, name, number, photo_url),
-            injury:injuries(id, diagnosis)
-        `)
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
+    // Define GPS metrics early to reuse
+    const GPS_METRICS = `player_id, total_distance, player_load, total_distance_min, hsr_total, accelerations, decelerations, hmld, red_zone`
 
-    if (teamId) {
-        sessionsQuery = sessionsQuery.eq('team_id', teamId)
-    }
+    // Parallelized Data Fetching
+    const [
+        { data: sessions },
+        { data: players },
+        { data: activeInjuries },
+        { data: exercises },
+        { data: staff },
+        { data: wellness },
+        { data: externalLoadList },
+        { data: maxLoadData }
+    ] = await Promise.all([
+        // 1. Sessions (Limit 150 for performance, usually enough for a list)
+        (() => {
+            let query = supabase.from('sessions')
+                .select('*, player:players(id, name, number, photo_url), injury:injuries(id, diagnosis)')
+                .eq('organization_id', organizationId)
+                .is('deleted_at', null)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query.order('session_date', { ascending: false }).order('session_time', { ascending: false }).limit(150)
+        })(),
 
-    const { data: sessions } = await sessionsQuery
-        .order('session_date', { ascending: false })
-        .order('session_time', { ascending: false })
-        .limit(200)
+        // 2. Players
+        (() => {
+            let query = supabase.from('players')
+            if (teamId) {
+                return query.select('id, name, number, photo_url, position, player_teams!inner(team_id)')
+                    .eq('organization_id', organizationId)
+                    .is('deleted_at', null)
+                    .eq('player_teams.team_id', teamId).order('name')
+            }
+            return query.select('id, name, number, photo_url, position, player_teams!left(team_id)')
+                .eq('organization_id', organizationId)
+                .is('deleted_at', null).order('name')
+        })(),
 
-    // Get Active Players filtered by organization and team
-    let playersQuery = supabase
-        .from('players')
-        .select('*, player_teams!left(team_id)')
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
+        // 3. Active Injuries
+        (() => {
+            let query = supabase.from('injuries').select('id, diagnosis, player_id, injury_date').eq('organization_id', organizationId).is('actual_recovery_date', null)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query.order('injury_date', { ascending: false })
+        })(),
 
-    if (teamId) {
-        playersQuery = supabase
-            .from('players')
-            .select('*, player_teams!inner(team_id)')
+        // 4. Exercises (Only needed for library search in preview/modals)
+        supabase.from('exercises').select('id, name, type, category, media_url').eq('organization_id', organizationId).order('name'),
+
+        // 5. Staff
+        supabase.from('staff').select('id, first_name, last_name, role').eq('organization_id', organizationId).eq('active', true).order('first_name'),
+
+        // 6. Wellness (Today)
+        (() => {
+            const today = new Date().toLocaleDateString('en-CA')
+            let query = supabase.from('wellness_logs').select('player_id, log_date, sleep_quality, fatigue, muscle_soreness, stress').eq('organization_id', organizationId).eq('log_date', today)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query
+        })(),
+
+        // 7. External Load (latest records for the list)
+        supabase.from('external_load')
+            .select(`id, session_id, ${GPS_METRICS}`)
             .eq('organization_id', organizationId)
-            .is('deleted_at', null)
-            .eq('player_teams.team_id', teamId)
-    }
+            .order('date', { ascending: false })
+            .limit(300),
 
-    const { data: players } = await playersQuery.order('name')
-
-    // Get Active Injuries filtered by organization and team
-    let injuriesQuery = supabase
-        .from('injuries')
-        .select('id, diagnosis, player_id, injury_date')
-        .eq('organization_id', organizationId)
-        .is('actual_recovery_date', null)
-
-    if (teamId) {
-        injuriesQuery = injuriesQuery.eq('team_id', teamId)
-    }
-
-    const { data: activeInjuries } = await injuriesQuery.order('injury_date', { ascending: false })
-
-    // Get Exercises filtered by organization
-    const { data: exercises } = await supabase
-        .from('exercises')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .order('name')
-
-    // Get Staff filtered by organization
-    const { data: staff } = await supabase
-        .from('staff')
-        .select('id, first_name, last_name, role')
-        .eq('organization_id', organizationId)
-        .eq('active', true)
-        .order('first_name')
-
-    // Get today's wellness logs filtered by team
-    const today = new Date().toLocaleDateString('en-CA')
-    let wellnessQuery = supabase
-        .from('wellness_logs')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .eq('log_date', today)
-
-    if (teamId) {
-        wellnessQuery = wellnessQuery.eq('team_id', teamId)
-    }
-
-    const { data: wellness } = await wellnessQuery
+        // 8. Max Match Load (Limit to latest 1000 match records for performance)
+        supabase.from('external_load')
+            .select(GPS_METRICS)
+            .eq('organization_id', organizationId)
+            .eq('session_type', 'match')
+            .order('date', { ascending: false })
+            .limit(1000)
+    ])
 
     return (
         <SessionsPageClient
@@ -128,6 +123,8 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
             exercises={exercises || []}
             staff={staff || []}
             wellness={wellness || []}
+            externalLoadProps={externalLoadList || []}
+            maxLoadDataProps={maxLoadData || []}
         />
     )
 }

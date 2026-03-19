@@ -95,9 +95,9 @@ export default function CatapultSyncManager() {
             const res = await fetch('/api/sync/catapult', { method: 'POST' })
             const data = await res.json()
             if (data.success) {
-                alert(`Sincronización completada: ${data.summary.records_updated} registros actualizados.`)
+                alert(data.message || `Sincronización completada: ${data.summary.records_updated} registros actualizados.`)
             } else {
-                alert('Error en la sincronización: ' + data.error)
+                alert('Error en la sincronización: ' + (data.error || 'Ocurrió un error inesperado'))
             }
         } catch (error: any) {
             alert('Error: ' + error.message)

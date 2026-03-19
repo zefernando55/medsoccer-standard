@@ -51,7 +51,7 @@ export default async function DashboardLayout({
     }
 
     return (
-        <DashboardClientLayout>
+        <DashboardClientLayout isVerified={isVerified}>
             {children}
         </DashboardClientLayout>
     )

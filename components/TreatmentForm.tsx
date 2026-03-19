@@ -64,11 +64,11 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
 
     useEffect(() => {
         if (organizationId) {
-            loadPlayers()
-            loadTechniques()
+            const loads = [loadPlayers(), loadTechniques()]
             if (initialData?.id) {
-                loadAppliedTechniques()
+                loads.push(loadAppliedTechniques())
             }
+            Promise.all(loads)
         }
     }, [organizationId, initialData])
 

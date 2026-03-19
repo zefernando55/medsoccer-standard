@@ -6,16 +6,29 @@ import { ShieldAlert, ArrowRight, Smartphone } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-export default function SecurityEnforcer({ children }: { children: React.ReactNode }) {
+export default function SecurityEnforcer({
+    children,
+    isVerified
+}: {
+    children: React.ReactNode
+    isVerified?: boolean
+}) {
     const supabase = createClient()
     const pathname = usePathname()
-    const [status, setStatus] = useState<'loading' | 'safe' | 'locked'>('loading')
+    const [status, setStatus] = useState<'loading' | 'safe' | 'locked'>(isVerified ? 'safe' : 'loading')
     const [userRole, setUserRole] = useState<string | null>(null)
     const [needsVerification, setNeedsVerification] = useState(false)
+    const [lastCheckedPath, setLastCheckedPath] = useState<string | null>(null)
 
     useEffect(() => {
+        // Only check if we haven't checked yet or if the path is significantly different (e.g. not just a query param)
+        // Actually, security status shouldn't change between pages in the same session.
+        if (status === 'safe' && /2fa_verified=true/.test(document.cookie)) {
+            return
+        }
+
         checkSecurity()
-    }, [pathname])
+    }, []) // Run once on mount. The layout stays mounted during navigation.
 
     async function checkSecurity() {
         // Skip check for shared report pages, login, register, or security settings
@@ -33,7 +46,6 @@ export default function SecurityEnforcer({ children }: { children: React.ReactNo
         }
 
         // 🛡️ REGLA DE ORO: Si ya estamos verificados por cookie, NO HACER NADA MÁS.
-        // Esto evita el flash de carga si el servidor ya nos dejó pasar.
         if (typeof document !== 'undefined' && /2fa_verified=true/.test(document.cookie)) {
             setStatus('safe')
             return

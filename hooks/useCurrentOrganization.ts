@@ -17,64 +17,74 @@ export interface Organization {
     plan_max_teams: number
 }
 
-/**
- * Client-side hook to get the current user's organization data
- */
+// --- Global Cache for Speed ---
+let cachedOrg: Organization | null = null;
+let isFetchingOrg = false;
+let fetchPromise: Promise<Organization | null> | null = null;
+
 export function useCurrentOrganization() {
-    const [organization, setOrganization] = useState<Organization | null>(null)
-    const [loading, setLoading] = useState(true)
+    const [organization, setOrganization] = useState<Organization | null>(cachedOrg)
+    const [loading, setLoading] = useState(!cachedOrg)
     const supabase = createClient()
 
     useEffect(() => {
+        if (cachedOrg) {
+            setLoading(false)
+            return
+        }
+
         async function fetchOrganization() {
+            if (fetchPromise) {
+                const result = await fetchPromise;
+                setOrganization(result);
+                setLoading(false);
+                return;
+            }
+
             try {
-                const { data: { user } } = await supabase.auth.getUser()
-                if (!user) {
-                    setOrganization(null)
-                    setLoading(false)
-                    return
-                }
+                fetchPromise = (async () => {
+                    const { data: { user } } = await supabase.auth.getUser()
+                    if (!user) return null
 
-                // Get current organization ID and role from profile
-                let { data: profile } = await supabase
-                    .from('profiles')
-                    .select('current_organization_id, role')
-                    .eq('id', user.id)
-                    .single()
-
-                let orgId = profile?.current_organization_id
-
-                // SUPER ADMIN FALLBACK: If no org selected, pick the first one
-                if (!orgId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com')) {
-                    const { data: firstOrg } = await supabase
-                        .from('organizations')
-                        .select('id')
-                        .order('created_at', { ascending: true }) // Stable order
-                        .limit(1)
+                    let { data: profile } = await supabase
+                        .from('profiles')
+                        .select('current_organization_id, role')
+                        .eq('id', user.id)
                         .single()
 
-                    if (firstOrg) orgId = firstOrg.id
-                }
+                    let orgId = profile?.current_organization_id
 
-                if (!orgId) {
-                    setOrganization(null)
-                    setLoading(false)
-                    return
-                }
+                    if (!orgId && (profile?.role === 'superadmin' || user.email === 'zefernando55@gmail.com' || user.email === 'zefernando55@icloud.com')) {
+                        const { data: firstOrg } = await supabase
+                            .from('organizations')
+                            .select('id')
+                            .order('created_at', { ascending: true })
+                            .limit(1)
+                            .single()
 
-                // Get organization details
-                const { data: org } = await supabase
-                    .from('organizations')
-                    .select('*')
-                    .eq('id', orgId)
-                    .single()
+                        if (firstOrg) orgId = firstOrg.id
+                    }
 
-                setOrganization(org || null)
+                    if (!orgId) return null
+
+                    const { data: org } = await supabase
+                        .from('organizations')
+                        .select('*')
+                        .eq('id', orgId)
+                        .single()
+
+                    cachedOrg = org || null;
+                    return cachedOrg;
+                })()
+
+                const result = await fetchPromise;
+                setOrganization(result);
             } catch (error) {
                 console.error('Error fetching organization:', error)
                 setOrganization(null)
             } finally {
                 setLoading(false)
+                fetchPromise = null;
             }
         }
 

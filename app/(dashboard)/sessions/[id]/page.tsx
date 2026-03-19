@@ -38,81 +38,45 @@ export default async function SessionDetailPage(props: any) {
         return <div className="p-8 text-center text-muted-foreground">No se ha seleccionado ninguna organización.</div>
     }
 
-    // Fetch Session
-    const { data: session } = await supabase
-        .from('sessions')
-        .select('*')
-        .eq('id', id)
-        .eq('organization_id', organizationId)
-        .single()
+    // Fetch ALL Context Data in Parallel (including GPS)
+    const [
+        { data: session },
+        { data: players },
+        { data: activeInjuries },
+        { data: exercises },
+        { data: staff },
+        { data: wellness },
+        { data: linkedLoadRes }
+    ] = await Promise.all([
+        supabase.from('sessions').select('*').eq('id', id).eq('organization_id', organizationId).single(),
+        supabase.from('players').select('id, name, number, photo_url, status').eq('organization_id', organizationId).is('deleted_at', null).order('name'),
+        supabase.from('injuries').select('*').eq('organization_id', organizationId).order('injury_date', { ascending: false }),
+        supabase.from('exercises').select('*').eq('organization_id', organizationId).order('name'),
+        supabase.from('staff').select('*').eq('organization_id', organizationId).eq('active', true).order('first_name'),
+        supabase.from('wellness_logs').select('*').eq('organization_id', organizationId).eq('log_date', new Date().toLocaleDateString('en-CA')),
+        supabase.from('external_load').select('*').eq('session_id', id).order('start_time', { ascending: false }).limit(1)
+    ])
 
     if (!session) {
         notFound()
     }
 
-    // Fetch Context Data
-    const { data: players } = await supabase
-        .from('players')
-        .select('id, name, number, photo_url, status')
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
-        .order('name')
+    // Fetch GPS Data fallback by date only if not found by session_id in the parallel call
+    let externalLoad = linkedLoadRes && linkedLoadRes.length > 0 ? linkedLoadRes[0] : null
 
-    const { data: activeInjuries } = await supabase
-        .from('injuries')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .order('injury_date', { ascending: false })
-
-    const { data: exercises } = await supabase
-        .from('exercises')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .order('name')
-
-    const { data: staff } = await supabase
-        .from('staff')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .eq('active', true)
-        .order('first_name')
-
-    // Fetch GPS Data linked to this session
-    let externalLoad = null
-
-    if (session.session_type === 'readaptation') {
-        const { data: linkedLoadArray } = await supabase
+    if (!externalLoad && session.session_type === 'readaptation') {
+        const sessionDate = session.session_date.split('T')[0]
+        const { data: dateLoadArray } = await supabase
             .from('external_load')
             .select('*')
-            .eq('session_id', id)
+            .eq('player_id', session.player_id)
+            .eq('date', sessionDate)
             .order('start_time', { ascending: false })
             .limit(1)
-
-        if (linkedLoadArray && linkedLoadArray.length > 0) {
-            externalLoad = linkedLoadArray[0]
-        } else {
-            const sessionDate = session.session_date.split('T')[0]
-            const { data: dateLoadArray } = await supabase
-                .from('external_load')
-                .select('*')
-                .eq('player_id', session.player_id)
-                .eq('date', sessionDate)
-                .order('start_time', { ascending: false })
-                .limit(1)
-
-            if (dateLoadArray && dateLoadArray.length > 0) {
-                externalLoad = dateLoadArray[0]
-            }
+        if (dateLoadArray && dateLoadArray.length > 0) {
+            externalLoad = dateLoadArray[0]
         }
     }
-
-    // Fetch Today's Wellness
-    const today = new Date().toLocaleDateString('en-CA')
-    const { data: wellness } = await supabase
-        .from('wellness_logs')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .eq('log_date', today)
 
     return (
         <EditSessionClient

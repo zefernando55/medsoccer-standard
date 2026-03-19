@@ -8,13 +8,15 @@ import { Menu } from 'lucide-react'
 
 export default function DashboardClientLayout({
     children,
+    isVerified,
 }: {
     children: React.ReactNode
+    isVerified?: boolean
 }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
     return (
-        <SecurityEnforcer>
+        <SecurityEnforcer isVerified={isVerified}>
             <div className="flex min-h-screen bg-white dark:bg-black">
                 {/* Mobile Sidebar Overlay */}
                 {isSidebarOpen && (

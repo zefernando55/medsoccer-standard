@@ -276,20 +276,30 @@ export default function PlayersPageClient({ initialPlayers, incidents = [], acti
 
             {/* Players Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
-                {sortedPlayers.map((p) => {
+                {(() => {
                     const todayStr = new Date().toLocaleDateString('en-CA')
-                    const playerIncidents = incidents.filter(i => i.player_id === p.id && new Date(i.created_at).toLocaleDateString('en-CA') === todayStr)
-                    const playerWellness = wellness.find(w => w.player_id === p.id && w.log_date === todayStr)
+                    const wellnessMap: Record<string, any> = {}
+                    wellness.forEach(w => {
+                        if (w.log_date === todayStr) wellnessMap[w.player_id] = w
+                    })
 
-                    return (
+                    const incidentsMap: Record<string, any[]> = {}
+                    incidents.forEach(i => {
+                        if (new Date(i.created_at).toLocaleDateString('en-CA') === todayStr) {
+                            if (!incidentsMap[i.player_id]) incidentsMap[i.player_id] = []
+                            incidentsMap[i.player_id].push(i)
+                        }
+                    })
+
+                    return sortedPlayers.map((p) => (
                         <PlayerCard
                             key={p.id}
                             player={{ ...p, status: getStatusGroup(p) === 'green' ? 'disponible' : 'lesionado' }}
-                            activeIncidents={playerIncidents}
-                            todayWellness={playerWellness}
+                            activeIncidents={incidentsMap[p.id] || []}
+                            todayWellness={wellnessMap[p.id]}
                         />
-                    )
-                })}
+                    ))
+                })()}
             </div>
 
             {/* Empty State */}

@@ -60,56 +60,91 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         }
     }
 
-    let playersQuery = supabase
-        .from('players')
-        .select(`
-            *,
-            player_teams!left(team_id)
-        `)
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
+    // Parallelized Data Fetching
+    const [
+        { data: players },
+        { data: allInjuries },
+        { data: recentSessions },
+        { data: todayAvailability },
+        { data: logs },
+        { data: rpeLogsData },
+        { data: sessionRpe },
+        { data: latestWellness }
+    ] = await Promise.all([
+        // 1. Players
+        (() => {
+            let query = supabase.from('players')
+            if (teamId) {
+                return query.select('*, player_teams!inner(team_id)')
+                    .eq('organization_id', organizationId)
+                    .is('deleted_at', null)
+                    .eq('player_teams.team_id', teamId).order('name')
+            }
+            return query.select('*, player_teams!left(team_id)')
+                .eq('organization_id', organizationId)
+                .is('deleted_at', null).order('name')
+        })(),
 
-    if (teamId) {
-        playersQuery = supabase
-            .from('players')
-            .select('*, player_teams!inner(team_id)')
-            .eq('organization_id', organizationId)
-            .is('deleted_at', null)
-            .eq('player_teams.team_id', teamId)
-    }
+        // 2. All Injuries
+        (() => {
+            let query = supabase.from('injuries').select('*, player:players(*)').eq('organization_id', organizationId).is('deleted_at', null)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query.order('injury_date', { ascending: false })
+        })(),
 
-    const { data: players } = await playersQuery.order('name')
+        // 3. Recent Sessions
+        (() => {
+            let query = supabase.from('sessions').select('*').eq('organization_id', organizationId).is('deleted_at', null)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query.order('session_date', { ascending: false }).limit(500)
+        })(),
 
-    // --- DATA FETCHING: ALL INJURIES ---
-    let injuriesQuery = supabase
-        .from('injuries')
-        .select('*, player:players(*)')
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
+        // 4. Today Availability
+        (() => {
+            let todayStr = new Date().toLocaleDateString('en-CA')
+            let query = supabase.from('daily_availability').select('player_id, manual_status').eq('report_date', todayStr).eq('organization_id', organizationId)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query
+        })(),
 
-    if (teamId) {
-        injuriesQuery = injuriesQuery.eq('team_id', teamId)
-    }
+        // 5. Wellness Logs (Chart)
+        (() => {
+            const sevenDaysAgo = new Date()
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6)
+            let query = supabase.from('wellness_logs').select('log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level').eq('organization_id', organizationId).gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
+            if (teamId) query = query.eq('team_id', teamId)
+            return query.order('log_date', { ascending: true })
+        })(),
 
-    const { data: allInjuries } = await injuriesQuery.order('injury_date', { ascending: false })
+        // 6. RPE Logs (ACWR)
+        (() => {
+            const sixtyDaysAgo = new Date()
+            sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
+            let query = supabase.from('rpe_logs').select('*').eq('organization_id', organizationId).gte('created_at', sixtyDaysAgo.toISOString())
+            if (teamId) query = query.eq('team_id', teamId)
+            return query
+        })(),
+
+        // 7. Session RPE (ACWR)
+        (() => {
+            const sixtyDaysAgo = new Date()
+            sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
+            let query = supabase.from('sessions').select('player_id, rpe, duration_minutes, session_date').eq('organization_id', organizationId).gte('session_date', sixtyDaysAgo.toISOString().split('T')[0]).not('rpe', 'is', null)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query
+        })(),
+
+        // 8. Latest Wellness (Alerts)
+        (() => {
+            const sevenDaysAgo = new Date()
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6)
+            let query = supabase.from('wellness_logs').select('*').eq('organization_id', organizationId).gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
+            if (teamId) query = query.eq('team_id', teamId)
+            return query
+        })()
+    ])
 
     const activeInjuries = allInjuries?.filter(i => !i.competitive_discharge_date) || []
-
-    // Fetch recent sessions
-    let sessionsQuery = supabase
-        .from('sessions')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
-
-    if (teamId) {
-        sessionsQuery = sessionsQuery.eq('team_id', teamId)
-    }
-
-    const { data: recentSessions } = await sessionsQuery
-        .order('session_date', { ascending: false })
-        .limit(500)
-
     const injuredPlayerIds = new Set(activeInjuries.map(i => i.player_id))
 
     // --- Stats Calculations ---
@@ -135,20 +170,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         const type = injury.injury_type || 'Desconocido'
         injuryTypeCounts[type] = (injuryTypeCounts[type] || 0) + 1
     })
-
-    // --- NEW: DAILY AVAILABILITY (SEMAFORO) ---
-    let todayStr = new Date().toLocaleDateString('en-CA')
-    let todayAvailabilityQuery = supabase
-        .from('daily_availability')
-        .select('player_id, manual_status')
-        .eq('report_date', todayStr)
-        .eq('organization_id', organizationId)
-
-    if (teamId) {
-        todayAvailabilityQuery = todayAvailabilityQuery.eq('team_id', teamId)
-    }
-
-    const { data: todayAvailability } = await todayAvailabilityQuery
 
     const availabilityMap: Record<string, string> = {}
     todayAvailability?.forEach(a => {
@@ -199,28 +220,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const injuryRatio = totalExposureHours > 0 ? ((stats.lesionados / totalExposureHours) * 1000).toFixed(1) : '0.0'
 
     // --- KPI 2: Avg Wellness & Chart Data ---
-    // Fetch last 7 days of logs
     const today = new Date()
     const sevenDaysAgo = new Date(today)
     sevenDaysAgo.setDate(today.getDate() - 6)
 
-    // Reuse todayStr for consistency
-    let wellnessLogsQuery = supabase
-        .from('wellness_logs')
-        .select('log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level')
-        .eq('organization_id', organizationId)
-        .gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
-
-    if (teamId) {
-        wellnessLogsQuery = wellnessLogsQuery.eq('team_id', teamId)
-    }
-
-    const { data: logs } = await wellnessLogsQuery.order('log_date', { ascending: true })
-
     // Group logs by date to get averages for Chart
     const dailyStats: Record<string, { sum: number, count: number, load: number }> = {}
 
-    // Initialize last 7 days keys with load=0 (will be populated with real data after RPE fetch)
+    // Initialize last 7 days keys with load=0
     for (let i = 0; i < 7; i++) {
         const d = new Date(sevenDaysAgo)
         d.setDate(d.getDate() + i)
@@ -231,7 +238,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     logs?.forEach(log => {
         const dateStr = log.log_date
         if (dailyStats[dateStr]) {
-            // Norm score 1-5 (Now 5 items: sleep, stress, fatigue, pain, mood)
             const score = (
                 (log.sleep_quality || 3) +
                 (6 - (log.stress_level || 3)) +
@@ -245,83 +251,45 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     })
 
     const wellnessChartData = Object.entries(dailyStats).map(([date, data]) => ({
-        date: new Date(date).toLocaleDateString('es-ES', { weekday: 'short' }), // Lun, Mar
-        wellness: data.count > 0 ? parseFloat((data.sum / data.count).toFixed(1)) : 3, // default median if no data
+        date: new Date(date).toLocaleDateString('es-ES', { weekday: 'short' }),
+        wellness: data.count > 0 ? parseFloat((data.sum / data.count).toFixed(1)) : 3,
         load: data.load
     }))
 
-    // Avg wellness for KPI
     const lastDayData = Object.values(dailyStats).pop()
     const currentWellness = lastDayData && lastDayData.count > 0 ? (lastDayData.sum / lastDayData.count).toFixed(1) : '3.5'
     const wellnessColor = parseFloat(currentWellness as string) < 3 ? 'danger' : parseFloat(currentWellness as string) < 4 ? 'warning' : 'success'
 
-
     // --- ACWR CALCULATION FOR TEAM ---
-    // Need 60 days for chronic load calculation to warm up EWMA
-    const sixtyDaysAgo = new Date(today)
-    sixtyDaysAgo.setDate(today.getDate() - 60)
-
-    let rpeQuery = supabase.from('rpe_logs')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .gte('created_at', sixtyDaysAgo.toISOString())
-
-    if (teamId) {
-        rpeQuery = rpeQuery.eq('team_id', teamId)
-    }
-
-    const { data: rpeLogsData } = await rpeQuery
-
-    const { data: sessionRpe } = await supabase.from('sessions')
-        .select('player_id, rpe, duration_minutes, session_date')
-        .eq('organization_id', organizationId)
-        .gte('session_date', sixtyDaysAgo.toISOString().split('T')[0])
-        .not('rpe', 'is', null)
-
-    // Calculate Team ACWR
-    // Calculate Team ACWR (Corrected Logic: Group by Player -> Team Average -> Strict Date Loop)
-    // 1. Organize data by Date -> Player
     const dailyPlayerStats: Record<string, Record<string, number>> = {}
 
-    // Process RPE Logs
     rpeLogsData?.forEach(log => {
         const date = log.created_at.split('T')[0]
         if (!date || !log.player_id) return
         if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
-
         const duration = log.session_duration || 90
         dailyPlayerStats[date][log.player_id] = (dailyPlayerStats[date][log.player_id] || 0) + (log.rpe_value * duration)
     })
 
-    // Process Session RPE
     sessionRpe?.forEach(sess => {
         const date = sess.session_date
         if (!date || !sess.player_id) return
         if (!dailyPlayerStats[date]) dailyPlayerStats[date] = {}
-
         const duration = sess.duration_minutes || 90
         dailyPlayerStats[date][sess.player_id] = (dailyPlayerStats[date][sess.player_id] || 0) + (sess.rpe * duration)
     })
 
-    // Helper: Get Team Average Load for a specific date
     const getDailyTeamAvg = (targetDate: string) => {
         const playersOnDay = dailyPlayerStats[targetDate]
         if (!playersOnDay) return 0
-
         const playerIds = Object.keys(playersOnDay)
         let totalDayLoad = 0
-        playerIds.forEach(pid => {
-            totalDayLoad += playersOnDay[pid]
-        })
-
+        playerIds.forEach(pid => { totalDayLoad += playersOnDay[pid] })
         return playerIds.length > 0 ? Math.round(totalDayLoad / playerIds.length) : 0
     }
 
-    // 2. Generate Continuous Time Series (Strict Loop Logic)
     const teamInternalStats: any[] = []
     const datesToProcess = []
-
-    // We iterate backwards from today to build history
     for (let i = 60; i >= 0; i--) {
         const d = new Date(today)
         d.setDate(today.getDate() - i)
@@ -335,7 +303,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
     datesToProcess.forEach((dateStr, index) => {
         const avgDayLoad = getDailyTeamAvg(dateStr)
-
         if (index === 0) {
             acuteEWMA = avgDayLoad
             chronicEWMA = avgDayLoad
@@ -343,10 +310,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             acuteEWMA = (avgDayLoad * lambdaAcute) + ((1 - lambdaAcute) * acuteEWMA)
             chronicEWMA = (avgDayLoad * lambdaChronic) + ((1 - lambdaChronic) * chronicEWMA)
         }
-
         const acwr = chronicEWMA <= 1 ? 0 : Number((acuteEWMA / chronicEWMA).toFixed(2))
-
-        // Only show last 7 days in chart
         if (dateStr >= sevenDaysAgo.toISOString().split('T')[0]) {
             teamInternalStats.push({
                 date: dateStr,
@@ -356,22 +320,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         }
     })
 
-    // Populate actual load into dailyStats now that getDailyTeamAvg is defined
     Object.keys(dailyStats).forEach(dateStr => {
         dailyStats[dateStr].load = getDailyTeamAvg(dateStr)
     })
 
-    // Load KPI: average of last 7 days' team load (0 if no data)
     const last7Loads = Object.values(dailyStats).map(d => d.load)
     const avgLoad = last7Loads.some(l => l > 0)
         ? Math.round(last7Loads.reduce((a, b) => a + b, 0) / last7Loads.length)
         : 0
-
-    // Fetch Wellness for last 7 days to check alerts
-    const { data: latestWellness } = await supabase.from('wellness_logs')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
 
     const playersWithAlerts = players?.map(p => {
         const pRpeLogs = (rpeLogsData as any[])?.filter(r => r.player_id === p.id) || []
@@ -406,14 +362,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         })
 
         const acwr = pChronic <= 1 ? 0 : Number((pAcute / pChronic).toFixed(2))
-
-        // Check Monotony (last 7 days)
         const last7Loads = sortedDates.slice(-7).map(d => dailyLoads[d])
         const avg7 = last7Loads.reduce((a, b) => a + b, 0) / 7
         const std7 = Math.sqrt(last7Loads.reduce((a, b) => a + Math.pow(b - avg7, 2), 0) / 7)
         const monotony = std7 === 0 ? 0 : Number((avg7 / std7).toFixed(2))
 
-        // Check Wellness (latest)
         const latestW = pWellnessLogs.sort((a, b) => b.log_date.localeCompare(a.log_date))[0]
         let wellnessScore = 100
         if (latestW) {
@@ -422,7 +375,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         }
 
         const hasWarning = acwr > 1.5 || acwr < 0.8 || monotony > 2.0 || wellnessScore < 40 || (acwr > 1.2 && wellnessScore < 60)
-
         if (hasWarning) {
             return {
                 ...p,
@@ -435,28 +387,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         return null
     }).filter(Boolean) || []
 
-    // --- LISTS DATA ---
     const sortedInjuries = [...(activeInjuries || [])].sort((a, b) => b.injury_date.localeCompare(a.injury_date))
+    const todayStr = new Date().toLocaleDateString('en-CA')
 
-    // Filter Incidents: Logic changed to only show TODAY's incidents as "Alerts"
-    // Older active incidents remain in DB/History but don't show as a daily alert bell
-    todayStr = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in local time
+    let incidentsQuery = supabase.from('incidents').select('*, players(name)').eq('organization_id', organizationId)
+    if (teamId) incidentsQuery = incidentsQuery.eq('team_id', teamId)
+    const { data: allIncidents } = await incidentsQuery.order('created_at', { ascending: false }).limit(50)
 
-    // Simplified: Fetch more incidents to handle history
-    let incidentsQuery = supabase
-        .from('incidents')
-        .select('*, players(name)')
-        .eq('organization_id', organizationId)
-
-    if (teamId) {
-        incidentsQuery = incidentsQuery.eq('team_id', teamId)
-    }
-
-    const { data: allIncidents } = await incidentsQuery
-        .order('created_at', { ascending: false })
-        .limit(50)
-
-    // Helper: Sortable Alert Object
     const mapToAlert = (inc: any) => ({
         id: inc.id,
         type: inc.type,
@@ -470,15 +407,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         active: inc.active
     })
 
-    const todayAlerts = allIncidents
-        ?.filter(inc => inc.created_at.startsWith(todayStr))
-        ?.map(mapToAlert) || []
+    const todayAlerts = allIncidents?.filter(inc => inc.created_at.startsWith(todayStr))?.map(mapToAlert) || []
+    const historyAlerts = allIncidents?.filter(inc => !inc.created_at.startsWith(todayStr))?.map(mapToAlert) || []
 
-    const historyAlerts = allIncidents
-        ?.filter(inc => !inc.created_at.startsWith(todayStr))
-        ?.map(mapToAlert) || []
-
-    // Helper to format date relative to today
     const formatAlertDate = (ts: number) => {
         const d = new Date(ts)
         const today = new Date()
@@ -486,21 +417,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         return isToday ? `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}` : d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })
     }
 
-    const todayAlertsFormatted = todayAlerts.map(alert => ({
-        ...alert,
-        date: formatAlertDate(alert.timestamp)
-    }))
-
-    const historyAlertsFormatted = historyAlerts.map(alert => ({
-        ...alert,
-        date: alert.resolvedAt ? `Resuelto: ${formatAlertDate(alert.resolvedAt)}` : formatAlertDate(alert.timestamp)
-    }))
-
-    // --- PIE CHART DATA ---
     const statusData = [
         { name: 'Disponibles', value: stats.disponibles, color: '#10B981' },
-        { name: 'Dudas', value: stats.enTratamiento, color: '#F59E0B' }, // Yellow group
-        { name: 'Lesionados', value: stats.lesionados, color: '#EF4444' } // Red group
+        { name: 'Dudas', value: stats.enTratamiento, color: '#F59E0B' },
+        { name: 'Lesionados', value: stats.lesionados, color: '#EF4444' }
     ].filter(d => d.value > 0)
 
     return (
@@ -515,12 +435,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             wellnessChartData={wellnessChartData}
             activeInjuries={activeInjuries || []}
             recentSessions={recentSessions || []}
-            todayAlerts={todayAlertsFormatted}
-            historyAlerts={historyAlertsFormatted}
+            todayAlerts={todayAlerts.map(a => ({ ...a, date: formatAlertDate(a.timestamp) }))}
+            historyAlerts={historyAlerts.map(a => ({ ...a, date: a.resolvedAt ? `Resuelto: ${formatAlertDate(a.resolvedAt)}` : formatAlertDate(a.timestamp) }))}
             teamAcwrData={teamInternalStats}
             playersWithLoadAlerts={playersWithAlerts}
             injuryTypeCounts={injuryTypeCounts}
         />
     )
 }
-

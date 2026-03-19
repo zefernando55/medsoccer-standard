@@ -234,8 +234,6 @@ export default function ReadaptationSessionForm({
             }
         }
 
-        fetchPlayerSessions()
-
         const fetchGpsMax = async () => {
             if (!selectedPlayerId) {
                 setGpsMaxValues({ match: {} })
@@ -261,7 +259,9 @@ export default function ReadaptationSessionForm({
                 setGpsMaxValues({ match: maxes })
             }
         }
-        fetchGpsMax()
+
+        // Ejecutamos ambas en paralelo para mayor velocidad
+        Promise.all([fetchPlayerSessions(), fetchGpsMax()])
     }, [selectedPlayerId])
 
     // --- Load Metrics Calculation ---
