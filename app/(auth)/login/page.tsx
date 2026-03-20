@@ -85,13 +85,19 @@ export default function LoginPage() {
 
             if (loginError) throw loginError
 
-            if (user) {
-                const [profileRes, factorsRes, custom2FARes, webAuthnRes] = await Promise.all([
+                // 🛡️ COMPROBACIÓN DE SEGURIDAD (MFA / 2FA)
+                console.log('🛡️ Login: Comprobando requisitos de 2FA para el usuario...')
+                const results = await Promise.allSettled([
                     supabase.from('profiles').select('role').eq('id', user.id).single(),
                     supabase.auth.mfa.listFactors(),
                     supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
                     supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
                 ])
+
+                const profileRes = results[0].status === 'fulfilled' ? results[0].value : { data: null, error: (results[0] as any).reason }
+                const factorsRes = results[1].status === 'fulfilled' ? results[1].value : { data: { all: [] }, error: (results[1] as any).reason }
+                const custom2FARes = results[2].status === 'fulfilled' ? results[2].value : { data: null, error: (results[2] as any).reason }
+                const webAuthnRes = results[3].status === 'fulfilled' ? results[3].value : { data: null, error: (results[3] as any).reason }
 
                 const profile = profileRes.data
                 const factors = factorsRes.data?.all || []
@@ -103,22 +109,25 @@ export default function LoginPage() {
                 const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
                 const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
 
-                // EXCEPCIÓN PARA CI/QA: El usuario de tests automáticos se salta el 2FA
+                console.log('🛡️ Login: Status de seguridad:', { hasAnyMFA, isSensitiveRole, role: profile?.role })
+
+                // EXCEPCIÓN PARA CI/QA
                 const isQAUser = email === 'qa.admin@atlantisfc.com'
 
                 if ((hasAnyMFA || isSensitiveRole) && !isQAUser) {
                     if (!hasAnyMFA && isSensitiveRole) {
+                        console.log('🛡️ Login: Rol sensible detectado sin 2FA configurado.')
                         setStep('2fa_setup_required')
                     } else {
+                        console.log('🛡️ Login: 2FA activo detectado. Cambiando a paso de verificación.')
                         setStep('2fa')
                         setHasPasskeys(hasNative || hasWebAuthn)
                     }
                     setLoading(false)
                     return
                 }
-            }
 
-            await finalizeLogin()
+                await finalizeLogin()
         } catch (err: any) {
             setError(err.message || 'Error al iniciar sesión')
             setLoading(false)

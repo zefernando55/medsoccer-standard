@@ -203,6 +203,7 @@ export default async function NutritionOverview({
             player_number: player.number,
             items: supp.supplement_items || [],
             completed: log?.completed || false,
+            completed_item_ids: log?.completed_item_ids || [],
             time: 'Hoy'
         }
     })

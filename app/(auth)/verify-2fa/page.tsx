@@ -42,44 +42,63 @@ export default function Verify2FAPage() {
 
     useEffect(() => {
         const initialize = async () => {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) {
-                router.push('/login')
-                return
-            }
-
-            // Fetch profile and factors in parallel
-            const [profileRes, factorsRes, twoFARes, webAuthnRes] = await Promise.all([
-                supabase.from('profiles').select('role').eq('id', user.id).single(),
-                supabase.auth.mfa.listFactors(),
-                supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
-                supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
-            ])
-
-            const profile = profileRes.data
-            const factors = factorsRes.data?.all || []
-            const hasNative = factors.some(f => f.status === 'verified')
-            const hasCustom = !!twoFARes.data?.enabled
-            const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
-
-            const hasAnyMFA = hasNative || hasCustom || hasWebAuthn
-
-            const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
-            const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
-
-            if (!hasAnyMFA) {
-                if (isSensitiveRole) {
-                    setPageStatus('setup_required')
-                } else {
-                    // Bypass for normal users
-                    onSuccess()
+            try {
+                console.log('🛡️ Verify2FA: Iniciando protocolo de seguridad...')
+                const { data: { user } } = await supabase.auth.getUser()
+                if (!user) {
+                    console.error('❌ Verify2FA: Sesión de usuario no encontrada')
+                    router.push('/login')
                     return
                 }
-            } else {
-                setPageStatus('ready')
-                if (window.PublicKeyCredential && (hasNative || hasWebAuthn)) {
-                    setHasPasskeys(true)
+
+                // Fetch profile and factors in parallel with error handling
+                console.log('🛡️ Verify2FA: Consultando perfil y factores...')
+                const results = await Promise.allSettled([
+                    supabase.from('profiles').select('role').eq('id', user.id).single(),
+                    supabase.auth.mfa.listFactors(),
+                    supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
+                    supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
+                ])
+
+                const profileRes = results[0].status === 'fulfilled' ? results[0].value : { data: null, error: (results[0] as any).reason }
+                const factorsRes = results[1].status === 'fulfilled' ? results[1].value : { data: { all: [] }, error: (results[1] as any).reason }
+                const twoFARes = results[2].status === 'fulfilled' ? results[2].value : { data: null, error: (results[2] as any).reason }
+                const webAuthnRes = results[3].status === 'fulfilled' ? results[3].value : { data: null, error: (results[3] as any).reason }
+
+                const profile = profileRes.data
+                const factors = factorsRes.data?.all || []
+                const hasNative = factors.some(f => f.status === 'verified')
+                const hasCustom = !!twoFARes.data?.enabled
+                const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
+
+                const hasAnyMFA = hasNative || hasCustom || hasWebAuthn
+
+                // Definimos roles sensibles (Staff)
+                const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
+                const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
+
+                console.log('🛡️ Verify2FA: Status:', { hasAnyMFA, isSensitiveRole, role: profile?.role })
+
+                if (!hasAnyMFA) {
+                    if (isSensitiveRole) {
+                        console.log('🛡️ Verify2FA: Usuario sensible sin 2FA. Redirigiendo a configuración.')
+                        setPageStatus('setup_required')
+                    } else {
+                        console.log('🛡️ Verify2FA: Usuario no sensible sin 2FA. Saltando verificación.')
+                        onSuccess()
+                        return
+                    }
+                } else {
+                    console.log('🛡️ Verify2FA: Factores encontrados. Listo para verificación.')
+                    setPageStatus('ready')
+                    if (window.PublicKeyCredential && (hasNative || hasWebAuthn)) {
+                        setHasPasskeys(true)
+                    }
                 }
+            } catch (err: any) {
+                console.error('❌ Verify2FA: Error crítico en inicialización:', err)
+                setError('Hubo un error al cargar tus ajustes de seguridad. Intenta recargar la página.')
+                setPageStatus('ready') // Forzamos mostrar la interfaz para que no se quede el spinner
             }
         }
         initialize()

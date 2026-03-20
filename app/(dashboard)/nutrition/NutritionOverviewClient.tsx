@@ -34,6 +34,7 @@ interface UpcomingItem {
     player_number: number | null
     items: SupplementItem[]
     completed: boolean
+    completed_item_ids: string[]
     time: string
 }
 
@@ -73,11 +74,15 @@ export default function NutritionOverviewClient({
     const { selectedTeamId } = useTeamSelection()
     const [period, setPeriod] = useState<'week' | 'month' | 'all'>('week')
     const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
+    const [timingFilter, setTimingFilter] = useState<'all' | 'pre' | 'during' | 'post'>('all')
 
     const toggleCompletion = async (item: UpcomingItem) => {
         if (!organizationId) return
         const newStatus = !item.completed
         const today = new Date().toISOString().split('T')[0]
+
+        // When completing whole guideline, we assume all items are taken
+        const allItemIds = newStatus ? item.items.map(i => i.id) : []
 
         try {
             const { error } = await supabase
@@ -85,32 +90,76 @@ export default function NutritionOverviewClient({
                 .upsert({
                     player_id: item.player_id,
                     pauta_id: item.id,
-                     date: today,
+                    date: today,
                     completed: newStatus,
+                    completed_item_ids: allItemIds,
                     organization_id: organizationId,
                     team_id: selectedTeamId || null
                 }, { onConflict: 'player_id, pauta_id, date' })
 
-            if (error) {
-                console.error('Supabase error updating status:', error)
-                throw error
-            }
+            if (error) throw error
             router.refresh()
         } catch (err: any) {
-            console.error('Error updating status:', {
-                message: err?.message,
-                details: err?.details,
-                hint: err?.hint,
-                code: err?.code,
-                full: err
-            })
+            console.error('Error updating status:', err)
+        }
+    }
+
+    const toggleItemCompletion = async (item: UpcomingItem, supplementItemId: string) => {
+        if (!organizationId) return
+        const today = new Date().toISOString().split('T')[0]
+        
+        const currentCompletedIds = item.completed_item_ids || []
+        const isCurrentlyCompleted = currentCompletedIds.includes(supplementItemId)
+        
+        let newCompletedIds: string[]
+        if (isCurrentlyCompleted) {
+            newCompletedIds = currentCompletedIds.filter(id => id !== supplementItemId)
+        } else {
+            newCompletedIds = [...currentCompletedIds, supplementItemId]
+        }
+
+        // Entire guideline is completed if ALL items are selected
+        const isAllCompleted = newCompletedIds.length === item.items.length && item.items.length > 0
+
+        try {
+            const { error } = await supabase
+                .from('nutrition_intake_logs')
+                .upsert({
+                    player_id: item.player_id,
+                    pauta_id: item.id,
+                    date: today,
+                    completed: isAllCompleted,
+                    completed_item_ids: newCompletedIds,
+                    organization_id: organizationId,
+                    team_id: selectedTeamId || null
+                }, { onConflict: 'player_id, pauta_id, date' })
+
+            if (error) throw error
+            router.refresh()
+        } catch (err: any) {
+            console.error('Error updating item status:', err)
         }
     }
 
     const filteredUpcoming = useMemo(() => {
-        if (!selectedPlayerId) return upcomingSchedule
-        return upcomingSchedule.filter(item => item.player_id === selectedPlayerId)
-    }, [upcomingSchedule, selectedPlayerId])
+        let list = upcomingSchedule
+        if (selectedPlayerId) {
+            list = list.filter(item => item.player_id === selectedPlayerId)
+        }
+        
+        if (timingFilter !== 'all') {
+            list = list.filter(item => item.items.some(si => si.timing === timingFilter))
+        }
+
+        // Sort by timing importance: pre > during > post
+        const timingOrder = { pre: 1, during: 2, post: 3 }
+        
+        return list.map(item => ({
+            ...item,
+            // Filter items within the item if needed or just sort them
+            items: [...item.items].sort((a, b) => timingOrder[a.timing] - timingOrder[b.timing])
+        }))
+    }, [upcomingSchedule, selectedPlayerId, timingFilter])
 
     const chartData = useMemo(() => {
         const now = new Date()
@@ -342,10 +391,24 @@ export default function NutritionOverviewClient({
 
                     <div className="bg-card p-6 rounded-[32px] border border-border shadow-soft overflow-hidden flex flex-col h-[400px]">
                         <div className="flex items-center justify-between mb-6">
-                            <h3 className="font-bold text-foreground flex items-center gap-2 uppercase tracking-tight">
+                            <h3 className="font-bold text-foreground flex items-center gap-2 uppercase tracking-tight text-sm">
                                 <CalendarIcon className="w-4 h-4 text-primary" />
                                 Pautas de Hoy
                             </h3>
+                            <div className="flex bg-muted/60 p-1 rounded-xl">
+                                {(['all', 'pre', 'during', 'post'] as const).map((tFilter) => (
+                                    <button
+                                        key={tFilter}
+                                        onClick={() => setTimingFilter(tFilter)}
+                                        className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${timingFilter === tFilter
+                                            ? 'bg-primary text-primary-foreground shadow-sm'
+                                            : 'text-muted-foreground hover:bg-muted'
+                                            }`}
+                                    >
+                                        {tFilter === 'all' ? 'Todos' : tFilter}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                         <div className="space-y-4 overflow-y-auto custom-scrollbar flex-1 pr-2">
                             {filteredUpcoming.length === 0 ? (
@@ -379,27 +442,45 @@ export default function NutritionOverviewClient({
                                                 </Link>
                                             </div>
 
-                                            <div className="space-y-3">
+                                            <div className="space-y-4">
                                                 {['pre', 'during', 'post'].map(zone => {
                                                     const zoneItems = item.items.filter(si => si.timing === zone)
                                                     if (zoneItems.length === 0) return null
-
+                                                    if (timingFilter !== 'all' && timingFilter !== zone) return null
+ 
                                                     const colors = {
                                                         pre: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
                                                         during: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
                                                         post: 'bg-rose-500/10 text-rose-600 border-rose-500/20'
                                                     }
-
+ 
                                                     return (
-                                                        <div key={zone} className="flex flex-col gap-1.5">
-                                                            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground ml-1">{zone}</span>
-                                                            <div className="flex flex-wrap gap-1.5">
-                                                                {zoneItems.map(si => (
-                                                                    <span key={si.id} className={`text-[9px] font-bold px-2 py-1 rounded-lg border flex items-center gap-1 ${colors[zone as keyof typeof colors]}`}>
-                                                                        <Pill className="w-2.5 h-2.5" />
-                                                                        {si.supplement_name} <span className="opacity-60">({si.dosage})</span>
-                                                                    </span>
-                                                                ))}
+                                                        <div key={zone} className="flex flex-col gap-1.5 animate-in slide-in-from-left-2 duration-300">
+                                                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 ml-1">{zone}</span>
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {zoneItems.map(si => {
+                                                                    const isTaken = item.completed_item_ids.includes(si.id)
+                                                                    return (
+                                                                        <button
+                                                                            key={si.id}
+                                                                            onClick={() => toggleItemCompletion(item, si.id)}
+                                                                            className={`text-[10px] font-bold px-3 py-1.5 rounded-2xl border flex items-center gap-2 transition-all ${isTaken
+                                                                                ? 'bg-primary text-primary-foreground border-primary shadow-sm scale-95'
+                                                                                : colors[zone as keyof typeof colors] + ' hover:scale-105 active:scale-95'
+                                                                                }`}
+                                                                        >
+                                                                            {isTaken ? (
+                                                                                <CheckCircle2 className="w-3 h-3 text-white" />
+                                                                            ) : (
+                                                                                <Pill className="w-3 h-3 opacity-60" />
+                                                                            )}
+                                                                            <span className={isTaken ? 'line-through opacity-70' : ''}>
+                                                                                {si.supplement_name}
+                                                                                <span className={`ml-1 opacity-60 ${isTaken ? 'hidden' : ''}`}>({si.dosage})</span>
+                                                                            </span>
+                                                                        </button>
+                                                                    )
+                                                                })}
                                                             </div>
                                                         </div>
                                                     )
