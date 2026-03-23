@@ -32,7 +32,7 @@ export async function POST() {
         const playerMap = new Map(mappings.map(m => [(m.external_id || '').trim(), m.player_id]))
 
         // 3. Obtener Actividades (Últimos 10 días para mayor seguridad)
-        const syncFrom = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+        const syncFrom = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] || ''
 
         const activitiesRes = await fetch(`${catapultUrl}/activities?start_time=${syncFrom}&limit=100`, {
             headers: { 'Authorization': `Bearer ${api_token}`, 'Accept': 'application/json' }
@@ -136,7 +136,8 @@ export async function POST() {
 
                     const dateObj = new Date(activity.start_time * 1000)
                     // Use UTC time to avoid 1-hour drift due to local server timezones/DST
-                    const startTime = dateObj.toISOString().split('T')[1].split('.')[0];
+                    // Safe access to avoid TS "Object is possibly undefined"
+                    const startTime = dateObj.toISOString().split('T')[1]?.split('.')[0] || '00:00:00';
                     const dayCode = activity.day_code || activity.daycode || activity.Daycode || activity.DayCode || (activity.metadata?.day_code) || "";
                     const tags = activity.tags || activity.tag_names || []
                     const activityName = activity.name || ""
@@ -156,7 +157,7 @@ export async function POST() {
 
                     return {
                         player_id: internalPlayerId,
-                        date: dateObj.toISOString().split('T')[0],
+                        date: dateObj.toISOString().split('T')[0] || '',
                         start_time: startTime,
                         session_type: isMatch ? 'match' : 'training',
                         session_label: finalLabel,
