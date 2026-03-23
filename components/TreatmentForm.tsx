@@ -405,7 +405,7 @@ export default function TreatmentForm({ activeInjuries = [], staffList = [], onS
                                     <option value="">-- {t('treatments.form.select_injury')} --</option>
                                     {playerInjuries.map((injury) => (
                                         <option key={injury.id} value={injury.id}>
-                                            {injury.diagnosis} ({new Date(injury.injury_date).toLocaleDateString()})
+                                            {injury.diagnosis} ({new Date(injury.injury_date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric' })})
                                         </option>
                                     ))}
                                 </select>

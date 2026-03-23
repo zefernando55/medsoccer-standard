@@ -58,6 +58,11 @@ interface SessionFormProps {
     externalLoad?: any
     readOnly?: boolean
     wellness?: any[]
+    methodologyData?: {
+        phases: any[]
+        exerciseTypes: any[]
+        treatments: any[]
+    }
 }
 
 export default function SessionForm({
@@ -70,10 +75,11 @@ export default function SessionForm({
     initialData,
     externalLoad,
     readOnly = false,
-    wellness = []
+    wellness = [],
+    methodologyData
 }: SessionFormProps) {
     const { t } = useI18n()
-    const { phases, exerciseTypes, getTranslatedName } = useMethodology()
+    const { phases, exerciseTypes, getTranslatedName } = useMethodology(methodologyData)
     const { organization, loading: orgLoading } = useCurrentOrganization()
     const [loading, setLoading] = useState(false)
     const [isNewExerciseModalOpen, setIsNewExerciseModalOpen] = useState(false)

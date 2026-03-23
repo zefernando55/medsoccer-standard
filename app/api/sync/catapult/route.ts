@@ -135,7 +135,8 @@ export async function POST() {
                     }
 
                     const dateObj = new Date(activity.start_time * 1000)
-                    const startTime = dateObj.toTimeString().split(' ')[0];
+                    // Use UTC time to avoid 1-hour drift due to local server timezones/DST
+                    const startTime = dateObj.toISOString().split('T')[1].split('.')[0];
                     const dayCode = activity.day_code || activity.daycode || activity.Daycode || activity.DayCode || (activity.metadata?.day_code) || "";
                     const tags = activity.tags || activity.tag_names || []
                     const activityName = activity.name || ""

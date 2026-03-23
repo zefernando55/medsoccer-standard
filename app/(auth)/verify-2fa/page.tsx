@@ -23,8 +23,8 @@ export default function Verify2FAPage() {
     const { authenticate: customWebAuthnVerify, hasCredentials: hasCustomPasskeys } = useWebAuthn()
 
     const onSuccess = async () => {
-        // SET THE COOKIE - This is the key to passing middleware/layout checks
-        document.cookie = `2fa_verified=true; path=/; max-age=3600; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+        // SET THE COOKIE - Use document.cookie for immediate client-side availability
+        document.cookie = `2fa_verified=true; path=/; max-age=28800; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
 
         const shouldRemember = sessionStorage.getItem('remember_device_after_2fa')
         const { data: { user } } = await supabase.auth.getUser()
@@ -36,8 +36,9 @@ export default function Verify2FAPage() {
         }
 
         const next = new URLSearchParams(window.location.search).get('next') || '/'
-        router.push(next)
-        router.refresh()
+        // Use full page navigation (NOT router.push) to ensure the cookie is present 
+        // in the next request's headers before the middleware/layout checks it.
+        window.location.href = next
     }
 
     useEffect(() => {

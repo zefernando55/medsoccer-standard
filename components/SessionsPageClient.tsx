@@ -6,9 +6,20 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import SessionReport from './SessionReport'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
+
+// Dynamic imports for heavy forms — loaded on demand, not on page load
+const ReadaptationSessionForm = dynamic(() => import('@/components/ReadaptationSessionForm'), {
+    ssr: false,
+    loading: () => <div className="flex items-center justify-center p-20"><div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" /></div>
+})
+const SessionForm = dynamic(() => import('@/components/SessionForm'), {
+    ssr: false,
+    loading: () => <div className="flex items-center justify-center p-20"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>
+})
 import {
     BarChart,
     Bar,
@@ -101,6 +112,10 @@ export default function SessionsPageClient({
     const [previewExternalLoad, setPreviewExternalLoad] = useState<any>(null)
     const [sessionToDelete, setSessionToDelete] = useState<any>(null)
     const [isDeleting, setIsDeleting] = useState(false)
+    // New session panel state — uses data already in memory, NO extra server requests
+    const [newSessionType, setNewSessionType] = useState<'prevention' | 'readaptation' | null>(null)
+    const [newSessionPlayerId, setNewSessionPlayerId] = useState<string | null>(null)
+    const [newSessionPlayerSearch, setNewSessionPlayerSearch] = useState('')
     const [externalLoadList, setExternalLoadList] = useState<any[]>(externalLoadProps || [])
     const [gpsMaxValues, setGpsMaxValues] = useState<Record<string, any>>(() => {
         if (!maxLoadDataProps || maxLoadDataProps.length === 0) return {};
@@ -339,17 +354,141 @@ export default function SessionsPageClient({
                 </div>
                 {canCreate && (
                     <div className="relative z-10 flex gap-4">
-                        <Link href="/sessions/new?type=prevention" className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white rounded-xl transition-all shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-widest">
+                        <button
+                            onClick={() => setNewSessionType('prevention')}
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white rounded-xl transition-all shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-widest"
+                        >
                             <Activity className="w-4 h-4" />
                             {t('sessions.filter_prevention')}
-                        </Link>
-                        <Link href="/sessions/new?type=readaptation" className="inline-flex items-center gap-2 px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-all shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-widest">
+                        </button>
+                        <button
+                            onClick={() => setNewSessionType('readaptation')}
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-all shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 font-black text-xs uppercase tracking-widest"
+                        >
                             <Trophy className="w-4 h-4" />
                             {t('sessions.filter_readaptation')}
-                        </Link>
+                        </button>
                     </div>
                 )}
             </div>
+
+            {/* ── INLINE NEW SESSION PANEL ─────────────────────────────────────────
+                Opens instantly using data already in memory — no server round-trip.
+                This is the key performance fix: zero extra DB queries.
+            ──────────────────────────────────────────────────────────────────── */}
+            {newSessionType && (
+                <div className="fixed inset-0 z-50 flex flex-col bg-background animate-in slide-in-from-right duration-300">
+                    {/* Panel header */}
+                    <div className={`flex items-center gap-4 px-6 py-4 text-white shadow-xl shrink-0 ${newSessionType === 'readaptation' ? 'bg-orange-600' : 'bg-primary'}`}>
+                        <button
+                            onClick={() => {
+                                if (newSessionType === 'readaptation' && newSessionPlayerId) {
+                                    // Go back to player grid
+                                    setNewSessionPlayerId(null)
+                                } else {
+                                    // Close panel completely
+                                    setNewSessionType(null)
+                                    setNewSessionPlayerId(null)
+                                    setNewSessionPlayerSearch('')
+                                }
+                            }}
+                            className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-xl transition-all"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">{t('sessions.new.title' as any)}</p>
+                            <h2 className="text-xl font-black tracking-tight flex items-center gap-2">
+                                {newSessionType === 'readaptation' ? (
+                                    <><Activity className="w-5 h-5 text-orange-200" /> {t('sessions.new.readaptation.title' as any)}</>
+                                ) : (
+                                    <><Users className="w-5 h-5 text-blue-200" /> {t('sessions.new.prevention.title' as any)}</>
+                                )}
+                            </h2>
+                        </div>
+                    </div>
+
+                    {/* Panel body — scrollable */}
+                    <div className="flex-1 overflow-y-auto p-6 md:p-8">
+                        {newSessionType === 'readaptation' && !newSessionPlayerId ? (
+                            // ── Player grid (photo + search) ──────────────────────────────────
+                            <div className="animate-in fade-in duration-300">
+                                <div className="flex flex-col items-center mb-10 max-w-2xl mx-auto text-center">
+                                    <h2 className="text-3xl font-black mb-3 tracking-tight">{t('sessions.readapt_select_player' as any)}</h2>
+                                    <p className="text-muted-foreground mb-8">{t('sessions.readapt_select_subtitle' as any)}</p>
+                                    <div className="w-full relative group">
+                                        <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-primary opacity-40 group-focus-within:opacity-100 transition-opacity" />
+                                        <input
+                                            type="text"
+                                            placeholder={t('players.filter_by_player' as any) || 'Buscar jugador...'}
+                                            value={newSessionPlayerSearch}
+                                            onChange={(e) => setNewSessionPlayerSearch(e.target.value)}
+                                            className="w-full bg-card/60 backdrop-blur-md border border-border/50 rounded-3xl py-5 pl-16 pr-6 font-bold text-lg focus:ring-4 focus:ring-primary/10 transition-all outline-none"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+                                    {players
+                                        .filter(p => !newSessionPlayerSearch || p.name.toLowerCase().includes(newSessionPlayerSearch.toLowerCase()))
+                                        .map(player => (
+                                            <button
+                                                key={player.id}
+                                                onClick={() => setNewSessionPlayerId(player.id)}
+                                                className="premium-card p-5 flex flex-col items-center gap-3 hover:bg-primary/5 hover:border-primary/40 transition-all hover:scale-105 active:scale-95 group"
+                                            >
+                                                <div className="rounded-full border-4 border-background shadow-lg overflow-hidden group-hover:border-primary/40 transition-colors" style={{ width: 72, height: 72 }}>
+                                                    {player.photo_url ? (
+                                                        <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <div className="w-full h-full bg-muted flex items-center justify-center text-xl font-black text-primary/40">
+                                                            {player.name.charAt(0)}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="text-center">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">#{player.number || '?'}</p>
+                                                    <p className="text-sm font-black tracking-tight truncate w-full px-1">{player.name}</p>
+                                                </div>
+                                            </button>
+                                        ))}
+                                </div>
+                            </div>
+                        ) : newSessionType === 'readaptation' && newSessionPlayerId ? (
+                            // ── Readaptation form (player already chosen) ──────────────────────
+                            <ReadaptationSessionForm
+                                key={`readaptation-inline-${newSessionPlayerId}`}
+                                players={players}
+                                activeInjuries={activeInjuries}
+                                exercises={exercises}
+                                staff={staff}
+                                wellness={wellness}
+                                initialData={{ player_id: newSessionPlayerId }}
+                                onSuccess={() => {
+                                    setNewSessionType(null)
+                                    setNewSessionPlayerId(null)
+                                    setNewSessionPlayerSearch('')
+                                    router.refresh()
+                                }}
+                            />
+                        ) : (
+                            // ── Prevention form ────────────────────────────────────────────────
+                            <SessionForm
+                                key="prevention-inline"
+                                type="prevention"
+                                players={players}
+                                activeInjuries={activeInjuries}
+                                exercises={exercises}
+                                staff={staff}
+                                wellness={wellness}
+                                onSuccess={() => {
+                                    setNewSessionType(null)
+                                    router.refresh()
+                                }}
+                            />
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Indicators */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -550,7 +689,7 @@ function SessionRow({ session, sessionNumber, t, language, onPreview, onDeleteRe
                 <div>
                     <h3 className="text-sm font-black uppercase tracking-tight">{session.player?.name || 'Player'}</h3>
                     <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] font-black text-muted-foreground opacity-50 uppercase">{new Date(session.session_date).toLocaleDateString()}</span>
+                        <span className="text-[10px] font-black text-muted-foreground opacity-50 uppercase">{new Date(session.session_date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
                         <span className="text-[10px] font-black px-2 py-0.5 bg-muted rounded-full uppercase opacity-60">Sess. {sessionNumber}</span>
                     </div>
                 </div>

@@ -2,10 +2,20 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
-import ReadaptationSessionForm from '@/components/ReadaptationSessionForm'
-import SessionForm from '@/components/SessionForm'
-import TreatmentForm from '@/components/TreatmentForm'
-import { Activity, Users, ArrowLeft } from 'lucide-react'
+import dynamic from 'next/dynamic'
+const ReadaptationSessionForm = dynamic(() => import('@/components/ReadaptationSessionForm'), { 
+    ssr: false,
+    loading: () => <div className="p-12 text-center animate-pulse text-muted-foreground">Cargando formulario de readaptación...</div>
+})
+const SessionForm = dynamic(() => import('@/components/SessionForm'), { 
+    ssr: false,
+    loading: () => <div className="p-12 text-center animate-pulse text-muted-foreground">Cargando formulario de sesión...</div>
+})
+const TreatmentForm = dynamic(() => import('@/components/TreatmentForm'), { 
+    ssr: false,
+    loading: () => <div className="p-12 text-center animate-pulse text-muted-foreground">Cargando formulario de tratamiento...</div>
+})
+import { Activity, Users, ArrowLeft, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/I18nContext'
 
@@ -16,6 +26,11 @@ interface NewSessionClientProps {
     staff: any[]
     initialData?: any
     wellness?: any[]
+    methodologyData: {
+        phases: any[]
+        exerciseTypes: any[]
+        treatments: any[]
+    }
 }
 
 import { usePermissions } from '@/hooks/usePermissions'
@@ -26,13 +41,15 @@ export default function NewSessionClient({
     exercises,
     staff,
     initialData: propInitialData,
-    wellness = []
+    wellness = [],
+    methodologyData
 }: NewSessionClientProps) {
     const { can, loading: permissionsLoading } = usePermissions()
     const { t } = useI18n()
     const searchParams = useSearchParams()
     const [type, setType] = useState<'readaptation' | 'prevention' | 'treatment' | null>(null)
     const [initialData, setInitialData] = useState<any>(propInitialData)
+    const [playerSearch, setPlayerSearch] = useState('')
 
     useEffect(() => {
         const typeParam = searchParams.get('type')
@@ -208,6 +225,50 @@ export default function NewSessionClient({
                             onSuccess={() => window.location.href = `/injuries/${initialData?.injury_id || ''}`}
                         />
                     </div>
+                ) : type === 'readaptation' && !initialData?.player_id ? (
+                    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                        <div className="flex flex-col items-center mb-10 max-w-2xl mx-auto text-center">
+                            <h2 className="text-3xl font-black mb-4 tracking-tight">{t('sessions.readapt_select_player' as any)}</h2>
+                            <p className="text-muted-foreground mb-8">{t('sessions.readapt_select_subtitle' as any)}</p>
+                            
+                            <div className="w-full relative group">
+                                <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-primary opacity-40 group-focus-within:opacity-100 transition-opacity" />
+                                <input 
+                                    type="text" 
+                                    placeholder={t('players.filter_by_player' as any) || 'Buscar jugador...'}
+                                    value={playerSearch}
+                                    onChange={(e) => setPlayerSearch(e.target.value)}
+                                    className="w-full bg-card/60 backdrop-blur-md border border-border/50 rounded-3xl py-6 pl-16 pr-6 font-bold text-lg shadow-soft focus:ring-4 focus:ring-primary/10 transition-all outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                            {players
+                                .filter(p => !playerSearch || p.name.toLowerCase().includes(playerSearch.toLowerCase()))
+                                .map((player) => (
+                                    <button
+                                        key={player.id}
+                                        onClick={() => setInitialData({ ...initialData, player_id: player.id })}
+                                        className="premium-card p-6 flex flex-col items-center gap-4 bg-card/40 hover:bg-primary/5 hover:border-primary/40 transition-all hover:scale-105 active:scale-95 group"
+                                    >
+                                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-full border-4 border-background shadow-lg overflow-hidden relative group-hover:border-primary/50 transition-colors">
+                                            {player.photo_url ? (
+                                                <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full bg-muted flex items-center justify-center text-xl font-black text-primary/40">
+                                                    {player.name.charAt(0)}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="text-center">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">#{player.number || '?'}</p>
+                                            <p className="text-sm font-black tracking-tight truncate w-full px-2">{player.name}</p>
+                                        </div>
+                                    </button>
+                                ))}
+                        </div>
+                    </div>
                 ) : type === 'readaptation' ? (
                     <ReadaptationSessionForm
                         key="readaptation-form"
@@ -216,6 +277,7 @@ export default function NewSessionClient({
                         exercises={exercises}
                         staff={staff}
                         initialData={initialData}
+                        methodologyData={methodologyData}
                     />
                 ) : type === 'prevention' ? (
                     <div className="max-w-7xl mx-auto">
@@ -228,6 +290,7 @@ export default function NewSessionClient({
                             staff={staff}
                             initialData={initialData}
                             onSuccess={() => window.location.href = '/sessions'}
+                            methodologyData={methodologyData}
                         />
                     </div>
                 ) : null}

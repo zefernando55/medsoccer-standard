@@ -58,6 +58,11 @@ interface ReadaptationSessionFormProps {
     externalLoad?: any
     readOnly?: boolean
     wellness?: any[]
+    methodologyData?: {
+        phases: any[]
+        exerciseTypes: any[]
+        treatments: any[]
+    }
 }
 
 // Constants imported from @/lib/constants
@@ -72,7 +77,8 @@ export default function ReadaptationSessionForm({
     isEditing = false,
     externalLoad,
     readOnly = false,
-    wellness = []
+    wellness = [],
+    methodologyData
 }: ReadaptationSessionFormProps) {
     const [loading, setLoading] = useState(false)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -83,7 +89,7 @@ export default function ReadaptationSessionForm({
     const router = useRouter()
     const supabase = createClient()
     const { t } = useI18n()
-    const { phases, exerciseTypes, loading: methodologyLoading, getTranslatedName } = useMethodology()
+    const { phases, exerciseTypes, loading: methodologyLoading, getTranslatedName } = useMethodology(methodologyData)
     const { organizationId } = useOrganizationId()
     const { selectedTeamId } = useTeamSelection()
 

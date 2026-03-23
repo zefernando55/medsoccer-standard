@@ -147,14 +147,32 @@ export default function HistoryDetailScreen() {
                             // Extract YYYY-MM-DD safely
                             let d: string = "unknown";
                             if (item.date) {
-                                // If it's a string, take the first 10 chars (YYYY-MM-DD)
                                 d = typeof item.date === 'string' ? item.date.substring(0, 10) : new Date(item.date).toISOString().substring(0, 10);
                             } else if (item.created_at) {
                                 d = typeof item.created_at === 'string' ? item.created_at.substring(0, 10) : new Date(item.created_at).toISOString().substring(0, 10);
                             }
                             
                             if (!groups[d]) groups[d] = [];
-                            groups[d].push(item);
+                            
+                            // Robust de-duplication (Sync logic with Web App)
+                            // We look for sessions that are very similar (within 5m) or have the same start time
+                            const duplicateIndex = groups[d].findIndex(existing => {
+                                const distDiff = Math.abs(Number(existing.total_distance || 0) - Number(item.total_distance || 0));
+                                const sameTime = existing.start_time && item.start_time && existing.start_time.substring(0, 5) === item.start_time.substring(0, 5);
+                                return distDiff < 5 || sameTime;
+                            });
+
+                            if (duplicateIndex !== -1) {
+                                // If duplicate found, keep the one with more detailed metrics (higher "quality score")
+                                const currentScore = (Number(item.accelerations) || 0) + (Number(item.hsr_total) || 0) + (Number(item.hsr_distance) || 0);
+                                const existingScore = (Number(groups[d][duplicateIndex].accelerations) || 0) + (Number(groups[d][duplicateIndex].hsr_total) || 0) + (Number(groups[d][duplicateIndex].hsr_distance) || 0);
+                                
+                                if (currentScore > existingScore) {
+                                    groups[d][duplicateIndex] = item;
+                                }
+                            } else {
+                                groups[d].push(item);
+                            }
                         });
 
                         Object.keys(groups).sort((a, b) => new Date(b).getTime() - new Date(a).getTime()).forEach(date => {

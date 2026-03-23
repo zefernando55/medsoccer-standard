@@ -637,7 +637,7 @@ function ReportContent({ injuries, sessions, phases, getTranslatedName, t, onClo
                                         <p className="text-xs font-black text-foreground print:text-black">{injury.player?.name}</p>
                                     </td>
                                     <td className="py-5 px-3">
-                                        <p className="text-[10px] font-bold text-muted-foreground italic print:text-black">{new Date(injury.injury_date).toLocaleDateString()}</p>
+                                        <p className="text-[10px] font-bold text-muted-foreground italic print:text-black">{new Date(injury.injury_date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric' })}</p>
                                     </td>
                                     <td className="py-5 px-3">
                                         <p className="text-xs font-bold text-foreground print:text-black">{injury.diagnosis || 'Pendiente'}</p>
@@ -662,7 +662,7 @@ function ReportContent({ injuries, sessions, phases, getTranslatedName, t, onClo
                                         ) : (
                                             <div className="flex flex-col">
                                                 <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">ALTA</span>
-                                                <span className="text-[8px] text-muted-foreground opacity-60 italic print:text-black">{new Date(injury.competitive_discharge_date).toLocaleDateString()}</span>
+                                                <span className="text-[8px] text-muted-foreground opacity-60 italic print:text-black">{new Date(injury.competitive_discharge_date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
                                             </div>
                                         )}
                                     </td>

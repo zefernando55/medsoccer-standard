@@ -54,6 +54,25 @@ export async function middleware(request: NextRequest) {
             url.searchParams.set('next', pathname)
             return NextResponse.redirect(url)
         }
+
+        // 4. 2FA CHECK — Only enforce if cookie exists and is NOT valid.
+        // The heavy role/MFA check stays in the layout/verify page where it belongs.
+        // We only fast-block if we KNOW the user hasn't verified yet this session
+        // AND they're not already on the verify/security page.
+        const isVerifyPage = pathname.startsWith('/verify-2fa') || pathname.startsWith('/settings/security')
+        if (!isVerifyPage) {
+            const isVerified = request.cookies.get('2fa_verified')?.value === 'true'
+            // Only redirect if cookie explicitly says NOT verified (value present but false)
+            // If cookie is absent, let DashboardLayout handle the check
+            // This avoids blocking users who haven't had a chance to go through verify yet
+            const cookiePresent = request.cookies.has('2fa_verified')
+            if (cookiePresent && !isVerified) {
+                const url = request.nextUrl.clone()
+                url.pathname = '/verify-2fa'
+                url.searchParams.set('next', pathname)
+                return NextResponse.redirect(url)
+            }
+        }
     } else if (pathname === '/login' || pathname === '/register') {
         const { data: { user } } = await supabase.auth.getUser()
         if (user) {
@@ -66,14 +85,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
     matcher: [
-        /*
-         * Match all request paths except for the ones starting with:
-         * - _next/static (static files)
-         * - _next/image (image optimization files)
-         * - favicon.ico (favicon file)
-         * - manifest.json (manifest file)
-         * - images/png/jpg... (assets)
-         */
         '/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
     ],
 }

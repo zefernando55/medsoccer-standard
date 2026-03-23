@@ -37,16 +37,22 @@ export interface MethodologyTreatmentTechnique {
     sort_order: number
 }
 
-export function useMethodology() {
+export function useMethodology(initialData?: { phases: any[], exerciseTypes: any[], treatments: any[] }) {
     const supabase = createClient()
     const { language } = useI18n()
-    const { organizationId } = useOrganizationId() // Assuming this hook exists and is exported
-    const [phases, setPhases] = useState<MethodologyPhase[]>([])
-    const [exerciseTypes, setExerciseTypes] = useState<MethodologyExerciseType[]>([])
-    const [treatments, setTreatments] = useState<MethodologyTreatmentTechnique[]>([])
-    const [loading, setLoading] = useState(true)
+    const { organizationId } = useOrganizationId() 
+    const [phases, setPhases] = useState<MethodologyPhase[]>(initialData?.phases || [])
+    const [exerciseTypes, setExerciseTypes] = useState<MethodologyExerciseType[]>(initialData?.exerciseTypes || [])
+    const [treatments, setTreatments] = useState<MethodologyTreatmentTechnique[]>(initialData?.treatments || [])
+    const [loading, setLoading] = useState(!initialData)
 
     useEffect(() => {
+        // If we have initialData, we don't need to fetch
+        if (initialData && initialData.phases.length > 0) {
+            setLoading(false)
+            return
+        }
+
         async function load() {
             if (!organizationId) return
 

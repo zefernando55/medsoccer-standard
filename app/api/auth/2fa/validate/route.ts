@@ -57,6 +57,7 @@ export async function POST(request: Request) {
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
             path: '/',
+            maxAge: 28800 // 8 hours — matches client-side cookie in verify-2fa/page.tsx
         })
 
         return response

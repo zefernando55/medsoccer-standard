@@ -15,26 +15,47 @@ export default async function DashboardLayout({
         redirect('/login')
     }
 
-    // 🛡️ ACCESO RESTRINGIDO - SERVIDOR
+    // Read the 2fa_verified cookie first — if it's valid, skip ALL DB checks
+    // This is the fast path for already-verified users (vast majority of page loads)
     const cookieStore = await cookies()
     const isVerified = cookieStore.get('2fa_verified')?.value === 'true'
 
-    // 1. Obtener perfil y configuración (Paralelizado para velocidad)
-    const [profileRes, settingsRes] = await Promise.all([
+    if (isVerified) {
+        // Fast path: user already verified, skip all DB checks
+        return (
+            <DashboardClientLayout isVerified={true}>
+                {children}
+            </DashboardClientLayout>
+        )
+    }
+
+    // Slow path: need to check if 2FA is required for this user
+    // This only runs on first load or after cookie expiry
+    const { headers } = await import('next/headers')
+    const heads = await headers()
+    const currentPath = heads.get('x-pathname') || ''
+    const isSecurityConfig = currentPath.includes('/settings/security') || currentPath.includes('/verify-2fa')
+
+    if (isSecurityConfig) {
+        // Allow access to security settings / verify pages without 2FA check
+        return (
+            <DashboardClientLayout isVerified={false}>
+                {children}
+            </DashboardClientLayout>
+        )
+    }
+
+    // Check profile + 2FA status in parallel (only when cookie is absent)
+    const [profileRes, securityResults] = await Promise.all([
         supabase.from('profiles').select('role').eq('id', user.id).single(),
-        supabase.from('security_settings').select('require_2fa').maybeSingle()
+        Promise.allSettled([
+            supabase.auth.mfa.listFactors(),
+            supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
+            supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
+        ])
     ])
 
     const profile = profileRes.data
-    const settings = settingsRes.data
-
-    // 2. Comprobar si tiene algún método de 2FA activo (Robusto con allSettled)
-    const securityResults = await Promise.allSettled([
-        supabase.auth.mfa.listFactors(),
-        supabase.from('user_2fa').select('enabled').eq('user_id', user.id).maybeSingle(),
-        supabase.from('webauthn_credentials').select('id').eq('user_id', user.id).limit(1)
-    ])
-
     const factorsRes = securityResults[0].status === 'fulfilled' ? securityResults[0].value : { data: { all: [] } }
     const twoFARes = securityResults[1].status === 'fulfilled' ? securityResults[1].value : { data: null }
     const webAuthnRes = securityResults[2].status === 'fulfilled' ? securityResults[2].value : { data: null }
@@ -42,21 +63,12 @@ export default async function DashboardLayout({
     const hasNativeMFA = factorsRes.data?.all.some(f => f.status === 'verified')
     const hasCustomTOTP = !!twoFARes.data?.enabled
     const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
-
     const hasAnyMFA = hasNativeMFA || hasCustomTOTP || hasWebAuthn
 
     const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
     const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
-    const isRequired = settings?.require_2fa || isSensitiveRole
 
-    // 🛡️ BLOQUEO TOTAL: Si tiene 2FA o es un ROL SENSIBLE, debe estar verificado.
-    // EXCEPCIÓN: Permitir acceso a la configuración de seguridad para que puedan activar el 2FA inicialmente
-    const { headers } = await import('next/headers')
-    const heads = await headers()
-    const currentPath = heads.get('x-pathname') || ''
-    const isSecurityConfig = currentPath.includes('/settings/security') || currentPath.includes('/verify-2fa')
-
-    if ((hasAnyMFA || isRequired) && !isVerified && !isSecurityConfig) {
+    if ((hasAnyMFA || isSensitiveRole) && !isVerified) {
         redirect('/verify-2fa')
     }
 
