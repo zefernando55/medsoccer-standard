@@ -294,7 +294,10 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
     }, [injury, treatments, sessions, externalLoad, phases, language, t, getTranslatedName, dailyRecovery])
 
     const handlePrint = () => {
-        window.print()
+        // Small delay for React to finalize the chart and UI state
+        setTimeout(() => {
+            window.print()
+        }, 500)
     }
 
     const getInjuryTypeColor = (type: string) => {
@@ -415,12 +418,16 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                     .recharts-wrapper,
                     .recharts-responsive-container {
                         max-width: 100% !important;
+                        min-height: 120px !important;
                         position: relative !important;
+                        visibility: visible !important;
+                        display: block !important;
                     }
                     
                     /* Force SVG paths visibility */
                     .recharts-pie-sector,
                     .recharts-sector,
+                    .recharts-pie,
                     path[class*="recharts"] {
                         display: block !important;
                         visibility: visible !important;
@@ -750,27 +757,28 @@ export default function InjuryReport({ injury, treatments, sessions, externalLoa
                             </div>
                             <div className="h-32 w-full mt-2">
                                 {stats.topZones.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <PieChart>
+                                    <div className="flex items-center justify-center h-full w-full">
+                                        <PieChart width={160} height={120}>
                                             <Pie
                                                 data={stats.topZones}
                                                 cx="50%"
-                                                cy="45%"
+                                                cy="50%"
                                                 innerRadius="40%"
                                                 outerRadius="80%"
                                                 paddingAngle={4}
                                                 dataKey="value"
                                                 label={({ name, percent }) => `${name.substring(0, 5)} ${(percent * 100).toFixed(0)}%`}
                                                 labelLine={false}
-                                                style={{ fontSize: '9px', fontWeight: 'bold' }}
+                                                style={{ fontSize: '8px', fontWeight: 'bold' }}
                                                 stroke="none"
+                                                isAnimationActive={false}
                                             >
                                                 {stats.topZones.map((_, index) => (
                                                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                                 ))}
                                             </Pie>
                                         </PieChart>
-                                    </ResponsiveContainer>
+                                    </div>
                                 ) : (
                                     <div className="flex items-center justify-center h-full text-slate-400 italic text-[10px]">Sin datos</div>
                                 )}

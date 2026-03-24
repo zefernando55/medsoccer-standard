@@ -113,7 +113,7 @@ export default function NewSessionClientShell() {
                         .is('actual_recovery_date', null)
                         .order('injury_date', { ascending: false }),
                     supabase.from('exercises')
-                        .select('id, name, type, category, photo_url, media_url, description')
+                        .select('id, name, type, subtype, photo_url, media_url, description')
                         .eq('organization_id', organizationId)
                         .order('name'),
                     supabase.from('staff')

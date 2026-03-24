@@ -85,7 +85,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
         })(),
 
         // 4. Exercises (Only needed for library search in preview/modals)
-        supabase.from('exercises').select('id, name, type, category, media_url').eq('organization_id', organizationId).order('name'),
+        supabase.from('exercises').select('id, name, type, subtype, photo_url, media_url').eq('organization_id', organizationId).order('name'),
 
         // 5. Staff
         supabase.from('staff').select('id, first_name, last_name, role').eq('organization_id', organizationId).eq('active', true).order('first_name'),
