@@ -43,7 +43,9 @@ export async function POST(request: NextRequest) {
         const opts: GenerateAuthenticationOptionsOpts = {
             rpID,
             timeout: 60000,
-            userVerification: 'preferred',
+            userVerification: 'preferred', // Restore 'preferred' for maximum compatibility with Autofill/Chrome
+            // Re-adding allowCredentials for compatibility with NON-resident keys.
+            // This fixes "The string did not match the expected pattern" errors on some devices.
             allowCredentials: credentials.map(cred => ({
                 id: cred.credential_id, // Already base64 string from DB
                 transports: ['internal', 'hybrid'] as AuthenticatorTransportFuture[],

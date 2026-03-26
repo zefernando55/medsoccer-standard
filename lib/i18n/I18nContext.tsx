@@ -67,7 +67,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 export function useI18n() {
     const context = useContext(I18nContext)
     if (context === undefined) {
-        throw new Error('useI18n must be used within an I18nProvider')
+        // Log warning in console and return fallback to prevent app crash in hydration/SSR quirks
+        console.warn('⚠️ useI18n used outside provider, returning fallback. This may happen during initial SSR/Hydration.')
+        return { 
+            language: 'es' as Locale, 
+            setLanguage: () => {}, 
+            t: (key: any) => key 
+        }
     }
     return context
 }

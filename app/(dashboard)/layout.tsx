@@ -56,6 +56,15 @@ export default async function DashboardLayout({
     ])
 
     const profile = profileRes.data
+    const profileError = profileRes.error
+    
+    // SECURITY FALLBACK: If profile lookup failed, block access by default.
+    // This prevents bypassing 2FA for sensitive accounts if there's a DB delay or issue.
+    if (!profile || profileError) {
+        console.error('🛡️ Layout Security: Profile lookup failed. Redirecting to verify as safety measure.', profileError)
+        redirect('/verify-2fa')
+    }
+
     const factorsRes = securityResults[0].status === 'fulfilled' ? securityResults[0].value : { data: { all: [] } }
     const twoFARes = securityResults[1].status === 'fulfilled' ? securityResults[1].value : { data: null }
     const webAuthnRes = securityResults[2].status === 'fulfilled' ? securityResults[2].value : { data: null }
@@ -66,9 +75,11 @@ export default async function DashboardLayout({
     const hasAnyMFA = hasNativeMFA || hasCustomTOTP || hasWebAuthn
 
     const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
-    const isSensitiveRole = sensitiveRoles.includes(profile?.role || '')
+    const isSensitiveRole = sensitiveRoles.includes(profile.role || '')
 
-    if ((hasAnyMFA || isSensitiveRole) && !isVerified) {
+    // If verified, proceed. If not, check if required.
+    if (!isVerified && (hasAnyMFA || isSensitiveRole)) {
+        console.log('🛡️ Layout Security: 2FA required for user. Redirecting...', { role: profile.role, hasMFA: hasAnyMFA })
         redirect('/verify-2fa')
     }
 

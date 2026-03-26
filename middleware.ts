@@ -55,18 +55,24 @@ export async function middleware(request: NextRequest) {
             return NextResponse.redirect(url)
         }
 
-        // 4. 2FA CHECK — Only enforce if cookie exists and is NOT valid.
-        // The heavy role/MFA check stays in the layout/verify page where it belongs.
-        // We only fast-block if we KNOW the user hasn't verified yet this session
-        // AND they're not already on the verify/security page.
-        const isVerifyPage = pathname.startsWith('/verify-2fa') || pathname.startsWith('/settings/security')
+        // 🛡️ REGLA DE ORO DE SEGURIDAD (MFA Enforcement)
+        // Redirigir a verificación si:
+        // 1. El usuario está autenticado.
+        // 2. No estamos ya en una página de seguridad/verificación.
+        // 3. No tiene la cookie '2fa_verified' válida.
+        const isVerifyPage = pathname.startsWith('/verify-2fa') || 
+                            pathname.startsWith('/settings/security') ||
+                            pathname.startsWith('/api/')
         if (!isVerifyPage) {
             const isVerified = request.cookies.get('2fa_verified')?.value === 'true'
-            // Only redirect if cookie explicitly says NOT verified (value present but false)
-            // If cookie is absent, let DashboardLayout handle the check
-            // This avoids blocking users who haven't had a chance to go through verify yet
-            const cookiePresent = request.cookies.has('2fa_verified')
-            if (cookiePresent && !isVerified) {
+            
+            // Check Supabase native MFA status (AAL)
+            // If the user already has AAL2 session, consider them verified as well.
+            const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+            const isAAL2 = mfaData?.currentLevel === 'aal2'
+
+            if (!isVerified && !isAAL2) {
+                console.log('🛡️ Middleware: Acceso denegado. Redirigiendo a verificación 2FA.')
                 const url = request.nextUrl.clone()
                 url.pathname = '/verify-2fa'
                 url.searchParams.set('next', pathname)
@@ -76,7 +82,16 @@ export async function middleware(request: NextRequest) {
     } else if (pathname === '/login' || pathname === '/register') {
         const { data: { user } } = await supabase.auth.getUser()
         if (user) {
-            return NextResponse.redirect(new URL('/', request.url))
+            // Already logged in, if also verified go home, if not verified redirect to verify-2fa
+            const isVerified = request.cookies.get('2fa_verified')?.value === 'true'
+            const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+            const isAAL2 = mfaData?.currentLevel === 'aal2'
+
+            if (isVerified || isAAL2) {
+                return NextResponse.redirect(new URL('/', request.url))
+            } else {
+                return NextResponse.redirect(new URL('/verify-2fa', request.url))
+            }
         }
     }
 

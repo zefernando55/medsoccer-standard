@@ -68,11 +68,9 @@ export default function Verify2FAPage() {
 
                 const profile = profileRes.data
                 const factors = factorsRes.data?.all || []
-                const hasNative = factors.some(f => f.status === 'verified')
-                const hasCustom = !!twoFARes.data?.enabled
-                const hasWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
-
-                const hasAnyMFA = hasNative || hasCustom || hasWebAuthn
+                const hasNativeWebAuthn = factors.some(f => f.factor_type === 'webauthn' && f.status === 'verified')
+                const hasCustomWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
+                const hasAnyMFA = factors.some(f => f.status === 'verified') || !!twoFARes.data?.enabled || hasCustomWebAuthn
 
                 // Definimos roles sensibles (Staff)
                 const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
@@ -92,7 +90,7 @@ export default function Verify2FAPage() {
                 } else {
                     console.log('🛡️ Verify2FA: Factores encontrados. Listo para verificación.')
                     setPageStatus('ready')
-                    if (window.PublicKeyCredential && (hasNative || hasWebAuthn)) {
+                    if (window.PublicKeyCredential && (hasNativeWebAuthn || hasCustomWebAuthn)) {
                         setHasPasskeys(true)
                     }
                 }

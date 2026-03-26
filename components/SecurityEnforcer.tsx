@@ -109,7 +109,10 @@ export default function SecurityEnforcer({
             }
         } catch (error) {
             console.error('❌ Error in SecurityEnforcer:', error)
-            setStatus('safe')
+            // SECURITY FALLBACK: If authentication or security check fails,
+            // we MUST lock the screen as a safety measure instead of letting the user in.
+            setStatus('locked')
+            setNeedsVerification(true)
         }
     }
 
