@@ -49,11 +49,11 @@ export default async function SessionDetailPage(props: any) {
         { data: linkedLoadRes }
     ] = await Promise.all([
         supabase.from('sessions').select('*').eq('id', id).eq('organization_id', organizationId).single(),
-        supabase.from('players').select('id, name, number, photo_url, status').eq('organization_id', organizationId).is('deleted_at', null).order('name'),
+        supabase.from('players').select('id, name, number, photo_url, status, position').eq('organization_id', organizationId).is('deleted_at', null).order('name'),
         supabase.from('injuries').select('*').eq('organization_id', organizationId).order('injury_date', { ascending: false }),
-        supabase.from('exercises').select('*').eq('organization_id', organizationId).order('name'),
-        supabase.from('staff').select('*').eq('organization_id', organizationId).eq('active', true).order('first_name'),
-        supabase.from('wellness_logs').select('*').eq('organization_id', organizationId).eq('log_date', new Date().toLocaleDateString('en-CA')),
+        supabase.from('exercises').select('id, name, type, subtype, photo_url, media_url, organization_id').eq('organization_id', organizationId).order('name'),
+        supabase.from('staff').select('id, first_name, last_name, email, role').eq('organization_id', organizationId).eq('active', true).order('first_name'),
+        supabase.from('wellness_logs').select('id, player_id, log_date, sleep_quality, stress_level, fatigue_level, pain_level, mood_level').eq('organization_id', organizationId).eq('log_date', new Date().toLocaleDateString('en-CA')),
         supabase.from('external_load').select('*').eq('session_id', id).order('start_time', { ascending: false }).limit(1)
     ])
 
@@ -80,13 +80,13 @@ export default async function SessionDetailPage(props: any) {
 
     return (
         <EditSessionClient
-            session={session}
-            players={players || []}
-            activeInjuries={activeInjuries || []}
-            exercises={exercises || []}
-            staff={staff || []}
-            externalLoad={externalLoad}
-            wellness={wellness || []}
+            session={JSON.parse(JSON.stringify(session))}
+            players={JSON.parse(JSON.stringify(players || []))}
+            activeInjuries={JSON.parse(JSON.stringify(activeInjuries || []))}
+            exercises={JSON.parse(JSON.stringify(exercises || []))}
+            staff={JSON.parse(JSON.stringify(staff || []))}
+            externalLoad={externalLoad ? JSON.parse(JSON.stringify(externalLoad)) : null}
+            wellness={JSON.parse(JSON.stringify(wellness || []))}
         />
     )
 }

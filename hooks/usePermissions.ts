@@ -77,7 +77,7 @@ export function usePermissions(): UsePermissionsReturn {
         }
 
         fetchUserRole()
-    }, [supabase])
+    }, [])
 
     return {
         role,
