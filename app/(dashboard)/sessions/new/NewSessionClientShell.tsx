@@ -62,6 +62,7 @@ export default function NewSessionClientShell() {
         const typeParam = searchParams.get('type')
         const playerId = searchParams.get('player_id')
         const injuryId = searchParams.get('injury_id')
+        const copyFromId = searchParams.get('copy_from')
 
         if (typeParam === 'readaptation') setType('readaptation')
         else if (typeParam === 'prevention') setType('prevention')
@@ -70,7 +71,31 @@ export default function NewSessionClientShell() {
         if (playerId || injuryId) {
             setInitialData({ player_id: playerId, injury_id: injuryId })
         }
-    }, [searchParams])
+
+        if (copyFromId) {
+            const fetchOriginalSession = async () => {
+                const { data: originalSession } = await supabase
+                    .from('sessions')
+                    .select('*')
+                    .eq('id', copyFromId)
+                    .single()
+
+                if (originalSession) {
+                    setType(originalSession.session_type)
+                    // Remove id, timestamps and performance ratings to make it a fresh copy
+                    const { id, created_at, updated_at, rpe, intensity, ...rest } = originalSession
+                    // We must ensure session_date is set to today for the copy
+                    setInitialData({
+                        ...rest,
+                        rpe: null,
+                        intensity: 'medium',
+                        session_date: new Date().toISOString().split('T')[0] // Default to today for copies
+                    })
+                }
+            }
+            fetchOriginalSession()
+        }
+    }, [searchParams, supabase])
 
     // ── Fetch data ONLY when user has selected a type ─────────────────────────
     // This way the page appears instantly and data loads in background
@@ -154,6 +179,18 @@ export default function NewSessionClientShell() {
 
     // ── Select type screen ────────────────────────────────────────────────────
     if (!type) {
+        // If we're copying from another session, show a spinner while we fetch its type
+        if (searchParams.get('copy_from')) {
+            return (
+                <div className="min-h-[80vh] flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                        <p className="text-muted-foreground font-medium animate-pulse italic">Preparando duplicado de sesión...</p>
+                    </div>
+                </div>
+            )
+        }
+
         return (
             <div className="min-h-[80vh] flex items-center justify-center p-4 animate-in fade-in duration-300">
                 <div className="w-full max-w-5xl">

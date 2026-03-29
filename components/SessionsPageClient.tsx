@@ -689,7 +689,7 @@ function SessionRow({ session, sessionNumber, t, language, onPreview, onDeleteRe
                 <div>
                     <h3 className="text-sm font-black uppercase tracking-tight">{session.player?.name || 'Player'}</h3>
                     <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] font-black text-muted-foreground opacity-50 uppercase">{new Date(session.session_date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
+                        <span className="text-[10px] font-black text-muted-foreground opacity-50 uppercase">{session.session_date ? new Date((session.session_date.substring(0, 10)) + 'T12:00:00').toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '-'}</span>
                         <span className="text-[10px] font-black px-2 py-0.5 bg-muted rounded-full uppercase opacity-60">Sess. {sessionNumber}</span>
                     </div>
                 </div>
