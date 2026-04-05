@@ -114,7 +114,7 @@ export default function LoginPage() {
                 console.log('🛡️ Login: Status de seguridad:', { hasAnyMFA, isSensitiveRole, role: userRole, profileFound: !!profile })
 
                 // EXCEPCIÓN PARA CI/QA
-                const isQAUser = email === 'qa.admin@atlantisfc.com'
+                const isQAUser = email === 'qa.admin@atlantisfc.com' || (process.env.NEXT_PUBLIC_TEST_ADMIN_EMAIL && email === process.env.NEXT_PUBLIC_TEST_ADMIN_EMAIL)
 
                 if ((hasAnyMFA || isSensitiveRole) && !isQAUser) {
                     if (!hasAnyMFA && isSensitiveRole) {

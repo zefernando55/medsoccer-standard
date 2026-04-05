@@ -8,10 +8,17 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "scheme": "medical-soccer-mobile",
+    "privacyPolicyUrl": "https://medsoccer-pro.vercel.app/privacy",
     "plugins": [
       "expo-router",
       "expo-web-browser",
-      "expo-updates"
+      "expo-updates",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite usar FaceID para iniciar sesión rápidamente."
+        }
+      ]
     ],
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -31,6 +38,13 @@
     "android": {
       "package": "com.medsoccer.playerapp",
       "versionCode": 2,
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
