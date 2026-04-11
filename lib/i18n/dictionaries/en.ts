@@ -85,6 +85,7 @@ export const en: Dictionary = {
         session_type: 'Session Type',
         linked_to: 'Linked to',
         load_short: 'Load',
+        load_more: 'Load more',
         dont_link: "Don't link",
         confirm_save_all: 'Confirm and Save All',
         continue: 'Continue',

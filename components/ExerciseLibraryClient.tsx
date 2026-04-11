@@ -14,16 +14,18 @@ import { useMethodology } from '@/hooks/useMethodology'
 interface ExerciseLibraryClientProps {
     exercises: any[]
     sessions: any[]
+    methodologyData?: any
 }
 
-export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseLibraryClientProps) {
+export default function ExerciseLibraryClient({ exercises, sessions, methodologyData }: ExerciseLibraryClientProps) {
     const { t } = useI18n()
-    const { exerciseTypes, getTranslatedName } = useMethodology()
+    const { exerciseTypes, getTranslatedName } = useMethodology(methodologyData)
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [editingExercise, setEditingExercise] = useState<any>(null)
     const [search, setSearch] = useState('')
     const [typeFilter, setTypeFilter] = useState('')
     const [materialFilter, setMaterialFilter] = useState('')
+    const [visibleCount, setVisibleCount] = useState(24)
 
     const { can } = usePermissions()
     const canCreate = can('exercises', 'create')
@@ -35,6 +37,11 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
     useEffect(() => {
         setMounted(true)
     }, [])
+
+    // Reset visible count when filters change
+    useEffect(() => {
+        setVisibleCount(24)
+    }, [search, typeFilter, materialFilter])
 
     // Body scroll lock
     useEffect(() => {
@@ -139,6 +146,10 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
 
         return matchesSearch && matchesType && matchesMaterial
     })
+
+    const exercisesToShow = useMemo(() => {
+        return filteredExercises.slice(0, visibleCount)
+    }, [filteredExercises, visibleCount])
 
     const handleDelete = async (id: string) => {
         if (!confirm(t('library.confirm_delete'))) return
@@ -415,7 +426,7 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
 
                 {/* Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {filteredExercises.map(ex => (
+                    {exercisesToShow.map(ex => (
                         <div key={ex.id} className="group bg-card rounded-2xl border border-border overflow-hidden transition-shadow duration-200 hover:shadow-md relative">
                             {/* Action Buttons (Hover) */}
                             <div className="absolute top-2 left-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
@@ -483,6 +494,19 @@ export default function ExerciseLibraryClient({ exercises, sessions }: ExerciseL
                         </div>
                     ))}
                 </div>
+
+                {/* Load More Button */}
+                {filteredExercises.length > visibleCount && (
+                    <div className="flex justify-center pt-8">
+                        <button
+                            onClick={() => setVisibleCount(prev => prev + 24)}
+                            className="bg-card hover:bg-muted text-foreground px-8 py-3 rounded-xl border border-border transition-all font-bold flex items-center gap-2 shadow-sm"
+                        >
+                            <Plus className="w-5 h-5" />
+                            {t('common.load_more') || 'Cargar más'}
+                        </button>
+                    </div>
+                )}
 
                 {
                     filteredExercises.length === 0 && (

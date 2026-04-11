@@ -15,8 +15,6 @@ import Image from 'next/image'
 import SessionReport from './SessionReport'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
 import ExerciseImage from './ExerciseImage'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useMethodology } from '@/hooks/useMethodology'
@@ -393,62 +391,12 @@ export default function ReadaptationSessionForm({
         }
     }
 
-    const handleDownloadPDF = async () => {
-        const element = document.getElementById('session-report-print');
-        if (!element) return;
-        try {
-            const canvas = await html2canvas(element, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                onclone: (clonedDoc) => {
-                    // Inject Global CSS Variable Overrides to prevent "oklch" errors
-                    const style = clonedDoc.createElement('style');
-                    style.innerHTML = `
-                        :root {
-                            --background: #ffffff !important;
-                            --foreground: #000000 !important;
-                            --card: #ffffff !important;
-                            --card-foreground: #000000 !important;
-                            --popover: #ffffff !important;
-                            --popover-foreground: #000000 !important;
-                            --primary: #0f172a !important;
-                            --primary-foreground: #ffffff !important;
-                            --secondary: #f1f5f9 !important;
-                            --secondary-foreground: #0f172a !important;
-                            --muted: #f1f5f9 !important;
-                            --muted-foreground: #64748b !important;
-                            --accent: #f1f5f9 !important;
-                            --accent-foreground: #0f172a !important;
-                            --destructive: #ef4444 !important;
-                            --destructive-foreground: #ffffff !important;
-                            --border: #e2e8f0 !important;
-                            --input: #e2e8f0 !important;
-                            --ring: #94a3b8 !important;
-                            --radius: 0.5rem !important;
-                        }
-                        * {
-                            color-scheme: light !important; 
-                        }
-                    `;
-                    clonedDoc.head.appendChild(style);
-
-                    const el = clonedDoc.getElementById('session-report-print');
-                    if (el) {
-                        el.style.display = 'block';
-                        el.style.width = '210mm';
-                        el.style.height = '297mm';
-                        el.style.padding = '12mm'; // Return to standard 12mm margins as previous design
-                        el.style.margin = '0';
-                        el.style.overflow = 'hidden';
-                    }
-                }
-            });
-            const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF('p', 'mm', 'a4');
-            pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
-            pdf.save(`Sesion_${formData.session_number || 1}_${selectedPlayer?.name || 'Reporte'}.pdf`);
-        } catch (error) { console.error(error); }
+    const handlePrintReport = () => {
+        // Seguimos la estrategia del Reporte de Lesión (Standard de Oro):
+        // Usamos la impresión nativa del navegador que es 100% compatible con CSS moderno.
+        setTimeout(() => {
+            window.print();
+        }, 500);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -1330,19 +1278,11 @@ export default function ReadaptationSessionForm({
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => window.print()}
-                                    className="flex items-center gap-2 px-8 py-3 bg-primary hover:bg-primary text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-blue-900/40"
+                                    onClick={handlePrintReport}
+                                    className="flex items-center gap-2 px-8 py-3 bg-primary hover:bg-primary/90 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-blue-500/20"
                                 >
                                     <Printer className="w-4 h-4" />
-                                    Imprimir
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleDownloadPDF}
-                                    className="flex items-center gap-2 px-8 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-black/20"
-                                >
-                                    <FileText className="w-4 h-4" />
-                                    Descargar PDF
+                                    {t('common.print')}
                                 </button>
                             </div>
                         </div>
@@ -1351,6 +1291,21 @@ export default function ReadaptationSessionForm({
                         <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center pb-12">
                             <div className="shadow-[0_0_100px_rgba(0,0,0,0.5)]">
                                 <SessionReport
+                                    type="readaptation"
+                                    session={formData}
+                                    player={selectedPlayer}
+                                    injury={selectedInjury}
+                                    staff={staff.find(s => s.id === formData.staff_id)}
+                                    externalLoad={externalLoad}
+                                    gymExercises={gymExercises}
+                                    fieldExercises={fieldExercises}
+                                    library={localLibrary}
+                                    clubSettings={organization}
+                                    gpsMaxValues={gpsMaxValues}
+                                />
+                                {/* Hidden portal for reliable printing */}
+                                <SessionReport
+                                    forPrint
                                     type="readaptation"
                                     session={formData}
                                     player={selectedPlayer}

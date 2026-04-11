@@ -8,8 +8,6 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import SessionReport from './SessionReport'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 
 // Dynamic imports for heavy forms — loaded on demand, not on page load
 const ReadaptationSessionForm = dynamic(() => import('@/components/ReadaptationSessionForm'), {

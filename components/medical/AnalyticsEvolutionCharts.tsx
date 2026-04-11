@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useMemo, useRef, useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
     LineChart,
     Line,
@@ -12,9 +13,7 @@ import {
     Legend,
     ReferenceArea
 } from 'recharts'
-import { AlertCircle, TrendingUp, Info, Download, Loader2 } from 'lucide-react'
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
+import { AlertCircle, TrendingUp, Info, Printer, Loader2 } from 'lucide-react'
 
 interface Parameter {
     id: string
@@ -41,6 +40,11 @@ interface Props {
 export default function AnalyticsEvolutionCharts({ records, parameters, playerName }: Props) {
     const chartsRef = useRef<HTMLDivElement>(null)
     const [isGenerating, setIsGenerating] = useState(false)
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     // 1. Identificar parámetros con alertas (valores fuera de rango verde en el último registro)
     const latestRecord = useMemo(() => {
@@ -73,56 +77,13 @@ export default function AnalyticsEvolutionCharts({ records, parameters, playerNa
             }))
     }, [records])
 
-    const downloadPDF = async () => {
-        if (!chartsRef.current) return
-        setIsGenerating(true)
-
-        try {
-            const canvas = await html2canvas(chartsRef.current, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                logging: false
-            })
-
-            const imgData = canvas.toDataURL('image/png')
-            const pdf = new jsPDF({
-                orientation: 'landscape',
-                unit: 'mm',
-                format: 'a4'
-            })
-
-            const imgWidth = 280
-            const imgHeight = (canvas.height * imgWidth) / canvas.width
-
-            // Header
-            pdf.setFillColor(99, 102, 241) // Indigo 500
-            pdf.rect(0, 0, 300, 40, 'F')
-            pdf.setTextColor(255, 255, 255)
-            pdf.setFontSize(24)
-            pdf.setFont('helvetica', 'bold')
-            pdf.text('INFORME DE EVOLUCIÓN BIOMÉDICA', 15, 25)
-
-            pdf.setFontSize(10)
-            pdf.text(`JUGADOR: ${playerName?.toUpperCase() || 'EQUIPO GENERAL'}`, 15, 33)
-            pdf.text(`FECHA DE EMISIÓN: ${new Date().toLocaleDateString('es-ES')}`, 240, 33)
-
-            // Content
-            pdf.addImage(imgData, 'PNG', 10, 50, imgWidth, imgHeight)
-
-            // Footer
-            pdf.setTextColor(150, 150, 150)
-            pdf.setFontSize(8)
-            pdf.text('Medsoccer Pro Performance - Sistema de Análisis de Analíticas Dinámicas', 15, 195)
-
-            pdf.save(`informe_evolucion_${playerName || 'analiticas'}_${new Date().toISOString().split('T')[0]}.pdf`)
-        } catch (error) {
-            console.error('Error generating PDF:', error)
-            alert('Error al generar el informe PDF')
-        } finally {
-            setIsGenerating(false)
-        }
-    }
+    const handlePrint = () => {
+        // Implementamos la estrategia del Reporte de Lesión: Impresión nativa.
+        // Esto garantiza que los gráficos de Recharts (SVG) se impriman con máxima calidad.
+        setTimeout(() => {
+            window.print();
+        }, 500);
+    };
 
     if (records.length < 2) {
         return (
@@ -148,20 +109,15 @@ export default function AnalyticsEvolutionCharts({ records, parameters, playerNa
                     <h3 className="font-black text-slate-800 uppercase tracking-tight">Análisis de Tendencias</h3>
                 </div>
                 <button
-                    onClick={downloadPDF}
-                    disabled={isGenerating}
-                    className="flex items-center gap-2 h-10 px-5 bg-white border border-slate-200 text-slate-600 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm disabled:opacity-50"
+                    onClick={handlePrint}
+                    className="flex items-center gap-2 h-10 px-5 bg-indigo-600 border border-indigo-700 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200"
                 >
-                    {isGenerating ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                        <Download className="w-3.5 h-3.5" />
-                    )}
-                    {isGenerating ? 'Generando...' : 'Descargar Informe PDF'}
+                    <Printer className="w-3.5 h-3.5" />
+                    Imprimir Informe de Evolución
                 </button>
             </div>
 
-            <div ref={chartsRef} className="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-white p-4 rounded-[2.5rem]">
+            <div id="analytics-charts-print" ref={chartsRef} className="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-white p-4 rounded-[2.5rem]">
                 {paramsToShow.map(param => (
                     <div key={param.id} className="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-xl shadow-slate-200/50 flex flex-col h-[400px]">
                         <div className="flex items-center justify-between mb-6">
@@ -248,6 +204,66 @@ export default function AnalyticsEvolutionCharts({ records, parameters, playerNa
                     </div>
                 ))}
             </div>
+            {/* Hidden portal for reliable printing */}
+            {mounted && createPortal(
+                <div id="analytics-charts-print" className="printing-portal-root">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-white p-4">
+                        {paramsToShow.map(param => (
+                            <div key={`print-${param.id}`} className="bg-white p-8 border border-slate-100 flex flex-col h-[400px]">
+                                <h4 className="font-black text-lg text-slate-800 uppercase tracking-tight">{param.name}</h4>
+                                <div className="flex-1 w-full min-h-0">
+                                    <ResponsiveContainer width="100%" height="300">
+                                        <LineChart data={chartData}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                            <XAxis dataKey="date" />
+                                            <YAxis />
+                                            <Line type="monotone" dataKey={param.id} stroke="#6366f1" strokeWidth={4} dot={false} />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            <style jsx global>{`
+                @media print {
+                    @page { 
+                        size: landscape; 
+                        margin: 10mm;
+                    }
+                    
+                    /* Hide everything except our portal */
+                    body > *:not(.printing-portal-root) {
+                        display: none !important;
+                    }
+
+                    .printing-portal-root {
+                        display: block !important;
+                        position: absolute !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        width: 100% !important;
+                        background: white !important;
+                        z-index: 999999 !important;
+                    }
+
+                    .recharts-wrapper,
+                    .recharts-responsive-container {
+                        width: 100% !important;
+                        height: 300px !important;
+                        display: block !important;
+                    }
+                }
+
+                @media screen {
+                    .printing-portal-root {
+                        display: none !important;
+                    }
+                }
+            `}</style>
         </div>
     )
 }

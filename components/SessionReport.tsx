@@ -1,6 +1,7 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
     Activity,
     Zap,
@@ -43,6 +44,7 @@ interface Exercise {
 import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface SessionReportProps {
+    forPrint?: boolean
     type: 'readaptation' | 'prevention'
     session: any
     player: any
@@ -57,22 +59,30 @@ interface SessionReportProps {
     clubSettings?: { name?: string, logo_url?: string | null, logo?: string | null }
 }
 
-export default function SessionReport({
-    type,
-    session,
-    player,
-    players = [],
-    injury,
-    staff,
-    externalLoad,
-    gpsMaxValues = { match: {} },
-    gymExercises,
-    fieldExercises,
-    library = [],
-    clubSettings = { name: '', logo: null }
+export default function SessionReport({ 
+    type, 
+    session, 
+    player, 
+    players = [], 
+    injury, 
+    staff, 
+    library = [], 
+    clubSettings = { name: '', logo: null }, 
+    gymExercises = [], 
+    fieldExercises = [], 
+    externalLoad, 
+    gpsMaxValues = { match: {} }, 
+    forPrint = false 
 }: SessionReportProps) {
     const { t } = useI18n()
     const { phases, getTranslatedName: translatePhase } = useMethodology()
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    if (forPrint && !mounted) return null
 
     // Helper: Find Image
     const findImage = (name: string) => {
@@ -206,8 +216,11 @@ export default function SessionReport({
         ? staff.find((s: any) => s.id === session.staff_id)
         : (staff?.id === session.staff_id ? staff : null)
 
-    return (
-        <div id="session-report-print" className="w-[210mm] h-[297mm] bg-white text-slate-900 p-[10mm] pb-[15mm] relative shadow-none mx-auto overflow-hidden box-border font-sans flex flex-col gap-2">
+    const content = (
+        <div 
+            id={forPrint ? "session-report-print" : undefined} 
+            className={`${forPrint ? 'printing-portal' : ''} w-[210mm] h-[297mm] bg-white text-slate-900 p-[10mm] pb-[15mm] relative shadow-none mx-auto overflow-hidden box-border font-sans flex flex-col gap-2`}
+        >
 
             {/* Branding Header (App Logo + Team) */}
             <div className="flex justify-between items-center mb-1 border-b border-slate-100 pb-2">
@@ -472,18 +485,18 @@ export default function SessionReport({
                     <div className="h-px flex-1 bg-slate-100"></div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2">
-                    {allExercises.slice(0, 16).map((ex, i) => {
+                <div className="grid grid-cols-3 gap-2">
+                    {allExercises.slice(0, 12).map((ex, i) => {
                         const img = findImage(ex.name)
                         const styleClass = getPartStyle(ex.session_part)
 
                         return (
-                            <div key={i} className="flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden h-[105px] shadow-sm">
+                            <div key={i} className="flex flex-col bg-white border border-slate-200 rounded-xl overflow-hidden h-[140px] shadow-sm">
                                 <div className={`text-[6px] px-1.5 py-0.5 font-black uppercase text-center border-b border-black/5 truncate leading-none ${styleClass}`}>
                                     {t(`session_form.parts.${ex.session_part}` as any) || ex.session_part || 'Principal'}
                                 </div>
                                 <div className="flex-1 bg-slate-50 relative overflow-hidden flex items-center justify-center p-1">
-                                    <ExerciseImage src={img} name={ex.name} />
+                                    <ExerciseImage src={img} name={ex.name} isPrint={forPrint} />
                                 </div>
                                 <div className="p-1.5 bg-white border-t border-slate-100">
                                     <p className="text-[7px] font-black text-slate-800 leading-none uppercase truncate mb-1">{ex.name}</p>
@@ -614,57 +627,68 @@ export default function SessionReport({
                 </div>
             )}
 
+            {/* Print Styles */}
             <style jsx global>{`
                 @media print {
                     @page { 
                         margin: 0; 
                         size: A4 portrait; 
                     }
-                    /* Reset base */
+                    
                     html, body {
                         margin: 0 !important;
                         padding: 0 !important;
-                        height: 297mm !important;
-                        width: 210mm !important;
-                        overflow: hidden !important;
                         background: white !important;
-                        visibility: hidden !important;
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
                     }
-                    
-                    /* Asegurar que el reporte y sus hijos sean los únicos visibles */
-                    #session-report-print, 
-                    #session-report-print * {
-                        visibility: visible !important;
-                    }
 
-                    /* Posicionar el reporte exactamente al inicio del documento */
-                    #session-report-print {
-                        display: flex !important;
-                        flex-direction: column !important;
-                        position: fixed !important;
-                        left: 0 !important;
-                        top: 0 !important;
-                        width: 210mm !important;
-                        height: 297mm !important;
-                        padding: 15mm !important;
-                        margin: 0 !important;
-                        z-index: 999999 !important;
-                        background: white !important;
-                        transform: none !important;
-                        box-sizing: border-box !important;
-                    }
-
-                    /* Ocultar elementos de UI que puedan interferir incluso si están ocultos por visibilidad */
-                    aside, nav, header, footer, button, .no-print, [role="dialog"] {
+                    /* IRONCLAD: Hide everything except our printing portal */
+                    body > *:not(.printing-portal-root) {
                         display: none !important;
                     }
 
-                    /* Forzar renderizado de iconos */
+                    .printing-portal-root {
+                        display: block !important;
+                        visibility: visible !important;
+                        position: absolute !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        width: 210mm !important;
+                        z-index: 999999 !important;
+                    }
+
+                    .printing-portal {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        width: 210mm !important;
+                        height: 297mm !important;
+                        margin: 0 !important;
+                        padding: 10mm !important;
+                    }
+
                     .lucide { display: inline-block !important; }
+                    .no-print { display: none !important; }
+                }
+
+                /* UI Styling for non-print */
+                @media screen {
+                    .printing-portal-root {
+                        display: none !important;
+                    }
                 }
             `}</style>
         </div>
-    )
+    );
+
+    if (forPrint) {
+        return createPortal(
+            <div className="printing-portal-root">
+                {content}
+            </div>,
+            document.body
+        );
+    }
+
+    return content;
 }

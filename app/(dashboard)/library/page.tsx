@@ -13,7 +13,6 @@ export default async function LibraryPage() {
         redirect('/login')
     }
 
-    // Get user profile and organization
     const { data: profile } = await supabase
         .from('profiles')
         .select('role, current_organization_id')
@@ -32,22 +31,44 @@ export default async function LibraryPage() {
         return <div className="p-8 text-center text-muted-foreground">No hay organización vinculada a este perfil.</div>
     }
 
-    const { data: exercises } = await supabase
-        .from('exercises')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .order('name')
+    // 2. Parallelize ALL remaining fetches
+    const [exercisesRes, sessionsRes, methodologyPhasesRes, methodologyTypesRes] = await Promise.all([
+        supabase
+            .from('exercises')
+            .select('id, name, type, subtype, material, description, photo_url, media_url')
+            .eq('organization_id', organizationId)
+            .order('name'),
+        supabase
+            .from('sessions')
+            .select('exercises')
+            .eq('organization_id', organizationId)
+            .order('created_at', { ascending: false })
+            .limit(100),
+        supabase
+            .from('methodology_phases')
+            .select('*')
+            .or(`organization_id.eq.${organizationId},organization_id.is.null`)
+            .order('sort_order'),
+        supabase
+            .from('methodology_exercise_types')
+            .select('*')
+            .or(`organization_id.eq.${organizationId},organization_id.is.null`)
+            .order('sort_order')
+    ])
 
-    // Fetch sessions to calculate exercise usage
-    const { data: sessions } = await supabase
-        .from('sessions')
-        .select('exercises')
-        .eq('organization_id', organizationId)
+    const exercises = exercisesRes.data || []
+    const sessions = sessionsRes.data || []
+    const methodologyData = {
+        phases: methodologyPhasesRes.data || [],
+        exerciseTypes: methodologyTypesRes.data || [],
+        treatments: [] // Not needed for library but for type safety if used
+    }
 
     return (
         <ExerciseLibraryClient
-            exercises={exercises || []}
-            sessions={sessions || []}
+            exercises={exercises}
+            sessions={sessions}
+            methodologyData={methodologyData}
         />
     )
 }

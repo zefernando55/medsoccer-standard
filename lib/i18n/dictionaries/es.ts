@@ -83,6 +83,7 @@ export const es = {
         session_type: 'Tipo de Sesión',
         linked_to: 'Vinculado a',
         load_short: 'Cargar',
+        load_more: 'Cargar más',
         dont_link: 'No vincular',
         confirm_save_all: 'Confirmar y Guardar Todo',
         continue: 'Continuar',

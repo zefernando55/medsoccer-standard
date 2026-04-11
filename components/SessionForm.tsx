@@ -14,8 +14,6 @@ import Image from 'next/image'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useTeamSelection } from '@/hooks/useTeamSelection'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 import SessionReport from './SessionReport'
 import ExerciseImage from './ExerciseImage'
 import ImageUploader from '@/components/shared/ImageUploader'
@@ -168,58 +166,13 @@ export default function SessionForm({
         router.push(`/sessions/new?copy_from=${initialData.id}`)
     }
 
-    const handleDownloadPDF = async () => {
-        const input = document.getElementById('session-report-print')
-        if (!input) return
-
-        try {
-            const canvas = await html2canvas(input, {
-                scale: 2,
-                useCORS: true,
-                logging: false,
-                backgroundColor: '#ffffff',
-                onclone: (clonedDoc) => {
-                    const style = clonedDoc.createElement('style');
-                    style.innerHTML = `
-                        :root {
-                            --background: #ffffff !important;
-                            --foreground: #000000 !important;
-                            --card: #ffffff !important;
-                            --card-foreground: #000000 !important;
-                            --popover: #ffffff !important;
-                            --popover-foreground: #000000 !important;
-                            --primary: #0f172a !important;
-                            --primary-foreground: #ffffff !important;
-                            --secondary: #f1f5f9 !important;
-                            --secondary-foreground: #0f172a !important;
-                            --muted: #f1f5f9 !important;
-                            --muted-foreground: #64748b !important;
-                            --accent: #f1f5f9 !important;
-                            --accent-foreground: #0f172a !important;
-                            --destructive: #ef4444 !important;
-                            --destructive-foreground: #ffffff !important;
-                            --border: #e2e8f0 !important;
-                            --input: #e2e8f0 !important;
-                            --ring: #94a3b8 !important;
-                            --radius: 0.5rem !important;
-                        }
-                        * {
-                            color-scheme: light !important; 
-                        }
-                    `;
-                    clonedDoc.head.appendChild(style);
-                }
-            })
-            const imgData = canvas.toDataURL('image/png')
-            const pdf = new jsPDF('p', 'mm', 'a4')
-            const pdfWidth = pdf.internal.pageSize.getWidth()
-            const pdfHeight = (canvas.height * pdfWidth) / canvas.width
-            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
-            pdf.save(`Sesion_${formData.session_date}_${playerSearch || 'Report'}.pdf`)
-        } catch (error) {
-            console.error('Error generating PDF:', error)
-        }
-    }
+    const handlePrintReport = () => {
+        // Seguimos la estrategia del Reporte de Lesión (Standard de Oro):
+        // Usamos la impresión nativa del navegador que es 100% compatible con CSS moderno.
+        setTimeout(() => {
+            window.print();
+        }, 500);
+    };
 
     const handlePrint = () => {
         window.print()
@@ -1767,11 +1720,11 @@ export default function SessionForm({
                             <div className="bg-white/90 backdrop-blur shadow-2xl rounded-2xl p-2 flex gap-2 border border-slate-200">
                                 <button
                                     type="button"
-                                    onClick={handleDownloadPDF}
-                                    className="flex items-center gap-2 px-8 py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-black/20"
+                                    onClick={handlePrintReport}
+                                    className="flex items-center gap-2 px-8 py-3 bg-primary hover:bg-primary/90 text-white rounded-2xl transition-all text-sm font-bold shadow-lg shadow-blue-500/20"
                                 >
-                                    <FileText className="w-4 h-4" />
-                                    {t('common.download_pdf') || 'Descargar PDF'}
+                                    <Printer className="w-4 h-4" />
+                                    {t('common.print')}
                                 </button>
                             </div>
                         </div>
@@ -1780,6 +1733,25 @@ export default function SessionForm({
                         <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center pb-12">
                             <div className="shadow-[0_0_100px_rgba(0,0,0,0.5)] scale-[0.8] origin-top md:scale-100">
                                 <SessionReport
+                                    type={type}
+                                    session={{
+                                        ...formData,
+                                        player_id: type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]
+                                    }}
+                                    player={players.find(p => p.id === (type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]))}
+                                    players={players.filter(p => selectedPlayerIds.includes(p.id))}
+                                    injury={null}
+                                    staff={staff.find(s => s.id === formData.staff_id)}
+                                    gymExercises={gymExercises}
+                                    fieldExercises={fieldExercises}
+                                    library={localLibrary}
+                                    clubSettings={organization}
+                                    externalLoad={externalLoad}
+                                    gpsMaxValues={gpsMaxValues}
+                                />
+                                {/* Hidden portal for reliable printing */}
+                                <SessionReport
+                                    forPrint
                                     type={type}
                                     session={{
                                         ...formData,

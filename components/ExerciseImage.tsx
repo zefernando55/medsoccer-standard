@@ -7,9 +7,10 @@ interface ExerciseImageProps {
     src: string | null
     name: string
     className?: string
+    isPrint?: boolean
 }
 
-export default function ExerciseImage({ src, name, className = "w-full h-full object-cover" }: ExerciseImageProps) {
+export default function ExerciseImage({ src, name, className = "w-full h-full object-cover", isPrint = false }: ExerciseImageProps) {
     const [hasError, setHasError] = React.useState(false)
 
     if (!src || hasError) {
@@ -26,6 +27,7 @@ export default function ExerciseImage({ src, name, className = "w-full h-full ob
             className={className}
             alt={name}
             onError={() => setHasError(true)}
+            loading={isPrint ? "eager" : "lazy"}
         />
     )
 }

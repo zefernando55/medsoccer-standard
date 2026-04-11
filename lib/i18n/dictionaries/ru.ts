@@ -85,6 +85,7 @@ export const ru: Dictionary = {
         session_type: 'Тип Сеанса',
         linked_to: 'Связано с',
         load_short: 'Загрузить',
+        load_more: 'Загрузить еще',
         dont_link: 'Не связывать',
         confirm_save_all: 'Подтвердить и Сохранить Все',
         continue: 'Продолжить',
