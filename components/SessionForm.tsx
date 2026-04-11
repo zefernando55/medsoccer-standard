@@ -85,6 +85,7 @@ export default function SessionForm({
     const [playerSearch, setPlayerSearch] = useState('')
     const [playersRpeLogs, setPlayersRpeLogs] = useState<any[]>([])
     const [gpsMaxValues, setGpsMaxValues] = useState<any>({ match: {} })
+    const [isPreparingPrint, setIsPreparingPrint] = useState(false)
 
     // Recurrence / Scheduling State
     const [isScheduling, setIsScheduling] = useState(false)
@@ -168,11 +169,13 @@ export default function SessionForm({
 
     const handlePrintReport = () => {
         // Seguimos la estrategia del Reporte de Lesión (Standard de Oro):
-        // Usamos la impresión nativa del navegador que es 100% compatible con CSS moderno.
+        setIsPreparingPrint(true)
         setTimeout(() => {
-            window.print();
-        }, 500);
-    };
+            window.print()
+            // Damos tiempo a la impresora a capturar el contenido antes de desmontar el portal
+            setTimeout(() => setIsPreparingPrint(false), 2000)
+        }, 800)
+    }
 
     const handlePrint = () => {
         window.print()
@@ -1749,25 +1752,27 @@ export default function SessionForm({
                                     externalLoad={externalLoad}
                                     gpsMaxValues={gpsMaxValues}
                                 />
-                                {/* Hidden portal for reliable printing */}
-                                <SessionReport
-                                    forPrint
-                                    type={type}
-                                    session={{
-                                        ...formData,
-                                        player_id: type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]
-                                    }}
-                                    player={players.find(p => p.id === (type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]))}
-                                    players={players.filter(p => selectedPlayerIds.includes(p.id))}
-                                    injury={null}
-                                    staff={staff.find(s => s.id === formData.staff_id)}
-                                    gymExercises={gymExercises}
-                                    fieldExercises={fieldExercises}
-                                    library={localLibrary}
-                                    clubSettings={organization}
-                                    externalLoad={externalLoad}
-                                    gpsMaxValues={gpsMaxValues}
-                                />
+                                {/* Hidden portal for reliable printing - Mounted only when needed */}
+                                {isPreparingPrint && (
+                                    <SessionReport
+                                        forPrint
+                                        type={type}
+                                        session={{
+                                            ...formData,
+                                            player_id: type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]
+                                        }}
+                                        player={players.find(p => p.id === (type === 'readaptation' ? selectedPlayerId : selectedPlayerIds[0]))}
+                                        players={players.filter(p => selectedPlayerIds.includes(p.id))}
+                                        injury={null}
+                                        staff={staff.find(s => s.id === formData.staff_id)}
+                                        gymExercises={gymExercises}
+                                        fieldExercises={fieldExercises}
+                                        library={localLibrary}
+                                        clubSettings={organization}
+                                        externalLoad={externalLoad}
+                                        gpsMaxValues={gpsMaxValues}
+                                    />
+                                )}
                             </div>
                         </div>
                     </div>

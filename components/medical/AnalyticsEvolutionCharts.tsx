@@ -39,6 +39,7 @@ interface Props {
 
 export default function AnalyticsEvolutionCharts({ records, parameters, playerName }: Props) {
     const chartsRef = useRef<HTMLDivElement>(null)
+    const [isPreparingPrint, setIsPreparingPrint] = useState(false)
     const [isGenerating, setIsGenerating] = useState(false)
     const [mounted, setMounted] = useState(false)
 
@@ -78,12 +79,12 @@ export default function AnalyticsEvolutionCharts({ records, parameters, playerNa
     }, [records])
 
     const handlePrint = () => {
-        // Implementamos la estrategia del Reporte de Lesión: Impresión nativa.
-        // Esto garantiza que los gráficos de Recharts (SVG) se impriman con máxima calidad.
+        setIsPreparingPrint(true)
         setTimeout(() => {
-            window.print();
-        }, 500);
-    };
+            window.print()
+            setTimeout(() => setIsPreparingPrint(false), 2000)
+        }, 800)
+    }
 
     if (records.length < 2) {
         return (
@@ -204,8 +205,8 @@ export default function AnalyticsEvolutionCharts({ records, parameters, playerNa
                     </div>
                 ))}
             </div>
-            {/* Hidden portal for reliable printing */}
-            {mounted && createPortal(
+            {/* Hidden portal for reliable printing - Mounted only when needed */}
+            {mounted && isPreparingPrint && createPortal(
                 <div id="analytics-charts-print" className="printing-portal-root">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-white p-4">
                         {paramsToShow.map(param => (

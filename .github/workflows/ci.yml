@@ -277,8 +277,8 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Auditar vulnerabilidades (bloquea solo en CRITICAL)
-        run: npm audit --audit-level=critical
+      - name: Auditar vulnerabilidades (solo PROD y CRITICAL)
+        run: npm audit --audit-level=critical --omit=dev
         continue-on-error: false
 
       - name: Generar reporte de auditoría

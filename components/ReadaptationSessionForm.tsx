@@ -82,6 +82,7 @@ export default function ReadaptationSessionForm({
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const [isNewExerciseModalOpen, setIsNewExerciseModalOpen] = useState(false)
     const [showReportPreview, setShowReportPreview] = useState(false)
+    const [isPreparingPrint, setIsPreparingPrint] = useState(false)
     const [localLibrary, setLocalLibrary] = useState(libraryExercises) // Local Copy for immediate updates
     const { organization, loading: orgLoading } = useCurrentOrganization()
     const router = useRouter()
@@ -392,12 +393,13 @@ export default function ReadaptationSessionForm({
     }
 
     const handlePrintReport = () => {
-        // Seguimos la estrategia del Reporte de Lesión (Standard de Oro):
-        // Usamos la impresión nativa del navegador que es 100% compatible con CSS moderno.
+        setIsPreparingPrint(true)
         setTimeout(() => {
-            window.print();
-        }, 500);
-    };
+            window.print()
+            // Damos tiempo a la impresora a capturar el contenido antes de desmontar el portal
+            setTimeout(() => setIsPreparingPrint(false), 2000)
+        }, 800)
+    }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -1303,21 +1305,23 @@ export default function ReadaptationSessionForm({
                                     clubSettings={organization}
                                     gpsMaxValues={gpsMaxValues}
                                 />
-                                {/* Hidden portal for reliable printing */}
-                                <SessionReport
-                                    forPrint
-                                    type="readaptation"
-                                    session={formData}
-                                    player={selectedPlayer}
-                                    injury={selectedInjury}
-                                    staff={staff.find(s => s.id === formData.staff_id)}
-                                    externalLoad={externalLoad}
-                                    gymExercises={gymExercises}
-                                    fieldExercises={fieldExercises}
-                                    library={localLibrary}
-                                    clubSettings={organization}
-                                    gpsMaxValues={gpsMaxValues}
-                                />
+                                {/* Hidden portal for reliable printing - Mounted only when needed */}
+                                {isPreparingPrint && (
+                                    <SessionReport
+                                        forPrint
+                                        type="readaptation"
+                                        session={formData}
+                                        player={selectedPlayer}
+                                        injury={selectedInjury}
+                                        staff={staff.find(s => s.id === formData.staff_id)}
+                                        externalLoad={externalLoad}
+                                        gymExercises={gymExercises}
+                                        fieldExercises={fieldExercises}
+                                        library={localLibrary}
+                                        clubSettings={organization}
+                                        gpsMaxValues={gpsMaxValues}
+                                    />
+                                )}
                             </div>
                         </div>
                     </div>
