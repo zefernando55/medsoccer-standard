@@ -213,7 +213,7 @@ export default function AnalyticsEvolutionCharts({ records, parameters, playerNa
                             <div key={`print-${param.id}`} className="bg-white p-8 border border-slate-100 flex flex-col h-[400px]">
                                 <h4 className="font-black text-lg text-slate-800 uppercase tracking-tight">{param.name}</h4>
                                 <div className="flex-1 w-full min-h-0">
-                                    <ResponsiveContainer width="100%" height="300">
+                                    <ResponsiveContainer width="100%" height={300}>
                                         <LineChart data={chartData}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                                             <XAxis dataKey="date" />
