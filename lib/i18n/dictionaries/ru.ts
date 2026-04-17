@@ -614,8 +614,12 @@ export const ru: Dictionary = {
                 item_name: 'Название',
                 item_type: 'Тип',
                 item_photo: 'Фото (URL)',
-                save_item: 'Сохранить в каталоге'
+                save_item: 'Сохранить в каталоге',
+                delete_confirm: 'Вы уверены, что хотите удалить эту добавку из каталога?',
+                edit_title: 'Изменить добавку в каталоге',
+                add_title: 'Добавить в каталог'
             },
+            delete_confirm: 'Вы уверены, что хотите удалить это предписание?',
             form: {
                 players_label: 'Игроки (выберите одного или нескольких)',
                 days_label: 'Дни недели',

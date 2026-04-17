@@ -617,8 +617,12 @@ export const en: Dictionary = {
                 item_name: 'Name',
                 item_type: 'Type',
                 item_photo: 'Photo (URL)',
-                save_item: 'Save to Catalog'
+                save_item: 'Save to Catalog',
+                delete_confirm: 'Are you sure you want to delete this supplement from the catalog?',
+                edit_title: 'Edit Catalog Supplement',
+                add_title: 'Add to Catalog'
             },
+            delete_confirm: 'Are you sure you want to delete this guideline?',
             form: {
                 players_label: 'Players (select one or more)',
                 days_label: 'Days of the week',

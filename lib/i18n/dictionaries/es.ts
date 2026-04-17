@@ -624,8 +624,12 @@ export const es = {
                 item_name: 'Nombre',
                 item_type: 'Tipo',
                 item_photo: 'Foto (URL)',
-                save_item: 'Guardar en Catálogo'
+                save_item: 'Guardar en Catálogo',
+                delete_confirm: '¿Estás seguro de eliminar este suplemento del catálogo?',
+                edit_title: 'Editar Suplemento del Catálogo',
+                add_title: 'Añadir al Catálogo'
             },
+            delete_confirm: '¿Estás seguro de eliminar esta pauta?',
             form: {
                 players_label: 'Jugadores (selecciona uno o varios)',
                 days_label: 'Días de la semana',

@@ -508,7 +508,7 @@ export default function SupplementsClient({
     }
 
     const handleDeleteCatalog = async (id: string) => {
-        if (!confirm(t('nutrition.supplements.catalog_section.delete_confirm'))) return
+        if (!confirm(t('nutrition.supplements.catalog_section.delete_confirm' as any))) return
         setLoading(true)
         try {
             const { error } = await supabase.from('supplements').delete().eq('id', id)
@@ -523,7 +523,7 @@ export default function SupplementsClient({
     }
 
     const handleDelete = async (id: string) => {
-        if (!confirm(t('nutrition.supplements.delete_confirm'))) return
+        if (!confirm(t('nutrition.supplements.delete_confirm' as any))) return
 
         try {
             const { error } = await supabase.from('nutrition_supplements').delete().eq('id', id)
@@ -1059,7 +1059,7 @@ export default function SupplementsClient({
                             <div className="flex justify-between items-center bg-primary/5 -m-8 p-8 border-b border-border rounded-t-[32px] mb-6">
                                 <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
                                     <List className="w-5 h-5 text-primary" />
-                                    {editingCatalogId ? t('nutrition.supplements.catalog_section.edit_title') : t('nutrition.supplements.catalog_section.add_title')}
+                                    {editingCatalogId ? t('nutrition.supplements.catalog_section.edit_title' as any) : t('nutrition.supplements.catalog_section.add_title' as any)}
                                 </h2>
                                 <button onClick={() => setIsCatalogModalOpen(false)} aria-label="Close"><XCircle className="w-5 h-5" /></button>
                             </div>

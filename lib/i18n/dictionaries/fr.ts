@@ -614,8 +614,12 @@ export const fr: Dictionary = {
                 item_name: 'Nom',
                 item_type: 'Type',
                 item_photo: 'Photo (URL)',
-                save_item: 'Enregistrer dans le catalogue'
+                save_item: 'Enregistrer dans le catalogue',
+                delete_confirm: 'Êtes-vous sûr de vouloir supprimer ce supplément du catalogue ?',
+                edit_title: 'Modifier le supplément du catalogue',
+                add_title: 'Ajouter au catalogue'
             },
+            delete_confirm: 'Êtes-vous sûr de vouloir supprimer esta pauta ?',
             form: {
                 players_label: 'Joueurs (sélectionnez-en un ou plusieurs)',
                 days_label: 'Jours de la semaine',
