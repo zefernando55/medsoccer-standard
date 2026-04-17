@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { Trophy, Mail, Lock, Loader2, User, Activity, Shield, Fingerprint, ShieldCheck, KeyRound } from 'lucide-react'
 import { useTrustedDevice } from '@/hooks/useTrustedDevice'
 import { useWebAuthn } from '@/hooks/useWebAuthn'
@@ -191,7 +192,7 @@ export default function LoginPage() {
 
             <div className="w-full max-w-lg relative animate-fade-in-up">
                 <div className="flex flex-col items-center mb-10">
-                    <img src="/logo.png" alt="MedSoccer Pro" className="h-28 md:h-36 w-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]" />
+                    <Image src="/logo.png" alt="MedSoccer Pro" width={200} height={144} priority className="h-28 md:h-36 w-auto object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.5)]" />
                     <p className="text-blue-200/60 mt-4 font-black tracking-[0.2em] uppercase text-[10px]">Gestión Integral de Salud Deportiva</p>
                 </div>
 

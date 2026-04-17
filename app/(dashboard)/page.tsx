@@ -69,7 +69,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         { data: logs },
         { data: rpeLogsData },
         { data: sessionRpe },
-        { data: latestWellness }
+        { data: latestWellness },
+        { data: allIncidents }
     ] = await Promise.all([
         // 1. Players
         (() => {
@@ -141,6 +142,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             let query = supabase.from('wellness_logs').select('*').eq('organization_id', organizationId).gte('log_date', sevenDaysAgo.toISOString().split('T')[0])
             if (teamId) query = query.eq('team_id', teamId)
             return query
+        })(),
+
+        // 9. All Incidents
+        (() => {
+            let query = supabase.from('incidents').select('*, players(name)').eq('organization_id', organizationId)
+            if (teamId) query = query.eq('team_id', teamId)
+            return query.order('created_at', { ascending: false }).limit(50)
         })()
     ])
 
@@ -390,9 +398,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const sortedInjuries = [...(activeInjuries || [])].sort((a, b) => b.injury_date.localeCompare(a.injury_date))
     const todayStr = new Date().toLocaleDateString('en-CA')
 
-    let incidentsQuery = supabase.from('incidents').select('*, players(name)').eq('organization_id', organizationId)
-    if (teamId) incidentsQuery = incidentsQuery.eq('team_id', teamId)
-    const { data: allIncidents } = await incidentsQuery.order('created_at', { ascending: false }).limit(50)
 
     const mapToAlert = (inc: any) => ({
         id: inc.id,
