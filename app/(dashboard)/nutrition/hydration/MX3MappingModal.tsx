@@ -179,7 +179,7 @@ export default function MX3MappingModal({
                         <div className="flex flex-col items-center justify-center py-20 gap-4 text-destructive">
                             <AlertCircle className="w-10 h-10" />
                             <p className="text-sm font-bold">{error}</p>
-                            <button onClick={fetchData} className="btn btn-primary btn-sm">{t('common.retry')}</button>
+                            <button onClick={fetchData} className="btn btn-primary btn-sm">{t('common.retry' as any)}</button>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -205,7 +205,7 @@ export default function MX3MappingModal({
                                     <div key={player.id} className="p-4 rounded-2xl border border-border bg-muted/10 flex flex-col gap-3">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <p className="text-xs font-black uppercase text-muted-foreground tracking-widest">{t('common.app_name') || 'Medsoccer'}</p>
+                                                <p className="text-xs font-black uppercase text-muted-foreground tracking-widest">{t('common.app_name' as any) || 'Medsoccer'}</p>
                                                 <p className="font-bold text-foreground">{player.name}</p>
                                             </div>
                                             {mappedId && (
