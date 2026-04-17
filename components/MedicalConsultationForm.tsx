@@ -18,14 +18,14 @@ import {
     ClipboardList,
     Thermometer,
     Zap,
-    Save,
-    Loader2
+    Save
 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/I18nContext'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
 import { createClient } from '@/lib/supabase/client'
 import Image from 'next/image'
 import { optimizeImage } from '@/lib/utils/media'
-import { useOrganizationId } from '@/hooks/useOrganizationId'
-import { useTeamSelection } from '@/hooks/useTeamSelection'
 
 // History Portals
 import AllergiesPortal from './medical/history/AllergiesPortal'
@@ -50,7 +50,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
     const router = useRouter()
     const searchParams = useSearchParams()
     const editId = searchParams.get('edit')
-    const supabase = createClient()
+    const { t } = useI18n()
     const { organizationId } = useOrganizationId()
     const { selectedTeamId } = useTeamSelection()
     const [isSubmitting, setIsSubmitting] = useState(false)
@@ -125,7 +125,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
             }
         } catch (error) {
             console.error('Error fetching consultation:', error)
-            alert('Error al cargar la consulta para editar')
+            alert(t('medical.consultation_form.actions.error_save'))
         } finally {
             setLoadingEdit(false)
         }
@@ -165,7 +165,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!formData.player_id || !formData.reason || !formData.consent) {
-            alert('Por favor, selecciona un jugador, indica el motivo y acepta el consentimiento.')
+            alert(t('medical.consultation_form.actions.validation_error'))
             return
         }
 
@@ -196,20 +196,20 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                     .update(payload)
                     .eq('id', editId)
                 if (error) throw error
-                alert('Consulta actualizada correctamente')
+                alert(t('medical.consultation_form.actions.success_edit'))
             } else {
                 const { error } = await supabase
                     .from('medical_consultations')
                     .insert([payload])
                 if (error) throw error
-                alert('Consulta registrada correctamente')
+                alert(t('medical.consultation_form.actions.success_new'))
             }
 
             router.push('/medical')
             router.refresh()
         } catch (error: any) {
             console.error('Error saving consultation:', error)
-            alert(`Error al guardar la consulta: ${error.message || 'Error desconocido'}. Verifica los permisos.`)
+            alert(`${t('medical.consultation_form.actions.error_save')}: ${error.message || ''}`)
         } finally {
             setIsSubmitting(false)
         }
@@ -222,7 +222,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
         return (
             <div className="flex flex-col items-center justify-center py-20 gap-4">
                 <Loader2 className="w-10 h-10 animate-spin text-primary" />
-                <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Cargando datos de la consulta...</p>
+                <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('medical.consultation_form.actions.loading_edit')}</p>
             </div>
         )
     }
@@ -234,19 +234,19 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                 <div className="card p-8 border-2 border-border shadow-sm">
                     <h3 className="text-xl font-black text-foreground uppercase tracking-tight flex items-center gap-3 mb-6 font-primary text-primary">
                         <User className="w-5 h-5" />
-                        1. Información del Paciente
+                        {t('medical.consultation_form.steps.patient')}
                     </h3>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-2">
-                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Jugador</label>
+                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.consultation_form.fields.player')}</label>
                             <select
                                 className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                 value={formData.player_id}
                                 onChange={(e) => setFormData(prev => ({ ...prev, player_id: e.target.value }))}
                                 required
                             >
-                                <option value="">Selecciona un jugador...</option>
+                                <option value="">{t('medical.consultation_form.fields.player_placeholder')}</option>
                                 {players.map(p => (
                                     <option key={p.id} value={p.id}>{p.name} {p.number ? `(#${p.number})` : ''}</option>
                                 ))}
@@ -254,7 +254,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Fecha de Consulta</label>
+                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.consultation_form.fields.date')}</label>
                             <div className="relative">
                                 <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                                 <input
@@ -272,14 +272,14 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                     <div className="mt-10 p-8 bg-blue-50/30 rounded-3xl border border-blue-100/50">
                         <h4 className="text-sm font-black text-blue-600 uppercase tracking-widest flex items-center gap-2 mb-6">
                             <Heart className="w-4 h-4" />
-                            Constantes Vitales
+                            {t('medical.consultation_form.vitals.title')}
                         </h4>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {[
-                                { label: 'Frecuencia (ppm)', key: 'heart_rate', placeholder: '72' },
-                                { label: 'Tensión (mmHg)', key: 'blood_pressure', placeholder: '120/80' },
-                                { label: 'Temp. (°C)', key: 'temperature', placeholder: '36.5' },
-                                { label: 'Saturación (%)', key: 'oxygen_saturation', placeholder: '98' }
+                                { label: t('medical.consultation_form.vitals.heart_rate'), key: 'heart_rate', placeholder: '72' },
+                                { label: t('medical.consultation_form.vitals.blood_pressure'), key: 'blood_pressure', placeholder: '120/80' },
+                                { label: t('medical.consultation_form.vitals.temperature'), key: 'temperature', placeholder: '36.5' },
+                                { label: t('medical.consultation_form.vitals.oxygen'), key: 'oxygen_saturation', placeholder: '98' }
                             ].map(field => (
                                 <div key={field.key} className="space-y-1">
                                     <label className="text-[10px] font-bold text-blue-400 uppercase tracking-tighter">{field.label}</label>
@@ -301,14 +301,14 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                 <div className="card p-8 border-2 border-border shadow-sm space-y-8">
                     <h3 className="text-xl font-black text-foreground uppercase tracking-tight flex items-center gap-3 font-primary text-rose-500">
                         <Stethoscope className="w-5 h-5" />
-                        2. Evaluación Médica
+                        {t('medical.consultation_form.steps.evaluation')}
                     </h3>
 
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Motivo de la Consulta *</label>
+                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.consultation_form.fields.reason')}</label>
                             <textarea
-                                placeholder="Indica los síntomas o razón de la visita..."
+                                placeholder={t('medical.consultation_form.fields.reason_placeholder')}
                                 className="w-full min-h-[100px] bg-muted/50 border border-border rounded-2xl p-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                 value={formData.reason}
                                 onChange={(e) => setFormData(prev => ({ ...prev, reason: e.target.value }))}
@@ -318,9 +318,9 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Diagnóstico (si aplica)</label>
+                                <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.consultation_form.fields.diagnosis')}</label>
                                 <input
-                                    placeholder="Diagnóstico clínico presuntivo..."
+                                    placeholder={t('medical.consultation_form.fields.diagnosis_placeholder')}
                                     className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 font-bold focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                     value={formData.evaluation.diagnosis}
                                     onChange={(e) => setFormData(prev => ({
@@ -330,9 +330,9 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Notas Profesionales</label>
+                                <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.consultation_form.fields.notes')}</label>
                                 <input
-                                    placeholder="Observaciones de la exploración..."
+                                    placeholder={t('medical.consultation_form.fields.notes_placeholder')}
                                     className="w-full h-14 bg-muted/50 border border-border rounded-2xl px-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                     value={formData.evaluation.professional_notes}
                                     onChange={(e) => setFormData(prev => ({
@@ -344,9 +344,9 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">Plan de Tratamiento y Prescripciones</label>
+                            <label className="text-xs font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.consultation_form.fields.treatment_plan')}</label>
                             <textarea
-                                placeholder="Indicaciones para el jugador, medicación, reposo..."
+                                placeholder={t('medical.consultation_form.fields.treatment_placeholder')}
                                 className="w-full min-h-[120px] bg-muted/50 border border-border rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-primary/50 outline-none transition-all resize-none"
                                 value={formData.evaluation.treatment_plan}
                                 onChange={(e) => setFormData(prev => ({
@@ -365,7 +365,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                     <div className="card p-8 border-2 border-border shadow-sm space-y-8 bg-slate-50/50">
                         <h3 className="text-xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                             <ClipboardList className="w-5 h-5 text-emerald-500" />
-                            3. Historial Médico (Actualización rápida)
+                            {t('medical.consultation_form.steps.history')}
                         </h3>
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
@@ -390,15 +390,15 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                     <div>
                         <h3 className="text-xl font-black text-foreground uppercase tracking-tight flex items-center gap-3 mb-6 text-indigo-500">
                             <Upload className="w-5 h-5" />
-                            4. Pruebas y Documentación
+                            {t('medical.consultation_form.steps.attachments')}
                         </h3>
 
                         <div className="p-10 border-2 border-dashed border-indigo-100 rounded-[2.5rem] text-center hover:bg-indigo-50/50 transition-all group flex flex-col items-center">
                             <Upload className="w-10 h-10 text-indigo-300 mb-4 group-hover:scale-110 transition-transform" />
-                            <p className="text-sm font-bold text-slate-500">Sube informes médicos, analíticas o capturas relevantes</p>
+                            <p className="text-sm font-bold text-slate-500">{t('medical.consultation_form.attachments.upload_title')}</p>
                             <input type="file" multiple className="hidden" id="file-upload" onChange={handleFileUpload} />
                             <label htmlFor="file-upload" className="mt-6 px-10 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest cursor-pointer shadow-lg transition-all">
-                                Seleccionar Archivos
+                                {t('medical.consultation_form.attachments.select_files')}
                             </label>
                         </div>
 
@@ -406,7 +406,7 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             <div className="mt-8 grid grid-cols-3 md:grid-cols-6 gap-4">
                                 {formData.attachments.map((url, idx) => (
                                     <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border border-border group shadow-sm">
-                                        <Image src={url} alt={`Adjunto ${idx}`} fill className="object-cover" />
+                                        <Image src={url} alt={`${t('medical.consultation_form.attachments.alt_text')} ${idx}`} fill className="object-cover" />
                                         <button
                                             type="button"
                                             onClick={() => setFormData(prev => ({
@@ -434,10 +434,10 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                         <div>
                             <h4 className="font-black text-emerald-800 flex items-center gap-2 uppercase tracking-tight text-sm">
                                 <ShieldCheck className="w-5 h-5" />
-                                Consentimiento Médico-Legal
+                                {t('medical.consultation_form.fields.consent_title')}
                             </h4>
                             <p className="text-[11px] text-emerald-700/60 mt-1 leading-relaxed font-medium">
-                                Certifico que los datos registrados son veraces y serán tratados bajo estricta confidencialidad médica y protección de datos vigente.
+                                {t('medical.consultation_form.fields.consent_text')}
                             </p>
                         </div>
                     </div>
@@ -449,10 +449,10 @@ export default function MedicalConsultationForm({ players }: MedicalConsultation
                             disabled={isSubmitting}
                             className="w-full flex items-center justify-center gap-4 py-8 bg-primary text-white rounded-[2.5rem] font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
                         >
-                            {isSubmitting ? (editId ? 'Actualizando...' : 'Guardando...') : (
+                            {isSubmitting ? (editId ? t('medical.consultation_form.actions.updating') : t('medical.consultation_form.actions.saving')) : (
                                 <>
                                     <Save className="w-6 h-6" />
-                                    {editId ? 'Actualizar Consulta' : 'Finalizar y Guardar Consulta'}
+                                    {editId ? t('medical.consultation_form.actions.save_edit') : t('medical.consultation_form.actions.save_new')}
                                 </>
                             )}
                         </button>

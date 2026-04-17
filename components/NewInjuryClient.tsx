@@ -163,7 +163,7 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
                     <div className="space-y-6 pt-6 border-t border-white/10">
                         <div className="flex flex-col gap-1 ml-4">
                             <label className="block text-xs font-black text-blue-300/50 uppercase tracking-[0.3em]">{t('injuries.form.body_zone_label')}</label>
-                            <p className="text-[10px] text-blue-300/30 font-bold uppercase tracking-widest italic">Localización visual de la lesión</p>
+                            <p className="text-[10px] text-blue-300/30 font-bold uppercase tracking-widest italic">{t('common.anatomy_selector.subtitle')}</p>
                         </div>
 
                         <div className="bg-white/5 backdrop-blur-md rounded-[3rem] p-6 border border-white/10">
@@ -177,18 +177,20 @@ export default function NewInjuryClient({ players }: NewInjuryClientProps) {
 
                         {/* Specific Zone Dropdown (Fallback/Detail) */}
                         <div className="space-y-4 px-4">
-                            <label className="block text-[10px] font-black text-blue-300/40 uppercase tracking-[0.2em]">Zona Específica</label>
+                            <label className="block text-[10px] font-black text-blue-300/40 uppercase tracking-[0.2em]">{t('injuries.form.specific_zone_label')}</label>
                             <div className="relative group">
                                 <select
                                     value={bodyZone}
                                     onChange={(e) => setBodyZone(e.target.value)}
                                     className="w-full bg-blue-900/60 border border-white/10 text-white text-sm rounded-2xl p-4 outline-none focus:ring-4 focus:ring-primary/20 appearance-none cursor-pointer transition-all hover:bg-blue-900/80"
                                 >
-                                    <option value="">Seleccionar zona...</option>
+                                    <option value="">{t('injuries.form.select_zone_placeholder')}</option>
                                     {ZONE_OPTIONS.map((group, idx) => (
-                                        <optgroup key={idx} label={group.group} className="text-gray-900 bg-white">
+                                        <optgroup key={idx} label={t(`common.body_zones.${group.group}`) || group.group} className="text-gray-900 bg-white">
                                             {group.options.map((opt) => (
-                                                <option key={opt} value={opt} className="text-gray-900 bg-white">{opt}</option>
+                                                <option key={opt} value={opt} className="text-gray-900 bg-white">
+                                                    {opt.split(' - ').map(part => t(`common.body_zones.${part.trim()}`) || part.trim()).join(' - ')}
+                                                </option>
                                             ))}
                                         </optgroup>
                                     ))}

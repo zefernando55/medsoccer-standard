@@ -36,7 +36,7 @@ export default function NutritionNav() {
         },
         {
             href: '/nutrition/body-composition',
-            label: 'Composición Corporal', // TODO: Add translation key 'nutrition.body_composition'
+            label: t('nutrition.body_composition'),
             icon: Scale,
             active: pathname.startsWith('/nutrition/body-composition')
         }

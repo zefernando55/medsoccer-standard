@@ -98,6 +98,16 @@ export const ru: Dictionary = {
         players_treated: 'игроков',
         period: 'Период',
         uses: 'Использования',
+        anatomy_selector: {
+            title: 'Анатомическая карта',
+            subtitle: 'Медицинская локализация травм',
+            front_view: 'Вид спереди',
+            back_view: 'Вид сзади',
+            marker_label: 'ТРАВМА',
+            instructions_title: 'Руководство по локализации',
+            instructions_text: 'Нажмите на карту, чтобы точно указать местоположение. Вы можете переключаться между видом спереди и сзади.',
+            live_point: 'Точка в реальном времени'
+        }
     },
     nav: {
         dashboard: 'Главная',
@@ -150,6 +160,147 @@ export const ru: Dictionary = {
             analytics: 'Аналитика',
             cpk_control: 'Контроль КФК'
         },
+        unified_registration: {
+            title: 'Единая медицинская регистрация',
+            subtitle: 'Выберите тип записи, которую вы хотите создать для игрока.',
+            back_to_selection: 'Вернуться к выбору',
+            player_label: 'Выбрать игрока',
+            player_placeholder: 'Поиск игрока...',
+            date_label: 'Дата записи',
+            saving: 'Сохранение...',
+            registering: 'Регистрация...',
+            save_success: 'Запись успешно сохранена',
+            save_error: 'Ошибка при сохранении записи',
+            begin_record: 'Начать регистрацию',
+            types: {
+                injury: {
+                    label: 'Новая травма',
+                    description: 'Регистрация нового больничного и начального диагноза.'
+                },
+                consultation: {
+                    label: 'Новая консультация',
+                    description: 'Быстрая оценка, основные показатели и план лечения.'
+                },
+                analytics: {
+                    label: 'Зарегистрировать анализы',
+                    description: 'Введите биохимические показатели (Железо, Ферритин, Витамины...).'
+                },
+                cpk: {
+                    label: 'Контроль КФК',
+                    description: 'Мониторинг мышечной нагрузки и физиологических повреждений.'
+                }
+            },
+            analytics: {
+                title: 'Регистрация анализа крови',
+                observations_label: 'Профессиональные наблюдения',
+                observations_placeholder: 'Интерпретация результатов...',
+                save_btn: 'Сохранить анализы',
+                fields: {
+                    hemoglobin: 'Гемоглобин (г/dL)',
+                    hematocrit: 'Гематокрит (%)',
+                    glucose: 'Глюкоза (mg/dL)',
+                    creatinine: 'Креатинин (mg/dL)',
+                    sodium: 'Натрий (mEq/L)',
+                    potassium: 'Калий (mEq/L)',
+                    iron: 'Железо (µg/dL)',
+                    ferritin: 'Ферритин (ng/mL)',
+                    vitamin_d: 'Витамин D (ng/mL)',
+                    cpk: 'КФК (Норма)'
+                }
+            },
+            cpk: {
+                title: 'Регистрация контроля КФК',
+                value_label: 'Значение КФК (U/L)',
+                value_placeholder: 'Пример: 450',
+                notes_label: 'Заметки о мышечной нагрузке',
+                notes_placeholder: 'Контекст измерения (После матча, накопленная усталость...)',
+                save_btn: 'Сохранить контроль'
+            }
+        },
+        consultation_form: {
+            steps: {
+                patient: '1. Информация о пациенте',
+                evaluation: '2. Медицинская оценка',
+                history: '3. Медицинская история (Быстрое обновление)',
+                attachments: '4. Тесты и документация'
+            },
+            vitals: {
+                title: 'Основные показатели',
+                heart_rate: 'Пульс (уд/мин)',
+                blood_pressure: 'Давление (мм рт. ст.)',
+                temperature: 'Темп. (°C)',
+                oxygen: 'Сатурация (%)'
+            },
+            fields: {
+                player: 'Игрок',
+                player_placeholder: 'Выберите игрока...',
+                date: 'Дата консультации',
+                reason: 'Причина консультации *',
+                reason_placeholder: 'Укажите симптомы или причину визита...',
+                diagnosis: 'Диагноз (если применимо)',
+                diagnosis_placeholder: 'Предварительный клинический диагноз...',
+                notes: 'Профессиональные заметки',
+                notes_placeholder: 'Наблюдения при осмотре...',
+                treatment_plan: 'План лечения и назначения',
+                treatment_placeholder: 'Указания для игрока, медикаменты, отдых...',
+                consent_title: 'Медико-правовое согласие',
+                consent_text: 'Я подтверждаю, что зарегистрированные данные верны и будут обрабатываться в условиях строгой медицинской конфиденциальности и защиты данных.',
+            },
+            attachments: {
+                upload_title: 'Загрузите медицинские отчеты, анализы или важные снимки',
+                select_files: 'Выбрать файлы',
+                alt_text: 'Приложение'
+            },
+            actions: {
+                save_new: 'Завершить и сохранить консультацию',
+                save_edit: 'Обновить консультацию',
+                saving: 'Сохранение...',
+                updating: 'Обновление...',
+                success_new: 'Консультация успешно зарегистрирована',
+                success_edit: 'Консультация успешно обновлена',
+                error_save: 'Ошибка при сохранении консультации',
+                loading_edit: 'Загрузка данных консультации...',
+                validation_error: 'Пожалуйста, выберите игрока, укажите причину и примите согласие.'
+            }
+        },
+        analytics_table: {
+            loading: 'Загрузка анализов...',
+            search_placeholder: 'Поиск игрока...',
+            edit_btn: 'Редактировать анализы',
+            new_row: 'Новая строка',
+            save_all: 'Сохранить все',
+            export_csv: 'Экспорт в CSV',
+            download_template: 'Скачать шаблон CSV',
+            import_data: 'Импорт CSV/Excel',
+            player_header: 'Игрок',
+            date_header: 'Дата',
+            no_records: 'Нет записей анализов',
+            begin_registry: 'Начать регистрацию',
+            duplicate_error: 'Запись для этого игрока на эту дату уже существует.',
+            duplicate_date_error: 'У этого игрока уже есть анализ на выбранную дату.',
+            delete_confirm: 'Удалить эту запись?',
+            import_success: 'Отлично! {count} записей успешно импортировано.',
+            import_partial: 'Частичный импорт:\n✅ Успех: {success}\n❌ Ошибка: {error}\n\nИгроки не найдены:\n- {players}',
+            import_error: 'Ошибка при чтении файла Excel.',
+            critical_error: 'Критическая ошибка: {message}',
+            parameter_modal: {
+                title: 'Настроить параметр',
+                subtitle: 'Персонализируйте критерии анализа',
+                name: 'Название',
+                name_placeholder: 'Пример: Гемоглобин',
+                unit: 'Единица',
+                unit_placeholder: 'Пример: g/dL',
+                optimal_range: 'Оптимальный диапазон (Зеленый)',
+                warning_range: 'Диапазон предупреждения (Желтый)',
+                min: 'Минимум',
+                max: 'Максимум',
+                visibility: 'Включить видимость в таблице',
+                save: 'Сохранить параметр',
+                saving: 'Сохранение...',
+                error_save: 'Ошибка при сохранении параметра',
+                delete_confirm: 'Удалить параметр?'
+            }
+        },
         expedient: 'Досье',
         syncing: 'Синхронизация досье...',
         empty_states: {
@@ -169,7 +320,8 @@ export const ru: Dictionary = {
             pending: 'Ожидание получения медицинского опросника.',
             sending_method: 'Метод отправки',
             app_mobile: 'Мобильное приложение',
-            email: 'Email'
+            email: 'Email',
+            footer_note: '* Отправка будет включать официальный медицинский опросник RCD в формате PDF.'
         },
         modal: {
             detailed_report: 'Подробный медицинский отчет',
@@ -357,6 +509,26 @@ export const ru: Dictionary = {
         send_menu_btn: 'Отправить Меню',
         sent_success: 'Меню успешно отправлено',
         summary: 'Резюме',
+        body_composition: 'Состав тела',
+        summary_stats: {
+            active_pautas: 'Активные протоколы',
+            avg_hydration: 'Сред. уровень гидратации',
+            active_menus: 'Активные меню'
+        },
+        summary_charts: {
+            compliance_trend: 'Тенденция выполнения',
+            supplements_axis: 'Кол-во добавок',
+            hydration_axis: 'Гидратация %',
+            suplementos_legend: 'Добавки',
+            hidratacion_legend: 'Гидратация %'
+        },
+        summary_pautas: {
+            today_title: 'Рекомендации на сегодня',
+            all_players: 'Все',
+            no_pautas_player: 'Нет рекомендаций для этого игрока сегодня',
+            status_completed: 'Выполнено',
+            status_pending: 'В ожидании'
+        },
         charts: {
             history_title: 'История гидратации',
             daily_status_title: 'Ежедневный статус гидратации',
@@ -388,7 +560,13 @@ export const ru: Dictionary = {
                 linked: 'Связано',
                 not_linked: '-- Не связано --',
                 no_api_profiles: 'Профили из API MX3 не получены',
-                close: 'Закрыть и обновить'
+                close: 'Закрыть и Обновить',
+                no_players_available: 'Нет доступных игроков',
+                no_players_available_sub: 'В вашем клубе не найдено игроков для привязки.',
+                unknown_error: 'Неизвестная ошибка при загрузке данных',
+                save_error: 'Ошибка при сохранении связи',
+                unknown_name: 'Неизвестное имя',
+                profile_in_mx3: 'Профиль в MX3 Portal'
             },
             csv_modal: {
                 title: 'Импорт CSV гидратации',
@@ -396,13 +574,171 @@ export const ru: Dictionary = {
                 select_file: 'Выбрать CSV-файл',
                 drag_drop: 'Перетащите или нажмите, чтобы загрузить',
                 change: 'Изменить',
+                processing: 'Обработка файла...',
+                import_btn: 'Импортировать записи',
+                not_linked_error: 'Игрок {name} не связан с MX3. Сначала свяжите его в "Маппинг MX3".',
+                success: 'Успешно импортировано {count} записей',
+                no_data: 'В файле не обнаружено корректных данных',
                 original: 'Оригинал',
                 recognized: 'Распознано как',
                 not_recognized: 'Не распознано',
-                more_rows: 'И еще {count} строк...',
-                no_players_error: 'В файле не распознаны игроки. Проверьте имена.',
-                importing: 'Импорт...',
-                import_btn: 'Импортировать данные'
+                more_rows: 'И еще {count} строк...'
+            }
+        },
+        supplements: {
+            title: 'Добавки',
+            search_placeholder: 'Поиск игрока или добавки',
+            new_catalog: 'Добавить в каталог',
+            no_records: 'Записи не найдены',
+            edit_pauta: 'Изменить предписание',
+            timeline_title: 'График предписаний',
+            player_header: 'Игрок',
+            suggestions: 'Предложения',
+            own_catalog: 'Собственный каталог',
+            create_new: 'Создать новый...',
+            catalog_section: {
+                title: 'Каталог добавок',
+                add_to_catalog: 'Добавить в каталог',
+                edit_item: 'Изменить добавку',
+                item_name: 'Название',
+                item_type: 'Тип',
+                item_photo: 'Фото (URL)',
+                save_item: 'Сохранить в каталоге'
+            },
+            form: {
+                players_label: 'Игроки (выберите одного или нескольких)',
+                days_label: 'Дни недели',
+                supplements_label: 'Добавки',
+                add_item: 'Добавить добавку',
+                name_label: 'Название',
+                type_label: 'Категория / Тип',
+                timing_label: 'Время приема',
+                dosage_label: 'Дозировка',
+                dosage_placeholder: 'Пример: 5г ежедневно с водой',
+                start_date: 'Дата начала',
+                end_date: 'Дата окончания (опционально)',
+                notes_label: 'Дополнительные примечания',
+                placeholder_search: 'Выберите или введите...',
+                placeholder_empty: 'Нажмите "Добавить добавку", чтобы начать',
+                confirm_group_update: 'Это предписание относится к общей группе игроков.\n\nВы хотите применить эти изменения ко ВСЕМ игрокам этой группы или только к этому конкретному игроку?\n\nОК = Применить ко всей группе\nОтмена = Только этот игрок',
+                select_at_least_one_player: 'Выберите хотя бы одного игрока',
+                add_at_least_one_supplement: 'Добавьте хотя бы одну добавку'
+            }
+        },
+        hydration_mod: {
+            search_placeholder: 'Поиск игрока или даты',
+            import_csv: 'Импорт CSV',
+            history_title: 'История SOSM',
+            daily_status_title: 'Ежедневный статус по игрокам',
+            status_summary_title: 'Сводка статуса',
+            score_label: 'Показатель SOSM',
+            base_label: 'База',
+            no_records: 'Записи о гидратации не найдены',
+            form: {
+                player: 'Игрок',
+                date: 'Дата',
+                urine_color_scale: 'Цвет мочи (1-8)',
+                optimal: 'Оптимально',
+                critical: 'Критично',
+                observations: 'Примечания',
+                selected_scale: 'Выбранная шкала'
+            },
+            status: {
+                hydrated: 'Норма',
+                mildly: 'Легкое о.',
+                moderately: 'Умеренное о.',
+                severely: 'Тяжелое о.',
+                mildly_full: 'Легкое обезвоживание',
+                moderately_full: 'Умеренное обезвоживание',
+                severely_full: 'Тяжелое обезвоживание'
+            }
+        },
+        menus_mod: {
+            title: 'Еженедельное планирование',
+            subtitle: 'Управление вариантами обеда и ужина для команды',
+            no_records: 'Меню не найдены',
+            sent: 'Отправлено',
+            draft: 'Черновик',
+            resend_edit: 'Переотправить / Изменить',
+            view_orders: 'Просмотр заказов (Кухня)',
+            manage_dishes: 'Управление блюдами',
+            new_menu_title: 'Новое меню',
+            form: {
+                week_start: 'Неделя начала (Понедельник)',
+                title_label: 'Название или заголовок (опционально)',
+                title_placeholder: 'Пример: Предматчевое меню v2'
+            },
+            send_modal: {
+                title: 'Отправить меню',
+                subtitle: 'Выберите, кто получит этот план питания',
+                selected_players_count: 'игроков выбрано',
+                send_btn: 'Отправить меню'
+            },
+            editor: {
+                title: 'Настройка ежедневного меню',
+                day_n: '-й день',
+                lunch: 'Обед',
+                dinner: 'Ужин',
+                add_option: 'Добавить вариант',
+                no_dishes: 'Блюда для этого приема пищи не добавлены',
+                dish_name: 'Название блюда',
+                dish_description: 'Описание / Пищевая ценность',
+                dish_name_placeholder: 'Пример: Запеченный хек с картофелем',
+                dish_desc_placeholder: 'Опционально: детали блюда, калории, аллергены...',
+                save_all: 'Сохранить все',
+                info: 'Игроки получат эти варианты в своем приложении'
+            }
+        },
+        body_composition_mod: {
+            import_btn: 'Импорт Excel/CSV',
+            new_record: 'Новое обследование',
+            fat_chart_title: '% жира — среднемесячный',
+            fat_chart_subtitle: 'Картер против Фолкнера',
+            sum_chart_title: 'Σ складок — среднемесячная',
+            sum_chart_subtitle: '6 складок (мм)',
+            alerts_title: 'Предупреждения % жира (Фолкнер)',
+            optimal_msg: 'Все в оптимальном диапазоне',
+            optimal_sub: 'Ни один игрок не превышает 10%',
+            attention: 'Внимание',
+            critical: 'Критично',
+            last_assessment_title: 'Последнее обследование по игрокам',
+            players_count: 'игроков',
+            no_records: 'Обследования не найдены',
+            no_records_sub: 'Нажмите "Новое обследование", чтобы добавить первое',
+            table: {
+                player: 'Игрок',
+                date: 'Дата',
+                weight: 'Вес (кг)',
+                sum_folds: 'Σ складок (мм)',
+                carter: '% Картер',
+                faulkner: '% Фолкнер',
+                muscle: '% Мышцы',
+                actions: 'Действия'
+            },
+            player_modal: {
+                title: 'Новое обследование',
+                subtitle: 'Выберите игрока для обследования'
+            },
+            confirm_delete: 'Вы уверены, что хотите удалить это обследование? Это действие нельзя отменить.',
+            import_modal: {
+                title: 'Импорт состава тела',
+                drag_drop: 'Перетащите файл CSV или Excel',
+                auto_detect: 'Автоматически определяет: Игрок, Дата, Вес, Рост, % Жира, % Мышц и Сумма складок.',
+                records_found: 'Найдено записей',
+                identified_players: 'Идентифицировано игроков',
+                not_linked: 'Не связано',
+                table: {
+                    csv_name: 'Имя (CSV)',
+                    db_player: 'Игрок (DB)',
+                    date: 'Дата',
+                    weight: 'Вес',
+                    height: 'Рост',
+                    skinfolds: 'Складки (7)',
+                    diameters: 'Диам. (3)',
+                    perimeters: 'Перим. (4)',
+                    sum: 'Сум.'
+                },
+                confirm_btn: 'Подтвердить импорт'
             }
         }
     },
@@ -807,6 +1143,61 @@ export const ru: Dictionary = {
         diagnosis_pending: 'Диагноз Ожидается',
         progress: 'Прогресс',
         not_specified: 'Не указано',
+        detail: {
+            injury_date: 'Дата травмы',
+            activity: 'Активность',
+            mechanism: 'Механизм травмы',
+            mechanism_description: 'Описание механизма',
+            mechanism_placeholder: 'Пример: Спринт, Столкновение...',
+            injury_type: 'Тип травмы',
+            prognosis: 'Прогноз',
+            surface: 'Тип покрытия',
+            recurrence: 'Рецидив',
+            severity: 'Тяжесть',
+            observations: 'Наблюдения',
+            observations_placeholder: 'Дополнительных наблюдений нет.',
+            localization: 'Локализация травмы',
+            specific_zone: 'Конкретная зона',
+            select_zone: 'Выбрать зону...',
+            recovery_criteria: 'Критерии выписки и реадаптации',
+            medical_discharge: 'Медицинская выписка',
+            sport_discharge: 'Спортивная выписка',
+            competitive_discharge: 'Конкурентная выписка',
+            add_criteria: 'Добавить критерий',
+            new_criteria_placeholder: 'Новый критерий...',
+            no_criteria: 'Критерии не определены',
+            video_analysis: 'Видеоанализ',
+            diagnostic_tests: 'Диагностические тесты',
+            no_file: 'Файл не прикреплен',
+            no_tests: 'Тесты не прикреплены',
+            treatments: 'Лечение',
+            readaptation: 'Реадаптация',
+            add_treatment: 'Добавить процедуру',
+            add_session: 'Добавить занятие',
+            technique_zone: 'Техника/Зона',
+            notes: 'Заметки',
+            staff: 'Персонал',
+            no_treatments_msg: 'Для этой травмы не зарегистрировано процедур',
+            no_sessions_msg: 'Для этой травмы не зарегистрировано занятий реадаптацией',
+            session_number: '№ Занятия',
+            date_phase: 'Дата / Фаза',
+            objective: 'Цель',
+            responsible: 'Ответственный',
+            load: 'Нагрузка',
+            action: 'Действие',
+            view: 'Смотреть',
+            generate_report: 'Создать отчет',
+            save_changes: 'Сохранить изменения',
+            progress: 'Прогресс реадаптации',
+            delete_confirm: 'Вы уверены, что хотите удалить эту запись?',
+            yes: 'Да',
+            no: 'Нет',
+            surfaces: {
+                cesped: 'Газон',
+                sintetico: 'Синтетика',
+                tierra: 'Грунт'
+            }
+        },
         phases: {
             return_competition: 'Возвращение к Соревнованию',
             return_training: 'Возвращение к Тренировкам',

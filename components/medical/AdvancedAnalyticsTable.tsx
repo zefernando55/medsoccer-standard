@@ -29,6 +29,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import { cn } from '@/lib/utils'
 import * as XLSX from 'xlsx'
+import { useI18n } from '@/lib/i18n/I18nContext'
+import { useRouter } from 'next/navigation'
 
 interface Parameter {
     id: string
@@ -70,7 +72,9 @@ export default function AdvancedAnalyticsTable({
     category = 'blood'
 }: AdvancedAnalyticsTableProps) {
     const supabase = createClient()
-    const { organizationId } = useOrganizationId()
+    const { order, organizationId } = useOrganizationId()
+    const { t } = useI18n()
+    const router = useRouter()
 
     const [isReadOnly, setIsReadOnly] = useState(initialReadOnly || false)
 
@@ -184,7 +188,7 @@ export default function AdvancedAnalyticsTable({
             fetchData()
         } catch (error) {
             console.error('Error saving parameter:', error)
-            alert('Error al guardar el parámetro')
+            alert(t('medical.analytics_table.parameter_modal.error_save'))
         } finally {
             setSaving(false)
         }
@@ -290,7 +294,7 @@ export default function AdvancedAnalyticsTable({
             fetchData()
         } catch (error: any) {
             console.error('Error adding row:', JSON.stringify(error, null, 2))
-            alert('Error al añadir fila: El registro ya existe o hay un problema de conexión.')
+            alert(t('medical.analytics_table.duplicate_error'))
         }
     }
 
@@ -314,7 +318,7 @@ export default function AdvancedAnalyticsTable({
                     const jsonData: any[][] = XLSX.utils.sheet_to_json(firstSheet, { header: 1 })
                     lines = jsonData.map(row => row.map(cell => cell?.toString() || ''))
                 } catch (err) {
-                    return alert('Error al leer el archivo Excel.')
+                    return alert(t('medical.analytics_table.import_error'))
                 }
             } else {
                 const content = event.target?.result as string
@@ -324,7 +328,7 @@ export default function AdvancedAnalyticsTable({
                 lines = content.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(separator).map(c => c.trim()))
             }
 
-            if (lines.length < 2) return alert('El archivo está vacío o no tiene el formato correcto.')
+            if (lines.length < 2) return alert(t('medical.analytics_table.import_error'))
 
             setSaving(true)
             try {
@@ -415,13 +419,17 @@ export default function AdvancedAnalyticsTable({
                 }
 
                 if (errorCount > 0) {
-                    alert(`Importación parcial:\n✅ Éxito: ${importedCount}\n❌ Error: ${errorCount}\n\nJugadores no encontrados:\n- ${failedPlayers.slice(0, 10).join('\n- ')}${failedPlayers.length > 10 ? '...' : ''}`)
+                    alert(t('medical.analytics_table.import_partial')
+                        .replace('{success}', importedCount.toString())
+                        .replace('{error}', errorCount.toString())
+                        .replace('{players}', failedPlayers.slice(0, 10).join('\n- ') + (failedPlayers.length > 10 ? '...' : ''))
+                    )
                 } else {
-                    alert(`¡Perfecto! Se han importado ${importedCount} registros correctamente.`)
+                    alert(t('medical.analytics_table.import_success').replace('{count}', importedCount.toString()))
                 }
                 fetchData()
             } catch (error: any) {
-                alert('Error crítico: ' + error.message)
+                alert(t('medical.analytics_table.critical_error').replace('{message}', error.message || ''))
             } finally {
                 setSaving(false)
                 e.target.value = ''
@@ -433,11 +441,11 @@ export default function AdvancedAnalyticsTable({
     }
 
     const exportToCSV = () => {
-        const headers = ['Jugador', 'Fecha', ...visibleParameters.map(p => `${p.name} (${p.unit})`)]
+        const headers = [t('medical.analytics_table.player_header'), t('medical.analytics_table.date_header'), ...visibleParameters.map(p => `${p.name} (${p.unit})`)]
         const csvRows = records.map(r => {
             const player = players.find(p => p.id === r.player_id)
             return [
-                player?.name || 'Desconocido',
+                player?.name || t('medical.player_selection.default_name'),
                 r.test_date,
                 ...visibleParameters.map(p => r.values[p.id] ?? '')
             ].join(',')
@@ -452,7 +460,7 @@ export default function AdvancedAnalyticsTable({
     }
 
     const downloadTemplate = () => {
-        const headers = ['Jugador', 'Fecha', ...visibleParameters.map(p => p.name)]
+        const headers = [t('medical.analytics_table.player_header'), t('medical.analytics_table.date_header'), ...visibleParameters.map(p => p.name)]
         const csvContent = headers.join(',')
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
         const link = document.createElement('a')
@@ -467,7 +475,7 @@ export default function AdvancedAnalyticsTable({
         return (
             <div className="flex flex-col items-center justify-center p-20 space-y-4">
                 <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Cargando Analíticas...</p>
+                <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">{t('medical.analytics_table.loading')}</p>
             </div>
         )
     }
@@ -481,7 +489,7 @@ export default function AdvancedAnalyticsTable({
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                         <input
                             type="text"
-                            placeholder="Buscar jugador..."
+                            placeholder={t('medical.analytics_table.search_placeholder')}
                             className="h-12 pl-12 pr-6 bg-slate-50 border-none rounded-2xl text-sm font-bold focus:ring-4 focus:ring-primary/10 transition-all w-64"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -495,7 +503,7 @@ export default function AdvancedAnalyticsTable({
                             onClick={() => setIsReadOnly(false)}
                             className="h-14 px-8 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-amber-500/20 flex items-center gap-3"
                         >
-                            <Settings className="w-4 h-4" /> Editar Analíticas
+                            <Settings className="w-4 h-4" /> {t('medical.analytics_table.edit_btn')}
                         </button>
                     ) : (
                         <button
@@ -503,7 +511,7 @@ export default function AdvancedAnalyticsTable({
                             disabled={players.length === 0}
                             className="h-14 px-8 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-emerald-500/20 flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            <Plus className="w-4 h-4" /> Nueva Fila
+                            <Plus className="w-4 h-4" /> {t('medical.analytics_table.new_row')}
                         </button>
                     )}
 
@@ -524,18 +532,18 @@ export default function AdvancedAnalyticsTable({
                     <button
                         onClick={downloadTemplate}
                         className="h-14 w-14 bg-white border-2 border-slate-100 hover:border-blue-500 text-slate-400 hover:text-blue-500 rounded-2xl transition-all flex items-center justify-center shadow-sm"
-                        title="Descargar Plantilla CSV"
+                        title={t('medical.analytics_table.download_template')}
                     >
                         <Download className="w-5 h-5" />
                     </button>
-                    <label className="h-14 w-14 bg-white border-2 border-slate-100 hover:border-emerald-500 text-slate-400 hover:text-emerald-500 rounded-2xl transition-all flex items-center justify-center shadow-sm cursor-pointer">
+                    <label className="h-14 w-14 bg-white border-2 border-slate-100 hover:border-emerald-500 text-slate-400 hover:text-emerald-500 rounded-2xl transition-all flex items-center justify-center shadow-sm cursor-pointer" title={t('medical.analytics_table.import_data')}>
                         <Upload className="w-5 h-5" />
                         <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleImportCSV} />
                     </label>
                     <button
                         onClick={exportToCSV}
                         className="h-14 w-14 bg-white border-2 border-slate-100 hover:border-purple-500 text-slate-400 hover:text-purple-500 rounded-2xl transition-all flex items-center justify-center shadow-sm"
-                        title="Exportar a CSV"
+                        title={t('medical.analytics_table.export_csv')}
                     >
                         <FileText className="w-5 h-5" />
                     </button>
@@ -547,7 +555,7 @@ export default function AdvancedAnalyticsTable({
                             onClick={onClose}
                             className="h-14 px-8 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20 flex items-center gap-3"
                         >
-                            <Save className="w-4 h-4" /> Guardar Todo
+                            <Save className="w-4 h-4" /> {t('medical.analytics_table.save_all')}
                         </button>
                     )}
                 </div>
@@ -559,8 +567,8 @@ export default function AdvancedAnalyticsTable({
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50 border-b border-slate-100">
-                                <th className="p-6 text-[10px] font-black uppercase tracking-widest text-slate-400 sticky left-0 bg-slate-50 z-30 w-80 max-w-[320px] border-r border-slate-100 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">Jugador</th>
-                                <th className="p-6 text-[10px] font-black uppercase tracking-widest text-slate-400 sticky left-80 bg-slate-50 z-30 w-44 border-r border-slate-200 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">Fecha</th>
+                                <th className="p-6 text-[10px] font-black uppercase tracking-widest text-slate-400 sticky left-0 bg-slate-50 z-30 w-80 max-w-[320px] border-r border-slate-100 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">{t('medical.analytics_table.player_header')}</th>
+                                <th className="p-6 text-[10px] font-black uppercase tracking-widest text-slate-400 sticky left-80 bg-slate-50 z-30 w-44 border-r border-slate-200 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">{t('medical.analytics_table.date_header')}</th>
                                 {visibleParameters.map((param, pIdx) => (
                                     <th
                                         key={param.id}
@@ -634,10 +642,9 @@ export default function AdvancedAnalyticsTable({
                                                     value={record.player_id}
                                                     onChange={async (e) => {
                                                         const pId = e.target.value
-                                                        // Local check for duplicates
                                                         const exists = records.some(r => r.player_id === pId && r.test_date === record.test_date && r.id !== record.id)
                                                         if (exists) {
-                                                            alert('Ya existe un registro para este jugador en esta fecha.')
+                                                            alert(t('medical.analytics_table.duplicate_error'))
                                                             return
                                                         }
 
@@ -649,7 +656,7 @@ export default function AdvancedAnalyticsTable({
 
                                                         if (error) {
                                                             console.error('Error updating player:', error)
-                                                            alert('Error al asignar jugador: Es posible que ya tenga una analítica este día.')
+                                                            alert(t('medical.analytics_table.update_error'))
                                                             fetchData()
                                                         }
                                                     }}
@@ -667,10 +674,9 @@ export default function AdvancedAnalyticsTable({
                                                     value={record.test_date}
                                                     onChange={async (e) => {
                                                         const date = e.target.value
-                                                        // Local check for duplicates
                                                         const exists = records.some(r => r.player_id === record.player_id && r.test_date === date && r.id !== record.id)
                                                         if (exists) {
-                                                            alert('Este jugador ya tiene una analítica en la fecha seleccionada.')
+                                                            alert(t('medical.analytics_table.duplicate_date_error'))
                                                             return
                                                         }
 
@@ -682,7 +688,7 @@ export default function AdvancedAnalyticsTable({
 
                                                         if (error) {
                                                             console.error('Error updating date:', error)
-                                                            alert('Error al cambiar fecha: Registro duplicado.')
+                                                            alert(t('medical.analytics_table.update_error'))
                                                             fetchData()
                                                         }
                                                     }}
@@ -710,7 +716,7 @@ export default function AdvancedAnalyticsTable({
                                             <td className="p-4 text-right">
                                                 <button
                                                     onClick={async () => {
-                                                        if (confirm('¿Eliminar este registro?')) {
+                                                        if (confirm(t('medical.analytics_table.delete_confirm'))) {
                                                             await supabase.from('medical_analytic_records').delete().eq('id', record.id)
                                                             fetchData()
                                                         }
@@ -731,8 +737,8 @@ export default function AdvancedAnalyticsTable({
                         <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mx-auto">
                             <Filter className="w-10 h-10 text-slate-200" />
                         </div>
-                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">No hay registros de analíticas</p>
-                        <button onClick={addNewRow} className="text-primary font-black text-xs uppercase tracking-widest hover:underline">Comenzar registro</button>
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">{t('medical.analytics_table.no_records')}</p>
+                        <button onClick={addNewRow} className="text-primary font-black text-xs uppercase tracking-widest hover:underline">{t('medical.analytics_table.begin_registry')}</button>
                     </div>
                 )}
             </div>
@@ -743,40 +749,40 @@ export default function AdvancedAnalyticsTable({
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md animate-in fade-in" onClick={() => setIsParamModalOpen(false)} />
                     <div className="relative w-full max-w-lg bg-white rounded-[3rem] shadow-2xl overflow-hidden animate-in zoom-in slide-in-from-bottom-8">
                         <div className="p-8 bg-gradient-to-br from-slate-800 to-slate-900 text-white">
-                            <h3 className="text-2xl font-black uppercase tracking-tight">Configurar Parámetro</h3>
-                            <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-1">Personaliza tus baremos de analítica</p>
+                            <h3 className="text-2xl font-black uppercase tracking-tight">{t('medical.analytics_table.parameter_modal.title')}</h3>
+                            <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-1">{t('medical.analytics_table.parameter_modal.subtitle')}</p>
                         </div>
 
                         <form onSubmit={handleSaveParameter} className="p-10 space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">Nombre</label>
+                                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.analytics_table.parameter_modal.name')}</label>
                                     <input
                                         className="w-full h-14 bg-slate-50 border-none rounded-2xl px-4 font-bold outline-none ring-primary/20 focus:ring-4 transition-all"
                                         value={editingParam?.name || ''}
                                         onChange={(e) => setEditingParam(prev => ({ ...prev, name: e.target.value }))}
-                                        placeholder="Ej: Hemoglobina"
+                                        placeholder={t('medical.analytics_table.parameter_modal.name_placeholder')}
                                         required
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">Unidad</label>
+                                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.analytics_table.parameter_modal.unit')}</label>
                                     <input
                                         className="w-full h-14 bg-slate-50 border-none rounded-2xl px-4 font-bold outline-none ring-primary/20 focus:ring-4 transition-all"
                                         value={editingParam?.unit || ''}
                                         onChange={(e) => setEditingParam(prev => ({ ...prev, unit: e.target.value }))}
-                                        placeholder="Ej: g/dL"
+                                        placeholder={t('medical.analytics_table.parameter_modal.unit_placeholder')}
                                     />
                                 </div>
                             </div>
 
                             <div className="p-6 bg-emerald-50/50 rounded-3xl border border-emerald-100 space-y-4">
                                 <h4 className="flex items-center gap-2 text-[10px] font-black text-emerald-700 uppercase tracking-widest">
-                                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> Rango Óptimo (Verde)
+                                    <div className="w-2 h-2 rounded-full bg-emerald-500" /> {t('medical.analytics_table.parameter_modal.optimal_range')}
                                 </h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-2">
-                                        <label className="text-[9px] font-bold text-emerald-600/60 uppercase">Mínimo</label>
+                                        <label className="text-[9px] font-bold text-emerald-600/60 uppercase">{t('medical.analytics_table.parameter_modal.min')}</label>
                                         <input
                                             type="number" step="0.001"
                                             className="w-full h-12 bg-white border-2 border-emerald-100 rounded-xl px-4 font-black outline-none"
@@ -785,7 +791,7 @@ export default function AdvancedAnalyticsTable({
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-[9px] font-bold text-emerald-600/60 uppercase">Máximo</label>
+                                        <label className="text-[9px] font-bold text-emerald-600/60 uppercase">{t('medical.analytics_table.parameter_modal.max')}</label>
                                         <input
                                             type="number" step="0.001"
                                             className="w-full h-12 bg-white border-2 border-emerald-100 rounded-xl px-4 font-black outline-none"
@@ -798,11 +804,11 @@ export default function AdvancedAnalyticsTable({
 
                             <div className="p-6 bg-amber-50/50 rounded-3xl border border-amber-100 space-y-4">
                                 <h4 className="flex items-center gap-2 text-[10px] font-black text-amber-700 uppercase tracking-widest">
-                                    <div className="w-2 h-2 rounded-full bg-amber-500" /> Rango Alerta (Amarillo)
+                                    <div className="w-2 h-2 rounded-full bg-amber-500" /> {t('medical.analytics_table.parameter_modal.warning_range')}
                                 </h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-2">
-                                        <label className="text-[9px] font-bold text-amber-600/60 uppercase">Mínimo</label>
+                                        <label className="text-[9px] font-bold text-amber-600/60 uppercase">{t('medical.analytics_table.parameter_modal.min')}</label>
                                         <input
                                             type="number" step="0.001"
                                             className="w-full h-12 bg-white border-2 border-amber-100 rounded-xl px-4 font-black outline-none"
@@ -811,7 +817,7 @@ export default function AdvancedAnalyticsTable({
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-[9px] font-bold text-amber-600/60 uppercase">Máximo</label>
+                                        <label className="text-[9px] font-bold text-amber-600/60 uppercase">{t('medical.analytics_table.parameter_modal.max')}</label>
                                         <input
                                             type="number" step="0.001"
                                             className="w-full h-12 bg-white border-2 border-amber-100 rounded-xl px-4 font-black outline-none"
@@ -822,32 +828,40 @@ export default function AdvancedAnalyticsTable({
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-between pt-4">
+                            <div className="flex items-center gap-2 bg-slate-50 p-4 rounded-xl">
+                                <input
+                                    type="checkbox"
+                                    id="is_visible"
+                                    className="w-5 h-5 accent-primary"
+                                    checked={editingParam?.is_visible ?? true}
+                                    onChange={(e) => setEditingParam(prev => ({ ...prev, is_visible: e.target.checked }))}
+                                />
+                                <label htmlFor="is_visible" className="text-xs font-bold text-slate-500 cursor-pointer">{t('medical.analytics_table.parameter_modal.visibility')}</label>
+                            </div>
+
+                            <div className="flex gap-4 pt-4">
+                                {editingParam?.id && (
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            if (confirm(t('medical.analytics_table.parameter_modal.delete_confirm'))) {
+                                                await supabase.from('medical_parameters').delete().eq('id', editingParam.id)
+                                                setIsParamModalOpen(false)
+                                                fetchData()
+                                            }
+                                        }}
+                                        className="h-14 w-14 flex items-center justify-center bg-rose-50 text-rose-500 rounded-2xl hover:bg-rose-100 transition-all"
+                                    >
+                                        <Trash2 className="w-5 h-5" />
+                                    </button>
+                                )}
                                 <button
-                                    type="button"
-                                    onClick={() => setEditingParam(prev => ({ ...prev, is_visible: !prev?.is_visible }))}
-                                    className={cn(
-                                        "flex items-center gap-2 h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all",
-                                        editingParam?.is_visible ? "bg-slate-100 text-slate-600" : "bg-slate-800 text-white"
-                                    )}
+                                    type="submit"
+                                    disabled={saving}
+                                    className="flex-1 h-14 bg-primary text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
                                 >
-                                    {editingParam?.is_visible ? <><EyeOff className="w-4 h-4" /> Ocultar Campo</> : <><Eye className="w-4 h-4" /> Mostrar Campo</>}
+                                    {saving ? t('medical.analytics_table.parameter_modal.saving') : t('medical.analytics_table.parameter_modal.save')}
                                 </button>
-                                <div className="flex gap-3">
-                                    <button
-                                        type="button" onClick={() => setIsParamModalOpen(false)}
-                                        className="h-12 px-6 font-black text-[10px] uppercase tracking-widest text-slate-400"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="submit" disabled={saving}
-                                        className="flex items-center gap-2 h-12 px-8 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
-                                    >
-                                        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                                        Guardar
-                                    </button>
-                                </div>
                             </div>
                         </form>
                     </div>

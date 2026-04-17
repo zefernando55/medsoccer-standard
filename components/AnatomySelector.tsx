@@ -1,8 +1,7 @@
-'use client'
-
-import React, { useMemo, useRef } from 'react'
+import React, { useRef, useMemo } from 'react'
 import { MapPin, Info, Crosshair } from 'lucide-react'
 import { APP_ASSETS } from '@/lib/constants'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface AnatomySelectorProps {
     selectedZone?: string
@@ -23,6 +22,7 @@ const AnatomySelector: React.FC<AnatomySelectorProps> = ({
     onPointSelect,
     readOnly = false
 }) => {
+    const { t } = useI18n()
     const containerRef = useRef<HTMLDivElement>(null)
 
     // Calculate marker position
@@ -68,13 +68,13 @@ const AnatomySelector: React.FC<AnatomySelectorProps> = ({
                 <div>
                     <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
                         <div className="w-1.5 h-6 bg-primary rounded-full" />
-                        Mapa Anatómico
+                        {t('common.anatomy_selector.title')}
                     </h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-1 ml-4.5">Localización Lesional Médica</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-1 ml-4.5">{t('common.anatomy_selector.subtitle')}</p>
                 </div>
                 <div className="bg-slate-50 px-4 py-2 rounded-full border border-slate-100 flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-                    <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest italic">Live Point</span>
+                    <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest italic">{t('common.anatomy_selector.live_point')}</span>
                 </div>
             </div>
 
@@ -82,8 +82,8 @@ const AnatomySelector: React.FC<AnatomySelectorProps> = ({
             <div className="relative group/map">
                 {/* Labels */}
                 <div className="absolute top-0 left-0 right-0 flex justify-around pointer-events-none z-10 px-4">
-                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] font-mono py-2">Vista Anterior</span>
-                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] font-mono py-2">Vista Posterior</span>
+                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] font-mono py-2">{t('common.anatomy_selector.front_view')}</span>
+                    <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] font-mono py-2">{t('common.anatomy_selector.back_view')}</span>
                 </div>
 
                 {/* Vertical Separator */}
@@ -127,7 +127,7 @@ const AnatomySelector: React.FC<AnatomySelectorProps> = ({
 
                                 {/* Label Tooltip */}
                                 <div className="bg-slate-900/90 backdrop-blur-md text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-md shadow-2xl tracking-[0.2em] border border-white/10 mt-2 whitespace-nowrap">
-                                    LESIONADA
+                                    {t('common.anatomy_selector.marker_label')}
                                 </div>
                             </div>
                         </div>
@@ -141,9 +141,9 @@ const AnatomySelector: React.FC<AnatomySelectorProps> = ({
                     <Crosshair className="w-4 h-4 text-primary" />
                 </div>
                 <div className="flex-1">
-                    <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest mb-1.5">Guía de Localización</h4>
+                    <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest mb-1.5">{t('common.anatomy_selector.instructions_title')}</h4>
                     <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
-                        Haz clic directamente sobre el área anatómica de la imagen para colocar el <span className="text-orange-600 font-bold uppercase tracking-tighter">marcador rojo</span>. Esto indicará la localización precisa de la lesión para el equipo médico.
+                        {t('common.anatomy_selector.instructions_text')}
                     </p>
                 </div>
             </div>

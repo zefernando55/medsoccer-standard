@@ -4,10 +4,18 @@ import { useState, useMemo } from 'react'
 import { Scale, TrendingUp, User, Plus, UploadCloud, Edit2, Trash2, AlertTriangle, AlertCircle, CheckCircle2, X, Loader2 } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS, fr, ru } from 'date-fns/locale'
 import { useRouter } from 'next/navigation'
 import ImportBodyCompositionModal from '@/components/ImportBodyCompositionModal'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/lib/i18n/I18nContext'
+
+const localeMap: { [key: string]: any } = {
+    es,
+    en: enUS,
+    fr,
+    ru
+}
 
 interface Props {
     bodyComposition: any[]
@@ -15,6 +23,8 @@ interface Props {
 }
 
 export default function BodyCompositionClient({ bodyComposition, players }: Props) {
+    const { t, language } = useI18n()
+    const currentLocale = localeMap[language] || es
     const router = useRouter()
     const supabase = createClient()
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
@@ -23,7 +33,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
     const [loadingId, setLoadingId] = useState<string | null>(null)
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de que deseas eliminar esta valoración? Esta acción no se puede deshacer.')) return
+        if (!confirm(t('nutrition.body_composition_mod.confirm_delete'))) return
 
         setLoadingId(id)
         try {
@@ -37,7 +47,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
             router.refresh()
         } catch (error: any) {
             console.error('Error deleting record:', error)
-            alert('Error al eliminar: ' + error.message)
+            alert(t('common.error') + ': ' + error.message)
         } finally {
             setLoadingId(null)
         }
@@ -67,7 +77,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
         })
         const avg = (arr: number[]) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0
         return Object.keys(monthly).sort().map(key => ({
-            name: format(new Date(key + '-01'), 'MMM yy', { locale: es }),
+            name: format(new Date(key + '-01'), 'MMM yy', { locale: currentLocale }),
             carter: parseFloat(avg(monthly[key].carter).toFixed(2)),
             faulkner: parseFloat(avg(monthly[key].faulkner).toFixed(2)),
             sum: parseFloat(avg(monthly[key].sum).toFixed(1)),
@@ -122,13 +132,13 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                     onClick={() => setIsImportModalOpen(true)}
                     className="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-emerald-700 transition-colors shadow-lg flex items-center gap-2"
                 >
-                    <UploadCloud size={14} /> Importar Excel/CSV
+                    <UploadCloud size={14} /> {t('nutrition.body_composition_mod.import_btn')}
                 </button>
                 <button
                     onClick={() => setIsPlayerModalOpen(true)}
                     className="px-4 py-2.5 bg-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors shadow-lg flex items-center gap-2"
                 >
-                    <Plus size={14} /> Nueva Valoración
+                    <Plus size={14} /> {t('nutrition.body_composition_mod.new_record')}
                 </button>
             </div>
 
@@ -138,11 +148,11 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                 {/* Chart 1: % Graso */}
                 <div className="bg-card border border-border rounded-[1.5rem] p-4 shadow-soft">
                     <h3 className="font-black text-foreground text-[10px] uppercase tracking-widest flex items-center gap-1.5 mb-1">
-                        <TrendingUp className="w-3.5 h-3.5 text-primary" /> % Graso — Media Mensual
+                        <TrendingUp className="w-3.5 h-3.5 text-primary" /> {t('nutrition.body_composition_mod.fat_chart_title')}
                     </h3>
-                    <p className="text-[9px] text-muted-foreground mb-3 uppercase tracking-wider">Carter vs Faulkner</p>
+                    <p className="text-[9px] text-muted-foreground mb-3 uppercase tracking-wider">{t('nutrition.body_composition_mod.fat_chart_subtitle')}</p>
                     {chartData.length === 0 ? (
-                        <div className="h-[160px] flex items-center justify-center text-muted-foreground text-xs">Sin datos</div>
+                        <div className="h-[160px] flex items-center justify-center text-muted-foreground text-xs">{t('common.no_data')}</div>
                     ) : (
                         <ResponsiveContainer width="100%" height={160}>
                             <BarChart data={chartData} barGap={2} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
@@ -164,9 +174,9 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                 {/* Chart 2: Sumatoria */}
                 <div className="bg-card border border-border rounded-[1.5rem] p-4 shadow-soft">
                     <h3 className="font-black text-foreground text-[10px] uppercase tracking-widest flex items-center gap-1.5 mb-1">
-                        <Scale className="w-3.5 h-3.5 text-violet-500" /> Σ Pliegues — Media Mensual
+                        <Scale className="w-3.5 h-3.5 text-violet-500" /> {t('nutrition.body_composition_mod.sum_chart_title')}
                     </h3>
-                    <p className="text-[9px] text-muted-foreground mb-3 uppercase tracking-wider">6 pliegues (mm)</p>
+                    <p className="text-[9px] text-muted-foreground mb-3 uppercase tracking-wider">{t('nutrition.body_composition_mod.sum_chart_subtitle')}</p>
                     {chartData.length === 0 ? (
                         <div className="h-[160px] flex items-center justify-center text-muted-foreground text-xs">Sin datos</div>
                     ) : (
@@ -177,7 +187,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9 }} unit="mm" />
                                 <Tooltip
                                     contentStyle={{ borderRadius: '10px', fontSize: '11px', border: '1px solid hsl(var(--border))' }}
-                                    formatter={(v: any) => [`${v} mm`, 'Sumatoria']}
+                                    formatter={(v: any) => [`${v} mm`, t('nutrition.body_composition_mod.table.sum_folds')]}
                                 />
                                 <Bar dataKey="sum" fill="#8b5cf6" radius={[3, 3, 0, 0]} barSize={24} />
                             </BarChart>
@@ -188,14 +198,14 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                 {/* Alerts Card */}
                 <div className="bg-card border border-border rounded-[1.5rem] p-4 shadow-soft flex flex-col">
                     <h3 className="font-black text-foreground text-[10px] uppercase tracking-widest flex items-center gap-1.5 mb-3">
-                        <AlertTriangle className="w-3.5 h-3.5 text-warning" /> Alertas % Graso (Faulkner)
+                        <AlertTriangle className="w-3.5 h-3.5 text-warning" /> {t('nutrition.body_composition_mod.alerts_title')}
                     </h3>
 
                     {alerts.length === 0 ? (
                         <div className="flex-1 flex flex-col items-center justify-center gap-2 py-4">
                             <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-                            <p className="text-xs font-bold text-emerald-600 text-center">Todos en rango óptimo</p>
-                            <p className="text-[10px] text-muted-foreground text-center">Ningún jugador supera el 10%</p>
+                            <p className="text-xs font-bold text-emerald-600 text-center">{t('nutrition.body_composition_mod.optimal_msg')}</p>
+                            <p className="text-[10px] text-muted-foreground text-center">{t('nutrition.body_composition_mod.optimal_sub')}</p>
                         </div>
                     ) : (
                         <div className="flex-1 overflow-y-auto space-y-2 max-h-[180px] pr-1">
@@ -222,7 +232,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                             <button
                                                 onClick={() => router.push(`/assessments/new?player=${player.id}&type=body&date=${record.assessment_date}`)}
                                                 className="p-1 hover:bg-black/10 rounded-md"
-                                                title="Editar"
+                                                title={t('common.edit')}
                                             >
                                                 <Edit2 size={12} />
                                             </button>
@@ -230,7 +240,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                                 onClick={() => handleDelete(record.id)}
                                                 className="p-1 hover:bg-black/10 rounded-md text-red-600"
                                                 disabled={loadingId === record.id}
-                                                title="Eliminar"
+                                                title={t('common.delete')}
                                             >
                                                 {loadingId === record.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                                             </button>
@@ -243,10 +253,10 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
 
                     <div className="mt-3 pt-3 border-t border-border flex flex-col gap-1">
                         <span className="text-[9px] text-muted-foreground flex items-center gap-1 font-bold uppercase tracking-wider">
-                            <span className="w-2 h-2 rounded-full bg-yellow-400 inline-block flex-shrink-0" /> 10–10.5% Atención
+                            <span className="w-2 h-2 rounded-full bg-yellow-400 inline-block flex-shrink-0" /> 10–10.5% {t('nutrition.body_composition_mod.attention')}
                         </span>
                         <span className="text-[9px] text-muted-foreground flex items-center gap-1 font-bold uppercase tracking-wider">
-                            <span className="w-2 h-2 rounded-full bg-red-500 inline-block flex-shrink-0" /> &gt;10.5% Crítico
+                            <span className="w-2 h-2 rounded-full bg-red-500 inline-block flex-shrink-0" /> &gt;10.5% {t('nutrition.body_composition_mod.critical')}
                         </span>
                     </div>
                 </div>
@@ -256,30 +266,30 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
             <div className="bg-card border border-border rounded-[2rem] overflow-hidden shadow-soft">
                 <div className="px-6 py-4 border-b border-border bg-muted/20 flex items-center justify-between">
                     <h3 className="font-black text-sm text-foreground flex items-center gap-2">
-                        <User className="w-4 h-4 text-muted-foreground" /> Última Valoración por Jugador
+                        <User className="w-4 h-4 text-muted-foreground" /> {t('nutrition.body_composition_mod.last_assessment_title')}
                     </h3>
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">{tableRows.length} jugadores</span>
+                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">{tableRows.length} {t('nutrition.body_composition_mod.players_count')}</span>
                 </div>
 
                 {tableRows.length === 0 ? (
                     <div className="p-12 text-center text-muted-foreground">
                         <Scale className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                        <p className="font-bold text-sm">No hay valoraciones registradas</p>
-                        <p className="text-xs mt-1">Pulsa "Nueva Valoración" para añadir la primera</p>
+                        <p className="font-bold text-sm">{t('nutrition.body_composition_mod.no_records')}</p>
+                        <p className="text-xs mt-1">{t('nutrition.body_composition_mod.no_records_sub')}</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
                             <thead className="text-[10px] uppercase bg-muted/40 text-muted-foreground font-black tracking-wider border-b border-border">
                                 <tr>
-                                    <th className="px-5 py-3">Jugador</th>
-                                    <th className="px-4 py-3 text-center">Fecha</th>
-                                    <th className="px-4 py-3 text-center">Peso (kg)</th>
-                                    <th className="px-4 py-3 text-center">Σ Pliegues (mm)</th>
-                                    <th className="px-4 py-3 text-center">% Carter</th>
-                                    <th className="px-4 py-3 text-center">% Faulkner</th>
-                                    <th className="px-4 py-3 text-center">% Muscular</th>
-                                    <th className="px-6 py-3 text-center">Acciones</th>
+                                    <th className="px-5 py-3">{t('nutrition.body_composition_mod.table.player')}</th>
+                                    <th className="px-4 py-3 text-center">{t('nutrition.body_composition_mod.table.date')}</th>
+                                    <th className="px-4 py-3 text-center">{t('nutrition.body_composition_mod.table.weight')}</th>
+                                    <th className="px-4 py-3 text-center">{t('nutrition.body_composition_mod.table.sum_folds')}</th>
+                                    <th className="px-4 py-3 text-center">{t('nutrition.body_composition_mod.table.carter')}</th>
+                                    <th className="px-4 py-3 text-center">{t('nutrition.body_composition_mod.table.faulkner')}</th>
+                                    <th className="px-4 py-3 text-center">{t('nutrition.body_composition_mod.table.muscle')}</th>
+                                    <th className="px-6 py-3 text-center">{t('nutrition.body_composition_mod.table.actions')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -357,7 +367,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                                     <button
                                                         onClick={() => router.push(`/assessments/new?player=${player.id}&type=body&date=${record.assessment_date}`)}
                                                         className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-colors"
-                                                        title="Editar valoración"
+                                                        title={t('common.edit')}
                                                     >
                                                         <Edit2 size={14} />
                                                     </button>
@@ -365,7 +375,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                                                         onClick={() => handleDelete(record.id)}
                                                         className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-red-500 transition-colors"
                                                         disabled={loadingId === record.id}
-                                                        title="Eliminar valoración"
+                                                        title={t('common.delete')}
                                                     >
                                                         {loadingId === record.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                                                     </button>
@@ -394,8 +404,8 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                     <div className="bg-card w-full max-w-md rounded-[2rem] shadow-2xl border border-border animate-in zoom-in-95 duration-300 overflow-hidden">
                         <div className="p-5 border-b border-border flex justify-between items-center">
                             <div>
-                                <h2 className="text-lg font-black text-foreground">Nueva Valoración</h2>
-                                <p className="text-xs text-muted-foreground mt-0.5">Selecciona el jugador a valorar</p>
+                                <h2 className="text-lg font-black text-foreground">{t('nutrition.body_composition_mod.player_modal.title')}</h2>
+                                <p className="text-xs text-muted-foreground mt-0.5">{t('nutrition.body_composition_mod.player_modal.subtitle')}</p>
                             </div>
                             <button onClick={() => { setIsPlayerModalOpen(false); setSearchQuery('') }} className="p-2 hover:bg-muted rounded-xl transition-colors">
                                 <X size={18} className="text-muted-foreground" />
@@ -404,7 +414,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                         <div className="p-4 border-b border-border">
                             <input
                                 type="text"
-                                placeholder="Buscar jugador..."
+                                placeholder={t('common.search')}
                                 value={searchQuery}
                                 onChange={e => setSearchQuery(e.target.value)}
                                 className="w-full bg-muted border-none rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-primary"
@@ -413,7 +423,7 @@ export default function BodyCompositionClient({ bodyComposition, players }: Prop
                         </div>
                         <div className="overflow-y-auto max-h-[50vh] p-3 space-y-1">
                             {filteredPlayers.length === 0 && (
-                                <p className="text-center text-muted-foreground text-sm py-8">No se encontraron jugadores</p>
+                                <p className="text-center text-muted-foreground text-sm py-8">{t('common.no_data')}</p>
                             )}
                             {filteredPlayers.map(player => (
                                 <button

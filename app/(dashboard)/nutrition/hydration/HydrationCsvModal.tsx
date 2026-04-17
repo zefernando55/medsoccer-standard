@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X, Upload, FileText, AlertCircle, Check, Loader2 } from 'lucide-react'
 import { format } from 'date-fns'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface Player {
     id: string
@@ -18,6 +19,7 @@ interface CSVImportModalProps {
 }
 
 export default function CSVImportModal({ players, organizationId, supabase, onClose, onSuccess }: CSVImportModalProps) {
+    const { t } = useI18n()
     const [file, setFile] = useState<File | null>(null)
     const [loading, setLoading] = useState(false)
     const [preview, setPreview] = useState<any[]>([])
@@ -83,7 +85,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
     const handleImport = async () => {
         const validRows = preview.filter(row => row.player_id)
         if (validRows.length === 0) {
-            setError('No se han reconocido jugadores en el archivo. Verifica los nombres.')
+            setError(t('nutrition.mx3.csv_modal.no_data'))
             return
         }
 
@@ -189,7 +191,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                 try { detail = JSON.stringify(err, Object.getOwnPropertyNames(err)) } catch { detail = String(err) }
             } else detail = String(err)
 
-            setError(`Error al guardar datos: ${detail.substring(0, 200)}`)
+            setError(`${t('common.error')}: ${detail.substring(0, 200)}`)
         } finally {
             setLoading(false)
         }
@@ -202,9 +204,9 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                     <div>
                         <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                             <Upload className="w-6 h-6 text-emerald-500" />
-                            Importar CSV Hidratación
+                            {t('nutrition.mx3.csv_modal.title')}
                         </h2>
-                        <p className="text-xs text-muted-foreground mt-1">Sube un archivo .csv con columnas: Jugador, Fecha, SOSM, Status</p>
+                        <p className="text-xs text-muted-foreground mt-1">{t('nutrition.mx3.csv_modal.subtitle')}</p>
                     </div>
                     <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition-colors">
                         <X className="w-6 h-6" />
@@ -215,8 +217,8 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                     {!file ? (
                         <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-3xl p-12 hover:bg-muted/30 transition-all cursor-pointer group">
                             <FileText className="w-12 h-12 text-muted-foreground group-hover:text-primary transition-colors mb-4" />
-                            <span className="text-sm font-bold text-foreground">Seleccionar Archivo CSV</span>
-                            <span className="text-xs text-muted-foreground mt-1">Arrastra o haz clic para subir</span>
+                            <span className="text-sm font-bold text-foreground">{t('nutrition.mx3.csv_modal.select_file')}</span>
+                            <span className="text-xs text-muted-foreground mt-1">{t('nutrition.mx3.csv_modal.drag_drop')}</span>
                             <input type="file" accept=".csv" className="hidden" onChange={handleFileChange} />
                         </label>
                     ) : (
@@ -226,15 +228,15 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                                     <FileText className="w-5 h-5 text-primary" />
                                     <span className="text-sm font-bold truncate max-w-[200px]">{file.name}</span>
                                 </div>
-                                <button onClick={() => { setFile(null); setPreview([]); }} className="text-xs font-black uppercase text-red-500 hover:text-red-600">Cambiar</button>
+                                <button onClick={() => { setFile(null); setPreview([]); }} className="text-xs font-black uppercase text-red-500 hover:text-red-600">{t('nutrition.mx3.csv_modal.change')}</button>
                             </div>
 
                             <div className="bg-muted/10 rounded-2xl border border-border overflow-hidden">
                                 <table className="w-full text-left text-xs">
                                     <thead className="bg-muted/30 border-b border-border">
                                         <tr>
-                                            <th className="px-4 py-2 font-black uppercase tracking-widest text-muted-foreground">Original</th>
-                                            <th className="px-4 py-2 font-black uppercase tracking-widest text-muted-foreground">Reconocido como</th>
+                                            <th className="px-4 py-2 font-black uppercase tracking-widest text-muted-foreground">{t('nutrition.mx3.csv_modal.original')}</th>
+                                            <th className="px-4 py-2 font-black uppercase tracking-widest text-muted-foreground">{t('nutrition.mx3.csv_modal.recognized')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border">
@@ -248,7 +250,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                                                         </span>
                                                     ) : (
                                                         <span className="text-amber-500 font-bold flex items-center gap-1">
-                                                            <AlertCircle className="w-3 h-3" /> No reconocido
+                                                            <AlertCircle className="w-3 h-3" /> {t('nutrition.mx3.csv_modal.not_recognized')}
                                                         </span>
                                                     )}
                                                 </td>
@@ -258,7 +260,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                                 </table>
                                 {preview.length > 10 && (
                                     <div className="p-2 text-center text-[10px] text-muted-foreground border-t border-border">
-                                        Y {preview.length - 10} filas más...
+                                        {t('nutrition.mx3.csv_modal.more_rows', { count: preview.length - 10 })}
                                     </div>
                                 )}
                             </div>
@@ -278,7 +280,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                         onClick={onClose}
                         className="flex-1 bg-muted text-muted-foreground px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-muted/80 transition-all"
                     >
-                        Cancelar
+                        {t('common.cancel')}
                     </button>
                     <button
                         disabled={loading || !file || preview.length === 0}
@@ -286,7 +288,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                         className="flex-1 bg-primary text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg shadow-primary/25 disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                        {loading ? 'Importando...' : 'Importar Datos'}
+                        {loading ? t('nutrition.mx3.csv_modal.processing') : t('nutrition.mx3.csv_modal.import_btn')}
                     </button>
                 </div>
             </div>

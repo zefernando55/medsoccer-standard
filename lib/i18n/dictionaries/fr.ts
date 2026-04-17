@@ -98,6 +98,16 @@ export const fr: Dictionary = {
         players_treated: 'joueurs traités',
         period: 'Période',
         uses: 'Utilisations',
+        anatomy_selector: {
+            title: 'Carte Anatomique',
+            subtitle: 'Localisation Lésionnelle Médicale',
+            front_view: 'Vue Antérieure',
+            back_view: 'Vue Postérieure',
+            marker_label: 'LÉSION',
+            instructions_title: 'Guide de Localisation',
+            instructions_text: 'Cliquez sur la carte pour localiser précisément. Vous pouvez alterner entre vue avant et arrière.',
+            live_point: 'Point en Direct'
+        }
     },
     nav: {
         dashboard: 'Accueil',
@@ -150,6 +160,147 @@ export const fr: Dictionary = {
             analytics: 'Analytiques',
             cpk_control: 'Contrôle CPK'
         },
+        unified_registration: {
+            title: 'Enregistrement Médical Unifié',
+            subtitle: 'Sélectionnez le type d\'enregistrement que vous souhaitez effectuer pour le joueur.',
+            back_to_selection: 'Retour à la sélection',
+            player_label: 'Sélectionner Joueur',
+            player_placeholder: 'Rechercher un joueur...',
+            date_label: 'Date d\'enregistrement',
+            saving: 'Enregistrement...',
+            registering: 'Enregistrement...',
+            save_success: 'Enregistrement réussi',
+            save_error: 'Erreur lors de l\'enregistrement',
+            begin_record: 'Commencer l\'enregistrement',
+            types: {
+                injury: {
+                    label: 'Nouvelle Blessure',
+                    description: 'Enregistre une nouvelle absence médicale et un diagnostic initial.'
+                },
+                consultation: {
+                    label: 'Nouvelle Consultation',
+                    description: 'Évaluation rapide, constantes vitales et plan de traitement.'
+                },
+                analytics: {
+                    label: 'Enregistrer une Analyse',
+                    description: 'Saisissez les valeurs biochimiques (Fer, Ferritine, Vitamines...).'
+                },
+                cpk: {
+                    label: 'Contrôle CPK',
+                    description: 'Suivi de la charge musculaire et des dommages physiologiques.'
+                }
+            },
+            analytics: {
+                title: 'Enregistrement d\'Analyse de Sang',
+                observations_label: 'Observations Professionnelles',
+                observations_placeholder: 'Interprétation des résultats...',
+                save_btn: 'Enregistrer l\'Analyse',
+                fields: {
+                    hemoglobin: 'Hémoglobine (g/dL)',
+                    hematocrit: 'Hématocrite (%)',
+                    glucose: 'Glucose (mg/dL)',
+                    creatinine: 'Créatinine (mg/dL)',
+                    sodium: 'Sodium (mEq/L)',
+                    potassium: 'Potassium (mEq/L)',
+                    iron: 'Fer (µg/dL)',
+                    ferritin: 'Ferritine (ng/mL)',
+                    vitamin_d: 'Vitamine D (ng/mL)',
+                    cpk: 'CPK (Normal)'
+                }
+            },
+            cpk: {
+                title: 'Enregistrement de Contrôle CPK',
+                value_label: 'Valeur CPK (U/L)',
+                value_placeholder: 'Ex: 450',
+                notes_label: 'Notes de Charge Musculaire',
+                notes_placeholder: 'Contexte de la prise (Post-match, fatigue accumulée...)',
+                save_btn: 'Enregistrer le Contrôle'
+            }
+        },
+        consultation_form: {
+            steps: {
+                patient: '1. Informations Patient',
+                evaluation: '2. Évaluation Médicale',
+                history: '3. Historique Médical (Mise à jour rapide)',
+                attachments: '4. Tests et Documentation'
+            },
+            vitals: {
+                title: 'Constantes Vitales',
+                heart_rate: 'Fréquence (bpm)',
+                blood_pressure: 'Tension (mmHg)',
+                temperature: 'Temp. (°C)',
+                oxygen: 'Saturation (%)'
+            },
+            fields: {
+                player: 'Joueur',
+                player_placeholder: 'Sélectionner un joueur...',
+                date: 'Date de Consultation',
+                reason: 'Motif de Consultation *',
+                reason_placeholder: 'Indiquer les symptômes ou la raison de la visite...',
+                diagnosis: 'Diagnostic (si applicable)',
+                diagnosis_placeholder: 'Diagnostic clinique présumé...',
+                notes: 'Notes Professionnelles',
+                notes_placeholder: 'Observations de l\'examen...',
+                treatment_plan: 'Plan de Traitement et Prescriptions',
+                treatment_placeholder: 'Instructions pour le joueur, médication, repos...',
+                consent_title: 'Consentement Médico-Légal',
+                consent_text: 'Je certifie que les données enregistrées sont véridiques et seront traitées sous le strict secret médical et la protection des données en vigueur.',
+            },
+            attachments: {
+                upload_title: 'Téléchargez les rapports médicaux, analyses ou captures pertinentes',
+                select_files: 'Sélectionner des Fichiers',
+                alt_text: 'Pièce jointe'
+            },
+            actions: {
+                save_new: 'Terminer et Enregistrer la Consultation',
+                save_edit: 'Mettre à jour la Consultation',
+                saving: 'Enregistrement...',
+                updating: 'Mise à jour...',
+                success_new: 'Consultation enregistrée avec succès',
+                success_edit: 'Consultation mise à jour avec succès',
+                error_save: 'Erreur lors de l\'enregistrement de la consultation',
+                loading_edit: 'Chargement des données de la consultation...',
+                validation_error: 'Veuillez sélectionner un joueur, indiquer le motif et accepter le consentement.'
+            }
+        },
+        analytics_table: {
+            loading: 'Chargement des Analyses...',
+            search_placeholder: 'Rechercher un joueur...',
+            edit_btn: 'Modifier les Analyses',
+            new_row: 'Nouvelle Ligne',
+            save_all: 'Tout Enregistrer',
+            export_csv: 'Exporter en CSV',
+            download_template: 'Télécharger Modèle CSV',
+            import_data: 'Importer CSV/Excel',
+            player_header: 'Joueur',
+            date_header: 'Date',
+            no_records: 'Aucun enregistrement d\'analyse',
+            begin_registry: 'Commencer l\'enregistrement',
+            duplicate_error: 'Un enregistrement existe déjà pour ce joueur à cette date.',
+            duplicate_date_error: 'Ce joueur a déjà une analyse à la date sélectionnée.',
+            delete_confirm: 'Supprimer cet enregistrement ?',
+            import_success: 'Parfait ! {count} enregistrements ont été importés avec succès.',
+            import_partial: 'Importation partielle :\n✅ Succès : {success}\n❌ Erreur : {error}\n\nJoueurs non trouvés :\n- {players}',
+            import_error: 'Erreur lors de la lecture du fichier Excel.',
+            critical_error: 'Erreur critique : {message}',
+            parameter_modal: {
+                title: 'Configurer Paramètre',
+                subtitle: 'Personnalisez vos barèmes d\'analyse',
+                name: 'Nom',
+                name_placeholder: 'Ex: Hémoglobine',
+                unit: 'Unité',
+                unit_placeholder: 'Ex: g/dL',
+                optimal_range: 'Plage Optimale (Vert)',
+                warning_range: 'Plage d\'Alerte (Jaune)',
+                min: 'Minimum',
+                max: 'Maximum',
+                visibility: 'Activer la visibilité dans le tableau',
+                save: 'Enregistrer le Paramètre',
+                saving: 'Enregistrement...',
+                error_save: 'Erreur lors de l\'enregistrement du paramètre',
+                delete_confirm: 'Supprimer le paramètre ?'
+            }
+        },
         expedient: 'Dossier',
         syncing: 'Synchronisation des dossiers...',
         empty_states: {
@@ -169,7 +320,8 @@ export const fr: Dictionary = {
             pending: 'En attente de réception du questionnaire médical.',
             sending_method: 'Méthode d\'Envoi',
             app_mobile: 'App Mobile',
-            email: 'Email'
+            email: 'Email',
+            footer_note: '* L\'envoi inclura le PDF officiel du Questionnaire Médical RCD.'
         },
         modal: {
             detailed_report: 'Rapport Médical Détaillé',
@@ -357,6 +509,26 @@ export const fr: Dictionary = {
         send_menu_btn: 'Envoyer le Menu',
         sent_success: 'Menu envoyé avec succès',
         summary: 'Résumé',
+        body_composition: 'Composition Corporelle',
+        summary_stats: {
+            active_pautas: 'Protocoles Actifs',
+            avg_hydration: 'Niveau Hydratation Moy.',
+            active_menus: 'Menus Actifs'
+        },
+        summary_charts: {
+            compliance_trend: 'Tendance de Conformité',
+            supplements_axis: 'Qté. Suppléments',
+            hydration_axis: 'Hydratation %',
+            suplementos_legend: 'Suppléments',
+            hidratacion_legend: 'Hydratation %'
+        },
+        summary_pautas: {
+            today_title: "Directives d'aujourd'hui",
+            all_players: 'Tous',
+            no_pautas_player: "Aucune directive pour ce joueur aujourd'hui",
+            status_completed: 'Complété',
+            status_pending: 'En attente'
+        },
         charts: {
             history_title: 'Historique d\'Hydratation',
             daily_status_title: 'État d\'Hydratation Quotidien',
@@ -388,7 +560,13 @@ export const fr: Dictionary = {
                 linked: 'Lié',
                 not_linked: '-- Pas lié --',
                 no_api_profiles: 'Aucun profil reçu de l\'API MX3',
-                close: 'Fermer et mettre à jour'
+                close: 'Fermer et Actualiser',
+                no_players_available: 'Aucun joueur disponible',
+                no_players_available_sub: 'Aucun joueur trouvé dans votre club à lier.',
+                unknown_error: 'Erreur inconnue lors du chargement des données',
+                save_error: 'Erreur lors de l\'enregistrement du lien',
+                unknown_name: 'Nom inconnu',
+                profile_in_mx3: 'Profil MX3 Portal'
             },
             csv_modal: {
                 title: 'Importer un CSV d\'hydratation',
@@ -396,6 +574,67 @@ export const fr: Dictionary = {
                 select_file: 'Sélectionner un fichier CSV',
                 drag_drop: 'Faites glisser ou cliquez pour télécharger',
                 change: 'Modifier',
+                processing: 'Traitement du fichier...',
+                import_btn: 'Importer les enregistrements',
+                not_linked_error: 'Le joueur {name} n\'est pas lié à MX3. Liez-le d\'abord dans "Mappage MX3".',
+                success: 'Importation réussie de {count} enregistrements',
+                no_data: 'Aucune donnée valide détectée dans le fichier',
+                original: 'Original',
+                recognized: 'Reconnu comme',
+                not_recognized: 'Non reconnu',
+                more_rows: 'Et {count} lignes de plus...'
+            }
+        },
+        supplements: {
+            title: 'Suppléments',
+            search_placeholder: 'Rechercher un joueur ou un supplément',
+            new_catalog: 'Nouveau au catalogue',
+            no_records: 'Aucun enregistrement trouvé',
+            edit_pauta: 'Modifier la directive',
+            timeline_title: 'Calendrier des directives',
+            player_header: 'Joueur',
+            suggestions: 'Suggestions',
+            own_catalog: 'Propre catalogue',
+            create_new: 'Créer un nouveau...',
+            catalog_section: {
+                title: 'Catalogue de suppléments',
+                add_to_catalog: 'Ajouter au catalogue',
+                edit_item: 'Modifier le supplément',
+                item_name: 'Nom',
+                item_type: 'Type',
+                item_photo: 'Photo (URL)',
+                save_item: 'Enregistrer dans le catalogue'
+            },
+            form: {
+                players_label: 'Joueurs (sélectionnez-en un ou plusieurs)',
+                days_label: 'Jours de la semaine',
+                supplements_label: 'Suppléments',
+                add_item: 'Ajouter un supplément',
+                name_label: 'Nom',
+                type_label: 'Catégorie / Type',
+                timing_label: 'Moment',
+                dosage_label: 'Dosage',
+                dosage_placeholder: 'Ex: 5g par jour avec de l\'eau',
+                start_date: 'Date de début',
+                end_date: 'Date de fin (Optionnel)',
+                notes_label: 'Notes additionnelles',
+                placeholder_search: 'Sélectionnez ou tapez...',
+                placeholder_empty: 'Cliquez sur "Ajouter un supplément" pour commencer',
+                confirm_group_update: 'Cette directive appartient à un groupe de joueurs partagé.\n\nVoulez-vous appliquer ces modifications à TOUS les joueurs partageant cette directive ou uniquement à ce joueur spécifique ?\n\nOk = Appliquer à tout le groupe\nAnnuler = Uniquement ce joueur',
+                select_at_least_one_player: 'Sélectionnez au moins un joueur',
+                add_at_least_one_supplement: 'Ajoutez au moins un supplément'
+            }
+        },
+        hydration_mod: {
+            search_placeholder: 'Rechercher un joueur ou une date',
+            import_csv: 'Importer CSV',
+            history_title: 'Historique SOSM',
+            daily_status_title: 'État quotidien par joueur',
+            status_summary_title: 'Résumé de l\'état',
+            score_label: 'Score SOSM',
+            base_label: 'Base',
+            no_records: 'Aucun enregistrement d\'hydratation trouvé',
+            history_mod: {
                 original: 'Original',
                 recognized: 'Reconnu comme',
                 not_recognized: 'Non reconnu',
@@ -403,6 +642,112 @@ export const fr: Dictionary = {
                 no_players_error: 'Aucun joueur n\'a été reconnu dans le fichier. Vérifiez les noms.',
                 importing: 'Importation...',
                 import_btn: 'Importer les données'
+            },
+            form: {
+                player: 'Joueur',
+                date: 'Date',
+                urine_color_scale: 'Couleur de l\'urine (1-8)',
+                optimal: 'Optimal',
+                critical: 'Critique',
+                observations: 'Observations',
+                selected_scale: 'Échelle sélectionnée'
+            },
+            status: {
+                hydrated: 'Hydraté',
+                mildly: 'D. Légère',
+                moderately: 'D. Modérée',
+                severely: 'D. Sévère',
+                mildly_full: 'Légèrement déshydraté',
+                moderately_full: 'Modérément déshydraté',
+                severely_full: 'Sévèrement déshydraté'
+            }
+        },
+        menus_mod: {
+            title: 'Planification hebdomadaire',
+            subtitle: 'Gérer les options de déjeuner et de dîner pour l\'équipe',
+            no_records: 'Aucun menu trouvé',
+            sent: 'Envoyé',
+            draft: 'Brouillon',
+            resend_edit: 'Renvoyer / Modifier',
+            view_orders: 'Voir les commandes (Cuisine)',
+            manage_dishes: 'Gérer les plats',
+            new_menu_title: 'Nouveau menu',
+            form: {
+                week_start: 'Semaine de début (Lundi)',
+                title_label: 'Nom ou Titre (Optionnel)',
+                title_placeholder: 'Ex: Menu pré-match v2'
+            },
+            send_modal: {
+                title: 'Envoyer le menu',
+                subtitle: 'Sélectionnez qui recevra ce plan nutritionnel',
+                selected_players_count: 'joueurs sélectionnés',
+                send_btn: 'Envoyer le menu'
+            },
+            editor: {
+                title: 'Définir le menu quotidien',
+                day_n: ' Jour',
+                lunch: 'Déjeuner',
+                dinner: 'Dîner',
+                add_option: 'Ajouter une option',
+                no_dishes: 'Aucun plat ajouté pour ce repas',
+                dish_name: 'Nom du plat',
+                dish_description: 'Description / Infos nutritionnelles',
+                dish_name_placeholder: 'Ex: Merlu au four avec pommes de terre',
+                dish_desc_placeholder: 'Optionnel: détails du plat, calories, allergènes...',
+                save_all: 'Tout enregistrer',
+                info: 'Les joueurs recevront ces options dans leur application'
+            }
+        },
+        body_composition_mod: {
+            import_btn: 'Importer Excel/CSV',
+            new_record: 'Nouvelle évaluation',
+            fat_chart_title: '% Graisse — Moyenne mensuelle',
+            fat_chart_subtitle: 'Carter vs Faulkner',
+            sum_chart_title: 'Σ Plis — Moyenne mensuelle',
+            sum_chart_subtitle: '6 plis (mm)',
+            alerts_title: 'Alertes % Graisse (Faulkner)',
+            optimal_msg: 'Tout le monde est dans la plage optimale',
+            optimal_sub: 'Aucun joueur ne dépasse 10%',
+            attention: 'Attention',
+            critical: 'Critique',
+            last_assessment_title: 'Dernière évaluation par joueur',
+            players_count: 'joueurs',
+            no_records: 'Aucune évaluation trouvée',
+            no_records_sub: 'Appuyez sur "Nouvelle évaluation" pour ajouter la première',
+            table: {
+                player: 'Joueur',
+                date: 'Date',
+                weight: 'Poids (kg)',
+                sum_folds: 'Σ Plis (mm)',
+                carter: '% Carter',
+                faulkner: '% Faulkner',
+                muscle: '% Muscle',
+                actions: 'Actions'
+            },
+            player_modal: {
+                title: 'Nouvelle évaluation',
+                subtitle: 'Sélectionnez le joueur à évaluer'
+            },
+            confirm_delete: 'Êtes-vous sûr de vouloir supprimer cette évaluation ? Cette action est irréversible.',
+            import_modal: {
+                title: 'Importer la Composition Corporelle',
+                drag_drop: 'Faites glisser votre fichier CSV ou Excel',
+                auto_detect: 'Détecte automatiquement : Joueur, Date, Poids, Taille, % Graisse, % Muscle et Somme des plis.',
+                records_found: 'Enregistrements Trouvés',
+                identified_players: 'Joueurs Identifiés',
+                not_linked: 'Non Lié',
+                table: {
+                    csv_name: 'Nom (CSV)',
+                    db_player: 'Joueur (DB)',
+                    date: 'Date',
+                    weight: 'Poids',
+                    height: 'Taille',
+                    skinfolds: 'Plis (7)',
+                    diameters: 'Diam. (3)',
+                    perimeters: 'Périm. (4)',
+                    sum: 'Somme'
+                },
+                confirm_btn: 'Confirmer l\'importation'
             }
         }
     },
@@ -806,6 +1151,61 @@ export const fr: Dictionary = {
         diagnosis_pending: 'Diagnostic En Attente',
         progress: 'Progrès',
         not_specified: 'Non spécifié',
+        detail: {
+            injury_date: 'Date de Blessure',
+            activity: 'Activité',
+            mechanism: 'Mécanisme Lésionnel',
+            mechanism_description: 'Description du Mécanisme',
+            mechanism_placeholder: 'Ex : Sprint, Choc...',
+            injury_type: 'Type de Blessure',
+            prognosis: 'Pronostic',
+            surface: 'Surface du Terrain',
+            recurrence: 'Récidive',
+            severity: 'Gravité',
+            observations: 'Observations',
+            observations_placeholder: 'Aucune observation supplémentaire.',
+            localization: 'Localisation Lésionnelle',
+            specific_zone: 'Zone Spécifique',
+            select_zone: 'Sélectionner une zone...',
+            recovery_criteria: 'Critères de Sortie et Réadaptation',
+            medical_discharge: 'Sortie Médicale',
+            sport_discharge: 'Sortie Sportive',
+            competitive_discharge: 'Sortie Compétitive',
+            add_criteria: 'Ajouter un critère',
+            new_criteria_placeholder: 'Nouveau critère...',
+            no_criteria: 'Aucun critère défini',
+            video_analysis: 'Analyse Vidéo',
+            diagnostic_tests: 'Tests Diagnostiques',
+            no_file: 'Aucun fichier joint',
+            no_tests: 'Aucun test joint',
+            treatments: 'Traitements',
+            readaptation: 'Réadaptation',
+            add_treatment: 'Ajouter un Traitement',
+            add_session: 'Ajouter une Séance',
+            technique_zone: 'Technique/Zone',
+            notes: 'Notes',
+            staff: 'Personnel',
+            no_treatments_msg: 'Aucun traitement enregistré pour cette blessure',
+            no_sessions_msg: 'Aucune séance de réadaptation enregistrée pour cette blessure',
+            session_number: '# Séance',
+            date_phase: 'Date / Phase',
+            objective: 'Objectif',
+            responsible: 'Responsable',
+            load: 'Charge',
+            action: 'Action',
+            view: 'Voir',
+            generate_report: 'Générer le Rapport',
+            save_changes: 'Enregistrer les Changements',
+            progress: 'Progrès de la Réadaptation',
+            delete_confirm: 'Êtes-vous sûr de vouloir supprimer cet enregistrement ?',
+            yes: 'Oui',
+            no: 'Non',
+            surfaces: {
+                cesped: 'Pelouse',
+                sintetico: 'Synthétique',
+                tierra: 'Terre'
+            }
+        },
         phases: {
             return_competition: 'Retour à la Compétition',
             return_training: 'Retour à l\'Entraînement',

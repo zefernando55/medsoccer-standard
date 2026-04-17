@@ -5,7 +5,8 @@ import { useI18n } from '@/lib/i18n/I18nContext'
 import { Pill, Droplet, Utensils, TrendingUp, Calendar as CalendarIcon, Bell, CheckCircle2, Circle, Edit2, ChevronRight, User, Scale, X } from 'lucide-react'
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
 import { format, subDays, startOfDay, isAfter, eachDayOfInterval } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS, fr, ru } from 'date-fns/locale'
+const localeMap = { es, en: enUS, fr, ru }
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
@@ -67,7 +68,8 @@ export default function NutritionOverviewClient({
     players,
     todayLogs
 }: Props) {
-    const { t } = useI18n()
+    const { t, language } = useI18n()
+    const currentLocale = localeMap[language as keyof typeof localeMap] || es
     const router = useRouter()
     const supabase = createClient()
     const { organizationId } = useOrganizationId()
@@ -176,7 +178,6 @@ export default function NutritionOverviewClient({
         }
 
         const days = eachDayOfInterval({ start: startOfDay(startDate), end: startOfDay(now) })
-        const dayNames = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab']
 
         return days.map(day => {
             const dateStr = format(day, 'yyyy-MM-dd')
@@ -229,8 +230,8 @@ export default function NutritionOverviewClient({
             }
 
             return {
-                name: period === 'all' ? format(day, 'dd/MM') : dayNames[dayOfWeek],
-                fullDate: format(day, 'dd MMM', { locale: es }),
+                name: period === 'all' ? format(day, 'dd/MM') : format(day, 'EEE', { locale: currentLocale }),
+                fullDate: format(day, 'dd MMM', { locale: currentLocale }),
                 suplementos: suplementosCount,
                 hidratacion: dayHydrationScore
             }
@@ -249,7 +250,7 @@ export default function NutritionOverviewClient({
                         <div className={`w-14 h-14 rounded-full border-2 flex items-center justify-center bg-muted/50 ${!selectedPlayerId ? 'border-primary ring-4 ring-primary/10' : 'border-transparent'}`}>
                             <User className={`w-6 h-6 ${!selectedPlayerId ? 'text-primary' : 'text-muted-foreground'}`} />
                         </div>
-                        <span className={`text-[10px] font-black uppercase tracking-widest ${!selectedPlayerId ? 'text-primary' : 'text-muted-foreground'}`}>Todos</span>
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${!selectedPlayerId ? 'text-primary' : 'text-muted-foreground'}`}>{t('nutrition.summary_pautas.all_players')}</span>
                     </button>
 
                     {players.map(player => {
@@ -290,7 +291,7 @@ export default function NutritionOverviewClient({
                         <Pill className="w-6 h-6" />
                     </div>
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Pautas Activas</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">{t('nutrition.summary_stats.active_pautas')}</p>
                         <p className="text-2xl font-black text-primary">{activePautas}</p>
                     </div>
                 </div>
@@ -300,7 +301,7 @@ export default function NutritionOverviewClient({
                         <Droplet className="w-6 h-6" />
                     </div>
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-blue-500/60">Nivel Hidratación Med.</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-blue-500/60">{t('nutrition.summary_stats.avg_hydration')}</p>
                         <p className="text-2xl font-black text-blue-500">{avgHydration}%</p>
                     </div>
                 </div>
@@ -310,7 +311,7 @@ export default function NutritionOverviewClient({
                         <Utensils className="w-6 h-6" />
                     </div>
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-orange-500/60">Menús Activos</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-orange-500/60">{t('nutrition.summary_stats.active_menus')}</p>
                         <p className="text-2xl font-black text-orange-500">{activeMenus}</p>
                     </div>
                 </div>
@@ -323,19 +324,19 @@ export default function NutritionOverviewClient({
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="font-bold text-foreground flex items-center gap-2">
                                 <TrendingUp className="w-4 h-4 text-primary" />
-                                Tendencia de Cumplimiento
+                                {t('nutrition.summary_charts.compliance_trend')}
                             </h3>
                             <div className="flex bg-muted/50 p-1 rounded-xl">
-                                {(['week', 'month', 'all'] as const).map((p) => (
+                                {(['week', 'month', 'all'] as const).map((periodKey) => (
                                     <button
-                                        key={p}
-                                        onClick={() => setPeriod(p)}
-                                        className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${period === p
+                                        key={periodKey}
+                                        onClick={() => setPeriod(periodKey)}
+                                        className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${period === periodKey
                                             ? 'bg-primary text-primary-foreground shadow-sm'
                                             : 'text-muted-foreground hover:bg-muted'
                                             }`}
                                     >
-                                        {t(`nutrition.charts.filter_${p === 'week' ? 'week' : p === 'month' ? 'month' : 'all'}`)}
+                                        {t(`nutrition.charts.filter_${periodKey}`)}
                                     </button>
                                 ))}
                             </div>
@@ -355,7 +356,7 @@ export default function NutritionOverviewClient({
                                         axisLine={false}
                                         tickLine={false}
                                         tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
-                                        label={{ value: 'Cant. Suplementos', angle: -90, position: 'insideLeft', style: { fontSize: '10px', fontWeight: 'bold', fill: 'hsl(var(--primary))' } }}
+                                        label={{ value: t('nutrition.summary_charts.supplements_axis'), angle: -90, position: 'insideLeft', style: { fontSize: '10px', fontWeight: 'bold', fill: 'hsl(var(--primary))' } }}
                                     />
                                     <YAxis
                                         yAxisId="right"
@@ -364,7 +365,7 @@ export default function NutritionOverviewClient({
                                         axisLine={false}
                                         tickLine={false}
                                         tick={{ fill: '#3B82F6', fontSize: 10 }}
-                                        label={{ value: 'Hidratación %', angle: 90, position: 'insideRight', style: { fontSize: '10px', fontWeight: 'bold', fill: '#3B82F6' } }}
+                                        label={{ value: t('nutrition.summary_charts.hydration_axis'), angle: 90, position: 'insideRight', style: { fontSize: '10px', fontWeight: 'bold', fill: '#3B82F6' } }}
                                     />
                                     <Tooltip
                                         cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
@@ -372,12 +373,12 @@ export default function NutritionOverviewClient({
                                         labelFormatter={(val, props) => props[0]?.payload?.fullDate || val}
                                     />
                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '15px' }} />
-                                    <Bar yAxisId="left" dataKey="suplementos" name="Suplementos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={30} />
+                                    <Bar yAxisId="left" dataKey="suplementos" name={t('nutrition.summary_charts.suplementos_legend')} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={30} />
                                     <Line
                                         yAxisId="right"
                                         type="monotone"
                                         dataKey="hidratacion"
-                                        name="Hidratación %"
+                                        name={t('nutrition.summary_charts.hidratacion_legend')}
                                         stroke="#3B82F6"
                                         strokeWidth={3}
                                         dot={{ r: 4, fill: '#3B82F6', strokeWidth: 2 }}
@@ -393,7 +394,7 @@ export default function NutritionOverviewClient({
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="font-bold text-foreground flex items-center gap-2 uppercase tracking-tight text-sm">
                                 <CalendarIcon className="w-4 h-4 text-primary" />
-                                Pautas de Hoy
+                                {t('nutrition.summary_pautas.today_title')}
                             </h3>
                             <div className="flex bg-muted/60 p-1 rounded-xl">
                                 {(['all', 'pre', 'during', 'post'] as const).map((tFilter) => (
@@ -405,7 +406,7 @@ export default function NutritionOverviewClient({
                                             : 'text-muted-foreground hover:bg-muted'
                                             }`}
                                     >
-                                        {tFilter === 'all' ? 'Todos' : tFilter}
+                                        {tFilter === 'all' ? t('nutrition.summary_pautas.all_players') : tFilter.toUpperCase()}
                                     </button>
                                 ))}
                             </div>
@@ -414,7 +415,7 @@ export default function NutritionOverviewClient({
                             {filteredUpcoming.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-sm py-12">
                                     <Pill className="w-12 h-12 mb-4 opacity-10" />
-                                    <p className="font-medium">No hay pautas para este jugador hoy</p>
+                                    <p className="font-medium">{t('nutrition.summary_pautas.no_pautas_player')}</p>
                                 </div>
                             ) : (
                                 filteredUpcoming.map((item, i) => (
@@ -456,7 +457,7 @@ export default function NutritionOverviewClient({
  
                                                     return (
                                                         <div key={zone} className="flex flex-col gap-1.5 animate-in slide-in-from-left-2 duration-300">
-                                                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 ml-1">{zone}</span>
+                                                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 ml-1">{t('nutrition.timing.' + zone)}</span>
                                                             <div className="flex flex-wrap gap-2">
                                                                 {zoneItems.map(si => {
                                                                     const isTaken = item.completed_item_ids.includes(si.id)
@@ -499,12 +500,12 @@ export default function NutritionOverviewClient({
                                             {item.completed ? (
                                                 <>
                                                     <CheckCircle2 className="w-5 h-5 mb-1" />
-                                                    <span className="text-[9px] font-black uppercase tracking-widest">Completado</span>
+                                                    <span className="text-[9px] font-black uppercase tracking-widest">{t('nutrition.summary_pautas.status_completed')}</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <Bell className="w-5 h-5 mb-1 animate-pulse" />
-                                                    <span className="text-[9px] font-black uppercase tracking-widest">Pendiente</span>
+                                                    <span className="text-[9px] font-black uppercase tracking-widest">{t('nutrition.summary_pautas.status_pending')}</span>
                                                 </>
                                             )}
                                         </button>

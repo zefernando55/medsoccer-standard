@@ -7,7 +7,14 @@ import { Droplet, Plus, Search, Trash2, Calendar, User, TrendingDown, TrendingUp
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import HydrationCsvModal from './HydrationCsvModal'
 import { format, subDays, startOfDay, isAfter } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS, fr, ru } from 'date-fns/locale'
+
+const localeMap = {
+    es: es,
+    en: enUS,
+    fr: fr,
+    ru: ru
+}
 import {
     ResponsiveContainer,
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -42,7 +49,8 @@ interface Player {
 }
 
 export default function HydrationClient({ initialLogs, players }: { initialLogs: HydrationLog[], players: Player[] }) {
-    const { t } = useI18n()
+    const { t, language } = useI18n()
+    const currentLocale = localeMap[language as keyof typeof localeMap] || es
     const { organizationId } = useOrganizationId()
     const supabase = createClient()
     const [logs, setLogs] = useState<HydrationLog[]>(initialLogs)
@@ -131,18 +139,18 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
     }
 
     const getUrineColorInfo = (color: number) => {
-        if (color <= 2) return { color: 'bg-yellow-100', text: 'Hidratado', textColor: 'text-green-600' }
-        if (color <= 4) return { color: 'bg-yellow-200', text: 'Leve desh.', textColor: 'text-yellow-600' }
-        if (color <= 6) return { color: 'bg-yellow-400', text: 'Deshidratado', textColor: 'text-orange-600' }
-        return { color: 'bg-yellow-600', text: 'Severo', textColor: 'text-red-600' }
+        if (color <= 2) return { color: 'bg-yellow-100', text: t('nutrition.hydration_mod.status.hydrated'), textColor: 'text-green-600' }
+        if (color <= 4) return { color: 'bg-yellow-200', text: t('nutrition.hydration_mod.status.mildly'), textColor: 'text-yellow-600' }
+        if (color <= 6) return { color: 'bg-yellow-400', text: t('nutrition.hydration_mod.status.moderately'), textColor: 'text-orange-600' }
+        return { color: 'bg-yellow-600', text: t('nutrition.hydration_mod.status.severely'), textColor: 'text-red-600' }
     }
 
     const getSosmStatus = (sosm: number | null) => {
         if (sosm === null) return null
-        if (sosm < 65) return { label: 'Hidratado', color: '#10b981', tailwind: 'text-green-600', key: 'hydrated' }
-        if (sosm <= 100) return { label: 'Deshidratación leve', color: '#fbbf24', tailwind: 'text-yellow-600', key: 'mildly' }
-        if (sosm <= 150) return { label: 'Deshidratación moderada', color: '#f97316', tailwind: 'text-orange-600', key: 'moderately' }
-        return { label: 'Deshidratación severa', color: '#ef4444', tailwind: 'text-red-600', key: 'severely' }
+        if (sosm < 65) return { label: t('nutrition.hydration_mod.status.hydrated'), color: '#10b981', tailwind: 'text-green-600', key: 'hydrated' }
+        if (sosm <= 100) return { label: t('nutrition.hydration_mod.status.mildly_full'), color: '#fbbf24', tailwind: 'text-yellow-600', key: 'mildly' }
+        if (sosm <= 150) return { label: t('nutrition.hydration_mod.status.moderately_full'), color: '#f97316', tailwind: 'text-orange-600', key: 'moderately' }
+        return { label: t('nutrition.hydration_mod.status.severely_full'), color: '#ef4444', tailwind: 'text-red-600', key: 'severely' }
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -200,7 +208,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
     }
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de eliminar este registro?')) return
+        if (!confirm(t('common.confirm_delete'))) return
 
         try {
             const { error } = await supabase.from('hydration_logs').delete().eq('id', id)
@@ -257,7 +265,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
             .map(([dateRaw, stats]) => ({
                 dateRaw,
                 date: format(new Date(dateRaw), 'dd/MM'),
-                fullDate: format(new Date(dateRaw), 'dd MMM', { locale: es }),
+                fullDate: format(new Date(dateRaw), 'dd MMM', { locale: currentLocale }),
                 sosm: Math.round(stats.sum / stats.count)
             }))
             .sort((a, b) => a.dateRaw.localeCompare(b.dateRaw))
@@ -285,10 +293,10 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
             }
         })
         const donutData = [
-            { name: t('nutrition.charts.hydrated'), value: statusCounts.hydrated, color: '#10b981' },
-            { name: t('nutrition.charts.mildly_dehydrated'), value: statusCounts.mildly, color: '#fbbf24' },
-            { name: t('nutrition.charts.moderately_dehydrated'), value: statusCounts.moderately, color: '#f97316' },
-            { name: t('nutrition.charts.severely_dehydrated'), value: statusCounts.severely, color: '#ef4444' }
+            { name: t('nutrition.hydration_mod.status.hydrated'), value: statusCounts.hydrated, color: '#10b981' },
+            { name: t('nutrition.hydration_mod.status.mildly_full'), value: statusCounts.mildly, color: '#fbbf24' },
+            { name: t('nutrition.hydration_mod.status.moderately_full'), value: statusCounts.moderately, color: '#f97316' },
+            { name: t('nutrition.hydration_mod.status.severely_full'), value: statusCounts.severely, color: '#ef4444' }
         ].filter(d => d.value > 0)
 
         return { lineData, barData, donutData }
@@ -303,7 +311,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <input
                         type="text"
-                        placeholder="Buscar jugador o fecha..."
+                        placeholder={t('nutrition.hydration_mod.search_placeholder')}
                         className="w-full pl-10 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -315,7 +323,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                         className="flex items-center gap-2 bg-emerald-500/10 text-emerald-600 px-4 py-2 rounded-xl font-bold hover:bg-emerald-500/20 transition-all border border-emerald-500/20"
                     >
                         <Upload className="w-4 h-4" />
-                        Importar CSV
+                        {t('nutrition.hydration_mod.import_csv')}
                     </button>
                     <button
                         onClick={() => setIsModalOpen(true)}
@@ -350,7 +358,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                     {/* Line Chart: History - With Internal Scroll */}
                     <div className="lg:col-span-12 bg-card rounded-[32px] border border-border p-6 shadow-sm overflow-hidden flex flex-col">
                         <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-6 pl-2">
-                            {t('nutrition.charts.history_title')}
+                            {t('nutrition.hydration_mod.history_title')}
                         </h3>
                         <div className="overflow-x-auto pb-2 no-scrollbar">
                             <div style={{ minWidth: lineData.length > 10 ? `${lineData.length * 50}px` : '100%' }}>
@@ -381,7 +389,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                                 strokeWidth={3}
                                                 dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
                                                 activeDot={{ r: 6, strokeWidth: 0 }}
-                                                name={t('nutrition.charts.score_label')}
+                                                name={t('nutrition.hydration_mod.score_label')}
                                                 animationDuration={800}
                                             />
                                         </LineChart>
@@ -394,7 +402,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                     {/* Bar Chart: Daily Status - Fixed */}
                     <div className="lg:col-span-8 bg-card rounded-[32px] border border-border p-6 shadow-sm">
                         <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-6 pl-2">
-                            {t('nutrition.charts.daily_status_title')}
+                            {t('nutrition.hydration_mod.daily_status_title')}
                         </h3>
                         <div className="h-[250px] w-full">
                             <ResponsiveContainer width="100%" height="100%">
@@ -412,10 +420,10 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                     <Tooltip
                                         contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                     />
-                                    <Bar dataKey="hydrated" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} name={t('nutrition.charts.hydrated')} />
-                                    <Bar dataKey="mildly" stackId="a" fill="#fbbf24" name={t('nutrition.charts.mildly_dehydrated')} />
-                                    <Bar dataKey="moderately" stackId="a" fill="#f97316" name={t('nutrition.charts.moderately_dehydrated')} />
-                                    <Bar dataKey="severely" stackId="a" fill="#ef4444" radius={[6, 6, 0, 0]} name={t('nutrition.charts.severely_dehydrated')} />
+                                    <Bar dataKey="hydrated" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} name={t('nutrition.hydration_mod.status.hydrated')} />
+                                    <Bar dataKey="mildly" stackId="a" fill="#fbbf24" name={t('nutrition.hydration_mod.status.mildly_full')} />
+                                    <Bar dataKey="moderately" stackId="a" fill="#f97316" name={t('nutrition.hydration_mod.status.moderately_full')} />
+                                    <Bar dataKey="severely" stackId="a" fill="#ef4444" radius={[6, 6, 0, 0]} name={t('nutrition.hydration_mod.status.severely_full')} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>
@@ -424,7 +432,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                     {/* Donut Chart: Summary - Fixed */}
                     <div className="lg:col-span-4 bg-card rounded-[32px] border border-border p-6 shadow-sm">
                         <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-6 pl-2">
-                            {t('nutrition.charts.status_summary_title')}
+                            {t('nutrition.hydration_mod.status_summary_title')}
                         </h3>
                         <div className="h-[180px] w-full">
                             <ResponsiveContainer width="100%" height="100%">
@@ -473,15 +481,15 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                 <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.training_duration')}</th>
                                 <th className="px-6 py-4 text-center bg-primary/5 border-b border-primary/20">{t('nutrition.sweat_rate')}</th>
                                 <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.urine_color')}</th>
-                                <th className="px-6 py-4 text-center border-b border-border">MX3 SOSM</th>
+                                <th className="px-6 py-4 text-center border-b border-border">{t('nutrition.hydration_mod.score_label')}</th>
                                 <th className="px-6 py-4 text-right border-b border-border">{t('common.actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
                             {filteredLogs.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="px-6 py-20 text-center text-muted-foreground italic">
-                                        No hay registros de hidratación
+                                    <td colSpan={11} className="px-6 py-20 text-center text-muted-foreground italic">
+                                        {t('nutrition.hydration_mod.no_records')}
                                     </td>
                                 </tr>
                             ) : (
@@ -536,7 +544,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                                     <div className="flex flex-col items-center">
                                                         <span className="text-sm font-black text-foreground">{log.sosm}</span>
                                                         {log.sosm_baseline && (
-                                                            <span className="text-[8px] text-muted-foreground">Base: {log.sosm_baseline}</span>
+                                                            <span className="text-[8px] text-muted-foreground">{t('nutrition.hydration_mod.base_label')}: {log.sosm_baseline}</span>
                                                         )}
                                                         {(() => {
                                                             const status = getSosmStatus(log.sosm)
@@ -580,14 +588,14 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                             <div className="p-8 space-y-6 overflow-y-auto no-scrollbar flex-1">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-1.5 md:col-span-2">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Jugador</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.hydration_mod.form.player')}</label>
                                         <select
                                             required
-                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                                            className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium text-foreground"
                                             value={formData.player_id}
                                             onChange={e => setFormData({ ...formData, player_id: e.target.value })}
                                         >
-                                            <option value="">Seleccionar jugador...</option>
+                                            <option value="" className="text-muted-foreground">{t('nutrition.supplements.form.placeholder_search')}</option>
                                             {players.map(p => (
                                                 <option key={p.id} value={p.id}>{p.name}</option>
                                             ))}
@@ -595,7 +603,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                     </div>
 
                                     <div className="space-y-1.5 md:col-span-2">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.hydration_mod.form.date')}</label>
                                         <input
                                             type="date"
                                             required
@@ -606,7 +614,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Peso Pre (kg)</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.pre_weight')} (kg)</label>
                                         <input
                                             type="number"
                                             step="0.01"
@@ -618,7 +626,7 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Peso Post (kg)</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.post_weight')} (kg)</label>
                                         <input
                                             type="number"
                                             step="0.01"
@@ -676,7 +684,9 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Color Orina (1-8)</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                                            {t('nutrition.hydration_mod.form.urine_color_scale')}
+                                        </label>
                                         <input
                                             type="range"
                                             min="1"
@@ -686,18 +696,18 @@ export default function HydrationClient({ initialLogs, players }: { initialLogs:
                                             onChange={e => setFormData({ ...formData, urine_color: e.target.value })}
                                         />
                                         <div className="flex justify-between px-1">
-                                            <span className="text-[8px] font-bold text-green-600 uppercase">Óptimo</span>
-                                            <span className="text-[8px] font-bold text-red-600 uppercase">Crítico</span>
+                                            <span className="text-[8px] font-bold text-green-600 uppercase">{t('nutrition.hydration_mod.form.optimal')}</span>
+                                            <span className="text-[8px] font-bold text-red-600 uppercase">{t('nutrition.hydration_mod.form.critical')}</span>
                                         </div>
                                     </div>
 
-                                    <div className="space-y-1.5 text-center flex flex-col items-center justify-center bg-yellow-50 rounded-2xl p-2">
+                                    <div className="space-y-1.5 text-center flex flex-col items-center justify-center bg-yellow-50 dark:bg-yellow-950/20 rounded-2xl p-2">
                                         <div className={`w-full h-4 rounded-full border border-black/5 ${getUrineColorInfo(parseInt(formData.urine_color)).color}`} />
-                                        <span className="text-[10px] font-bold mt-1">Escala Seleccionada: {formData.urine_color}</span>
+                                        <span className="text-[10px] font-bold mt-1 dark:text-yellow-200/80">{t('nutrition.hydration_mod.form.selected_scale')}: {formData.urine_color}</span>
                                     </div>
 
                                     <div className="space-y-1.5 md:col-span-2">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Observaciones</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.hydration_mod.form.observations')}</label>
                                         <textarea
                                             rows={2}
                                             className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium resize-none"

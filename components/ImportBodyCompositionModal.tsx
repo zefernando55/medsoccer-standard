@@ -7,6 +7,7 @@ import { UploadCloud, Shield, Check, AlertTriangle, ArrowRight, Save, Database, 
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface ParsedRow {
     [key: string]: any
@@ -20,6 +21,7 @@ interface ImportBodyCompositionModalProps {
 }
 
 export default function ImportBodyCompositionModal({ isOpen, onClose, players: initialPlayers, onSuccess }: ImportBodyCompositionModalProps) {
+    const { t } = useI18n()
     const [step, setStep] = useState(1) // 1: Upload, 2: Preview & Match
     const [file, setFile] = useState<File | null>(null)
     const [rawData, setRawData] = useState<ParsedRow[]>([])
@@ -81,10 +83,10 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                     autoMatchPlayers(parsedData)
                     setStep(2)
                 } else {
-                    alert('El archivo parece estar vacío.')
+                    alert(t('common.no_data'))
                 }
             } catch (err: any) {
-                alert('Error al procesar el archivo: ' + err.message)
+                alert(`${t('common.error')}: ${err.message}`)
             }
         }
         reader.readAsArrayBuffer(file)
@@ -92,7 +94,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
     const getRowValue = (row: ParsedRow, keys: string[]) => {
         const normalize = (s: string) =>
-            String(s).toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            (s || '').toString().toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
         const rowKeys = Object.keys(row);
         for (const k of keys) {
@@ -276,7 +278,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
             });
             const finalPayload = Array.from(deduplicatedMap.values());
 
-            if (finalPayload.length === 0) throw new Error('No hay datos válidos para importar.')
+            if (finalPayload.length === 0) throw new Error(t('common.no_data'))
 
             const { error } = await supabase.from('body_composition').upsert(finalPayload, {
                 onConflict: 'player_id, assessment_date'
@@ -284,12 +286,12 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
             if (error) throw error
 
-            alert(`Importación completada: ${payload.length} registros guardados.`)
+            alert(`${t('common.success')}: ${payload.length} ${t('nutrition.body_composition_mod.players_count')}`)
             if (onSuccess) onSuccess()
             onClose()
             router.refresh()
         } catch (error: any) {
-            alert('Error al importar: ' + error.message)
+            alert(`${t('common.error')}: ${error.message}`)
         } finally {
             setLoading(false)
         }
@@ -303,7 +305,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                 <div className="p-6 border-b border-border flex justify-between items-center bg-muted/30">
                     <h2 className="text-2xl font-black text-foreground flex items-center gap-3">
                         <FileSpreadsheet className="text-emerald-600" />
-                        Importar Composición Corporal
+                        {t('nutrition.body_composition_mod.import_modal.title')}
                     </h2>
                     <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition-colors">
                         <X size={24} className="text-muted-foreground" />
@@ -321,116 +323,118 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                         >
                             <input {...getInputProps()} />
                             <UploadCloud className="w-24 h-24 text-emerald-500 mx-auto mb-6 opacity-80" />
-                            <h3 className="text-2xl font-black text-foreground mb-2">Arrastra tu archivo CSV o Excel</h3>
+                            <h3 className="text-2xl font-black text-foreground mb-2">{t('nutrition.body_composition_mod.import_modal.drag_drop')}</h3>
                             <p className="text-muted-foreground font-medium text-sm max-w-lg">
-                                Detecta automáticamente: Jugador, Fecha, Peso, Talla, % Grasa, % Muscular y Sumatoria de pliegues.
+                                {t('nutrition.body_composition_mod.import_modal.auto_detect')}
                             </p>
                         </div>
                     ) : (
                         <div className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div className="bg-muted/30 p-6 rounded-3xl border border-border">
-                                    <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Registros Encontrados</p>
+                                    <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">{t('nutrition.body_composition_mod.import_modal.records_found')}</p>
                                     <p className="text-3xl font-black text-foreground">{stats.total}</p>
                                 </div>
                                 <div className="bg-emerald-500/10 p-6 rounded-3xl border border-emerald-500/20">
-                                    <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">Jugadores Identificados</p>
+                                    <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">{t('nutrition.body_composition_mod.import_modal.identified_players')}</p>
                                     <p className="text-3xl font-black text-emerald-600">{Object.keys(playersMap).length}</p>
                                 </div>
                                 <div className="bg-orange-500/10 p-6 rounded-3xl border border-orange-500/20">
-                                    <p className="text-[10px] font-black uppercase text-orange-600 mb-1">Sin Vincular</p>
+                                    <p className="text-[10px] font-black uppercase text-orange-600 mb-1">{t('nutrition.body_composition_mod.import_modal.not_linked')}</p>
                                     <p className="text-3xl font-black text-orange-600">{Array.from(new Set(rawData.map(getRowName).filter(Boolean))).length - Object.keys(playersMap).length}</p>
                                 </div>
                             </div>
 
                             <div className="border border-border rounded-3xl overflow-hidden">
-                                <table className="w-full text-left">
-                                    <thead className="bg-muted text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                        <tr>
-                                            <th className="p-4">Nombre (CSV)</th>
-                                            <th className="p-4">Jugador (DB)</th>
-                                            <th className="p-4 text-center">Fecha</th>
-                                            <th className="p-4 text-center">Peso</th>
-                                            <th className="p-4 text-center">Alt.</th>
-                                            <th className="p-4 text-center">Pliegues (7)</th>
-                                            <th className="p-4 text-center">Diám. (3)</th>
-                                            <th className="p-4 text-center">Perím. (4)</th>
-                                            <th className="p-4 text-center">Sum.</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/50">
-                                        {Array.from(new Set(rawData.map(getRowName).filter(Boolean))).map((csvName, idx) => {
-                                            const nameKey = String(csvName)
-                                            const row = rawData.find(r => getRowName(r) === nameKey) || {}
-                                            return (
-                                                <tr key={idx} className="hover:bg-muted/20">
-                                                    <td className="p-4 font-bold text-sm">{nameKey}</td>
-                                                    <td className="p-4">
-                                                        <select
-                                                            className="bg-muted border-none rounded-lg p-2 text-xs font-bold w-full max-w-[200px]"
-                                                            value={playersMap[nameKey] || ''}
-                                                            onChange={e => setPlayersMap({ ...playersMap, [nameKey]: e.target.value })}
-                                                        >
-                                                            <option value="">-- Seleccionar --</option>
-                                                            {dbPlayers.map(p => (
-                                                                <option key={p.id} value={p.id}>{p.name}</option>
-                                                            ))}
-                                                        </select>
-                                                    </td>
-                                                    <td className="p-4 text-center font-mono text-xs text-indigo-600 font-bold">
-                                                        {(() => {
-                                                            const rd = getRowValue(row, ['Date', 'Fecha', 'assessment_date', 'b_date'])
-                                                            if (!rd) return '-';
-                                                            if (!isNaN(Number(rd)) && Number(rd) > 40000) {
-                                                                return new Date((Number(rd) - 25569) * 86400 * 1000).toLocaleDateString('es-ES');
-                                                            }
-                                                            const d = new Date(rd);
-                                                            return isNaN(d.getTime()) ? String(rd) : d.toLocaleDateString('es-ES');
-                                                        })()}
-                                                    </td>
-                                                    <td className="p-4 text-center font-mono text-xs">{getRowValue(row, ['peso', 'weight']) || '-'}</td>
-                                                    <td className="p-4 text-center font-mono text-xs">{getRowValue(row, ['altura', 'height']) || '-'}</td>
-                                                    <td className="p-4 text-center font-mono text-[9px] text-emerald-600">
-                                                        <div className="flex flex-col gap-0.5">
-                                                            <span>Tri: {getRowValue(row, ['tricipital', 'triceps']) || '-'}</span>
-                                                            <span>Sub: {getRowValue(row, ['subescapular']) || '-'}</span>
-                                                            <span>Sup: {getRowValue(row, ['suprailiaco']) || '-'}</span>
-                                                            <span>Abd: {getRowValue(row, ['abdominal']) || '-'}</span>
-                                                            <span>Mus: {getRowValue(row, ['muslo anterior']) || '-'}</span>
-                                                            <span>Pie: {getRowValue(row, ['pierna media', 'pierna medial', 'pliegue pierna', 'pantorrilla', 'calf']) || '-'}</span>
-                                                            <span>Cre: {getRowValue(row, ['cresta iliaca']) || '-'}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="p-4 text-center font-mono text-[9px] text-indigo-600">
-                                                        <div className="flex flex-col gap-0.5">
-                                                            <span>Hum: {getRowValue(row, ['biepincondileo de humero', 'biepicondileo de humero', 'biepincondileo humero', 'biepicondileo humero', 'humero', 'humerus', 'diametro humero', 'biepicondilar humero']) || '-'}</span>
-                                                            <span>Muñ: {getRowValue(row, ['biestiloideo de muñeca', 'biestiloideo muñeca', 'muñeca', 'wrist', 'biestiloideo', 'diametro muñeca']) || '-'}</span>
-                                                            <span>Fém: {getRowValue(row, ['bicondileo de femur', 'bicondileo femur', 'femur', 'femur diameter', 'bicondilar femur', 'bicondilar de femur', 'diametro femur']) || '-'}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="p-4 text-center font-mono text-[9px] text-violet-600">
-                                                        <div className="flex flex-col gap-0.5">
-                                                            <span>B.Rel: {getRowValue(row, ['brazo relajado']) || '-'}</span>
-                                                            <span>B.Con: {getRowValue(row, ['brazo contraido']) || '-'}</span>
-                                                            <span>Pie: {getRowValue(row, ['pierna']) || '-'}</span>
-                                                            <span>Mus.D: {getRowValue(row, ['muslo derecho']) || '-'}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="p-4 text-center font-mono text-xs font-black">
-                                                        {parseFloat(String(getRowValue(row, ['Sum', 'Sumatoria']) || 0)) || (
-                                                            (parseFloat(String(getRowValue(row, ['tricipital']) || 0)) +
-                                                                parseFloat(String(getRowValue(row, ['subescapular']) || 0)) +
-                                                                parseFloat(String(getRowValue(row, ['suprailiaco']) || 0)) +
-                                                                parseFloat(String(getRowValue(row, ['abdominal']) || 0)) +
-                                                                parseFloat(String(getRowValue(row, ['muslo anterior']) || 0)) +
-                                                                parseFloat(String(getRowValue(row, ['pierna media']) || 0))).toFixed(1)
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            )
-                                        })}
-                                    </tbody>
-                                </table>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-muted text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                            <tr>
+                                                <th className="p-4">{t('nutrition.body_composition_mod.import_modal.table.csv_name')}</th>
+                                                <th className="p-4">{t('nutrition.body_composition_mod.import_modal.table.db_player')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.date')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.weight')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.height')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.skinfolds')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.diameters')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.perimeters')}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.sum')}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border/50">
+                                            {Array.from(new Set(rawData.map(getRowName).filter(Boolean))).map((csvName, idx) => {
+                                                const nameKey = String(csvName)
+                                                const row = rawData.find(r => getRowName(r) === nameKey) || {}
+                                                return (
+                                                    <tr key={idx} className="hover:bg-muted/20">
+                                                        <td className="p-4 font-bold text-sm">{nameKey}</td>
+                                                        <td className="p-4">
+                                                            <select
+                                                                className="bg-muted border-none rounded-lg p-2 text-xs font-bold w-full max-w-[200px]"
+                                                                value={playersMap[nameKey] || ''}
+                                                                onChange={e => setPlayersMap({ ...playersMap, [nameKey]: e.target.value })}
+                                                            >
+                                                                <option value="">-- {t('common.select')} --</option>
+                                                                {dbPlayers.map(p => (
+                                                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                                                ))}
+                                                            </select>
+                                                        </td>
+                                                        <td className="p-4 text-center font-mono text-xs text-indigo-600 font-bold">
+                                                            {(() => {
+                                                                const rd = getRowValue(row, ['Date', 'Fecha', 'assessment_date', 'b_date'])
+                                                                if (!rd) return '-';
+                                                                if (!isNaN(Number(rd)) && Number(rd) > 40000) {
+                                                                    return new Date((Number(rd) - 25569) * 86400 * 1000).toLocaleDateString();
+                                                                }
+                                                                const d = new Date(rd);
+                                                                return isNaN(d.getTime()) ? String(rd) : d.toLocaleDateString();
+                                                            })()}
+                                                        </td>
+                                                        <td className="p-4 text-center font-mono text-xs">{getRowValue(row, ['peso', 'weight']) || '-'}</td>
+                                                        <td className="p-4 text-center font-mono text-xs">{getRowValue(row, ['altura', 'height']) || '-'}</td>
+                                                        <td className="p-4 text-center font-mono text-[9px] text-emerald-600">
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span>Tri: {getRowValue(row, ['tricipital', 'triceps']) || '-'}</span>
+                                                                <span>Sub: {getRowValue(row, ['subescapular']) || '-'}</span>
+                                                                <span>Sup: {getRowValue(row, ['suprailiaco']) || '-'}</span>
+                                                                <span>Abd: {getRowValue(row, ['abdominal']) || '-'}</span>
+                                                                <span>Mus: {getRowValue(row, ['muslo anterior']) || '-'}</span>
+                                                                <span>Pie: {getRowValue(row, ['pierna media', 'pierna medial', 'pliegue pierna', 'pantorrilla', 'calf']) || '-'}</span>
+                                                                <span>Cre: {getRowValue(row, ['cresta iliaca']) || '-'}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-4 text-center font-mono text-[9px] text-indigo-600">
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span>Hum: {getRowValue(row, ['biepincondileo de humero', 'biepicondileo de humero', 'biepincondileo humero', 'biepicondileo humero', 'humero', 'humerus', 'diametro humero', 'biepicondilar humero']) || '-'}</span>
+                                                                <span>Muñ: {getRowValue(row, ['biestiloideo de muñeca', 'biestiloideo muñeca', 'muñeca', 'wrist', 'biestiloideo', 'diametro muñeca']) || '-'}</span>
+                                                                <span>Fém: {getRowValue(row, ['bicondileo de femur', 'bicondileo femur', 'femur', 'femur diameter', 'bicondilar femur', 'bicondilar de femur', 'diametro femur']) || '-'}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-4 text-center font-mono text-[9px] text-violet-600">
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span>B.Rel: {getRowValue(row, ['brazo relajado']) || '-'}</span>
+                                                                <span>B.Con: {getRowValue(row, ['brazo contraido']) || '-'}</span>
+                                                                <span>Pie: {getRowValue(row, ['pierna']) || '-'}</span>
+                                                                <span>Mus.D: {getRowValue(row, ['muslo derecho']) || '-'}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-4 text-center font-mono text-xs font-black">
+                                                            {parseFloat(String(getRowValue(row, ['Sum', 'Sumatoria']) || 0)) || (
+                                                                (parseFloat(String(getRowValue(row, ['tricipital']) || 0)) +
+                                                                    parseFloat(String(getRowValue(row, ['subescapular']) || 0)) +
+                                                                    parseFloat(String(getRowValue(row, ['suprailiaco']) || 0)) +
+                                                                    parseFloat(String(getRowValue(row, ['abdominal']) || 0)) +
+                                                                    parseFloat(String(getRowValue(row, ['muslo anterior']) || 0)) +
+                                                                    parseFloat(String(getRowValue(row, ['pierna media']) || 0))).toFixed(1)
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                )
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     )}
@@ -441,7 +445,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                         onClick={() => step === 2 ? setStep(1) : onClose()}
                         className="px-6 py-3 rounded-2xl font-bold text-muted-foreground hover:bg-muted transition-colors"
                     >
-                        {step === 2 ? 'Atrás' : 'Cancelar'}
+                        {step === 2 ? t('common.back') : t('common.cancel')}
                     </button>
                     {step === 2 && (
                         <button
@@ -450,7 +454,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                             className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-2xl font-black shadow-lg disabled:opacity-50 flex items-center gap-2"
                         >
                             {loading ? <Activity className="animate-spin" /> : <Save size={18} />}
-                            Confirmar Importación
+                            {t('nutrition.body_composition_mod.import_modal.confirm_btn')}
                         </button>
                     )}
                 </div>

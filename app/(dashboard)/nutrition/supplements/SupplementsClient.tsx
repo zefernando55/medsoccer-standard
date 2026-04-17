@@ -6,7 +6,14 @@ import { createClient } from '@/lib/supabase/client'
 import { Pill, Plus, Search, Trash2, Calendar, Clock, User, CheckCircle2, XCircle, Edit2, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import { format, startOfWeek, addDays, subWeeks, addWeeks } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS, fr, ru } from 'date-fns/locale'
+
+const localeMap = {
+    es: es,
+    en: enUS,
+    fr: fr,
+    ru: ru
+}
 
 interface CatalogSupplement {
     id: string
@@ -65,7 +72,8 @@ export default function SupplementsClient({
     catalog: CatalogSupplement[],
     methodologyTypes: MethodologySupplementType[]
 }) {
-    const { t } = useI18n()
+    const { t, language } = useI18n()
+    const currentLocale = localeMap[language as keyof typeof localeMap] || es
     const { organizationId } = useOrganizationId()
     const supabase = createClient()
     const [supplements, setSupplements] = useState<Supplement[]>(initialSupplements)
@@ -79,7 +87,7 @@ export default function SupplementsClient({
     const [loading, setLoading] = useState(false)
     const [view, setView] = useState<'grid' | 'calendar' | 'catalog'>('calendar')
     const [mounted, setMounted] = useState(false)
-    const [activeDropdown, setActiveDropdown] = useState<string | null>(null) // Para el menú emergente de nombres
+    const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
 
     useEffect(() => {
         setMounted(true)
@@ -164,12 +172,12 @@ export default function SupplementsClient({
         if (!organizationId) return
 
         if (formData.player_ids.length === 0) {
-            alert('Selecciona al menos un jugador')
+            alert(t('common.error_select_player'))
             return
         }
 
         if (formData.supplement_items.length === 0) {
-            alert('Añade al menos un suplemento')
+            alert(t('nutrition.supplements.error_no_items'))
             return
         }
 
@@ -179,11 +187,10 @@ export default function SupplementsClient({
             let updateAll = false;
 
             if (editingId && isGroup) {
-                updateAll = window.confirm('Esta pauta pertenece a un grupo de jugadores compartida.\n\n¿Quieres aplicar estos cambios a TODOS los jugadores que comparten esta pauta o solo a este jugador particular?\n\nAceptar = Aplicar a todo el grupo\nCancelar = Solo a este jugador');
+                updateAll = window.confirm(t('nutrition.supplements.confirm_shared_update'));
             }
 
             if (editingId && !updateAll && !isGroup) {
-                // UPDATE simple individual
                 const mainPlayerId = formData.player_ids[0]
                 const otherPlayerIds = formData.player_ids.slice(1)
 
@@ -252,7 +259,6 @@ export default function SupplementsClient({
                     await supabase.from('nutrition_supplement_items').insert(extraItems)
                 }
             } else if (editingId && updateAll && editingGroupId) {
-                // UPDATE MULTIPLE (GROUP)
                 await supabase.from('nutrition_supplements').delete().eq('group_id', editingGroupId)
 
                 for (const playerId of formData.player_ids) {
@@ -287,7 +293,6 @@ export default function SupplementsClient({
                     await supabase.from('nutrition_supplement_items').insert(itemsToInsert)
                 }
             } else if (editingId && !updateAll && editingGroupId) {
-                // UPDATE BUT SEPARATE FROM GROUP
                 const mainPlayerId = formData.player_ids[0]
                 const otherPlayerIds = formData.player_ids.slice(1)
 
@@ -345,7 +350,6 @@ export default function SupplementsClient({
                     }
                 }
             } else {
-                // CREATE new ones from scratch
                 const newGroupId = crypto.randomUUID();
                 for (const playerId of formData.player_ids) {
                     const { data: guideline, error: guidelineError } = await supabase
@@ -385,7 +389,6 @@ export default function SupplementsClient({
                 }
             }
 
-            // Refresh the list
             const { data: refreshedSupplements } = await supabase
                 .from('nutrition_supplements')
                 .select('*, player:players(name, photo_url), supplement_items:nutrition_supplement_items(*)')
@@ -401,7 +404,7 @@ export default function SupplementsClient({
             setEditingId(null)
         } catch (err: any) {
             console.error('Error saving supplement:', err)
-            alert(`Error al guardar: ${err?.message || 'Error desconocido'}`)
+            alert(`${t('common.error_saving')}: ${err?.message || t('common.unknown_error')}`)
         } finally {
             setLoading(false)
         }
@@ -446,7 +449,7 @@ export default function SupplementsClient({
             setEditingCatalogId(null)
             setCatalogFormData({ name: '', type: 'energy', photo_url: '' })
         } catch (err: any) {
-            alert(`Error: ${err.message}`)
+            alert(`${t('common.error')}: ${err.message}`)
         } finally {
             setLoading(false)
         }
@@ -505,7 +508,7 @@ export default function SupplementsClient({
     }
 
     const handleDeleteCatalog = async (id: string) => {
-        if (!confirm('¿Eliminar este suplemento del catálogo?')) return
+        if (!confirm(t('nutrition.supplements.catalog_section.delete_confirm'))) return
         setLoading(true)
         try {
             const { error } = await supabase.from('supplements').delete().eq('id', id)
@@ -513,14 +516,14 @@ export default function SupplementsClient({
             setCatalog(catalog.filter(s => s.id !== id))
         } catch (err: any) {
             console.error('Error deleting catalog item:', err)
-            alert(`Error al eliminar: ${err.message}`)
+            alert(`${t('common.error_deleting')}: ${err.message}`)
         } finally {
             setLoading(false)
         }
     }
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de eliminar esta pauta?')) return
+        if (!confirm(t('nutrition.supplements.delete_confirm'))) return
 
         try {
             const { error } = await supabase.from('nutrition_supplements').delete().eq('id', id)
@@ -528,7 +531,7 @@ export default function SupplementsClient({
             setSupplements(supplements.filter(s => s.id !== id))
         } catch (err) {
             console.error('Error deleting supplement:', err)
-            alert('Error al eliminar')
+            alert(t('common.error_deleting'))
         }
     }
 
@@ -540,7 +543,7 @@ export default function SupplementsClient({
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <input
                         type="text"
-                        placeholder="Buscar jugador o suplemento..."
+                        placeholder={t('nutrition.supplements.search_placeholder')}
                         className="w-full pl-10 pr-4 py-2 bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -550,18 +553,21 @@ export default function SupplementsClient({
                     <button
                         onClick={() => setView('grid')}
                         className={`p-2 rounded-lg transition-all ${view === 'grid' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        title={t('common.view_grid')}
                     >
                         <LayoutGrid className="w-4 h-4" />
                     </button>
                     <button
                         onClick={() => setView('calendar')}
                         className={`p-2 rounded-lg transition-all ${view === 'calendar' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        title={t('common.view_calendar')}
                     >
                         <Calendar className="w-4 h-4" />
                     </button>
                     <button
                         onClick={() => setView('catalog')}
                         className={`p-2 rounded-lg transition-all ${view === 'catalog' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        title={t('common.view_list')}
                     >
                         <List className="w-4 h-4" />
                     </button>
@@ -578,7 +584,7 @@ export default function SupplementsClient({
                             className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-emerald-700 transition-colors shadow-sm"
                         >
                             <Plus className="w-4 h-4" />
-                            Nuevo al Catálogo
+                            {t('nutrition.supplements.new_catalog')}
                         </button>
                     )}
                     <button
@@ -614,14 +620,14 @@ export default function SupplementsClient({
                                     <button
                                         onClick={() => handleEditCatalog(s)}
                                         className="p-2 bg-white/90 dark:bg-black/80 rounded-lg hover:text-primary shadow-sm border border-border/50 text-muted-foreground transition-colors"
-                                        title="Editar"
+                                        title={t('common.edit')}
                                     >
                                         <Edit2 className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                         onClick={() => handleDeleteCatalog(s.id)}
                                         className="p-2 bg-white/90 dark:bg-black/80 rounded-lg hover:text-destructive shadow-sm border border-border/50 text-muted-foreground transition-colors"
-                                        title="Eliminar"
+                                        title={t('common.delete')}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -637,7 +643,7 @@ export default function SupplementsClient({
                     {filteredSupplements.length === 0 ? (
                         <div className="col-span-full text-center py-20 bg-muted/20 rounded-3xl border border-dashed border-border text-muted-foreground">
                             <Pill className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                            No hay pautas registradas
+                            {t('nutrition.supplements.no_records')}
                         </div>
                     ) : (
                         filteredSupplements.map((s) => (
@@ -646,12 +652,14 @@ export default function SupplementsClient({
                                     <button
                                         onClick={() => handleEdit(s)}
                                         className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-all"
+                                        title={t('common.edit')}
                                     >
                                         <Edit2 className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                         onClick={() => handleDelete(s.id)}
                                         className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-all"
+                                        title={t('common.delete')}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -702,7 +710,7 @@ export default function SupplementsClient({
                                     <div className="flex items-center gap-4 pt-2">
                                         <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground bg-muted px-2 py-1 rounded-lg">
                                             <Calendar className="w-3 h-3" />
-                                            {mounted ? format(new Date(s.start_date), 'dd MMM', { locale: es }) : ''}
+                                            {mounted ? format(new Date(s.start_date), 'dd MMM', { locale: currentLocale }) : ''}
                                         </div>
                                     </div>
 
@@ -725,7 +733,7 @@ export default function SupplementsClient({
                         <div className="p-8 border-b border-border flex justify-between items-center bg-primary/5 shrink-0">
                             <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                                 <Pill className="w-6 h-6 text-primary" />
-                                {editingId ? 'Editar Pauta' : t('nutrition.new_supplement')}
+                                {editingId ? t('nutrition.supplements.edit_pauta') : t('nutrition.new_supplement')}
                             </h2>
                             <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                                 <XCircle className="w-6 h-6" />
@@ -736,7 +744,7 @@ export default function SupplementsClient({
                                 {/* Player Selection */}
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
-                                        Jugadores (selecciona uno o varios)
+                                        {t('nutrition.supplements.form.players_label')}
                                     </label>
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2 bg-muted/20 rounded-xl border border-border">
                                         {players.map(p => (
@@ -758,7 +766,7 @@ export default function SupplementsClient({
                                 {/* Days of Week */}
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
-                                        Días de la semana
+                                        {t('nutrition.supplements.form.days_label')}
                                     </label>
                                     <div className="flex gap-2">
                                         {daysOfWeekLabels.map((label, index) => (
@@ -781,7 +789,7 @@ export default function SupplementsClient({
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center">
                                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
-                                            Suplementos
+                                            {t('nutrition.supplements.form.supplements_label')}
                                         </label>
                                         <button
                                             type="button"
@@ -789,24 +797,21 @@ export default function SupplementsClient({
                                             className="flex items-center gap-1 text-xs font-bold text-primary hover:underline"
                                         >
                                             <Plus className="w-3 h-3" />
-                                            Añadir Suplemento
+                                            {t('nutrition.supplements.form.add_item')}
                                         </button>
                                     </div>
                                     <div className="space-y-3">
                                         {formData.supplement_items.map((item, index) => {
                                             const selectedType = methodologyTypes.find(t => t.name_es === item.type);
 
-                                            // Filtrar suplementos de nivel 3 que descienden del tipo seleccionado
                                             const availableSupplements = methodologyTypes.filter(t => {
                                                 if (t.level !== 3) return false;
                                                 if (!selectedType) return false;
 
                                                 if (selectedType.level === 1) {
-                                                    // Es una categoría raíz, buscar nietos
                                                     const subtypes = methodologyTypes.filter(st => st.parent_id === selectedType.id);
                                                     return subtypes.some(st => st.id === t.parent_id);
                                                 } else if (selectedType.level === 2) {
-                                                    // Es un subtipo, buscar hijos directos
                                                     return t.parent_id === selectedType.id;
                                                 }
                                                 return false;
@@ -815,30 +820,30 @@ export default function SupplementsClient({
                                             return (
                                                 <div key={item.id} className="bg-muted/30 p-4 rounded-xl border border-border space-y-3">
                                                     <div className="flex justify-between items-center">
-                                                        <span className="text-xs font-bold text-muted-foreground">Suplemento #{index + 1}</span>
+                                                        <span className="text-xs font-bold text-muted-foreground">{t('nutrition.supplements.form.item_prefix')} #{index + 1}</span>
                                                         <button
                                                             type="button"
                                                             onClick={() => removeSupplementItem(item.id)}
                                                             className="text-destructive hover:bg-destructive/10 p-1 rounded"
+                                                            title={t('common.remove')}
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
                                                         </button>
                                                     </div>
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div className="col-span-2 relative">
-                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Nombre</label>
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('common.name')}</label>
                                                             <div className="relative">
                                                                 <input
                                                                     required
                                                                     autoComplete="off"
-                                                                    placeholder="Selecciona o escribe..."
+                                                                    placeholder={t('nutrition.supplements.form.placeholder_search')}
                                                                     className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
                                                                     value={item.supplement_name}
                                                                     onFocus={() => {
                                                                         setActiveDropdown(item.id);
                                                                     }}
                                                                     onBlur={() => {
-                                                                        // Pequeño delay para permitir que el onMouseDown del botón se ejecute antes de cerrar el dropdown
                                                                         setTimeout(() => setActiveDropdown(null), 200);
                                                                     }}
                                                                     onChange={(e) => updateSupplementItem(item.id, 'supplement_name', e.target.value)}
@@ -846,7 +851,7 @@ export default function SupplementsClient({
                                                                 {activeDropdown === item.id && (
                                                                     <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-xl max-h-72 overflow-y-auto p-1 animate-in fade-in zoom-in-95 duration-100">
                                                                         <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-b border-border/50 mb-1">
-                                                                            Sugerencias
+                                                                            {t('nutrition.supplements.form.suggestions')}
                                                                         </div>
 
                                                                         {(() => {
@@ -870,7 +875,7 @@ export default function SupplementsClient({
                                                                             if (matches.length === 0) {
                                                                                 return (
                                                                                     <div className="px-3 py-4 text-xs text-muted-foreground text-center italic">
-                                                                                        Escribe para buscar o añadir uno nuevo...
+                                                                                        {t('nutrition.supplements.form.no_suggestions')}
                                                                                     </div>
                                                                                 );
                                                                             }
@@ -892,7 +897,7 @@ export default function SupplementsClient({
                                                                             ));
                                                                         })()}
                                                                         <div className="px-2 py-1.5 text-[10px] font-black uppercase text-muted-foreground border-t border-border/50 mt-1 pt-1.5 mb-1">
-                                                                            Catálogo propio
+                                                                            {t('nutrition.supplements.form.catalog_header')}
                                                                         </div>
                                                                         {catalog.filter(c => c.type === item.type).map(c => (
                                                                             <button
@@ -920,7 +925,7 @@ export default function SupplementsClient({
                                                                             className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-primary hover:bg-primary/5 border-t border-border mt-1 flex items-center gap-2"
                                                                         >
                                                                             <Plus className="w-3 h-3" />
-                                                                            Crear uno nuevo...
+                                                                            {t('nutrition.supplements.form.create_new')}
                                                                         </button>
                                                                     </div>
                                                                 )}
@@ -930,7 +935,7 @@ export default function SupplementsClient({
                                                             )}
                                                         </div>
                                                         <div>
-                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Categoría / Tipo</label>
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('nutrition.supplements.form.type_label')}</label>
                                                             <select
                                                                 className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm font-bold"
                                                                 value={item.type}
@@ -955,9 +960,9 @@ export default function SupplementsClient({
                                                             </select>
                                                         </div>
                                                         <div>
-                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Timing</label>
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('nutrition.supplements.form.timing_label')}</label>
                                                             <select
-                                                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
+                                                                className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm font-bold"
                                                                 value={item.timing}
                                                                 onChange={(e) => updateSupplementItem(item.id, 'timing', e.target.value)}
                                                             >
@@ -967,10 +972,10 @@ export default function SupplementsClient({
                                                             </select>
                                                         </div>
                                                         <div className="col-span-2">
-                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Dosis</label>
+                                                            <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{t('nutrition.supplements.form.dosage_label')}</label>
                                                             <input
                                                                 required
-                                                                placeholder="Ej. 5g diarios con agua"
+                                                                placeholder={t('nutrition.supplements.form.dosage_placeholder')}
                                                                 className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
                                                                 value={item.dosage}
                                                                 onChange={(e) => updateSupplementItem(item.id, 'dosage', e.target.value)}
@@ -982,7 +987,7 @@ export default function SupplementsClient({
                                         })}
                                         {formData.supplement_items.length === 0 && (
                                             <div className="text-center py-8 text-muted-foreground text-sm">
-                                                Haz clic en "Añadir Suplemento" para empezar
+                                                {t('nutrition.supplements.form.no_items_placeholder')}
                                             </div>
                                         )}
                                     </div>
@@ -991,7 +996,7 @@ export default function SupplementsClient({
                                 {/* Dates */}
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha Inicio</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('common.start_date')}</label>
                                         <input
                                             type="date"
                                             className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
@@ -1000,7 +1005,7 @@ export default function SupplementsClient({
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Fecha Fin (Opcional)</label>
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('common.end_date')} ({t('common.optional')})</label>
                                         <input
                                             type="date"
                                             className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
@@ -1012,7 +1017,7 @@ export default function SupplementsClient({
 
                                 {/* Notes */}
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Notas Adicionales</label>
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('common.notes')}</label>
                                     <textarea
                                         rows={2}
                                         className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium resize-none"
@@ -1054,17 +1059,17 @@ export default function SupplementsClient({
                             <div className="flex justify-between items-center bg-primary/5 -m-8 p-8 border-b border-border rounded-t-[32px] mb-6">
                                 <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
                                     <List className="w-5 h-5 text-primary" />
-                                    {editingCatalogId ? 'Editar Suplemento' : 'Añadir al Catálogo'}
+                                    {editingCatalogId ? t('nutrition.supplements.catalog_section.edit_title') : t('nutrition.supplements.catalog_section.add_title')}
                                 </h2>
                                 <button onClick={() => setIsCatalogModalOpen(false)} aria-label="Close"><XCircle className="w-5 h-5" /></button>
                             </div>
                             <form onSubmit={handleCatalogSubmit} className="space-y-4">
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Nombre</label>
-                                    <input required className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.name} onChange={e => setCatalogFormData({ ...catalogFormData, name: e.target.value })} />
+                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">{t('common.name')}</label>
+                                    <input required className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 font-medium" value={catalogFormData.name} onChange={e => setCatalogFormData({ ...catalogFormData, name: e.target.value })} />
                                 </div>
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Tipo</label>
+                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">{t('common.type')}</label>
                                     <select
                                         className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 font-bold"
                                         value={catalogFormData.type}
@@ -1089,11 +1094,11 @@ export default function SupplementsClient({
                                     </select>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">Foto (URL)</label>
+                                    <label className="text-[10px] font-black tracking-widest uppercase text-muted-foreground">{t('common.photo')} (URL)</label>
                                     <input className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5" value={catalogFormData.photo_url} onChange={e => setCatalogFormData({ ...catalogFormData, photo_url: e.target.value })} />
                                 </div>
-                                <button type="submit" disabled={loading} className="w-full bg-primary text-white py-3 rounded-2xl font-black uppercase tracking-widest mt-4">
-                                    {loading ? 'Guardando...' : 'Guardar en Catálogo'}
+                                <button type="submit" disabled={loading} className="w-full bg-primary text-white py-3 rounded-2xl font-black uppercase tracking-widest mt-4 shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all">
+                                    {loading ? t('common.saving') : t('common.save')}
                                 </button>
                             </form>
                         </div>
@@ -1105,19 +1110,19 @@ export default function SupplementsClient({
 }
 
 function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
-    const { t } = useI18n()
+    const { t, language } = useI18n()
+    const currentLocale = localeMap[language as keyof typeof localeMap] || es
     const [currentDate, setCurrentDate] = useState(new Date())
 
-    // Group supplements by player and date range
     const playersMap = new Map<string, { name: string, data: Supplement[] }>()
     supplements.forEach(s => {
         if (!playersMap.has(s.player_id)) {
-            playersMap.set(s.player_id, { name: s.player?.name || 'Desconocido', data: [] })
+            playersMap.set(s.player_id, { name: s.player?.name || t('common.unknown'), data: [] })
         }
         playersMap.get(s.player_id)!.data.push(s)
     })
 
-    const daysInWeek = 14 // Show 2 weeks
+    const daysInWeek = 14
     const startDate = startOfWeek(currentDate, { weekStartsOn: 1 })
     const days = Array.from({ length: daysInWeek }, (_, i) => addDays(startDate, i))
 
@@ -1125,12 +1130,12 @@ function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
         <div className="bg-card rounded-[32px] border border-border shadow-sm overflow-hidden">
             <div className="p-6 border-b border-border flex justify-between items-center bg-muted/20">
                 <div className="flex items-center gap-4">
-                    <h3 className="font-black text-lg uppercase tracking-tight">Timeline de Pautas</h3>
+                    <h3 className="font-black text-lg uppercase tracking-tight">{t('nutrition.supplements.timeline_title')}</h3>
                     <div className="flex items-center gap-2 bg-background p-1 rounded-xl border border-border">
                         <button onClick={() => setCurrentDate(subWeeks(currentDate, 1))} className="p-1.5 hover:bg-muted rounded-lg transition-colors">
                             <ChevronLeft className="w-4 h-4" />
                         </button>
-                        <span className="text-xs font-bold px-2">{format(days[0], 'd MMM')} - {format(days[daysInWeek - 1], 'd MMM', { locale: es })}</span>
+                        <span className="text-xs font-bold px-2">{format(days[0], 'd MMM', { locale: currentLocale })} - {format(days[daysInWeek - 1], 'd MMM', { locale: currentLocale })}</span>
                         <button onClick={() => setCurrentDate(addWeeks(currentDate, 1))} className="p-1.5 hover:bg-muted rounded-lg transition-colors">
                             <ChevronRight className="w-4 h-4" />
                         </button>
@@ -1143,12 +1148,12 @@ function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
                     <thead>
                         <tr>
                             <th className="sticky left-0 z-10 bg-muted/50 p-4 border-b border-r border-border text-left min-w-[200px]">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Jugador</span>
+                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('nutrition.supplements.player_header')}</span>
                             </th>
                             {days.map((day, i) => (
                                 <th key={i} className={`p-4 border-b border-border min-w-[100px] ${format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') ? 'bg-primary/5' : ''}`}>
                                     <div className="flex flex-col items-center">
-                                        <span className="text-[10px] font-black uppercase tracking-tight text-muted-foreground opacity-60">{format(day, 'EEE', { locale: es })}</span>
+                                        <span className="text-[10px] font-black uppercase tracking-tight text-muted-foreground opacity-60">{format(day, 'EEE', { locale: currentLocale })}</span>
                                         <span className={`text-sm font-black ${format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') ? 'text-primary' : ''}`}>{format(day, 'd')}</span>
                                     </div>
                                 </th>
@@ -1217,5 +1222,3 @@ function SupplementsCalendar({ supplements }: { supplements: Supplement[] }) {
         </div>
     )
 }
-
-

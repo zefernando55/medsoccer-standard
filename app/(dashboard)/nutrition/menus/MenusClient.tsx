@@ -6,8 +6,15 @@ import { createClient } from '@/lib/supabase/client'
 import { Utensils, Plus, Send, Trash2, Calendar, ChevronRight, ChevronLeft, CheckCircle2, ListFilter, Save, X, Info, Users, User, Check, Search } from 'lucide-react'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import { format, startOfWeek, addDays, subWeeks, addWeeks } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { es, enUS, fr, ru } from 'date-fns/locale'
 import MenuStatsModal from './MenuStatsModal'
+
+const localeMap: { [key: string]: any } = {
+    es,
+    en: enUS,
+    fr,
+    ru
+}
 
 interface WeeklyMenu {
     id: string
@@ -32,7 +39,8 @@ interface Player {
 }
 
 export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu[] }) {
-    const { t } = useI18n()
+    const { t, language } = useI18n()
+    const currentLocale = localeMap[language] || es
     const { organizationId } = useOrganizationId()
     const supabase = createClient()
     const [menus, setMenus] = useState<WeeklyMenu[]>(initialMenus)
@@ -113,14 +121,14 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
             setIsModalOpen(false)
         } catch (err: any) {
             console.error('Error saving menu:', err)
-            alert(`Error al crear el menú: ${err?.message || 'Error desconocido'}`)
+            alert(`${t('common.error')}: ${err?.message || 'Error'}`)
         } finally {
             setLoading(false)
         }
     }
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de eliminar este menú semanal?')) return
+        if (!confirm(t('common.confirm_delete'))) return
 
         try {
             const { error } = await supabase.from('weekly_menus').delete().eq('id', id)
@@ -197,7 +205,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
             alert(t('nutrition.sent_success') || 'Menú enviado correctamente')
         } catch (err) {
             console.error('Error sending menu:', err)
-            alert('Error al enviar menú')
+            alert(t('common.error'))
         } finally {
             setLoading(false)
         }
@@ -219,8 +227,8 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
         <div className="space-y-6">
             <div className="flex justify-between items-center bg-card p-6 rounded-3xl border border-border shadow-sm">
                 <div>
-                    <h3 className="text-xl font-black text-foreground uppercase tracking-tight">Planificación Semanal</h3>
-                    <p className="text-sm text-muted-foreground">Gestiona las opciones de comida y cena para la plantilla.</p>
+                    <h3 className="text-xl font-black text-foreground uppercase tracking-tight">{t('nutrition.menus_mod.title')}</h3>
+                    <p className="text-sm text-muted-foreground">{t('nutrition.menus_mod.subtitle')}</p>
                 </div>
                 <button
                     onClick={() => setIsModalOpen(true)}
@@ -235,7 +243,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                 {menus.length === 0 ? (
                     <div className="col-span-full text-center py-20 bg-muted/20 rounded-3xl border border-dashed border-border text-muted-foreground">
                         <Utensils className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                        No hay menús registrados
+                        {t('nutrition.menus_mod.no_records')}
                     </div>
                 ) : (
                     menus.map((m) => (
@@ -246,14 +254,14 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                 <div className="space-y-1">
                                     <div className="flex items-center gap-2">
                                         <Calendar className="w-4 h-4 text-primary" />
-                                        <h4 className="font-bold text-base">Semana {mounted ? format(new Date(m.week_start_date), 'dd MMM', { locale: es }) : ''}</h4>
+                                        <h4 className="font-bold text-base capitalize">{mounted ? format(new Date(m.week_start_date), 'EEEE dd MMM', { locale: currentLocale }) : ''}</h4>
                                     </div>
                                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                        {m.title || 'Menú de Temporada'}
+                                        {m.title || t('nutrition.menus_mod.default_title')}
                                     </p>
                                 </div>
                                 <div className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${m.status === 'sent' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'}`}>
-                                    {m.status === 'sent' ? 'Enviado' : 'Borrador'}
+                                    {m.status === 'sent' ? t('nutrition.menus_mod.sent') : t('nutrition.menus_mod.draft')}
                                 </div>
                             </div>
 
@@ -264,7 +272,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                         className="flex-1 flex items-center justify-center gap-2 bg-primary/10 text-primary py-2 rounded-xl text-xs font-bold hover:bg-primary/20 transition-colors"
                                     >
                                         <Send className="w-3.5 h-3.5" />
-                                        {m.status === 'sent' ? 'Reenviar / Editar' : t('nutrition.send_menu_btn')}
+                                        {m.status === 'sent' ? t('nutrition.menus_mod.resend_edit') : t('nutrition.menus_mod.send_modal.send_btn')}
                                     </button>
                                     <button
                                         onClick={() => handleDelete(m.id)}
@@ -283,7 +291,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                         className="w-full py-2 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-xl text-xs font-bold hover:bg-emerald-100 transition-colors flex items-center justify-center gap-2"
                                     >
                                         <ListFilter className="w-3.5 h-3.5" />
-                                        Ver Pedidos (Cocina)
+                                        {t('nutrition.menus_mod.view_orders')}
                                     </button>
                                 )}
 
@@ -294,7 +302,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                     }}
                                     className="w-full py-2 border border-border rounded-xl text-xs font-bold text-muted-foreground hover:bg-muted/50 flex items-center justify-center gap-2 group/btn"
                                 >
-                                    Gestionar Platos
+                                    {t('nutrition.menus_mod.manage_dishes')}
                                     <ChevronRight className="w-3 h-3 group-hover/btn:translate-x-1 transition-transform" />
                                 </button>
                             </div>
@@ -310,13 +318,13 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                         <div className="p-8 border-b border-border">
                             <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                                 <Plus className="w-6 h-6 text-primary" />
-                                {t('nutrition.new_menu')}
+                                {t('nutrition.menus_mod.new_menu_title')}
                             </h2>
                         </div>
                         <form onSubmit={handleSubmit} className="p-8 space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Semana de inicio (Lunes)</label>
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.menus_mod.form.week_start')}</label>
                                     <input
                                         type="date"
                                         required
@@ -327,9 +335,9 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Nombre o Título (Opcional)</label>
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.menus_mod.form.title_label')}</label>
                                     <input
-                                        placeholder="Ej. Menú Pre-Match v2"
+                                        placeholder={t('nutrition.menus_mod.form.title_placeholder')}
                                         className="w-full bg-muted/50 border border-border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                                         value={formData.title}
                                         onChange={e => setFormData({ ...formData, title: e.target.value })}
@@ -365,10 +373,10 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                         <div className="p-8 border-b border-border bg-muted/20">
                             <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                                 <Send className="w-6 h-6 text-primary" />
-                                {t('nutrition.send_menu_btn')}
+                                {t('nutrition.menus_mod.send_modal.title')}
                             </h2>
                             <p className="text-sm text-muted-foreground mt-2">
-                                Selecciona quiénes recibirán este plan nutricional.
+                                {t('nutrition.menus_mod.send_modal.subtitle')}
                             </p>
                         </div>
 
@@ -447,13 +455,13 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                             })}
                                             {filteredPlayers.length === 0 && (
                                                 <div className="col-span-full py-8 text-center text-muted-foreground text-sm">
-                                                    No se encontraron jugadores
+                                                    {t('common.no_data')}
                                                 </div>
                                             )}
                                         </div>
 
                                         <div className="text-xs text-muted-foreground text-center font-medium">
-                                            {selectedRecipients.length} jugadores seleccionados
+                                            {selectedRecipients.length} {t('nutrition.menus_mod.send_modal.selected_players_count')}
                                         </div>
                                     </div>
                                 )}
@@ -509,6 +517,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
 
 function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClose: () => void, supabase: any }) {
     const { t, language } = useI18n()
+    const currentLocale = localeMap[language] || es
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [activeDay, setActiveDay] = useState(0) // 0-6 (Mon-Sun)
@@ -622,7 +631,7 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
             onClose()
         } catch (err) {
             console.error('Error saving menu options:', err)
-            alert('Error al guardar los platos.')
+            alert(t('common.error'))
         } finally {
             setSaving(false)
         }
@@ -636,10 +645,10 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                     <div>
                         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary mb-1">
                             <Calendar className="w-3 h-3" />
-                            Semana {format(new Date(menu.week_start_date), 'dd MMM', { locale: es })}
+                            {format(new Date(menu.week_start_date), 'dd MMM', { locale: currentLocale })}
                         </div>
                         <h2 className="text-3xl font-black text-foreground uppercase tracking-tighter">
-                            Configurar Menú Diario
+                            {t('nutrition.menus_mod.editor.title')}
                         </h2>
                     </div>
                     <button onClick={onClose} className="p-3 bg-muted hover:bg-muted-foreground/10 rounded-full transition-all">
@@ -660,8 +669,8 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                                     }`}
                             >
                                 <div className="flex flex-col">
-                                    <span className="text-[10px] font-black uppercase opacity-60">{index + 1}º Día</span>
-                                    <span className="font-bold">{day}</span>
+                                    <span className="text-[10px] font-black uppercase opacity-60">{index + 1}{t('nutrition.menus_mod.editor.day_n')}</span>
+                                    <span className="font-bold capitalize">{mounted ? format(addDays(new Date(menu.week_start_date), index), 'EEEE', { locale: currentLocale }) : ''}</span>
                                 </div>
                                 <ChevronRight className={`w-4 h-4 transition-transform ${activeDay === index ? 'translate-x-1' : 'opacity-0 group-hover:opacity-100'}`} />
                             </button>
@@ -681,8 +690,8 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                                         <Calendar className="w-8 h-8" />
                                     </div>
                                     <div>
-                                        <h3 className="text-2xl font-black text-foreground">{days[activeDay]}</h3>
-                                        <p className="text-muted-foreground text-sm">Define las opciones para el almuerzo y la cena.</p>
+                                        <h3 className="text-2xl font-black text-foreground capitalize">{mounted ? format(addDays(new Date(menu.week_start_date), activeDay), 'EEEE', { locale: currentLocale }) : ''}</h3>
+                                        <p className="text-muted-foreground text-sm">{t('nutrition.menus_mod.subtitle')}</p>
                                     </div>
                                 </div>
 
@@ -694,7 +703,7 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                                                     <Utensils className="w-5 h-5 text-primary" />
                                                 </div>
                                                 <h4 className="text-xl font-black uppercase tracking-tight">
-                                                    {meal === 'lunch' ? 'Almuerzo' : 'Cena'}
+                                                    {meal === 'lunch' ? t('nutrition.menus_mod.editor.lunch') : t('nutrition.menus_mod.editor.dinner')}
                                                 </h4>
                                             </div>
                                             <button
@@ -702,23 +711,23 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                                                 className="flex items-center gap-2 text-xs font-bold text-primary hover:bg-primary/10 px-4 py-2 rounded-xl transition-all"
                                             >
                                                 <Plus className="w-4 h-4" />
-                                                Añadir Opción
+                                                {t('nutrition.menus_mod.editor.add_option')}
                                             </button>
                                         </div>
 
                                         <div className="grid grid-cols-1 gap-4">
                                             {dailyData[activeDay][meal].length === 0 ? (
                                                 <div className="py-8 text-center bg-muted/10 rounded-3xl border border-dashed border-border/50 text-muted-foreground/60 text-sm">
-                                                    No hay platos añadidos para esta comida
+                                                    {t('nutrition.menus_mod.editor.no_dishes')}
                                                 </div>
                                             ) : (
                                                 dailyData[activeDay][meal].map((option, idx) => (
                                                     <div key={option.id} className="bg-muted/10 p-6 rounded-3xl border border-border group relative flex flex-col gap-4 animate-in fade-in zoom-in-95">
                                                         <div className="flex gap-4">
                                                             <div className="flex-1 space-y-1.5">
-                                                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Nombre del Plato</label>
+                                                                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.menus_mod.editor.dish_name')}</label>
                                                                 <input
-                                                                    placeholder="Ej: Merluza al horno con patatas"
+                                                                    placeholder={t('nutrition.menus_mod.editor.dish_name_placeholder')}
                                                                     className="w-full bg-card border border-border rounded-2xl px-5 py-3 focus:ring-2 focus:ring-primary/20 transition-all font-bold text-lg"
                                                                     value={option.name}
                                                                     onChange={e => handleUpdateOption(activeDay, meal, option.id, 'name', e.target.value)}
@@ -732,9 +741,9 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                                                             </button>
                                                         </div>
                                                         <div className="space-y-1.5">
-                                                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Descripción / Info nutricional</label>
+                                                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">{t('nutrition.menus_mod.editor.dish_description')}</label>
                                                             <textarea
-                                                                placeholder="Opcional: detalles del plato, calorías, alérgenos..."
+                                                                placeholder={t('nutrition.menus_mod.editor.dish_desc_placeholder')}
                                                                 rows={2}
                                                                 className="w-full bg-card border border-border rounded-2xl px-5 py-3 focus:ring-2 focus:ring-primary/20 transition-all text-sm resize-none"
                                                                 value={option.description}
@@ -756,7 +765,7 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                 <div className="p-8 border-t border-border bg-muted/10 flex justify-between items-center">
                     <div className="flex items-center gap-2 text-muted-foreground text-xs bg-card px-4 py-2 rounded-full border border-border">
                         <Info className="w-4 h-4 text-primary" />
-                        Los jugadores recibirán estas opciones en su aplicación.
+                        {t('nutrition.menus_mod.editor.info')}
                     </div>
                     <div className="flex gap-4">
                         <button
@@ -771,7 +780,7 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
                             className="bg-primary text-white px-10 py-4 rounded-2xl font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-xl shadow-primary/25 flex items-center gap-3 disabled:opacity-50"
                         >
                             <Save className="w-5 h-5" />
-                            {saving ? 'Guardando...' : 'Guardar Todo'}
+                            {saving ? t('common.saving') : t('nutrition.menus_mod.editor.save_all')}
                         </button>
                     </div>
                 </div>

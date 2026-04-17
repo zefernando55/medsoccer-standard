@@ -16,11 +16,12 @@ import {
     ArrowRight
 } from 'lucide-react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
-import { useOrganizationId } from '@/hooks/useOrganizationId'
-import { useTeamSelection } from '@/hooks/useTeamSelection'
+import { useI18n } from '@/lib/i18n/I18nContext'
 import MedicalConsultationForm from '@/components/MedicalConsultationForm'
 import NewInjuryClient from '@/components/NewInjuryClient'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useTeamSelection } from '@/hooks/useTeamSelection'
+import { createClient } from '@/lib/supabase/client'
 
 interface Player {
     id: string
@@ -37,9 +38,10 @@ interface UnifiedMedicalRegistrationClientProps {
 export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMedicalRegistrationClientProps) {
     const router = useRouter()
     const searchParams = useSearchParams()
-    const supabase = createClient()
+    const { t } = useI18n()
     const { organizationId } = useOrganizationId()
     const { selectedTeamId } = useTeamSelection()
+    const supabase = createClient()
 
     const [activeType, setActiveType] = useState<string | null>(searchParams.get('type') || null)
     const [selectedPlayerId, setSelectedPlayerId] = useState<string>(searchParams.get('playerId') || '')
@@ -94,9 +96,10 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
             if (error) throw error
             router.push(`/players/${selectedPlayerId}?tab=analytics`)
             router.refresh()
+            alert(t('medical.unified_registration.save_success'))
         } catch (error) {
             console.error(error)
-            alert('Error al guardar analítica')
+            alert(`${t('medical.unified_registration.save_error')}: ${error instanceof Error ? error.message : ''}`)
         } finally {
             setIsLoading(false)
         }
@@ -120,9 +123,10 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
             if (error) throw error
             router.push(`/players/${selectedPlayerId}?tab=cpk`)
             router.refresh()
+            alert(t('medical.unified_registration.save_success'))
         } catch (error) {
             console.error(error)
-            alert('Error al guardar CPK')
+            alert(`${t('medical.unified_registration.save_error')}: ${error instanceof Error ? error.message : ''}`)
         } finally {
             setIsLoading(false)
         }
@@ -131,10 +135,10 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
     const renderTypeSelector = () => (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in py-10">
             {[
-                { id: 'lesion', label: 'Nueva Lesión', icon: Activity, description: 'Registra una nueva baja médica y diagnóstico inicial.', color: 'bg-rose-500', hover: 'hover:bg-rose-600' },
-                { id: 'consulta', label: 'Nueva Consulta', icon: Stethoscope, description: 'Evaluación rápida, constantes vitales y plan de tratamiento.', color: 'bg-blue-600', hover: 'hover:bg-blue-700' },
-                { id: 'analitica', label: 'Registrar Analítica', icon: FlaskConical, description: 'Ingresa valores bioquímicos (Hierro, Ferritina, Vitaminas...).', color: 'bg-purple-600', hover: 'hover:bg-purple-700' },
-                { id: 'cpk', label: 'Control CPK', icon: TrendingUp, description: 'Seguimiento de carga muscular y daño fisiológico.', color: 'bg-orange-500', hover: 'hover:bg-orange-600' },
+                { id: 'lesion', label: t('medical.unified_registration.types.injury.label'), icon: Activity, description: t('medical.unified_registration.types.injury.description'), color: 'bg-rose-500', hover: 'hover:bg-rose-600' },
+                { id: 'consulta', label: t('medical.unified_registration.types.consultation.label'), icon: Stethoscope, description: t('medical.unified_registration.types.consultation.description'), color: 'bg-blue-600', hover: 'hover:bg-blue-700' },
+                { id: 'analitica', label: t('medical.unified_registration.types.analytics.label'), icon: FlaskConical, description: t('medical.unified_registration.types.analytics.description'), color: 'bg-purple-600', hover: 'hover:bg-purple-700' },
+                { id: 'cpk', label: t('medical.unified_registration.types.cpk.label'), icon: TrendingUp, description: t('medical.unified_registration.types.cpk.description'), color: 'bg-orange-500', hover: 'hover:bg-orange-600' },
             ].map(type => (
                 <button
                     key={type.id}
@@ -149,7 +153,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                         <p className="text-sm font-medium text-slate-500 leading-relaxed">{type.description}</p>
                     </div>
                     <div className="mt-auto pt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                        Comenzar registro <ArrowRight className="w-3 h-3" />
+                        {t('medical.unified_registration.begin_record')} <ArrowRight className="w-3 h-3" />
                     </div>
                 </button>
             ))}
@@ -160,14 +164,14 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
         <div className="space-y-6">
             <div className="flex items-center justify-between mb-8">
                 <button onClick={onBack} className="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest text-[10px] hover:text-slate-600 transition-colors">
-                    <ChevronLeft className="w-4 h-4" /> Volver a selección
+                    <ChevronLeft className="w-4 h-4" /> {t('medical.unified_registration.back_to_selection')}
                 </button>
                 <div className="px-4 py-1.5 bg-muted rounded-full text-[10px] font-black uppercase tracking-widest text-muted-foreground">{title}</div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
                 <div className="space-y-2">
-                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">Seleccionar Jugador</label>
+                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.unified_registration.player_label')}</label>
                     <div className="relative">
                         <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                         <select
@@ -175,7 +179,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                             onChange={(e) => setSelectedPlayerId(e.target.value)}
                             className="w-full h-14 bg-white border border-border rounded-2xl pl-12 pr-4 font-bold shadow-sm focus:ring-4 focus:ring-primary/10 outline-none transition-all"
                         >
-                            <option value="">Buscar jugador...</option>
+                            <option value="">{t('medical.unified_registration.player_placeholder')}</option>
                             {players.map(p => (
                                 <option key={p.id} value={p.id}>{p.name} {p.number ? `(#${p.number})` : ''}</option>
                             ))}
@@ -184,7 +188,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">Fecha del Registro</label>
+                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest pl-1">{t('medical.unified_registration.date_label')}</label>
                     <div className="relative">
                         <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                         <input
@@ -205,8 +209,8 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
     return (
         <div className="max-w-6xl mx-auto py-12 px-4">
             <div className="mb-12">
-                <h1 className="text-4xl md:text-5xl font-black text-slate-800 tracking-tighter uppercase mb-4">Registro Médico Unificado</h1>
-                <p className="text-slate-500 font-medium text-lg">Selecciona el tipo de registro que deseas realizar para el jugador.</p>
+                <h1 className="text-4xl md:text-5xl font-black text-slate-800 tracking-tighter uppercase mb-4">{t('medical.unified_registration.title')}</h1>
+                <p className="text-slate-500 font-medium text-lg">{t('medical.unified_registration.subtitle')}</p>
             </div>
 
             {!activeType ? renderTypeSelector() : (
@@ -220,7 +224,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                     {activeType === 'consulta' && (
                         <div className="max-w-4xl mx-auto">
                             <button onClick={() => setActiveType(null)} className="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest text-[10px] hover:text-slate-600 transition-colors mb-8">
-                                <ChevronLeft className="w-4 h-4" /> Volver a selección
+                                <ChevronLeft className="w-4 h-4" /> {t('medical.unified_registration.back_to_selection')}
                             </button>
                             <MedicalConsultationForm players={players} />
                         </div>
@@ -228,21 +232,21 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
 
                     {activeType === 'analitica' && (
                         <div className="max-w-4xl mx-auto">
-                            {renderPlayerAndDate('Registro de Analítica de Sangre', () => setActiveType(null))}
+                            {renderPlayerAndDate(t('medical.unified_registration.analytics.title'), () => setActiveType(null))}
 
                             <form onSubmit={handleSaveAnalytics} className="bg-white border-2 border-border p-8 rounded-[2.5rem] shadow-xl space-y-8">
                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                                     {[
-                                        { key: 'hemoglobin', label: 'Hemoglobina (g/dL)', placeholder: '14.5' },
-                                        { key: 'hematocrit', label: 'Hematocrito (%)', placeholder: '42.5' },
-                                        { key: 'glucose', label: 'Glucosa (mg/dL)', placeholder: '90' },
-                                        { key: 'creatinine', label: 'Creatinina (mg/dL)', placeholder: '0.9' },
-                                        { key: 'sodium', label: 'Sodio (mEq/L)', placeholder: '140' },
-                                        { key: 'potassium', label: 'Potasio (mEq/L)', placeholder: '4.2' },
-                                        { key: 'iron', label: 'Hierro (µg/dL)', placeholder: '85' },
-                                        { key: 'ferritin', label: 'Ferritina (ng/mL)', placeholder: '150' },
-                                        { key: 'vitamin_d', label: 'Vitamina D (ng/mL)', placeholder: '35' },
-                                        { key: 'cpk', label: 'CPK (Normal)', placeholder: '180' },
+                                        { key: 'hemoglobin', label: t('medical.unified_registration.analytics.fields.hemoglobin'), placeholder: '14.5' },
+                                        { key: 'hematocrit', label: t('medical.unified_registration.analytics.fields.hematocrit'), placeholder: '42.5' },
+                                        { key: 'glucose', label: t('medical.unified_registration.analytics.fields.glucose'), placeholder: '90' },
+                                        { key: 'creatinine', label: t('medical.unified_registration.analytics.fields.creatinine'), placeholder: '0.9' },
+                                        { key: 'sodium', label: t('medical.unified_registration.analytics.fields.sodium'), placeholder: '140' },
+                                        { key: 'potassium', label: t('medical.unified_registration.analytics.fields.potassium'), placeholder: '4.2' },
+                                        { key: 'iron', label: t('medical.unified_registration.analytics.fields.iron'), placeholder: '85' },
+                                        { key: 'ferritin', label: t('medical.unified_registration.analytics.fields.ferritin'), placeholder: '150' },
+                                        { key: 'vitamin_d', label: t('medical.unified_registration.analytics.fields.vitamin_d'), placeholder: '35' },
+                                        { key: 'cpk', label: t('medical.unified_registration.analytics.fields.cpk'), placeholder: '180' },
                                     ].map(field => (
                                         <div key={field.key} className="space-y-1.5 focus-within:scale-105 transition-transform">
                                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight">{field.label}</label>
@@ -259,9 +263,9 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight pl-1">Observaciones Profesionales</label>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight pl-1">{t('medical.unified_registration.analytics.observations_label')}</label>
                                     <textarea
-                                        placeholder="Interpretación de los resultados..."
+                                        placeholder={t('medical.unified_registration.analytics.observations_placeholder')}
                                         className="w-full min-h-[100px] bg-slate-50 border border-slate-100 rounded-2xl p-4 text-sm font-medium focus:bg-white focus:ring-4 focus:ring-purple-100 outline-none transition-all resize-none"
                                         value={analyticsData.notes}
                                         onChange={(e) => setAnalyticsData(prev => ({ ...prev, notes: e.target.value }))}
@@ -274,7 +278,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                                         disabled={isLoading || !selectedPlayerId}
                                         className="flex items-center gap-3 px-10 py-4 bg-purple-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-purple-700 transition-all shadow-lg hover:scale-105 active:scale-95 disabled:opacity-30"
                                     >
-                                        {isLoading ? 'Guardando...' : <><Save className="w-5 h-5" /> Guardar Analítica</>}
+                                        {isLoading ? t('medical.unified_registration.saving') : <><Save className="w-5 h-5" /> {t('medical.unified_registration.analytics.save_btn')}</>}
                                     </button>
                                 </div>
                             </form>
@@ -283,7 +287,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
 
                     {activeType === 'cpk' && (
                         <div className="max-w-4xl mx-auto">
-                            {renderPlayerAndDate('Registro de Control CPK', () => setActiveType(null))}
+                            {renderPlayerAndDate(t('medical.unified_registration.cpk.title'), () => setActiveType(null))}
 
                             <form onSubmit={handleSaveCPK} className="bg-white border-2 border-border p-8 rounded-[2.5rem] shadow-xl space-y-8">
                                 <div className="max-w-md mx-auto space-y-8">
@@ -292,11 +296,11 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                                             <TrendingUp className="w-10 h-10 text-orange-600" />
                                         </div>
                                         <div>
-                                            <label className="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">Valor de CPK (U/L)</label>
+                                            <label className="text-xs font-black text-slate-400 uppercase tracking-widest block mb-2">{t('medical.unified_registration.cpk.value_label')}</label>
                                             <input
                                                 type="number"
                                                 required
-                                                placeholder="Ej: 450"
+                                                placeholder={t('medical.unified_registration.cpk.value_placeholder')}
                                                 className="w-full h-20 bg-slate-50 border-2 border-slate-100 rounded-3xl px-8 text-4xl font-black text-center text-orange-600 focus:bg-white focus:border-orange-500 focus:ring-8 focus:ring-orange-100 outline-none transition-all"
                                                 value={cpkData.cpk_value}
                                                 onChange={(e) => setCpkData(prev => ({ ...prev, cpk_value: e.target.value }))}
@@ -305,9 +309,9 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                                     </div>
 
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight pl-1">Notas de Carga Muscular</label>
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-tight pl-1">{t('medical.unified_registration.cpk.notes_label')}</label>
                                         <textarea
-                                            placeholder="Contexto de la toma (Post-partido, fatiga acumulada...)"
+                                            placeholder={t('medical.unified_registration.cpk.notes_placeholder')}
                                             className="w-full min-h-[100px] bg-slate-50 border border-slate-100 rounded-2xl p-4 text-sm font-medium focus:bg-white focus:ring-4 focus:ring-orange-100 outline-none transition-all resize-none"
                                             value={cpkData.notes}
                                             onChange={(e) => setCpkData(prev => ({ ...prev, notes: e.target.value }))}
@@ -319,7 +323,7 @@ export default function UnifiedMedicalRegistrationClient({ players }: UnifiedMed
                                         disabled={isLoading || !selectedPlayerId}
                                         className="w-full flex items-center justify-center gap-3 px-10 py-5 bg-orange-500 text-white rounded-2xl font-black uppercase tracking-widest text-lg hover:bg-orange-600 transition-all shadow-xl shadow-orange-200 hover:scale-105 active:scale-95 disabled:opacity-30"
                                     >
-                                        {isLoading ? 'Registrando...' : <><Save className="w-6 h-6" /> Guardar Control</>}
+                                        {isLoading ? t('medical.unified_registration.registering') : <><Save className="w-6 h-6" /> {t('medical.unified_registration.cpk.save_btn')}</>}
                                     </button>
                                 </div>
                             </form>

@@ -960,7 +960,7 @@ export default function MedicalDashboardClient({
                                         </button>
                                     </div>
                                     <p className="mt-4 text-[9px] text-slate-400 font-medium italic text-center text-balance leading-relaxed">
-                                        * El envío incluirá el PDF oficial del Cuestionario Médico RCD.
+                                        {t('medical.questionnaire.footer_note')}
                                     </p>
                                 </div>
                             </div>

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { X, Search, User, Check, AlertCircle, Loader2 } from 'lucide-react'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 interface MX3User {
     user_id: string
@@ -32,6 +33,7 @@ export default function MX3MappingModal({
     players: Player[]
     onClose: () => void
 }) {
+    const { t } = useI18n()
     const [mx3Users, setMx3Users] = useState<MX3User[]>([])
     const [mappings, setMappings] = useState<Record<string, string>>({}) // player_id -> external_id
     const [loading, setLoading] = useState(true)
@@ -56,7 +58,7 @@ export default function MX3MappingModal({
             const res = await fetch(`/api/integrations/mx3/users?v=${Date.now()}`)
             if (!res.ok) {
                 const errorData = await res.json().catch(() => ({}))
-                throw new Error(errorData.error || `Error del servidor: ${res.status}`)
+                throw new Error(errorData.error || `${t('nutrition.mx3.mapping_modal.unknown_error')}: ${res.status}`)
             }
             const data = await res.json()
             const users = data.users || []
@@ -86,7 +88,7 @@ export default function MX3MappingModal({
 
         } catch (err: any) {
             console.error('Error fetching mapping data:', err)
-            setError(err.message || 'Error desconocido al cargar datos')
+            setError(err.message || t('nutrition.mx3.mapping_modal.unknown_error'))
         } finally {
             setLoading(false)
         }
@@ -128,7 +130,7 @@ export default function MX3MappingModal({
             }
         } catch (err: any) {
             console.error('Error saving mapping:', err)
-            alert('Error al guardar el vínculo: ' + err.message)
+            alert(`${t('nutrition.mx3.mapping_modal.save_error')}: ` + err.message)
         } finally {
             setSaving(false)
         }
@@ -145,9 +147,9 @@ export default function MX3MappingModal({
                     <div>
                         <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                             <User className="w-6 h-6 text-slate-500" />
-                            Mapeo de Jugadores MX3 ({players.length})
+                            {t('nutrition.mx3.mapping_modal.title')} ({players.length})
                         </h2>
-                        <p className="text-xs text-muted-foreground mt-1">Vincula los perfiles de Medsoccer ({players.length} encontrados) con los de MX3 Portal</p>
+                        <p className="text-xs text-muted-foreground mt-1">{t('nutrition.mx3.mapping_modal.subtitle')}</p>
                     </div>
                     <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition-colors">
                         <X className="w-6 h-6" />
@@ -159,7 +161,7 @@ export default function MX3MappingModal({
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                             type="text"
-                            placeholder="Buscar jugador..."
+                            placeholder={t('nutrition.mx3.mapping_modal.search')}
                             className="w-full pl-10 pr-4 py-3 bg-card border border-border rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -171,13 +173,13 @@ export default function MX3MappingModal({
                     {loading ? (
                         <div className="flex flex-col items-center justify-center py-20 gap-4">
                             <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                            <p className="text-sm font-bold text-muted-foreground">Cargando datos de MX3...</p>
+                            <p className="text-sm font-bold text-muted-foreground">{t('nutrition.mx3.mapping_modal.loading')}</p>
                         </div>
                     ) : error ? (
                         <div className="flex flex-col items-center justify-center py-20 gap-4 text-destructive">
                             <AlertCircle className="w-10 h-10" />
                             <p className="text-sm font-bold">{error}</p>
-                            <button onClick={fetchData} className="btn btn-primary btn-sm">Reintentar</button>
+                            <button onClick={fetchData} className="btn btn-primary btn-sm">{t('common.retry')}</button>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -187,13 +189,13 @@ export default function MX3MappingModal({
                                         <User className="w-8 h-8 opacity-20" />
                                     </div>
                                     <div>
-                                        <p className="font-bold text-foreground">No hay jugadores disponibles</p>
-                                        <p className="text-xs">No se encontraron jugadores en tu club para vincular.</p>
+                                        <p className="font-bold text-foreground">{t('nutrition.mx3.mapping_modal.no_players_available')}</p>
+                                        <p className="text-xs">{t('nutrition.mx3.mapping_modal.no_players_available_sub')}</p>
                                     </div>
                                 </div>
                             ) : filteredPlayers.length === 0 ? (
                                 <div className="col-span-full py-10 text-center text-muted-foreground italic">
-                                    No se encontraron jugadores con ese nombre
+                                    {t('nutrition.mx3.mapping_modal.no_players')}
                                 </div>
                             ) : filteredPlayers.map(player => {
                                 const mappedId = mappings[player.id]
@@ -203,23 +205,23 @@ export default function MX3MappingModal({
                                     <div key={player.id} className="p-4 rounded-2xl border border-border bg-muted/10 flex flex-col gap-3">
                                         <div className="flex justify-between items-start">
                                             <div>
-                                                <p className="text-xs font-black uppercase text-muted-foreground tracking-widest">Medsoccer</p>
+                                                <p className="text-xs font-black uppercase text-muted-foreground tracking-widest">{t('common.app_name') || 'Medsoccer'}</p>
                                                 <p className="font-bold text-foreground">{player.name}</p>
                                             </div>
                                             {mappedId && (
                                                 <div className="bg-emerald-500/10 text-emerald-600 px-2 py-1 rounded-lg flex items-center gap-1">
                                                     <Check className="w-3 h-3" />
-                                                    <span className="text-[10px] font-black uppercase">Vinculado</span>
+                                                    <span className="text-[10px] font-black uppercase">{t('nutrition.mx3.mapping_modal.linked')}</span>
                                                 </div>
                                             )}
                                         </div>
 
                                         <div className="space-y-1">
-                                            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Perfil en MX3 Portal</p>
+                                            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('nutrition.mx3.mapping_modal.profile_in_mx3')}</p>
                                             {mx3Users.length === 0 ? (
                                                 <div className="text-[10px] text-amber-600 bg-amber-50 p-2 rounded-lg border border-amber-100 flex items-center gap-2">
                                                     <AlertCircle className="w-3 h-3" />
-                                                    No se recibieron perfiles de la API de MX3
+                                                    {t('nutrition.mx3.mapping_modal.no_api_profiles')}
                                                 </div>
                                             ) : (
                                                 <select
@@ -228,7 +230,7 @@ export default function MX3MappingModal({
                                                     onChange={(e) => handleSaveMapping(player.id, e.target.value)}
                                                     disabled={saving}
                                                 >
-                                                    <option value="">-- No vinculado --</option>
+                                                    <option value="">{t('nutrition.mx3.mapping_modal.not_linked')}</option>
                                                     {(() => {
                                                         const normalize = (s: string) => (s || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[#\d]+/g, '').replace(/[^a-z]/g, '').trim();
                                                         const playerNorm = normalize(player.name);
@@ -252,7 +254,7 @@ export default function MX3MappingModal({
                                                             .map(user => {
                                                                 const displayName = user.name ||
                                                                     `${user.name_first || user.first_name || ''} ${user.name_last || user.last_name || ''}`.trim() ||
-                                                                    'Nombre desconocido';
+                                                                    t('nutrition.mx3.mapping_modal.unknown_name');
 
                                                                 const userNorm = normalize(displayName);
                                                                 const isSuggested = userNorm === playerNorm || userNorm.includes(playerNorm) || playerNorm.includes(userNorm);
@@ -279,7 +281,7 @@ export default function MX3MappingModal({
                         onClick={onClose}
                         className="bg-primary text-white px-8 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg"
                     >
-                        Cerrar y Actualizar
+                        {t('nutrition.mx3.mapping_modal.close')}
                     </button>
                 </div>
             </div>
