@@ -396,7 +396,7 @@ export default function SupplementsClient({
                 .order('created_at', { ascending: false })
 
             if (refreshedSupplements) {
-                setSupplements(refreshedSupplements)
+                setSupplements(refreshedSupplements as any)
             }
 
             setIsModalOpen(false)
@@ -429,7 +429,7 @@ export default function SupplementsClient({
                     .single()
 
                 if (error) throw error
-                setCatalog(catalog.map(s => s.id === editingCatalogId ? data : s))
+                setCatalog(catalog.map(s => s.id === editingCatalogId ? (data as any) : s))
             } else {
                 const { data, error } = await supabase
                     .from('supplements')
@@ -442,7 +442,7 @@ export default function SupplementsClient({
                     .single()
 
                 if (error) throw error
-                setCatalog([data, ...catalog])
+                setCatalog([(data as any), ...catalog])
             }
 
             setIsCatalogModalOpen(false)
