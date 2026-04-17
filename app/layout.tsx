@@ -33,7 +33,6 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="es" suppressHydrationWarning>
-            </head>
             <body className={fontSans.className}>
                 <ThemeProvider
                     attribute="class"
