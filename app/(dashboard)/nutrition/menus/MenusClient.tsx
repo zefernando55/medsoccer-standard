@@ -257,7 +257,7 @@ export default function MenusClient({ initialMenus }: { initialMenus: WeeklyMenu
                                         <h4 className="font-bold text-base capitalize">{mounted ? format(new Date(m.week_start_date), 'EEEE dd MMM', { locale: currentLocale }) : ''}</h4>
                                     </div>
                                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                        {m.title || t('nutrition.menus_mod.default_title')}
+                                        {m.title || t('nutrition.menus_mod.default_title' as any)}
                                     </p>
                                 </div>
                                 <div className={`px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${m.status === 'sent' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'}`}>

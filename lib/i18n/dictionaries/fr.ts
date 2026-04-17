@@ -657,6 +657,7 @@ export const fr: Dictionary = {
         },
         menus_mod: {
             title: 'Planification hebdomadaire',
+            default_title: 'Menu Hebdomadaire',
             subtitle: 'Gérer les options de déjeuner et de dîner pour l\'équipe',
             no_records: 'Aucun menu trouvé',
             sent: 'Envoyé',

@@ -660,6 +660,7 @@ export const en: Dictionary = {
         },
         menus_mod: {
             title: 'Weekly Planning',
+            default_title: 'Weekly Menu',
             subtitle: 'Manage lunch and dinner options for the squad',
             no_records: 'No menus found',
             sent: 'Sent',

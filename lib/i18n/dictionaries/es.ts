@@ -667,6 +667,7 @@ export const es = {
         },
         menus_mod: {
             title: 'Planificación Semanal',
+            default_title: 'Menú Semanal',
             subtitle: 'Gestiona las opciones de comida y cena para la plantilla',
             no_records: 'No hay menús registrados',
             sent: 'Enviado',

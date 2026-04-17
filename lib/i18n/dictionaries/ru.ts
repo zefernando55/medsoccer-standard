@@ -657,6 +657,7 @@ export const ru: Dictionary = {
         },
         menus_mod: {
             title: 'Еженедельное планирование',
+            default_title: 'Еженедельное меню',
             subtitle: 'Управление вариантами обеда и ужина для команды',
             no_records: 'Меню не найдены',
             sent: 'Отправлено',
