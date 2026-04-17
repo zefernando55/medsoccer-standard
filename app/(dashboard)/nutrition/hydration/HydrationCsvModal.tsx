@@ -58,6 +58,7 @@ export default function CSVImportModal({ players, organizationId, supabase, onCl
                 const values = lines[i].split(separator).map(v => v.trim().replace(/^["']|["']$/g, ''))
                 const entry: any = {}
                 headers.forEach((h, idx) => {
+                    if (h === '__proto__' || h === 'constructor' || h === 'prototype') return
                     entry[h] = values[idx]
                 })
 

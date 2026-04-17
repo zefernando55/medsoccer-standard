@@ -4,7 +4,8 @@ import Sidebar from '@/components/Sidebar'
 import TopHeader from '@/components/TopHeader'
 import SecurityEnforcer from '@/components/SecurityEnforcer'
 import { useState } from 'react'
-import { Menu } from 'lucide-react'
+import { Menu, Loader2 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/I18nContext'
 
 export default function DashboardClientLayout({
     children,
@@ -14,6 +15,15 @@ export default function DashboardClientLayout({
     isVerified?: boolean
 }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+    const { isLoading } = useI18n()
+
+    if (isLoading) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center bg-white dark:bg-black">
+                <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            </div>
+        )
+    }
 
     return (
         <SecurityEnforcer isVerified={isVerified}>

@@ -79,8 +79,17 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                 const parsedData = XLSX.utils.sheet_to_json<ParsedRow>(sheet)
 
                 if (parsedData.length > 0) {
-                    setRawData(parsedData)
-                    autoMatchPlayers(parsedData)
+                    // Sanitize keys to prevent Prototype Pollution
+                    const sanitizedData = parsedData.map(row => {
+                        const entry: any = {}
+                        Object.keys(row).forEach(k => {
+                            if (k === '__proto__' || k === 'constructor' || k === 'prototype') return
+                            entry[k] = row[k]
+                        })
+                        return entry
+                    })
+                    setRawData(sanitizedData)
+                    autoMatchPlayers(sanitizedData)
                     setStep(2)
                 } else {
                     alert(t('common.no_data'))

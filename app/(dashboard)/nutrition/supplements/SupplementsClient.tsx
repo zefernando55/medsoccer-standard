@@ -177,7 +177,7 @@ export default function SupplementsClient({
         }
 
         if (formData.supplement_items.length === 0) {
-            alert(t('nutrition.supplements.error_no_items'))
+            alert(t('nutrition.supplements.form.add_at_least_one_supplement'))
             return
         }
 
@@ -187,7 +187,7 @@ export default function SupplementsClient({
             let updateAll = false;
 
             if (editingId && isGroup) {
-                updateAll = window.confirm(t('nutrition.supplements.confirm_shared_update'));
+                updateAll = window.confirm(t('nutrition.supplements.form.confirm_group_update'));
             }
 
             if (editingId && !updateAll && !isGroup) {

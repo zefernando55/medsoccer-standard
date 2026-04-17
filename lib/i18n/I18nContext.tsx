@@ -1,8 +1,8 @@
 'use client'
 
 import React, { createContext, useContext, useState, useEffect } from 'react'
-import { dictionaries, Locale, locales } from './dictionaries'
-import { Dictionary } from './dictionaries/es'
+import { Locale, locales } from './dictionaries'
+import type { Dictionary } from './dictionaries/es'
 
 type DeepKeys<T> = T extends object
     ? {
@@ -24,29 +24,46 @@ interface I18nContextProps {
     language: Locale
     setLanguage: (lang: Locale) => void
     t: (key: DeepKeys<Dictionary>, params?: Record<string, string | number>) => string
+    isLoading: boolean
 }
 
 const I18nContext = createContext<I18nContextProps | undefined>(undefined)
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-    const [language, setLanguageState] = useState<Locale>('es') // Default ES
+    const [language, setLanguageState] = useState<Locale>('es') // Default
+    const [dictionary, setDictionary] = useState<Dictionary | null>(null)
+    const [isLoading, setIsLoading] = useState(true)
 
-    // Load from localStorage on mount
+    const loadDictionary = async (lang: Locale) => {
+        setIsLoading(true)
+        try {
+            const dict = await import(`./dictionaries/${lang}`).then(m => m[lang])
+            setDictionary(dict)
+        } catch (error) {
+            console.error(`Failed to load dictionary for ${lang}:`, error)
+        } finally {
+            setIsLoading(false)
+        }
+    }
+
+    // Initial load
     useEffect(() => {
         const saved = localStorage.getItem('app-language') as Locale
-        if (saved && locales.includes(saved)) {
-            setLanguageState(saved)
-        }
+        const targetLang = (saved && locales.includes(saved)) ? saved : 'es'
+        setLanguageState(targetLang)
+        loadDictionary(targetLang)
     }, [])
 
-    const setLanguage = (lang: Locale) => {
+    const setLanguage = async (lang: Locale) => {
         setLanguageState(lang)
         localStorage.setItem('app-language', lang)
+        await loadDictionary(lang)
     }
 
     const t = (key: DeepKeys<Dictionary>, params?: Record<string, string | number>) => {
-        const dict = dictionaries[language]
-        let value = getNestedValue(dict, key)
+        if (!dictionary) return String(key)
+        
+        let value = getNestedValue(dictionary, key)
 
         if (params) {
             Object.entries(params).forEach(([paramKey, paramValue]) => {
@@ -58,7 +75,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
 
     return (
-        <I18nContext.Provider value={{ language, setLanguage, t }}>
+        <I18nContext.Provider value={{ language, setLanguage, t, isLoading }}>
             {children}
         </I18nContext.Provider>
     )
@@ -67,12 +84,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 export function useI18n() {
     const context = useContext(I18nContext)
     if (context === undefined) {
-        // Log warning in console and return fallback to prevent app crash in hydration/SSR quirks
-        console.warn('⚠️ useI18n used outside provider, returning fallback. This may happen during initial SSR/Hydration.')
         return { 
             language: 'es' as Locale, 
             setLanguage: () => {}, 
-            t: (key: any) => key 
+            t: (key: any) => key,
+            isLoading: false
         }
     }
     return context
