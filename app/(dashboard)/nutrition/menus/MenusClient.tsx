@@ -520,6 +520,7 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
     const currentLocale = localeMap[language] || es
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
+    const [mounted, setMounted] = useState(false)
     const [activeDay, setActiveDay] = useState(0) // 0-6 (Mon-Sun)
     const [dailyData, setDailyData] = useState<Record<number, Record<'lunch' | 'dinner', MenuOption[]>>>({
         0: { lunch: [], dinner: [] },
@@ -534,6 +535,7 @@ function MenuEditorModal({ menu, onClose, supabase }: { menu: WeeklyMenu, onClos
     const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
     useEffect(() => {
+        setMounted(true)
         const fetchOptions = async () => {
             try {
                 const { data, error } = await supabase
