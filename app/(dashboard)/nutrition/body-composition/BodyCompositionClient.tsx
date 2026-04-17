@@ -2,7 +2,15 @@
 
 import { useState, useMemo } from 'react'
 import { Scale, TrendingUp, User, Plus, UploadCloud, Edit2, Trash2, AlertTriangle, AlertCircle, CheckCircle2, X, Loader2 } from 'lucide-react'
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts'
+import dynamic from 'next/dynamic'
+const ResponsiveContainer = dynamic(() => import('recharts').then(m => m.ResponsiveContainer), { ssr: false })
+const BarChart = dynamic(() => import('recharts').then(m => m.BarChart), { ssr: false })
+const Bar = dynamic(() => import('recharts').then(m => m.Bar), { ssr: false })
+const XAxis = dynamic(() => import('recharts').then(m => m.XAxis), { ssr: false })
+const YAxis = dynamic(() => import('recharts').then(m => m.YAxis), { ssr: false })
+const CartesianGrid = dynamic(() => import('recharts').then(m => m.CartesianGrid), { ssr: false })
+const Tooltip = dynamic(() => import('recharts').then(m => m.Tooltip), { ssr: false })
+const Legend = dynamic(() => import('recharts').then(m => m.Legend), { ssr: false })
 import { format } from 'date-fns'
 import { es, enUS, fr, ru } from 'date-fns/locale'
 import { useRouter } from 'next/navigation'

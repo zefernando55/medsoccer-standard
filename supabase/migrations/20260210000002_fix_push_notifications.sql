@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS notification_logs (
     details JSONB,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+ALTER TABLE notification_logs ENABLE ROW LEVEL SECURITY;
 
 -- 3. Update the trigger function
 CREATE OR REPLACE FUNCTION notify_push_on_new_notification()

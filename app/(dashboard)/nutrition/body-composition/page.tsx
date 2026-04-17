@@ -27,20 +27,23 @@ export default async function BodyCompositionPage() {
         return <div className="p-8 text-center text-muted-foreground">No hay organización vinculada a este perfil.</div>
     }
 
-    // Fetch players for the filter
-    const { data: players } = await supabase
-        .from('players')
-        .select('id, name, number, photo_url, position')
-        .eq('organization_id', organizationId)
-        .is('deleted_at', null)
-        .order('number')
+    // Fetch players and body composition data in parallel
+    const [playersRes, bodyCompRes] = await Promise.all([
+        supabase
+            .from('players')
+            .select('id, name, number, photo_url, position')
+            .eq('organization_id', organizationId)
+            .is('deleted_at', null)
+            .order('number'),
+        supabase
+            .from('body_composition')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .order('assessment_date', { ascending: false })
+    ])
 
-    // Fetch body composition data
-    const { data: bodyCompData } = await supabase
-        .from('body_composition')
-        .select('*')
-        .eq('organization_id', organizationId)
-        .order('assessment_date', { ascending: false })
+    const players = playersRes.data
+    const bodyCompData = bodyCompRes.data
 
     return (
         <BodyCompositionClient

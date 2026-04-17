@@ -73,6 +73,19 @@ ALTER TABLE public.player_external_mapping ADD COLUMN IF NOT EXISTS organization
 CREATE TABLE IF NOT EXISTS public.club_settings (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organization_id UUID REFERENCES public.organizations(id));
 ALTER TABLE public.club_settings ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES public.organizations(id);
 
+-- ENABLE RLS
+ALTER TABLE public.daily_availability ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.performance_test_results ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.body_composition ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.medical_consultations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.methodology_phases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.methodology_exercise_types ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.methodology_treatment_techniques ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vald_tests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.integrations_config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.player_external_mapping ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.club_settings ENABLE ROW LEVEL SECURITY;
+
 
 -- 1. DAILY_AVAILABILITY
 DROP POLICY IF EXISTS "Users can view their organization daily availability" ON public.daily_availability;

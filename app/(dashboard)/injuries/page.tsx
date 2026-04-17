@@ -49,8 +49,6 @@ export default async function InjuriesPage({ searchParams }: { searchParams: Pro
         injuriesQuery = injuriesQuery.eq('team_id', teamId)
     }
 
-    const { data: injuries, error: injuriesError } = await injuriesQuery.order('injury_date', { ascending: false })
-
     // Get treatments filtered by organization and team
     let treatmentsQuery = supabase
         .from('treatments')
@@ -61,8 +59,6 @@ export default async function InjuriesPage({ searchParams }: { searchParams: Pro
     if (teamId) {
         treatmentsQuery = treatmentsQuery.eq('team_id', teamId)
     }
-
-    const { data: treatments } = await treatmentsQuery
 
     // Get all sessions filtered by organization and team
     let sessionsQuery = supabase
@@ -75,7 +71,16 @@ export default async function InjuriesPage({ searchParams }: { searchParams: Pro
         sessionsQuery = sessionsQuery.eq('team_id', teamId)
     }
 
-    const { data: sessions } = await sessionsQuery.order('session_date', { ascending: true })
+    // Fetch injuries, treatments, and sessions in parallel
+    const [injuriesRes, treatmentsRes, sessionsRes] = await Promise.all([
+        injuriesQuery.order('injury_date', { ascending: false }),
+        treatmentsQuery,
+        sessionsQuery.order('session_date', { ascending: true })
+    ])
+
+    const injuries = injuriesRes.data
+    const treatments = treatmentsRes.data
+    const sessions = sessionsRes.data
 
     return (
         <InjuriesPageClient
