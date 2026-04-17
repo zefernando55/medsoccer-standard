@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
                     { key: 'X-Frame-Options', value: 'DENY' },
                     { key: 'X-XSS-Protection', value: '1; mode=block' },
                     { key: 'Referrer-Policy', value: 'strict-origin' },
-                    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' }
+                    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=(), midi=(), sync-xhr=(), usb=(), fullscreen=(self)' }
                 ],
             },
         ]
