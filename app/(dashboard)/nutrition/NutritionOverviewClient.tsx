@@ -457,7 +457,7 @@ export default function NutritionOverviewClient({
  
                                                     return (
                                                         <div key={zone} className="flex flex-col gap-1.5 animate-in slide-in-from-left-2 duration-300">
-                                                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 ml-1">{t('nutrition.timing.' + zone)}</span>
+                                                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/50 ml-1">{t(('nutrition.timing.' + zone) as any)}</span>
                                                             <div className="flex flex-wrap gap-2">
                                                                 {zoneItems.map(si => {
                                                                     const isTaken = item.completed_item_ids.includes(si.id)
