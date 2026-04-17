@@ -26,6 +26,7 @@ export const fr: Dictionary = {
         optional: 'Optionnel',
         pending: 'En attente',
         other: 'Autre',
+        app_name: 'MedSoccer Pro',
         active: 'Actif',
         retry: 'Réessayer',
         body_zones: {

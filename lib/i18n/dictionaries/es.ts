@@ -24,6 +24,7 @@ export const es = {
         optional: 'Opcional',
         pending: 'Pendiente',
         other: 'Otro',
+        app_name: 'MedSoccer Pro',
         active: 'Activos',
         retry: 'Reintentar',
         body_zones: {
