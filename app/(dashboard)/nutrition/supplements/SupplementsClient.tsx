@@ -210,10 +210,10 @@ export default function SupplementsClient({
 
                 if (guidelineError) throw guidelineError
 
-                await supabase.from('nutrition_supplement_items').delete().eq('supplement_(guideline as any).id', editingId)
+                await supabase.from('nutrition_supplement_items').delete().eq('supplement_guideline_id', editingId)
 
                 const itemsToInsert = formData.supplement_items.map(item => ({
-                    supplement_(guideline as any).id: editingId,
+                    supplement_guideline_id: editingId,
                     supplement_name: item.supplement_name,
                     dosage: item.dosage,
                     type: item.type,
@@ -249,7 +249,7 @@ export default function SupplementsClient({
                     if (newError) throw newError
 
                     const extraItems = formData.supplement_items.map(item => ({
-                        supplement_(guideline as any).id: (newGuideline as any).id,
+                        supplement_guideline_id: (newGuideline as any).id,
                         supplement_name: item.supplement_name,
                         dosage: item.dosage,
                         type: item.type,
@@ -284,7 +284,7 @@ export default function SupplementsClient({
                     if (guidelineError) throw guidelineError
 
                     const itemsToInsert = formData.supplement_items.map(item => ({
-                        supplement_(guideline as any).id: (guideline as any).id,
+                        supplement_guideline_id: (guideline as any).id,
                         supplement_name: item.supplement_name,
                         dosage: item.dosage,
                         type: item.type,
@@ -307,10 +307,10 @@ export default function SupplementsClient({
                     group_id: null
                 }).eq('id', editingId)
 
-                await supabase.from('nutrition_supplement_items').delete().eq('supplement_(guideline as any).id', editingId)
+                await supabase.from('nutrition_supplement_items').delete().eq('supplement_guideline_id', editingId)
 
                 const itemsToInsert = formData.supplement_items.map(item => ({
-                    supplement_(guideline as any).id: editingId,
+                    supplement_guideline_id: editingId,
                     supplement_name: item.supplement_name,
                     dosage: item.dosage,
                     type: item.type,
@@ -340,7 +340,7 @@ export default function SupplementsClient({
 
                     if (guideline) {
                         const extraItems = formData.supplement_items.map(item => ({
-                            supplement_(guideline as any).id: (guideline as any).id,
+                            supplement_guideline_id: (guideline as any).id,
                             supplement_name: item.supplement_name,
                             dosage: item.dosage,
                             type: item.type,
@@ -374,7 +374,7 @@ export default function SupplementsClient({
                     if (guidelineError) throw guidelineError
 
                     const itemsToInsert = formData.supplement_items.map(item => ({
-                        supplement_(guideline as any).id: (guideline as any).id,
+                        supplement_guideline_id: (guideline as any).id,
                         supplement_name: item.supplement_name,
                         dosage: item.dosage,
                         type: item.type,
