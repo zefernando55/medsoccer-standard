@@ -172,12 +172,12 @@ export default function SupplementsClient({
         if (!organizationId) return
 
         if (formData.player_ids.length === 0) {
-            alert(t('common.error_select_player'))
+            alert(t('common.error_select_player' as any))
             return
         }
 
         if (formData.supplement_items.length === 0) {
-            alert(t('nutrition.supplements.form.add_at_least_one_supplement'))
+            alert(t('nutrition.supplements.form.add_at_least_one_supplement' as any))
             return
         }
 
@@ -733,7 +733,7 @@ export default function SupplementsClient({
                         <div className="p-8 border-b border-border flex justify-between items-center bg-primary/5 shrink-0">
                             <h2 className="text-2xl font-black text-foreground uppercase tracking-tight flex items-center gap-3">
                                 <Pill className="w-6 h-6 text-primary" />
-                                {editingId ? t('nutrition.supplements.edit_pauta') : t('nutrition.new_supplement')}
+                                {editingId ? t('nutrition.supplements.edit_pauta' as any) : t('nutrition.new_supplement')}
                             </h2>
                             <button onClick={() => setIsModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                                 <XCircle className="w-6 h-6" />
