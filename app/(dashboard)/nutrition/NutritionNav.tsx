@@ -18,25 +18,25 @@ export default function NutritionNav() {
         },
         {
             href: '/nutrition/supplements',
-            label: t('nutrition.supplements'),
+            label: t('nutrition.label_supplements'),
             icon: Pill,
             active: pathname.startsWith('/nutrition/supplements')
         },
         {
             href: '/nutrition/hydration',
-            label: t('nutrition.hydration'),
+            label: t('nutrition.label_hydration'),
             icon: Droplet,
             active: pathname.startsWith('/nutrition/hydration')
         },
         {
             href: '/nutrition/menus',
-            label: t('nutrition.menus'),
+            label: t('nutrition.label_menus'),
             icon: Utensils,
             active: pathname.startsWith('/nutrition/menus')
         },
         {
             href: '/nutrition/body-composition',
-            label: t('nutrition.body_composition'),
+            label: t('nutrition.label_body_composition'),
             icon: Scale,
             active: pathname.startsWith('/nutrition/body-composition')
         }

@@ -484,9 +484,9 @@ export const es = {
     nutrition: {
         title: 'Gestión Nutricional',
         subtitle: 'Control de suplementación, hidratación y menús.',
-        supplements: 'Suplementación',
-        hydration: 'Hidratación',
-        menus: 'Menús',
+        label_supplements: 'Suplementación',
+        label_hydration: 'Hidratación',
+        label_menus: 'Menús',
         energy_supplements: 'Suplementos Energéticos',
         timing: {
             pre: 'Pre entreno',
@@ -519,7 +519,7 @@ export const es = {
         send_menu_btn: 'Enviar Menú Now',
         sent_success: 'Menú enviado correctamente',
         summary: 'Resumen',
-        body_composition: 'Composición Corporal',
+        label_body_composition: 'Composición Corporal',
         summary_stats: {
             active_pautas: 'Pautas Activas',
             avg_hydration: 'Nivel Hidratación Med.',

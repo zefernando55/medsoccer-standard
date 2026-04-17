@@ -477,9 +477,9 @@ export const en: Dictionary = {
     nutrition: {
         title: 'Nutritional Management',
         subtitle: 'Supplementation, hydration and menu control.',
-        supplements: 'Supplementation',
-        hydration: 'Hydration',
-        menus: 'Menus',
+        label_supplements: 'Supplementation',
+        label_hydration: 'Hydration',
+        label_menus: 'Menus',
         energy_supplements: 'Energy Supplements',
         timing: {
             pre: 'Pre-workout',
@@ -512,7 +512,7 @@ export const en: Dictionary = {
         send_menu_btn: 'Send Menu Now',
         sent_success: 'Menu sent successfully',
         summary: 'Summary',
-        body_composition: 'Body Composition',
+        label_body_composition: 'Body Composition',
         summary_stats: {
             active_pautas: 'Active Guidelines',
             avg_hydration: 'Avg Hydration Level',

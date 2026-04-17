@@ -474,9 +474,9 @@ export const ru: Dictionary = {
     nutrition: {
         title: 'Питание',
         subtitle: 'Контроль добавок, гидратации и меню.',
-        supplements: 'Добавки',
-        hydration: 'Гидратация',
-        menus: 'Меню',
+        label_supplements: 'Добавки',
+        label_hydration: 'Гидратация',
+        label_menus: 'Меню',
         energy_supplements: 'Энергетические добавки',
         timing: {
             pre: 'До тренировки',
@@ -509,7 +509,7 @@ export const ru: Dictionary = {
         send_menu_btn: 'Отправить Меню',
         sent_success: 'Меню успешно отправлено',
         summary: 'Резюме',
-        body_composition: 'Состав тела',
+        label_body_composition: 'Состав тела',
         summary_stats: {
             active_pautas: 'Активные протоколы',
             avg_hydration: 'Сред. уровень гидратации',

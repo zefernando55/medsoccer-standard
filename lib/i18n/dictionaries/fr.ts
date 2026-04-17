@@ -474,9 +474,9 @@ export const fr: Dictionary = {
     nutrition: {
         title: 'Gestion Nutritionnelle',
         subtitle: 'Contrôle de la supplémentação, de l\'hydratation et des menus.',
-        supplements: 'Supplémentation',
-        hydration: 'Hydratation',
-        menus: 'Menus',
+        label_supplements: 'Supplémentation',
+        label_hydration: 'Hydratation',
+        label_menus: 'Menus',
         energy_supplements: 'Suppléments Énergétiques',
         timing: {
             pre: 'Avant entraînement',
@@ -509,7 +509,7 @@ export const fr: Dictionary = {
         send_menu_btn: 'Envoyer le Menu',
         sent_success: 'Menu envoyé avec succès',
         summary: 'Résumé',
-        body_composition: 'Composition Corporelle',
+        label_body_composition: 'Composition Corporelle',
         summary_stats: {
             active_pautas: 'Protocoles Actifs',
             avg_hydration: 'Niveau Hydratation Moy.',
@@ -634,15 +634,6 @@ export const fr: Dictionary = {
             score_label: 'Score SOSM',
             base_label: 'Base',
             no_records: 'Aucun enregistrement d\'hydratation trouvé',
-            history_mod: {
-                original: 'Original',
-                recognized: 'Reconnu comme',
-                not_recognized: 'Non reconnu',
-                more_rows: 'Et {count} lignes de plus...',
-                no_players_error: 'Aucun joueur n\'a été reconnu dans le fichier. Vérifiez les noms.',
-                importing: 'Importation...',
-                import_btn: 'Importer les données'
-            },
             form: {
                 player: 'Joueur',
                 date: 'Date',
