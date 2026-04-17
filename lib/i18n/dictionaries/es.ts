@@ -25,6 +25,7 @@ export const es = {
         pending: 'Pendiente',
         other: 'Otro',
         active: 'Activos',
+        retry: 'Reintentar',
         body_zones: {
             Cabeza: 'Cabeza',
             Cuello: 'Cuello',

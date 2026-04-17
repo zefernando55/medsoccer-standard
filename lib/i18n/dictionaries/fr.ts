@@ -27,6 +27,7 @@ export const fr: Dictionary = {
         pending: 'En attente',
         other: 'Autre',
         active: 'Actif',
+        retry: 'Réessayer',
         body_zones: {
             Cabeza: 'Tête',
             Cuello: 'Cou',

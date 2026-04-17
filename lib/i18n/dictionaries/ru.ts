@@ -27,6 +27,7 @@ export const ru: Dictionary = {
         pending: 'Ожидается',
         other: 'Другое',
         active: 'Активные',
+        retry: 'Повторить',
         body_zones: {
             Cabeza: 'Голова',
             Cuello: 'Шея',
