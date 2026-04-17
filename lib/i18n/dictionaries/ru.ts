@@ -38,6 +38,9 @@ export const ru: Dictionary = {
         start_date: 'Дата начала',
         end_date: 'Дата окончания',
         notes: 'Заметки',
+        view_grid: 'Вид сеткой',
+        view_calendar: 'Вид календарем',
+        view_list: 'Вид списком',
         body_zones: {
             Cabeza: 'Голова',
             Cuello: 'Шея',

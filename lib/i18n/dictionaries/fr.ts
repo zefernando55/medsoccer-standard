@@ -38,6 +38,9 @@ export const fr: Dictionary = {
         start_date: 'Date de début',
         end_date: 'Date de fin',
         notes: 'Notes',
+        view_grid: 'Vue en grille',
+        view_calendar: 'Vue calendrier',
+        view_list: 'Vue en liste',
         body_zones: {
             Cabeza: 'Tête',
             Cuello: 'Cou',

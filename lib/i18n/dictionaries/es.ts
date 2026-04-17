@@ -36,6 +36,9 @@ export const es = {
         start_date: 'Fecha Inicio',
         end_date: 'Fecha Fin',
         notes: 'Notas',
+        view_grid: 'Vista de Cuadrícula',
+        view_calendar: 'Vista de Calendario',
+        view_list: 'Vista de Lista',
         body_zones: {
             Cabeza: 'Cabeza',
             Cuello: 'Cuello',
