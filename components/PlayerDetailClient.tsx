@@ -409,7 +409,7 @@ export default function PlayerDetailClient({
                         <div className="space-y-4">
                             <h3 className="text-lg font-black text-foreground flex items-center gap-2">
                                 <Utensils className="w-5 h-5 text-primary" />
-                                {t('nutrition.supplements')}
+                                {t('nutrition.label_supplements')}
                             </h3>
 
                             {supplements.length === 0 ? (
@@ -441,7 +441,7 @@ export default function PlayerDetailClient({
                         <div className="space-y-4 pt-4 border-t border-border/50">
                             <h3 className="text-lg font-black text-foreground flex items-center gap-2">
                                 <Calendar className="w-5 h-5 text-primary" />
-                                {t('nutrition.menus')}
+                                {t('nutrition.label_menus')}
                             </h3>
 
                             {!menuData ? (
