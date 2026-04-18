@@ -72,7 +72,7 @@ export default function AdvancedAnalyticsTable({
     category = 'blood'
 }: AdvancedAnalyticsTableProps) {
     const supabase = createClient()
-    const { order, organizationId } = useOrganizationId()
+    const { organizationId } = useOrganizationId()
     const { t } = useI18n()
     const router = useRouter()
 
