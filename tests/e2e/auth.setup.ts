@@ -8,7 +8,7 @@ import path from 'path'
  * Persiste el estado de sesión en un archivo JSON para reutilizarlo.
  */
 
-const ADMIN_FILE = path.join(__dirname, '.auth/admin.json')
+const ADMIN_FILE = path.join(process.cwd(), 'tests/e2e/.auth/admin.json')
 
 setup('autenticar como admin', async ({ page }) => {
   const email = process.env.TEST_ADMIN_EMAIL!
