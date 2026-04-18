@@ -41,6 +41,7 @@ export const ru: Dictionary = {
         view_grid: 'Вид сеткой',
         view_calendar: 'Вид календарем',
         view_list: 'Вид списком',
+        select: 'Выбрать',
         body_zones: {
             Cabeza: 'Голова',
             Cuello: 'Шея',
