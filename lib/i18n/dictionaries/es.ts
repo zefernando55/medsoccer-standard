@@ -40,6 +40,8 @@ export const es = {
         view_calendar: 'Vista de Calendario',
         view_list: 'Vista de Lista',
         select: 'Seleccionar',
+        yes: 'Sí',
+        no: 'No',
         body_zones: {
             Cabeza: 'Cabeza',
             Cuello: 'Cuello',

@@ -49,13 +49,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         const fetchAssessments = async () => {
             if (!injury.player_id) return
             const endDateString = injury.actual_recovery_date ? new Date(injury.actual_recovery_date).toISOString() : new Date().toISOString()
-            const endDateOnly = endDateString.split('T')[0]
-            const startDateOnly = injury.injury_date.split('T')[0]
+            const endDateOnly = endDateString.split('T' as any)[0]
+            const startDateOnly = injury.injury_date.split('T' as any)[0]
 
             // 1. Fetch Generic assessments
             const { data: generic } = await supabase
                 .from('assessments')
-                .select('*')
+                .select('*' as any)
                 .eq('player_id', injury.player_id)
                 .gte('date', startDateOnly)
                 .lte('date', endDateString)
@@ -64,7 +64,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             // 2. Fetch VALD Tests
             const { data: vald } = await supabase
                 .from('vald_tests')
-                .select('*')
+                .select('*' as any)
                 .eq('player_id', injury.player_id)
                 .gte('test_date', startDateOnly)
                 .lte('test_date', endDateOnly)
@@ -73,7 +73,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             // 3. Fetch Strength Assessments
             const { data: strength } = await supabase
                 .from('strength_assessments')
-                .select('*')
+                .select('*' as any)
                 .eq('player_id', injury.player_id)
                 .gte('date', startDateOnly)
                 .lte('date', endDateString)
@@ -81,7 +81,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             // 4. Fetch Mobility Assessments
             const { data: mobility } = await supabase
                 .from('mobility_assessments')
-                .select('*')
+                .select('*' as any)
                 .eq('player_id', injury.player_id)
                 .gte('assessment_date', startDateOnly)
                 .lte('assessment_date', endDateOnly)
@@ -151,12 +151,12 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     // Form State
     const [formData, setFormData] = useState<any>({
         diagnosis: injury.diagnosis || '',
-        injury_date: injury.injury_date ? injury.injury_date.split('T')[0] : '',
-        expected_recovery_date: injury.expected_recovery_date ? injury.expected_recovery_date.split('T')[0] : '', // Keep for DB compatibility if needed, but UI uses prognosis
-        actual_recovery_date: injury.actual_recovery_date ? injury.actual_recovery_date.split('T')[0] : '',
-        medical_discharge_date: injury.medical_discharge_date ? injury.medical_discharge_date.split('T')[0] : '',
-        sport_discharge_date: injury.sport_discharge_date ? injury.sport_discharge_date.split('T')[0] : '',
-        competitive_discharge_date: injury.competitive_discharge_date ? injury.competitive_discharge_date.split('T')[0] : '',
+        injury_date: injury.injury_date ? injury.injury_date.split('T' as any)[0] : '',
+        expected_recovery_date: injury.expected_recovery_date ? injury.expected_recovery_date.split('T' as any)[0] : '', // Keep for DB compatibility if needed, but UI uses prognosis
+        actual_recovery_date: injury.actual_recovery_date ? injury.actual_recovery_date.split('T' as any)[0] : '',
+        medical_discharge_date: injury.medical_discharge_date ? injury.medical_discharge_date.split('T' as any)[0] : '',
+        sport_discharge_date: injury.sport_discharge_date ? injury.sport_discharge_date.split('T' as any)[0] : '',
+        competitive_discharge_date: injury.competitive_discharge_date ? injury.competitive_discharge_date.split('T' as any)[0] : '',
         severity: injury.severity || 'leve',
         injury_type: injury.injury_type || 'muscular',
         body_zone: injury.body_zone || '',
@@ -224,7 +224,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         if (formData.competitive_discharge_date) {
             const cDate = new Date(formData.competitive_discharge_date)
             const comp = new Date(cDate.getFullYear(), cDate.getMonth(), cDate.getDate()).getTime()
-            if (time >= comp) return { name: t('players.available'), color: '#10B981' };
+            if (time >= comp) return { name: t('players.available' as any), color: '#10B981' };
         }
 
         let sortOrder = 1; // Default
@@ -309,7 +309,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             if (!organizationId) return
             const { data } = await supabase
                 .from('criteria_templates')
-                .select('*')
+                .select('*' as any)
                 .eq('organization_id', organizationId)
                 .order('name')
             if (data) setTemplates(data)
@@ -409,7 +409,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             const { data } = await supabase
                 .from('criteria_templates')
-                .select('*')
+                .select('*' as any)
                 .eq('organization_id', organizationId)
                 .order('name')
             if (data) setTemplates(data)
@@ -449,7 +449,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 fileToUpload = await compressImage(file) as File
             }
 
-            const fileExt = fileToUpload.name.split('.').pop()
+            const fileExt = fileToUpload.name.split('.' as any).pop()
             const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
             const filePath = `${target}/${injury.id}/${fileName}`
 
@@ -519,7 +519,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             // Lógica automática de recuperación
             if (formData.prognosis === '0 días') {
-                const recoveryDate = formData.injury_date || new Date().toISOString().split('T')[0]
+                const recoveryDate = formData.injury_date || new Date().toISOString().split('T' as any)[0]
                 payload.actual_recovery_date = recoveryDate
                 payload.medical_discharge_date = recoveryDate
                 payload.sport_discharge_date = recoveryDate
@@ -549,7 +549,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             // --- AUTO-SAVE DAILY PROGRESS ---
             // Save today's progress percentage automatically
-            const today = new Date().toISOString().split('T')[0]
+            const today = new Date().toISOString().split('T' as any)[0]
             const dailyData = {
                 injury_id: injury.id,
                 recovery_date: today,
@@ -564,7 +564,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
             if (dailyError) console.error('Error saving daily progress:', dailyError)
 
-            alert(t('injuries.form.updated_success'))
+            alert(t('injuries.form.updated_success' as any))
             router.refresh()
         } catch (error: any) {
             console.error('Detailed Error Saving:', error)
@@ -582,13 +582,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             router.push('/injuries')
             router.refresh()
         } catch (error) {
-            alert(t('injuries.form.delete_error'))
+            alert(t('injuries.form.delete_error' as any))
         }
     }
 
     const getFormattedDate = (d: string) => {
         if (!d) return '-'
-        return new Date(d).toLocaleDateString(t('common.locale_date'))
+        return new Date(d).toLocaleDateString(t('common.locale_date' as any))
     }
 
     const renderCriteriaSection = (
@@ -672,8 +672,8 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                 onChange={(e) => setTemplateToSave({ ...templateToSave, name: e.target.value })}
                                 onKeyDown={(e) => e.key === 'Enter' && saveAsTemplate(type)}
                             />
-                            <button onClick={() => saveAsTemplate(type)} className="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold shadow-sm hover:bg-blue-700">{t('common.save')}</button>
-                            <button onClick={() => setTemplateToSave({ mode: null, name: '' })} className="text-slate-500 text-xs px-2">{t('common.cancel')}</button>
+                            <button onClick={() => saveAsTemplate(type)} className="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold shadow-sm hover:bg-blue-700">{t('common.save' as any)}</button>
+                            <button onClick={() => setTemplateToSave({ mode: null, name: '' })} className="text-slate-500 text-xs px-2">{t('common.cancel' as any)}</button>
                         </div>
                     )}
                 </div>
@@ -702,22 +702,22 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                 </button>
                             </div>
                         ))
-                    ) : <p className="text-xs text-muted-foreground italic">{t('injuries.detail.no_criteria')}</p>}
+                    ) : <p className="text-xs text-muted-foreground italic">{t('injuries.detail.no_criteria' as any)}</p>}
                 </div>
                 {newCriteria.mode === type && (
                     <div className="mt-2 flex gap-2 animate-fade-in bg-muted p-2 rounded-lg">
                         <input
                             autoFocus
                             type="text"
-                            placeholder={t('injuries.detail.new_criteria_placeholder')}
+                            placeholder={t('injuries.detail.new_criteria_placeholder' as any)}
                             className="flex-1 text-sm border-b-2 border-primary/50 outline-none bg-transparent"
                             value={newCriteria.text}
                             onChange={(e) => setNewCriteria({ ...newCriteria, text: e.target.value })}
                             onKeyDown={(e) => e.key === 'Enter' && addCriteria(type)}
                             disabled={readOnly}
                         />
-                        <button onClick={() => addCriteria(type)} className="text-primary font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>{t('common.add')}</button>
-                        <button onClick={() => setNewCriteria({ mode: null, text: '' })} className="text-muted-foreground text-xs uppercase hover:bg-gray-200 px-2 rounded">{t('common.cancel')}</button>
+                        <button onClick={() => addCriteria(type)} className="text-primary font-bold text-xs uppercase hover:bg-blue-100 px-2 rounded" disabled={readOnly}>{t('common.add' as any)}</button>
+                        <button onClick={() => setNewCriteria({ mode: null, text: '' })} className="text-muted-foreground text-xs uppercase hover:bg-gray-200 px-2 rounded">{t('common.cancel' as any)}</button>
                     </div>
                 )}
             </div>
@@ -763,13 +763,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     </div>
                 </div>
                 <div className="mt-4 sm:mt-0 text-right w-full sm:w-auto">
-                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">{t('injuries.detail.injury_date')}: {getFormattedDate(injury.injury_date)}</p>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">{t('injuries.detail.injury_date' as any)}: {getFormattedDate(injury.injury_date)}</p>
                     <input
                         type="text"
                         className="text-xl md:text-2xl font-bold text-blue-900 leading-tight mb-3 text-right bg-transparent border-b border-transparent hover:border-blue-200 focus:border-primary/50 outline-none transition-all w-full sm:w-[600px]"
                         value={formData.diagnosis}
                         onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
-                        placeholder={t('injuries.diagnosis') + '...'}
+                        placeholder={t('injuries.diagnosis' as any) + '...'}
                     />
 
                     {formData.prognosis === '0 días' && (
@@ -777,7 +777,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-red-50 border border-red-200 shadow-sm shadow-red-100">
                                 <Activity className="w-3 h-3 text-red-500 mr-2" />
                                 <span className="text-red-600 font-extrabold text-[10px] uppercase tracking-[0.2em]">
-                                    ¡ {t('injuries.form.no_leave')} !
+                                    ¡ {t('injuries.form.no_leave' as any)} !
                                 </span>
                             </div>
                         </div>
@@ -786,7 +786,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     {/* Readaptation Progress Bar */}
                     <div className="flex flex-col items-end gap-1">
                         <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground/70 mb-1">
-                            <span>{t('injuries.detail.progress')}</span>
+                            <span>{t('injuries.detail.progress' as any)}</span>
                             <span className="text-blue-900">{progress}%</span>
                         </div>
                         <div className="w-48 h-2 bg-muted/50 rounded-full overflow-hidden mb-2">
@@ -803,7 +803,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             style={{ backgroundColor: currentPhaseColor }}
                         >
                             <Activity className="w-3 h-3" />
-                            {currentPhaseName === 'available' ? t('players.available') : currentPhaseName}
+                            {currentPhaseName === 'available' ? t('players.available' as any) : currentPhaseName}
                         </div>
                     </div>
                 </div>
@@ -816,11 +816,11 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                         {/* Row 1: Date & Activity */}
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.injury_date')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.injury_date' as any)}</label>
                             <input type="date" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" value={formData.injury_date} onChange={(e) => setFormData({ ...formData, injury_date: e.target.value })} disabled={readOnly} />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.activity')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.activity' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
@@ -828,17 +828,17 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, activity_type: e.target.value })}
                                     disabled={readOnly}
                                 >
-                                    <option value="Entrenamiento">{t('injuries.form.activity_training')}</option>
-                                    <option value="Partido amistoso">{t('injuries.form.activity_friendly')}</option>
-                                    <option value="Partido oficial">{t('injuries.form.activity_official')}</option>
-                                    <option value="Actividad diaria">{t('injuries.form.activity_daily')}</option>
+                                    <option value="Entrenamiento">{t('injuries.form.activity_training' as any)}</option>
+                                    <option value="Partido amistoso">{t('injuries.form.activity_friendly' as any)}</option>
+                                    <option value="Partido oficial">{t('injuries.form.activity_official' as any)}</option>
+                                    <option value="Actividad diaria">{t('injuries.form.activity_daily' as any)}</option>
                                 </select>
                             </div>
                         </div>
 
                         {/* Row 2: Mechanism Type & Description */}
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.mechanism')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.mechanism' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
@@ -846,19 +846,19 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, mechanism_type: e.target.value })}
                                     disabled={readOnly}
                                 >
-                                    <option value="Contacto">{t('injuries.form.contact_direct')}</option>
-                                    <option value="No contacto">{t('injuries.form.contact_none')}</option>
+                                    <option value="Contacto">{t('injuries.form.contact_direct' as any)}</option>
+                                    <option value="No contacto">{t('injuries.form.contact_none' as any)}</option>
                                 </select>
                             </div>
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.mechanism_description')}</label>
-                            <input type="text" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder={t('injuries.detail.mechanism_placeholder')} value={formData.mechanism} onChange={(e) => setFormData({ ...formData, mechanism: e.target.value })} disabled={readOnly} />
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.mechanism_description' as any)}</label>
+                            <input type="text" className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors" placeholder={t('injuries.detail.mechanism_placeholder' as any)} value={formData.mechanism} onChange={(e) => setFormData({ ...formData, mechanism: e.target.value })} disabled={readOnly} />
                         </div>
 
                         {/* Row 3: Injury Type & Prognosis */}
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.injury_type')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.injury_type' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
@@ -869,12 +869,12 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     }}
                                     disabled={readOnly}
                                 >
-                                    <option value="Muscular">{t('injuries.form.type_muscle')}</option>
-                                    <option value="Ligamentosa">{t('injuries.form.type_ligament')}</option>
-                                    <option value="Tendinosa">{t('injuries.form.type_tendon')}</option>
-                                    <option value="Articular">{t('injuries.form.type_joint')}</option>
-                                    <option value="Ósea">{t('injuries.form.type_bone')}</option>
-                                    <option value="Otro">{t('injuries.form.type_other')}...</option>
+                                    <option value="Muscular">{t('injuries.form.type_muscle' as any)}</option>
+                                    <option value="Ligamentosa">{t('injuries.form.type_ligament' as any)}</option>
+                                    <option value="Tendinosa">{t('injuries.form.type_tendon' as any)}</option>
+                                    <option value="Articular">{t('injuries.form.type_joint' as any)}</option>
+                                    <option value="Ósea">{t('injuries.form.type_bone' as any)}</option>
+                                    <option value="Otro">{t('injuries.form.type_other' as any)}...</option>
                                 </select>
                                 {!['Ósea', 'Articular', 'Muscular', 'Tendinosa', 'Ligamentosa'].includes(formData.injury_type) && (
                                     <input
@@ -889,7 +889,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             </div>
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.prognosis')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.prognosis' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
@@ -909,7 +909,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
 
                         {/* Row 4: Surface & Recurrence */}
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.surface')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.surface' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent transition-colors appearance-none pr-8 cursor-pointer"
@@ -917,16 +917,16 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
                                     disabled={readOnly}
                                 >
-                                    <option value="" disabled>{t('common.select')}...</option>
-                                    <option value="cesped">{t('injuries.detail.surfaces.cesped')}</option>
-                                    <option value="sintetico">{t('injuries.detail.surfaces.sintetico')}</option>
-                                    <option value="tierra">{t('injuries.detail.surfaces.tierra')}</option>
+                                    <option value="" disabled>{t('common.select' as any)}...</option>
+                                    <option value="cesped">{t('injuries.detail.surfaces.cesped' as any)}</option>
+                                    <option value="sintetico">{t('injuries.detail.surfaces.sintetico' as any)}</option>
+                                    <option value="tierra">{t('injuries.detail.surfaces.tierra' as any)}</option>
                                 </select>
                                 <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                             </div>
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.recurrence')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.recurrence' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer"
@@ -934,13 +934,13 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, recurrence: e.target.value === 'Sí' })}
                                     disabled={readOnly}
                                 >
-                                    <option value="No">{t('common.no')}</option>
-                                    <option value="Sí">{t('common.yes')}</option>
+                                    <option value="No">{t('common.no' as any)}</option>
+                                    <option value="Sí">{t('common.yes' as any)}</option>
                                 </select>
                             </div>
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.severity')}</label>
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.severity' as any)}</label>
                             <div className="relative">
                                 <select
                                     className="w-full border-b border-border focus:border-primary/50 outline-none py-2 text-foreground font-medium bg-transparent appearance-none cursor-pointer capitalize"
@@ -948,24 +948,24 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
                                     disabled={readOnly}
                                 >
-                                    <option value="leve">{t('common.severity_low')}</option>
-                                    <option value="moderada">{t('common.severity_moderate')}</option>
-                                    <option value="grave">{t('common.severity_high')}</option>
-                                    <option value="muy grave">{t('common.severity_very_high')}</option>
+                                    <option value="leve">{t('common.severity_low' as any)}</option>
+                                    <option value="moderada">{t('common.severity_moderate' as any)}</option>
+                                    <option value="grave">{t('common.severity_high' as any)}</option>
+                                    <option value="muy grave">{t('common.severity_very_high' as any)}</option>
                                 </select>
                             </div>
                         </div>
 
                     </div>
                     <div className="mt-8 space-y-2">
-                        <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.observations')}</label>
-                        <textarea className="w-full border border-border rounded-lg p-4 text-foreground font-medium md:h-24 resize-none focus:ring-2 focus:ring-primary/50/20 focus:border-primary/50 outline-none transition-all font-mono text-sm" placeholder={t('injuries.detail.observations_placeholder')} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} disabled={readOnly} />
+                        <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.observations' as any)}</label>
+                        <textarea className="w-full border border-border rounded-lg p-4 text-foreground font-medium md:h-24 resize-none focus:ring-2 focus:ring-primary/50/20 focus:border-primary/50 outline-none transition-all font-mono text-sm" placeholder={t('injuries.detail.observations_placeholder' as any)} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} disabled={readOnly} />
                     </div>
                 </div>
 
                 {/* RIGHT COL (1/3): BODY MAP */}
                 <div className="xl:col-span-1 injury-card shadow-sm rounded-xl border border-border flex flex-col">
-                    <div className="p-6 border-b border-border/50 flex justify-center"><h3 className="font-bold text-foreground">{t('injuries.detail.localization')}</h3></div>
+                    <div className="p-6 border-b border-border/50 flex justify-center"><h3 className="font-bold text-foreground">{t('injuries.detail.localization' as any)}</h3></div>
                     <div className="flex-1 p-4 flex flex-col items-center justify-center relative min-h-[400px]">
                         <div className="w-full h-full">
                             <AnatomySelector
@@ -978,10 +978,10 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         </div>
                     </div>
                     <div className="p-6 border-t border-border/50 bg-muted/30">
-                        <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-2">{t('injuries.detail.specific_zone')}</p>
+                        <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-2">{t('injuries.detail.specific_zone' as any)}</p>
                         <div className="relative">
                             <select value={formData.body_zone || ''} onChange={(e) => setFormData({ ...formData, body_zone: e.target.value })} className="w-full bg-card border border-border rounded-lg py-2 pl-3 pr-10 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary appearance-none shadow-sm cursor-pointer" disabled={readOnly}>
-                                <option value="">{t('injuries.detail.select_zone')}</option>
+                                <option value="">{t('injuries.detail.select_zone' as any)}</option>
                                 {ZONE_OPTIONS.map((group, idx) => (
                                     <optgroup key={idx} label={group.group}>{group.options.map((opt) => (<option key={opt} value={opt}>{opt}</option>))}</optgroup>
                                 ))}
@@ -995,12 +995,12 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
             <div className="injury-card p-8 shadow-sm rounded-xl border border-border">
                 <h3 className="font-bold text-foreground mb-6 flex items-center gap-2">
                     <Stethoscope className="w-5 h-5 text-primary" />
-                    {t('injuries.detail.recovery_criteria')}
+                    {t('injuries.detail.recovery_criteria' as any)}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    {renderCriteriaSection(t('injuries.detail.medical_discharge'), 'medical', 'medical_discharge_date', 'text-yellow-600')}
-                    {renderCriteriaSection(t('injuries.detail.sport_discharge'), 'sport', 'sport_discharge_date', 'text-emerald-600')}
-                    {renderCriteriaSection(t('injuries.detail.competitive_discharge'), 'competitive', 'competitive_discharge_date', 'text-primary')}
+                    {renderCriteriaSection(t('injuries.detail.medical_discharge' as any), 'medical', 'medical_discharge_date', 'text-yellow-600')}
+                    {renderCriteriaSection(t('injuries.detail.sport_discharge' as any), 'sport', 'sport_discharge_date', 'text-emerald-600')}
+                    {renderCriteriaSection(t('injuries.detail.competitive_discharge' as any), 'competitive', 'competitive_discharge_date', 'text-primary')}
                 </div>
             </div>
 
@@ -1010,7 +1010,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 {/* VIDEO ANALYSIS CARD */}
                 <div className="injury-card p-6 shadow-sm rounded-xl border border-border space-y-4">
                     <div className="flex justify-between items-center">
-                        <h3 className="font-bold text-blue-900">{t('injuries.detail.video_analysis')}</h3>
+                        <h3 className="font-bold text-blue-900">{t('injuries.detail.video_analysis' as any)}</h3>
                         <label className="w-8 h-8 rounded-full bg-primary/5 text-primary flex items-center justify-center hover:bg-blue-100 transition-colors cursor-pointer" title="Adjuntar archivo">
                             <Plus className="w-5 h-5" />
                             <input type="file" accept="video/*,image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'video_analysis')} disabled={uploading || readOnly} />
@@ -1052,11 +1052,11 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/70">
                                 {uploading ? (
-                                    <span className="animate-pulse">{t('common.uploading')}...</span>
+                                    <span className="animate-pulse">{t('common.uploading' as any)}...</span>
                                 ) : (
                                     <>
                                         <svg className="w-8 h-8 mb-2 opacity-30" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                                        <span className="text-xs text-center px-4">{t('injuries.detail.no_file')}<br/>({t('injuries.detail.no_file_hint', { defaultValue: 'Admite Video o Imagen' })})</span>
+                                        <span className="text-xs text-center px-4">{t('injuries.detail.no_file' as any)}<br/>({t('injuries.detail.no_file_hint' as any, { defaultValue: 'Admite Video o Imagen' })})</span>
                                     </>
                                 )}
                             </div>
@@ -1067,7 +1067,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                 {/* DIAGNOSTIC TESTS CARD */}
                 <div className="injury-card p-6 shadow-sm rounded-xl border border-border space-y-4">
                     <div className="flex justify-between items-center">
-                        <h3 className="font-bold text-blue-900">{t('injuries.detail.diagnostic_tests')}</h3>
+                        <h3 className="font-bold text-blue-900">{t('injuries.detail.diagnostic_tests' as any)}</h3>
                         <label className="w-8 h-8 rounded-full bg-blue-900 text-white flex items-center justify-center hover:bg-blue-800 transition-colors shadow-sm cursor-pointer" title="Nueva prueba">
                             <Plus className="w-5 h-5" />
                             <input type="file" accept="image/*,video/*" className="hidden" onChange={(e) => handleFileUpload(e, 'diagnostic')} disabled={uploading || readOnly} />
@@ -1136,11 +1136,11 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/70">
                                 {uploading ? (
-                                    <span className="animate-pulse">{t('common.uploading')}...</span>
+                                    <span className="animate-pulse">{t('common.uploading' as any)}...</span>
                                 ) : (
                                     <>
                                         <FileText className="w-8 h-8 mb-2 opacity-30" />
-                                        <span className="text-xs">{t('injuries.detail.no_tests')}</span>
+                                        <span className="text-xs">{t('injuries.detail.no_tests' as any)}</span>
                                     </>
                                 )}
                             </div>
@@ -1158,14 +1158,14 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${sessionTab === 'treatments' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             <Stethoscope className="w-3.5 h-3.5" />
-                            {t('injuries.detail.treatments')} ({treatments.length})
+                            {t('injuries.detail.treatments' as any)} ({treatments.length})
                         </button>
                         <button
                             onClick={() => setSessionTab('readaptation')}
                             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${sessionTab === 'readaptation' ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             <Dumbbell className="w-3.5 h-3.5" />
-                            {t('injuries.detail.readaptation')} ({sessions.length})
+                            {t('injuries.detail.readaptation' as any)} ({sessions.length})
                         </button>
                     </div>
                     <Link
@@ -1173,7 +1173,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-6 py-2.5 rounded-2xl transition-all shadow-primary/20 shadow-lg hover:shadow-xl hover:scale-105 font-bold text-sm"
                     >
                         <Plus className="w-5 h-5" />
-                        {t('common.add')} {sessionTab === 'treatments' ? t('injuries.detail.add_treatment') : t('injuries.detail.add_session')}
+                        {t('common.add' as any)} {sessionTab === 'treatments' ? t('injuries.detail.add_treatment' as any) : t('injuries.detail.add_session' as any)}
                     </Link>
                 </div>
 
@@ -1182,22 +1182,22 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-gray-100">
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider whitespace-nowrap">{t('injuries.date')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.technique_zone')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.notes')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.staff')}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider whitespace-nowrap">{t('injuries.date' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.technique_zone' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.notes' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.staff' as any)}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {treatments.length === 0 ? (
                                     <tr>
-                                        <td colSpan={4} className="py-10 text-center text-muted-foreground italic">{t('injuries.detail.no_treatments_msg')}</td>
+                                        <td colSpan={4} className="py-10 text-center text-muted-foreground italic">{t('injuries.detail.no_treatments_msg' as any)}</td>
                                     </tr>
                                 ) : (
                                     treatments.map((item) => (
                                         <tr key={item.id} className="group hover:bg-muted/50 transition-colors">
                                             <td className="py-4 px-4 font-bold text-blue-900 whitespace-nowrap">
-                                                {new Date(item.treatment_date).toLocaleDateString(t('common.locale_date'), { day: '2-digit', month: 'short' })}
+                                                {new Date(item.treatment_date).toLocaleDateString(t('common.locale_date' as any), { day: '2-digit', month: 'short' })}
                                             </td>
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
@@ -1219,7 +1219,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                                 {item.notes || '-'}
                                             </td>
                                             <td className="py-4 px-4 text-muted-foreground text-xs font-semibold">
-                                                {item.staff ? `${item.staff.first_name || ''} ${item.staff.last_name || ''}`.trim() : t('common.unknown')}
+                                                {item.staff ? `${item.staff.first_name || ''} ${item.staff.last_name || ''}`.trim() : t('common.unknown' as any)}
                                             </td>
                                         </tr>
                                     ))
@@ -1230,18 +1230,18 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-gray-100">
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider whitespace-nowrap">{t('injuries.detail.session_number')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.date_phase')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.objective')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.responsible')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.load')}</th>
-                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider text-right">{t('injuries.detail.action')}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider whitespace-nowrap">{t('injuries.detail.session_number' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.date_phase' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.objective' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.responsible' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.load' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider text-right">{t('injuries.detail.action' as any)}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
                                 {sessions.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="py-10 text-center text-muted-foreground italic">{t('injuries.detail.no_sessions_msg')}</td>
+                                        <td colSpan={6} className="py-10 text-center text-muted-foreground italic">{t('injuries.detail.no_sessions_msg' as any)}</td>
                                     </tr>
                                 ) : (
                                     sessions.map((s) => (
@@ -1251,7 +1251,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             </td>
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
-                                                    <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString(t('common.locale_date'))}</span>
+                                                    <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString(t('common.locale_date' as any))}</span>
                                                     {(() => {
                                                         const p = getPhaseForDate(s.session_date);
                                                         return (
@@ -1263,7 +1263,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                                 </div>
                                             </td>
                                             <td className="py-4 px-4 text-foreground font-medium">
-                                                {s.objective || t('common.no_objective')}
+                                                {s.objective || t('common.no_objective' as any)}
                                             </td>
                                             <td className="py-4 px-4 text-muted-foreground text-xs font-semibold">
                                                 {s.staff ? `${s.staff.first_name || ''} ${s.staff.last_name || ''}`.trim() : 'Desconocido'}
@@ -1280,7 +1280,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             </td>
                                             <td className="py-4 px-4 text-right">
                                                 <Link href={`/sessions/${s.id}`} className="text-primary font-bold text-xs hover:underline flex items-center justify-end gap-1">
-                                                    {t('injuries.detail.view')} <ArrowRight className="w-3 h-3" strokeWidth={3} />
+                                                    {t('injuries.detail.view' as any)} <ArrowRight className="w-3 h-3" strokeWidth={3} />
                                                 </Link>
                                             </td>
                                         </tr>
@@ -1299,15 +1299,15 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     className="h-14 px-6 rounded-2xl bg-white text-slate-900 border-2 border-slate-200 shadow-xl flex items-center justify-center gap-2 hover:bg-slate-50 transition-all font-bold"
                 >
                     <Printer className="w-6 h-6 text-primary" />
-                    {t('injuries.detail.generate_report')}
+                    {t('injuries.detail.generate_report' as any)}
                 </button>
                 <PermissionGate resource="injuries" action="delete">
-                    <button onClick={handleDelete} className="w-14 h-14 rounded-2xl bg-white text-destructive shadow-xl border-2 border-slate-200 flex items-center justify-center hover:bg-destructive/5 hover:scale-105 transition-all" title={t('common.delete')}><Trash2 className="w-5 h-5" /></button>
+                    <button onClick={handleDelete} className="w-14 h-14 rounded-2xl bg-white text-destructive shadow-xl border-2 border-slate-200 flex items-center justify-center hover:bg-destructive/5 hover:scale-105 transition-all" title={t('common.delete' as any)}><Trash2 className="w-5 h-5" /></button>
                 </PermissionGate>
                 <PermissionGate resource="injuries" action="update">
                     <button onClick={handleSave} disabled={loading} className="h-14 px-8 rounded-2xl bg-primary text-white shadow-xl shadow-blue-900/40 flex items-center justify-center gap-2 hover:bg-primary hover:scale-105 transition-all font-black text-lg">
                         <Save className="w-6 h-6" />
-                        {loading ? t('common.saving') : t('injuries.detail.save_changes')}
+                        {loading ? t('common.saving' as any) : t('injuries.detail.save_changes' as any)}
                     </button>
                 </PermissionGate>
             </div>
