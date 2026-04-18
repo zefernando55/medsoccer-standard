@@ -50,7 +50,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
     const fetchPlayers = async () => {
         if (!organizationId) return
-        const { data } = await supabase.from('players').select('id, name, number').is('deleted_at', null).eq('organization_id', organizationId)
+        const { data } = await supabase.from('players').select('id, name, number' as any).is('deleted_at', null).eq('organization_id', organizationId)
         if (data) setDbPlayers(data)
     }
 
@@ -92,10 +92,10 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                     autoMatchPlayers(sanitizedData)
                     setStep(2)
                 } else {
-                    alert(t('common.no_data'))
+                    alert(t('common.no_data' as any))
                 }
             } catch (err: any) {
-                alert(`${t('common.error')}: ${err.message}`)
+                alert(`${t('common.error' as any)}: ${err.message}`)
             }
         }
         reader.readAsArrayBuffer(file)
@@ -155,16 +155,16 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
                 // Format Date
                 const rawDate = getRowValue(row, ['Date', 'Fecha', 'assessment_date', 'b_date'])
-                let formattedDate = new Date().toISOString().split('T')[0]
+                let formattedDate = new Date().toISOString().split('T' as any)[0]
 
                 if (rawDate) {
                     if (!isNaN(Number(rawDate)) && Number(rawDate) > 40000) {
                         // Excel serial date
-                        formattedDate = new Date((Number(rawDate) - 25569) * 86400 * 1000).toISOString().split('T')[0]
+                        formattedDate = new Date((Number(rawDate) - 25569) * 86400 * 1000).toISOString().split('T' as any)[0]
                     } else {
                         const d = new Date(rawDate)
                         if (!isNaN(d.getTime())) {
-                            formattedDate = d.toISOString().split('T')[0]
+                            formattedDate = d.toISOString().split('T' as any)[0]
                         }
                     }
                 }
@@ -287,7 +287,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
             });
             const finalPayload = Array.from(deduplicatedMap.values());
 
-            if (finalPayload.length === 0) throw new Error(t('common.no_data'))
+            if (finalPayload.length === 0) throw new Error(t('common.no_data' as any))
 
             const { error } = await supabase.from('body_composition').upsert(finalPayload, {
                 onConflict: 'player_id, assessment_date'
@@ -295,12 +295,12 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
             if (error) throw error
 
-            alert(`${t('common.success')}: ${payload.length} ${t('nutrition.body_composition_mod.players_count')}`)
+            alert(`${t('common.success' as any)}: ${payload.length} ${t('nutrition.body_composition_mod.players_count' as any)}`)
             if (onSuccess) onSuccess()
             onClose()
             router.refresh()
         } catch (error: any) {
-            alert(`${t('common.error')}: ${error.message}`)
+            alert(`${t('common.error' as any)}: ${error.message}`)
         } finally {
             setLoading(false)
         }
@@ -314,7 +314,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                 <div className="p-6 border-b border-border flex justify-between items-center bg-muted/30">
                     <h2 className="text-2xl font-black text-foreground flex items-center gap-3">
                         <FileSpreadsheet className="text-emerald-600" />
-                        {t('nutrition.body_composition_mod.import_modal.title')}
+                        {t('nutrition.body_composition_mod.import_modal.title' as any)}
                     </h2>
                     <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition-colors">
                         <X size={24} className="text-muted-foreground" />
@@ -332,24 +332,24 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                         >
                             <input {...getInputProps()} />
                             <UploadCloud className="w-24 h-24 text-emerald-500 mx-auto mb-6 opacity-80" />
-                            <h3 className="text-2xl font-black text-foreground mb-2">{t('nutrition.body_composition_mod.import_modal.drag_drop')}</h3>
+                            <h3 className="text-2xl font-black text-foreground mb-2">{t('nutrition.body_composition_mod.import_modal.drag_drop' as any)}</h3>
                             <p className="text-muted-foreground font-medium text-sm max-w-lg">
-                                {t('nutrition.body_composition_mod.import_modal.auto_detect')}
+                                {t('nutrition.body_composition_mod.import_modal.auto_detect' as any)}
                             </p>
                         </div>
                     ) : (
                         <div className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div className="bg-muted/30 p-6 rounded-3xl border border-border">
-                                    <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">{t('nutrition.body_composition_mod.import_modal.records_found')}</p>
+                                    <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">{t('nutrition.body_composition_mod.import_modal.records_found' as any)}</p>
                                     <p className="text-3xl font-black text-foreground">{stats.total}</p>
                                 </div>
                                 <div className="bg-emerald-500/10 p-6 rounded-3xl border border-emerald-500/20">
-                                    <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">{t('nutrition.body_composition_mod.import_modal.identified_players')}</p>
+                                    <p className="text-[10px] font-black uppercase text-emerald-600 mb-1">{t('nutrition.body_composition_mod.import_modal.identified_players' as any)}</p>
                                     <p className="text-3xl font-black text-emerald-600">{Object.keys(playersMap).length}</p>
                                 </div>
                                 <div className="bg-orange-500/10 p-6 rounded-3xl border border-orange-500/20">
-                                    <p className="text-[10px] font-black uppercase text-orange-600 mb-1">{t('nutrition.body_composition_mod.import_modal.not_linked')}</p>
+                                    <p className="text-[10px] font-black uppercase text-orange-600 mb-1">{t('nutrition.body_composition_mod.import_modal.not_linked' as any)}</p>
                                     <p className="text-3xl font-black text-orange-600">{Array.from(new Set(rawData.map(getRowName).filter(Boolean))).length - Object.keys(playersMap).length}</p>
                                 </div>
                             </div>
@@ -359,15 +359,15 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                                     <table className="w-full text-left">
                                         <thead className="bg-muted text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                                             <tr>
-                                                <th className="p-4">{t('nutrition.body_composition_mod.import_modal.table.csv_name')}</th>
-                                                <th className="p-4">{t('nutrition.body_composition_mod.import_modal.table.db_player')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.date')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.weight')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.height')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.skinfolds')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.diameters')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.perimeters')}</th>
-                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.sum')}</th>
+                                                <th className="p-4">{t('nutrition.body_composition_mod.import_modal.table.csv_name' as any)}</th>
+                                                <th className="p-4">{t('nutrition.body_composition_mod.import_modal.table.db_player' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.date' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.weight' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.height' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.skinfolds' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.diameters' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.perimeters' as any)}</th>
+                                                <th className="p-4 text-center">{t('nutrition.body_composition_mod.import_modal.table.sum' as any)}</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-border/50">
@@ -383,7 +383,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                                                                 value={playersMap[nameKey] || ''}
                                                                 onChange={e => setPlayersMap({ ...playersMap, [nameKey]: e.target.value })}
                                                             >
-                                                                <option value="">-- {t('common.select')} --</option>
+                                                                <option value="">-- {t('common.select' as any)} --</option>
                                                                 {dbPlayers.map(p => (
                                                                     <option key={p.id} value={p.id}>{p.name}</option>
                                                                 ))}
@@ -454,7 +454,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                         onClick={() => step === 2 ? setStep(1) : onClose()}
                         className="px-6 py-3 rounded-2xl font-bold text-muted-foreground hover:bg-muted transition-colors"
                     >
-                        {step === 2 ? t('common.back') : t('common.cancel')}
+                        {step === 2 ? t('common.back' as any) : t('common.cancel' as any)}
                     </button>
                     {step === 2 && (
                         <button
@@ -463,7 +463,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                             className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-2xl font-black shadow-lg disabled:opacity-50 flex items-center gap-2"
                         >
                             {loading ? <Activity className="animate-spin" /> : <Save size={18} />}
-                            {t('nutrition.body_composition_mod.import_modal.confirm_btn')}
+                            {t('nutrition.body_composition_mod.import_modal.confirm_btn' as any)}
                         </button>
                     )}
                 </div>

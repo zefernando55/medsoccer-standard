@@ -39,6 +39,7 @@ export const es = {
         view_grid: 'Vista de Cuadrícula',
         view_calendar: 'Vista de Calendario',
         view_list: 'Vista de Lista',
+        select: 'Seleccionar',
         body_zones: {
             Cabeza: 'Cabeza',
             Cuello: 'Cuello',
