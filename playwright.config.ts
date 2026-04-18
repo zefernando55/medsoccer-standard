@@ -8,8 +8,10 @@ import path from 'path'
  * además de pruebas de seguridad (XSS, SQLi) y accesibilidad.
  */
 
+import dotenv from 'dotenv'
+
 // Lee variables de entorno del .env.local en CI
-require('dotenv').config({ path: path.resolve(__dirname, '.env.local') })
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') })
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000'
 
