@@ -73,7 +73,8 @@ export default function AdvancedAnalyticsTable({
 }: AdvancedAnalyticsTableProps) {
     const supabase = createClient()
     const { organizationId } = useOrganizationId()
-    const { t } = useI18n()
+    const { t: strictT } = useI18n()
+    const t = strictT as any
     const router = useRouter()
 
     const [isReadOnly, setIsReadOnly] = useState(initialReadOnly || false)
