@@ -42,6 +42,8 @@ export const fr: Dictionary = {
         view_calendar: 'Vue calendrier',
         view_list: 'Vue en liste',
         select: 'Sélectionner',
+        yes: 'Oui',
+        no: 'Non',
         body_zones: {
             Cabeza: 'Tête',
             Cuello: 'Cou',

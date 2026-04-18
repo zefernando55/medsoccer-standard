@@ -42,6 +42,8 @@ export const en: Dictionary = {
         view_calendar: 'Calendar View',
         view_list: 'List View',
         select: 'Select',
+        yes: 'Yes',
+        no: 'No',
         body_zones: {
             Cabeza: 'Head',
             Cuello: 'Neck',
