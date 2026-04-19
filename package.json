@@ -4,9 +4,10 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "mobile": "echo '--- ESCANEA PARA MÓVIL ---' && qrcode-terminal http://$(ipconfig getifaddr en0 || ipconfig getifaddr en1):3000 && next dev",
-    "build": "next build",
+    "dev": "NODE_OPTIONS='--max-old-space-size=4096' next dev",
+    "clean": "rm -rf .next && echo 'Caché limpia'",
+    "mobile": "echo '--- ESCANEA PARA MÓVIL ---' && qrcode-terminal http://$(ipconfig getifaddr en0 || ipconfig getifaddr en1):3000 && NODE_OPTIONS='--max-old-space-size=4096' next dev",
+    "build": "NODE_OPTIONS='--max-old-space-size=4096' next build",
     "start": "next start",
     "lint": "next lint",
     "sync:catapult": "npx tsx scripts/sync_catapult.ts",

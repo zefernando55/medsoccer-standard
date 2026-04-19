@@ -4,10 +4,11 @@ import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer, TrendingUp, X, ChevronDown, LayoutTemplate, FolderPlus, Download } from 'lucide-react'
+import { Save, Trash2, Calendar, FileText, Activity, Plus, Stethoscope, Dumbbell, ArrowRight, Printer, TrendingUp, X, ChevronDown, LayoutTemplate, FolderPlus, Download, Edit2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import AnatomySelector from './AnatomySelector'
+import TreatmentForm from './TreatmentForm'
 import { usePermissions } from '@/hooks/usePermissions'
 import { PermissionGate } from '@/components/PermissionGate'
 import { compressImage } from '@/lib/utils/image-compression'
@@ -40,6 +41,9 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
     const [sessionTab, setSessionTab] = useState<'treatments' | 'readaptation'>('treatments')
     const [showReport, setShowReport] = useState(false)
     const [assessments, setAssessments] = useState<any[]>([])
+    const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false)
+    const [editingTreatment, setEditingTreatment] = useState<any>(null)
+    const [staffList, setStaffList] = useState<any[]>([])
 
     // Determine if fields should be read-only
     const readOnly = !canUpdate('injuries')
@@ -145,6 +149,25 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         }
         fetchAssessments()
     }, [injury.player_id, injury.injury_date, injury.actual_recovery_date])
+
+    // Load Staff for forms
+    useEffect(() => {
+        const loadStaff = async () => {
+            if (!organizationId) return
+            try {
+                const { data } = await supabase
+                    .from('staff')
+                    .select('id, first_name, last_name, role, photo_url')
+                    .eq('organization_id', organizationId)
+                    .eq('active', true)
+                    .order('first_name')
+                if (data) setStaffList(data)
+            } catch (err) {
+                console.error('Error loading staff:', err)
+            }
+        }
+        loadStaff()
+    }, [organizationId])
 
     // --- ZONE OPTIONS CONSTANT ---
 
@@ -586,9 +609,15 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
         }
     }
 
-    const getFormattedDate = (d: string) => {
+    const getFormattedDate = (d: string, options?: Intl.DateTimeFormatOptions) => {
         if (!d) return '-'
-        return new Date(d).toLocaleDateString(t('common.locale_date' as any))
+        const locale = t('common.locale_date' as any)
+        const validLocale = (locale && locale.includes('-')) ? locale : 'es-ES'
+        try {
+            return new Date(d).toLocaleDateString(validLocale, options)
+        } catch (error) {
+            return new Date(d).toLocaleDateString('es-ES', options)
+        }
     }
 
     const renderCriteriaSection = (
@@ -763,7 +792,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     </div>
                 </div>
                 <div className="mt-4 sm:mt-0 text-right w-full sm:w-auto">
-                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">{t('injuries.detail.injury_date' as any)}: {getFormattedDate(injury.injury_date)}</p>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">{t('injuries.detail.injury_date' as any)}: {getFormattedDate(injury.injury_date, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                     <input
                         type="text"
                         className="text-xl md:text-2xl font-bold text-blue-900 leading-tight mb-3 text-right bg-transparent border-b border-transparent hover:border-blue-200 focus:border-primary/50 outline-none transition-all w-full sm:w-[600px]"
@@ -1186,6 +1215,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.technique_zone' as any)}</th>
                                     <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.notes' as any)}</th>
                                     <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('injuries.detail.staff' as any)}</th>
+                                    <th className="py-3 px-4 text-[10px] uppercase font-bold text-muted-foreground tracking-wider text-right">{t('injuries.detail.action' as any)}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
@@ -1197,7 +1227,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                     treatments.map((item) => (
                                         <tr key={item.id} className="group hover:bg-muted/50 transition-colors">
                                             <td className="py-4 px-4 font-bold text-blue-900 whitespace-nowrap">
-                                                {new Date(item.treatment_date).toLocaleDateString(t('common.locale_date' as any), { day: '2-digit', month: 'short' })}
+                                                {getFormattedDate(item.treatment_date, { day: '2-digit', month: 'short' })}
                                             </td>
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
@@ -1220,6 +1250,17 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             </td>
                                             <td className="py-4 px-4 text-muted-foreground text-xs font-semibold">
                                                 {item.staff ? `${item.staff.first_name || ''} ${item.staff.last_name || ''}`.trim() : t('common.unknown' as any)}
+                                            </td>
+                                            <td className="py-4 px-4 text-right">
+                                                <button
+                                                    onClick={() => {
+                                                        setEditingTreatment(item)
+                                                        setIsTreatmentModalOpen(true)
+                                                    }}
+                                                    className="text-primary font-bold text-xs hover:underline flex items-center justify-end gap-1 ml-auto"
+                                                >
+                                                    {t('common.edit' as any)} <Edit2 className="w-3 h-3" />
+                                                </button>
                                             </td>
                                         </tr>
                                     ))
@@ -1251,7 +1292,7 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                                             </td>
                                             <td className="py-4 px-4">
                                                 <div className="flex flex-col">
-                                                    <span className="font-bold text-foreground">{new Date(s.session_date).toLocaleDateString(t('common.locale_date' as any))}</span>
+                                                    <span className="font-bold text-foreground">{getFormattedDate(s.session_date)}</span>
                                                     {(() => {
                                                         const p = getPhaseForDate(s.session_date);
                                                         return (
@@ -1323,6 +1364,41 @@ export default function InjuryDetailClient({ injury, userRole, sessions, treatme
                     dailyRecovery={dailyRecovery}
                     onClose={() => setShowReport(false)}
                 />
+            )}
+
+            {/* Treatment Edit Modal */}
+            {isTreatmentModalOpen && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setIsTreatmentModalOpen(false)}>
+                    <div className="bg-card text-card-foreground border border-border rounded-[2.5rem] shadow-2xl w-full max-w-2xl flex flex-col relative overflow-hidden max-h-[90vh]" onClick={e => e.stopPropagation()}>
+                        <div className="p-8 bg-primary text-white flex justify-between items-center shrink-0">
+                            <div className="flex items-center gap-5">
+                                <div className="p-3 bg-white/20 backdrop-blur-xl rounded-[1.25rem]">
+                                    <Activity className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <p className="text-[9px] font-black uppercase tracking-[0.25em] text-white/50 mb-1 italic">FISIOTERAPIA</p>
+                                    <h2 className="text-xl font-black tracking-tight uppercase tracking-widest">{t('treatments.form.title_edit' as any)}</h2>
+                                </div>
+                            </div>
+                            <button onClick={() => setIsTreatmentModalOpen(false)} className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-2xl transition-all">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="p-8 overflow-y-auto flex-1 custom-scrollbar">
+                            <TreatmentForm
+                                activeInjuries={[injury]}
+                                staffList={staffList}
+                                onSuccess={() => {
+                                    setIsTreatmentModalOpen(false)
+                                    router.refresh()
+                                }}
+                                initialData={editingTreatment}
+                                readOnly={readOnly}
+                            />
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     )

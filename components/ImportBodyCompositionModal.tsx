@@ -22,9 +22,11 @@ interface ImportBodyCompositionModalProps {
 
 export default function ImportBodyCompositionModal({ isOpen, onClose, players: initialPlayers, onSuccess }: ImportBodyCompositionModalProps) {
     const { t } = useI18n()
-    const [step, setStep] = useState(1) // 1: Upload, 2: Preview & Match
+    const [step, setStep] = useState(1) // 1: Upload, 2: Mapping, 3: Preview & Match
     const [file, setFile] = useState<File | null>(null)
     const [rawData, setRawData] = useState<ParsedRow[]>([])
+    const [headers, setHeaders] = useState<string[]>([])
+    const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({})
     const [loading, setLoading] = useState(false)
     const [playersMap, setPlayersMap] = useState<Record<string, string>>({}) // name_in_csv -> db_player_id
     const [dbPlayers, setDbPlayers] = useState<any[]>(initialPlayers || [])
@@ -89,7 +91,42 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                         return entry
                     })
                     setRawData(sanitizedData)
-                    autoMatchPlayers(sanitizedData)
+                    
+                    // Extract headers from the first sanitized row
+                    const fileHeaders = Object.keys(sanitizedData[0])
+                    setHeaders(fileHeaders)
+                    
+                    // Initial auto-mapping
+                    const initialMapping: Record<string, string> = {}
+                    const fieldsToMap = [
+                        { id: 'player_name', synonyms: ['Name', 'Jugador', 'Player', 'Nombre', 'f_name', 'Full Name', 'Athlete'] },
+                        { id: 'date', synonyms: ['Date', 'Fecha', 'assessment_date', 'b_date'] },
+                        { id: 'weight', synonyms: ['peso', 'weight', 'b_weight', 'Masa Corporal'] },
+                        { id: 'height', synonyms: ['altura', 'talla', 'height', 'estatura', 'b_height'] },
+                        { id: 'tri', synonyms: ['tricipital', 'triceps', 'tri'] },
+                        { id: 'sub', synonyms: ['subescapular', 'sub', 'subscapular'] },
+                        { id: 'sup', synonyms: ['suprailiaco', 'suprailiaco pliegue', 'sup', 'suprailiac'] },
+                        { id: 'abd', synonyms: ['abdominal', 'abdomen', 'abd'] },
+                        { id: 'thi', synonyms: ['muslo anterior', 'muslo', 'thigh', 'thi'] },
+                        { id: 'calf', synonyms: ['pierna media', 'pierna medial', 'pantorrilla', 'calf'] },
+                        { id: 'iliac', synonyms: ['cresta iliaca', 'cresta', 'iliac crested', 'iliac'] },
+                        { id: 'humerus', synonyms: ['biepicondileo de humero', 'humero', 'humerus'] },
+                        { id: 'wrist', synonyms: ['biestiloideo de muñeca', 'muñeca', 'wrist'] },
+                        { id: 'femur', synonyms: ['bicondileo de femur', 'femur', 'femur diameter'] },
+                        { id: 'arm_rel', synonyms: ['brazo relajado', 'brazo relax', 'arm relaxed'] },
+                        { id: 'arm_flex', synonyms: ['brazo contraido', 'brazo flex', 'arm flexed'] },
+                        { id: 'thigh_perim', synonyms: ['muslo derecho', 'muslo perimetro', 'thigh perimeter'] },
+                        { id: 'calf_perim', synonyms: ['pierna', 'pierna perimetro', 'calf perimeter'] }
+                    ]
+
+                    fieldsToMap.forEach(field => {
+                        const match = fileHeaders.find(h => 
+                            field.synonyms.some(s => h.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === s.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+                        )
+                        if (match) initialMapping[field.id] = match
+                    })
+
+                    setFieldMapping(initialMapping)
                     setStep(2)
                 } else {
                     alert(t('common.no_data' as any))
@@ -115,7 +152,8 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
     }
 
     const getRowName = (row: ParsedRow) => {
-        return getRowValue(row, ['Name', 'Jugador', 'Player', 'Nombre', 'f_name', 'Full Name', 'Nombre de Jugador', 'Athlete'])
+        const mappedKey = fieldMapping['player_name']
+        return mappedKey ? row[mappedKey] : null
     }
 
     const autoMatchPlayers = (data: ParsedRow[]) => {
@@ -154,7 +192,7 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                 if (!playerId) return null
 
                 // Format Date
-                const rawDate = getRowValue(row, ['Date', 'Fecha', 'assessment_date', 'b_date'])
+                const rawDate = row[fieldMapping['date']]
                 let formattedDate = new Date().toISOString().split('T' as any)[0]
 
                 if (rawDate) {
@@ -171,27 +209,23 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
                 // 1. Data extraction
                 const normalizeVal = (val: any) => parseFloat(String(val || 0).replace(',', '.'));
-                const weight = normalizeVal(getRowValue(row, ['peso', 'weight', 'b_weight', 'Masa Corporal']));
-                const height = normalizeVal(getRowValue(row, ['altura', 'talla', 'height', 'estatura', 'b_height']));
-                const getFold = (keys: string[]) => normalizeVal(getRowValue(row, keys));
-                const tri = getFold(['tricipital', 'triceps', 'tri']);
-                const sub = getFold(['subescapular', 'sub', 'subscapular']);
-                const sup = getFold(['suprailiaco', 'suprailiaco pliegue', 'sup', 'suprailiac']);
-                const abd = getFold(['abdominal', 'abdomen', 'abd']);
-                const thi = getFold(['muslo anterior', 'muslo', 'thigh', 'thi']);
-                const calf = getFold(['pierna media', 'pierna medial', 'pierna pliegue', 'pliegue pierna', 'pantorrilla', 'calf skinfold', 'calf']);
-                const iliac = getFold(['cresta iliaca', 'cresta', 'iliac crest', 'iliac']);
-                const humSyns = ['biepincondileo de humero', 'biepicondileo de humero', 'biepincondileo humero', 'biepicondileo humero', 'humero', 'humerus', 'diametro humero', 'biepicondilar humero']
-                const wristSyns = ['biestiloideo de muñeca', 'biestiloideo muñeca', 'muñeca', 'wrist', 'biestiloideo', 'diametro muñeca']
-                const femSyns = ['bicondileo de femur', 'bicondileo femur', 'femur', 'femur diameter', 'bicondilar femur', 'bicondilar de femur', 'diametro femur']
-
-                const humerus = normalizeVal(getRowValue(row, humSyns));
-                const wrist = normalizeVal(getRowValue(row, wristSyns));
-                const femur = normalizeVal(getRowValue(row, femSyns));
-                const armRel = normalizeVal(getRowValue(row, ['brazo relajado', 'brazo relax', 'arm relaxed']));
-                const armFlex = normalizeVal(getRowValue(row, ['brazo contraido', 'brazo flex', 'arm flexed']));
-                const calfPerim = normalizeVal(getRowValue(row, ['pierna', 'pierna perimetro', 'calf perimeter']));
-                const thighPerim = normalizeVal(getRowValue(row, ['muslo derecho', 'muslo perimetro', 'thigh perimeter']));
+                const weight = normalizeVal(row[fieldMapping['weight']]);
+                const height = normalizeVal(row[fieldMapping['height']]);
+                const tri = normalizeVal(row[fieldMapping['tri']]);
+                const sub = normalizeVal(row[fieldMapping['sub']]);
+                const sup = normalizeVal(row[fieldMapping['sup']]);
+                const abd = normalizeVal(row[fieldMapping['abd']]);
+                const thi = normalizeVal(row[fieldMapping['thi']]);
+                const calf = normalizeVal(row[fieldMapping['calf']]);
+                const iliac = normalizeVal(row[fieldMapping['iliac']]);
+                
+                const humerus = normalizeVal(row[fieldMapping['humerus']]);
+                const wrist = normalizeVal(row[fieldMapping['wrist']]);
+                const femur = normalizeVal(row[fieldMapping['femur']]);
+                const armRel = normalizeVal(row[fieldMapping['arm_rel']]);
+                const armFlex = normalizeVal(row[fieldMapping['arm_flex']]);
+                const thighPerim = normalizeVal(row[fieldMapping['thigh_perim']]);
+                const calfPerim = normalizeVal(row[fieldMapping['calf_perim']]);
 
                 // 2. Automated Calculations
                 const hM = height / 100;
@@ -337,8 +371,58 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
                                 {t('nutrition.body_composition_mod.import_modal.auto_detect' as any)}
                             </p>
                         </div>
+                    ) : step === 2 ? (
+                        <div className="space-y-6 animate-in slide-in-from-right duration-300">
+                            <div className="bg-primary/5 p-6 rounded-3xl border border-primary/10 mb-8">
+                                <h3 className="text-lg font-black text-primary mb-2 flex items-center gap-2">
+                                    <Gauge className="w-5 h-5" />
+                                    Emparejar Columnas del Archivo
+                                </h3>
+                                <p className="text-xs font-medium text-muted-foreground">Selecciona qué columna de tu Excel corresponde a cada dato de Medsoccer. Hemos intentado detectar algunos automáticamente.</p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+                                {[
+                                    { id: 'player_name', label: 'Nombre del Jugador *', group: 'info' },
+                                    { id: 'date', label: 'Fecha de Valoración *', group: 'info' },
+                                    { id: 'weight', label: 'Peso (kg)', group: 'basic' },
+                                    { id: 'height', label: 'Altura (cm)', group: 'basic' },
+                                    { id: 'tri', label: 'Pl. Tricipital', group: 'folds' },
+                                    { id: 'sub', label: 'Pl. Subescapular', group: 'folds' },
+                                    { id: 'sup', label: 'Pl. Supraespinoso', group: 'folds' },
+                                    { id: 'abd', label: 'Pl. Abdominal', group: 'folds' },
+                                    { id: 'thi', label: 'Pl. Muslo Anterior', group: 'folds' },
+                                    { id: 'calf', label: 'Pl. Pierna Medial', group: 'folds' },
+                                    { id: 'iliac', label: 'Pl. Cresta Ilíaca', group: 'folds' },
+                                    { id: 'humerus', label: 'Diám. Húmero', group: 'diameters' },
+                                    { id: 'wrist', label: 'Diám. Muñeca', group: 'diameters' },
+                                    { id: 'femur', label: 'Diám. Fémur', group: 'diameters' },
+                                    { id: 'arm_rel', label: 'Perím. Brazo Relax', group: 'perimeters' },
+                                    { id: 'arm_flex', label: 'Perím. Brazo Flex', group: 'perimeters' },
+                                    { id: 'thigh_perim', label: 'Perím. Muslo', group: 'perimeters' },
+                                    { id: 'calf_perim', label: 'Perím. Pierna', group: 'perimeters' },
+                                ].map((field) => (
+                                    <div key={field.id} className="bg-card border border-border p-4 rounded-2xl flex flex-col gap-2 shadow-sm">
+                                        <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{field.label}</label>
+                                        <select
+                                            className={`
+                                                w-full bg-muted border-none rounded-xl p-3 text-xs font-bold transition-all
+                                                ${fieldMapping[field.id] ? 'ring-2 ring-emerald-500/20 text-foreground' : 'text-muted-foreground opacity-60'}
+                                            `}
+                                            value={fieldMapping[field.id] || ''}
+                                            onChange={(e) => setFieldMapping({ ...fieldMapping, [field.id]: e.target.value })}
+                                        >
+                                            <option value="">-- Ignorar --</option>
+                                            {headers.map((h) => (
+                                                <option key={h} value={h}>{h}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     ) : (
-                        <div className="space-y-8">
+                        <div className="space-y-8 animate-in slide-in-from-right duration-300">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div className="bg-muted/30 p-6 rounded-3xl border border-border">
                                     <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">{t('nutrition.body_composition_mod.import_modal.records_found' as any)}</p>
@@ -451,21 +535,39 @@ export default function ImportBodyCompositionModal({ isOpen, onClose, players: i
 
                 <div className="p-6 border-t border-border bg-muted/30 flex justify-between">
                     <button
-                        onClick={() => step === 2 ? setStep(1) : onClose()}
+                        onClick={() => {
+                            if (step === 2) setStep(1)
+                            else if (step === 3) setStep(2)
+                            else onClose()
+                        }}
                         className="px-6 py-3 rounded-2xl font-bold text-muted-foreground hover:bg-muted transition-colors"
                     >
-                        {step === 2 ? t('common.back' as any) : t('common.cancel' as any)}
+                        {step > 1 ? t('common.back' as any) : t('common.cancel' as any)}
                     </button>
-                    {step === 2 && (
-                        <button
-                            onClick={handleUpload}
-                            disabled={loading || Object.keys(playersMap).length === 0}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-2xl font-black shadow-lg disabled:opacity-50 flex items-center gap-2"
-                        >
-                            {loading ? <Activity className="animate-spin" /> : <Save size={18} />}
-                            {t('nutrition.body_composition_mod.import_modal.confirm_btn' as any)}
-                        </button>
-                    )}
+                    <div className="flex gap-3">
+                        {step === 2 && (
+                            <button
+                                onClick={() => {
+                                    autoMatchPlayers(rawData)
+                                    setStep(3)
+                                }}
+                                disabled={!fieldMapping.player_name || !fieldMapping.date}
+                                className="bg-primary text-white px-8 py-3 rounded-2xl font-black shadow-lg disabled:opacity-50 flex items-center gap-2"
+                            >
+                                Siguiente <ArrowRight size={18} />
+                            </button>
+                        )}
+                        {step === 3 && (
+                            <button
+                                onClick={handleUpload}
+                                disabled={loading || Object.keys(playersMap).length === 0}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-2xl font-black shadow-lg disabled:opacity-50 flex items-center gap-2"
+                            >
+                                {loading ? <Activity className="animate-spin" /> : <Save size={18} />}
+                                {t('nutrition.body_composition_mod.import_modal.confirm_btn' as any)}
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div >
         </div >

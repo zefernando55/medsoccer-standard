@@ -48,16 +48,11 @@ export default function InjuryChart({ data }: InjuryChartProps) {
             <div className="flex-1 min-h-0 relative">
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                        <defs>
-                            {data.map((entry, index) => (
-                                <linearGradient key={`gradient-${index}`} id={`gradient-${index}`} x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor={entry.color} stopOpacity={1} />
-                                    <stop offset="100%" stopColor={entry.color} stopOpacity={0.6} />
-                                </linearGradient>
-                            ))}
-                        </defs>
                         <Pie
-                            data={data}
+                            data={data.map(d => ({
+                                ...d,
+                                fill: d.color // Recharts usa esto por defecto si no hay Cell
+                            }))}
                             cx="50%"
                             cy="50%"
                             innerRadius="70%"
@@ -65,16 +60,17 @@ export default function InjuryChart({ data }: InjuryChartProps) {
                             paddingAngle={6}
                             cornerRadius={12}
                             dataKey="value"
+                            nameKey="name"
                             animationBegin={0}
                             animationDuration={1500}
                             stroke="none"
-                            className="outline-none"
                         >
                             {data.map((entry, index) => (
-                                <Cell
-                                    key={`cell-${index}`}
-                                    fill={`url(#gradient-${index})`}
-                                    className="hover:opacity-80 transition-all duration-300 outline-none"
+                                <Cell 
+                                    key={`cell-${index}`} 
+                                    fill={entry.color} 
+                                    fillOpacity={1}
+                                    stroke="none"
                                 />
                             ))}
                         </Pie>

@@ -424,8 +424,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
     const statusData = [
         { name: 'Disponibles', value: stats.disponibles, color: '#10B981' },
-        { name: 'Dudas', value: stats.enTratamiento, color: '#F59E0B' },
-        { name: 'Lesionados', value: stats.lesionados, color: '#EF4444' }
+        { name: 'Readaptación', value: stats.enTratamiento, color: '#F59E0B' },
+        { name: 'Rehabilitación', value: stats.lesionados, color: '#EF4444' }
     ].filter(d => d.value > 0)
 
     return (

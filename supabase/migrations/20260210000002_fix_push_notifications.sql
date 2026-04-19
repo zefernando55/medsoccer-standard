@@ -1,4 +1,20 @@
--- =====================================================
+[@sentry/nextjs - After Production Compile] Warning: No auth token provided. Will not upload source maps. Please set the `authToken` option. You can find information on how to generate a Sentry auth token here: https://docs.sentry.io/api/auth/
+✓ Completed runAfterProductionCompile in 548ms
+  Running TypeScript ...
+Failed to type check.
+
+./components/ImportBodyCompositionModal.tsx:386:88
+Type error: Argument of type '"common.select"' is not assignable to parameter of type '"security" | "nutrition" | "notifications" | "admin" | "vald" | "players" | "common" | "nav" | "medical" | "alerts" | "charts" | "light_mode" | "dark_mode" | "dashboard" | "load" | ... 2575 more ... | "plans.per_month"'.
+
+  384 | ...                    onChange={e => setPlayersMap({ ...playersMap, [nameKey]: e.target....
+  385 | ...                >
+> 386 | ...                    <option value="">-- {t('common.select')} --</option>
+      |                                               ^
+  387 | ...                    {dbPlayers.map(p => (
+  388 | ...                        <option key={p.id} value={p.id}>{p.name}</option>
+  389 | ...                    ))}
+Next.js build worker exited with code: 1 and signal: null
+Error: Process completed with exit code 1.-- =====================================================
 -- FIX PUSH NOTIFICATIONS
 -- =====================================================
 
