@@ -22,6 +22,7 @@ export default function LoginPage() {
     const [rememberDevice, setRememberDevice] = useState(false)
     const [showBiometric, setShowBiometric] = useState(false)
     const [hasPasskeys, setHasPasskeys] = useState(false)
+    const [hasTOTP, setHasTOTP] = useState(true)
     const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
 
     const router = useRouter()
@@ -104,7 +105,8 @@ export default function LoginPage() {
                 const factors = (factorsRes.data as any)?.all || []
                 const hasNativeWebAuthn = factors.some((f: any) => f.factor_type === 'webauthn' && f.status === 'verified')
                 const hasCustomWebAuthn = !!(webAuthnRes.data && (webAuthnRes.data as any).length > 0)
-                const hasAnyMFA = factors.some((f: any) => f.status === 'verified') || !!custom2FARes.data?.enabled || hasCustomWebAuthn
+                const userHasTOTP = factors.some((f: any) => f.factor_type === 'totp' && f.status === 'verified') || !!custom2FARes.data?.enabled
+                const hasAnyMFA = userHasTOTP || hasNativeWebAuthn || hasCustomWebAuthn
                 const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
                 
                 // SECURITY FALLBACK: If profile query failed (profile is null), we assume it's a sensitive role 
@@ -125,6 +127,13 @@ export default function LoginPage() {
                         console.log('🛡️ Login: 2FA activo detectado. Cambiando a paso de verificación.')
                         setStep('2fa')
                         setHasPasskeys(hasNativeWebAuthn || hasCustomWebAuthn)
+                        setHasTOTP(userHasTOTP)
+                        if (!userHasTOTP && (hasNativeWebAuthn || hasCustomWebAuthn)) {
+                            // Automatically trigger passkey if they don't have TOTP
+                            setTimeout(() => {
+                                document.getElementById('btn-passkey')?.click()
+                            }, 500)
+                        }
                     }
                     setLoading(false)
                     return
@@ -252,18 +261,24 @@ export default function LoginPage() {
                             <form onSubmit={handle2FAVerify} className="w-full space-y-6">
                                 {error && <div className="bg-red-500/10 border border-red-500/20 text-red-200 px-4 py-3 rounded-xl text-sm">{error}</div>}
 
-                                <div className="relative group max-w-[240px] mx-auto">
-                                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300"><KeyRound className="w-5 h-5" /></div>
-                                    <input type="text" value={twoFACode} onChange={(e) => setTwoFACode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white text-center text-2xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono" placeholder="000000" maxLength={6} required autoFocus />
-                                </div>
-
-                                <button type="submit" disabled={loading || twoFACode.length !== 6} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verificar e Entrar'}</button>
-
-                                {hasPasskeys && (
-                                    <button type="button" onClick={handlePasskeyVerify} disabled={isVerifyingPasskey} className="w-full bg-white/5 hover:bg-white/10 text-white py-3 rounded-2xl flex items-center justify-center gap-2 text-sm border border-white/10">{isVerifyingPasskey ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fingerprint className="w-4 h-4" />} Usar Biometría</button>
+                                {hasTOTP && (
+                                    <>
+                                        <div className="relative group max-w-[240px] mx-auto">
+                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300"><KeyRound className="w-5 h-5" /></div>
+                                            <input type="text" value={twoFACode} onChange={(e) => setTwoFACode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white text-center text-2xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono" placeholder="000000" maxLength={6} required autoFocus />
+                                        </div>
+                                        <button type="submit" disabled={loading || twoFACode.length !== 6} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verificar e Entrar'}</button>
+                                    </>
                                 )}
 
-                                <button type="button" onClick={() => setStep('credentials')} className="text-blue-200/40 text-xs hover:text-white mt-4">Volver al inicio</button>
+                                {hasPasskeys && (
+                                    <button id="btn-passkey" type="button" onClick={handlePasskeyVerify} disabled={isVerifyingPasskey} className={`w-full ${hasTOTP ? 'bg-white/5 hover:bg-white/10 text-white py-3 text-sm border border-white/10' : 'bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 shadow-lg'} rounded-2xl flex items-center justify-center gap-2 transition-all`}>
+                                        {isVerifyingPasskey ? <Loader2 className={`animate-spin ${hasTOTP ? 'w-4 h-4' : 'w-5 h-5'}`} /> : <Fingerprint className={hasTOTP ? 'w-4 h-4' : 'w-5 h-5'} />} 
+                                        {isVerifyingPasskey ? 'Verificando...' : 'Usar Biometría / Passkey'}
+                                    </button>
+                                )}
+
+                                <button type="button" onClick={() => setStep('credentials')} className="text-blue-200/40 text-xs hover:text-white mt-4 block mx-auto">Volver al inicio</button>
                             </form>
                         </div>
                     )}

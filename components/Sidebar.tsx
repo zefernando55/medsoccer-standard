@@ -245,8 +245,8 @@ export default function Sidebar({ onItemClick, onTeamChange }: SidebarProps) {
                             // Superadmin bypass
                             if (isSuperAdmin || userEmail === 'zefernando55@gmail.com' || userEmail === 'zefernando55@icloud.com') return true
 
-                            // Security & Settings: Only Admin/Owner
-                            if (item.href === '/settings' || item.href === '/security') {
+                            // Settings: Only Admin/Owner
+                            if (item.href === '/settings') {
                                 return userRole === 'owner' || userRole === 'admin'
                             }
 

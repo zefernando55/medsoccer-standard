@@ -19,7 +19,7 @@ export async function POST(request: Request) {
             secret: secret,
             encoding: 'base32',
             token: code,
-            window: 2 // Allow 2 time steps before/after for clock drift
+            window: 10 // Increased to 10 to prevent clock drift issues during first-time setup
         })
 
         if (!verified) {

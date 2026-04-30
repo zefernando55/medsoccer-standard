@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, Filter, X, Activity, Calendar, FileText, TrendingUp, PieChart as PieChartIcon, Search, User } from 'lucide-react'
+import { Plus, Filter, X, Activity, Calendar, FileText, TrendingUp, PieChart as PieChartIcon, Search, User, Copy } from 'lucide-react'
 import Image from 'next/image'
 import TreatmentForm from './TreatmentForm'
 import TreatmentCalendar from './TreatmentCalendar'
@@ -139,6 +139,15 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, sessi
 
     const handleEdit = (treatment: any) => {
         setEditingTreatment(treatment)
+        setInitialDate(undefined)
+        setIsModalOpen(true)
+    }
+
+    const handleDuplicate = (e: React.MouseEvent, treatment: any) => {
+        e.stopPropagation()
+        const duplicatedTreatment = { ...treatment }
+        delete duplicatedTreatment.id // Remove id to treat it as a new record
+        setEditingTreatment(duplicatedTreatment)
         setInitialDate(undefined)
         setIsModalOpen(true)
     }
@@ -539,6 +548,7 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, sessi
                                     <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.zone')}</th>
                                     <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.date')}</th>
                                     <th className="py-5 px-8 text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 italic">{t('treatments.table.intensity')}</th>
+                                    <th className="py-5 px-4 text-right"></th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/50">
@@ -581,10 +591,19 @@ export default function TreatmentsPageClient({ treatments, activeInjuries, sessi
                                         <td className="py-5 px-8">
                                             <IntensityBadge intensity={treatment.intensity} />
                                         </td>
+                                        <td className="py-5 px-4 text-right">
+                                            <button
+                                                onClick={(e) => handleDuplicate(e, treatment)}
+                                                className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-xl transition-all opacity-0 group-hover:opacity-100"
+                                                title={t('common.duplicate' as any) || "Duplicar"}
+                                            >
+                                                <Copy className="w-4 h-4" />
+                                            </button>
+                                        </td>
                                     </tr>
                                 )) : (
                                     <tr>
-                                        <td colSpan={5} className="py-24 text-center">
+                                        <td colSpan={6} className="py-24 text-center">
                                             <Activity className="w-16 h-16 mx-auto mb-4 text-muted-foreground/10" />
                                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-40 italic">{t('treatments.list.empty')}</p>
                                         </td>

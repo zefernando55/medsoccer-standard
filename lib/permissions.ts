@@ -115,7 +115,7 @@ export const PERMISSIONS: PermissionMatrix = {
 
     fisio: {
         players: ['read'],
-        injuries: ['read'],
+        injuries: ['read', 'update'],
         treatments: ['create', 'read', 'update', 'delete'],
         sessions_readaptation: ['create', 'read', 'update'],
         sessions_prevention: ['read'],

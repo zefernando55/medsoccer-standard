@@ -15,6 +15,7 @@ export default function Verify2FAPage() {
     const [loading, setLoading] = useState(false)
     const [pageStatus, setPageStatus] = useState<'checking' | 'ready' | 'setup_required'>('checking')
     const [hasPasskeys, setHasPasskeys] = useState(false)
+    const [hasTOTP, setHasTOTP] = useState(true)
     const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
 
     const router = useRouter()
@@ -70,7 +71,8 @@ export default function Verify2FAPage() {
                 const factors = factorsRes.data?.all || []
                 const hasNativeWebAuthn = factors.some(f => f.factor_type === 'webauthn' && f.status === 'verified')
                 const hasCustomWebAuthn = !!(webAuthnRes.data && webAuthnRes.data.length > 0)
-                const hasAnyMFA = factors.some(f => f.status === 'verified') || !!twoFARes.data?.enabled || hasCustomWebAuthn
+                const userHasTOTP = factors.some(f => f.factor_type === 'totp' && f.status === 'verified') || !!twoFARes.data?.enabled
+                const hasAnyMFA = userHasTOTP || hasNativeWebAuthn || hasCustomWebAuthn
 
                 // Definimos roles sensibles (Staff)
                 const sensitiveRoles = ['superadmin', 'admin', 'owner', 'medico', 'fisio', 'readaptador', 'preparador', 'nutricionista', 'podologo']
@@ -90,8 +92,14 @@ export default function Verify2FAPage() {
                 } else {
                     console.log('🛡️ Verify2FA: Factores encontrados. Listo para verificación.')
                     setPageStatus('ready')
+                    setHasTOTP(userHasTOTP)
                     if (window.PublicKeyCredential && (hasNativeWebAuthn || hasCustomWebAuthn)) {
                         setHasPasskeys(true)
+                        if (!userHasTOTP) {
+                            setTimeout(() => {
+                                document.getElementById('btn-passkey-verify')?.click()
+                            }, 500)
+                        }
                     }
                 }
             } catch (err: any) {
@@ -254,26 +262,29 @@ export default function Verify2FAPage() {
                     {hasPasskeys && (
                         <div className="mb-6">
                             <button
+                                id="btn-passkey-verify"
                                 type="button"
                                 onClick={handlePasskeyVerify}
                                 disabled={isVerifyingPasskey || loading}
-                                className="w-full bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 text-blue-200 font-bold py-3 rounded-2xl transition-all flex items-center justify-center gap-2 group"
+                                className={`w-full ${hasTOTP ? 'bg-blue-500/20 hover:bg-blue-500/30 border-blue-500/30 text-blue-200' : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg'} font-bold py-3 rounded-2xl border transition-all flex items-center justify-center gap-2 group`}
                             >
                                 {isVerifyingPasskey ? (
                                     <Loader2 className="w-5 h-5 animate-spin" />
                                 ) : (
                                     <Fingerprint className="w-5 h-5 group-hover:scale-110 transition-transform" />
                                 )}
-                                Usar Biometría / Passkey
+                                {isVerifyingPasskey ? 'Verificando...' : 'Usar Biometría / Passkey'}
                             </button>
-                            <div className="relative my-6">
-                                <div className="absolute inset-0 flex items-center">
-                                    <div className="w-full border-t border-white/10"></div>
+                            {hasTOTP && (
+                                <div className="relative my-6">
+                                    <div className="absolute inset-0 flex items-center">
+                                        <div className="w-full border-t border-white/10"></div>
+                                    </div>
+                                    <div className="relative flex justify-center text-xs">
+                                        <span className="px-2 bg-slate-900/50 text-blue-200/40 rounded-full backdrop-blur-sm">O usa tu código</span>
+                                    </div>
                                 </div>
-                                <div className="relative flex justify-center text-xs">
-                                    <span className="px-2 bg-slate-900/50 text-blue-200/40 rounded-full backdrop-blur-sm">O usa tu código</span>
-                                </div>
-                            </div>
+                            )}
                         </div>
                     )}
 
@@ -284,41 +295,45 @@ export default function Verify2FAPage() {
                             </div>
                         )}
 
-                        <div className="space-y-3">
-                            <label htmlFor="code" className="block text-sm font-bold text-blue-100/80 text-center">
-                                Código de Verificación
-                            </label>
-                            <div className="relative group max-w-[200px] mx-auto">
-                                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300">
-                                    <KeyRound className="w-5 h-5" />
+                        {hasTOTP && (
+                            <>
+                                <div className="space-y-3">
+                                    <label htmlFor="code" className="block text-sm font-bold text-blue-100/80 text-center">
+                                        Código de Verificación
+                                    </label>
+                                    <div className="relative group max-w-[200px] mx-auto">
+                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-300">
+                                            <KeyRound className="w-5 h-5" />
+                                        </div>
+                                        <input
+                                            id="code"
+                                            type="text"
+                                            value={code}
+                                            onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-white text-center text-xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono font-bold"
+                                            placeholder="000000"
+                                            autoComplete="one-time-code"
+                                            inputMode="numeric"
+                                            maxLength={6}
+                                            autoFocus={!hasPasskeys}
+                                            required
+                                        />
+                                    </div>
                                 </div>
-                                <input
-                                    id="code"
-                                    type="text"
-                                    value={code}
-                                    onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-white text-center text-xl tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono font-bold"
-                                    placeholder="000000"
-                                    autoComplete="one-time-code"
-                                    inputMode="numeric"
-                                    maxLength={6}
-                                    autoFocus={!hasPasskeys}
-                                    required
-                                />
-                            </div>
-                        </div>
 
-                        <button
-                            type="submit"
-                            disabled={loading || code.length !== 6}
-                            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 mt-4"
-                        >
-                            {loading ? (
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                            ) : (
-                                'Verificar acceso'
-                            )}
-                        </button>
+                                <button
+                                    type="submit"
+                                    disabled={loading || code.length !== 6}
+                                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 mt-4"
+                                >
+                                    {loading ? (
+                                        <Loader2 className="w-5 h-5 animate-spin" />
+                                    ) : (
+                                        'Verificar acceso'
+                                    )}
+                                </button>
+                            </>
+                        )}
                     </form>
 
                     <div className="mt-6 text-center">
