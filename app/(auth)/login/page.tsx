@@ -24,6 +24,7 @@ export default function LoginPage() {
     const [hasPasskeys, setHasPasskeys] = useState(false)
     const [hasTOTP, setHasTOTP] = useState(true)
     const [isVerifyingPasskey, setIsVerifyingPasskey] = useState(false)
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
     const router = useRouter()
     const supabase = createClient()
@@ -86,6 +87,8 @@ export default function LoginPage() {
             })
 
             if (loginError) throw loginError
+
+            setCurrentUserId(user.id)
 
                 // 🛡️ COMPROBACIÓN DE SEGURIDAD (MFA / 2FA)
                 console.log('🛡️ Login: Comprobando requisitos de 2FA para el usuario...')
@@ -181,10 +184,10 @@ export default function LoginPage() {
                 // NOTE: The manual code remains here but we already use useWebAuthn 
                 // for the custom path. To avoid the SyntaxError, we should rely
                 // on the @simplewebauthn/browser library via useWebAuthn where possible.
-                const result = await customWebAuthnVerify()
+                const result = await customWebAuthnVerify(currentUserId || undefined)
                 if (!result || !result.success) throw new Error('Error en la autenticación biométrica.')
             } else if (hasCustomPasskeys) {
-                const result = await customWebAuthnVerify()
+                const result = await customWebAuthnVerify(currentUserId || undefined)
                 if (!result || !result.success) throw new Error('Error en la autenticación biométrica custom.')
             }
             await finalizeLogin()

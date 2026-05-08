@@ -114,7 +114,7 @@ export function useWebAuthn() {
         }
     }
 
-    const authenticate = async () => {
+    const authenticate = async (userId?: string) => {
         if (!isAvailable) {
             throw new Error('WebAuthn no está disponible en este navegador')
         }
@@ -128,7 +128,8 @@ export function useWebAuthn() {
             // Most browsers allow this fetch as long as it's fast (< 1-2s).
             const response = await fetch('/api/webauthn/authenticate/options', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userId ? { userId } : {})
             })
 
             if (!response.ok) {

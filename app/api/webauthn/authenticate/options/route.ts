@@ -11,19 +11,26 @@ export async function POST(request: NextRequest) {
 
         const supabase = createAdminClient()
 
-        // Get all credentials (we'll let the browser choose which one to use)
-        // Note: For privacy/performance, you might want to filter by email if provided,
-        // or rely on discoverable credentials (empty allowCredentials).
-        const { data: credentials, error } = await supabase
-            .from('webauthn_credentials')
-            .select('credential_id, user_id')
+        const bodyText = await request.text()
+        const body = bodyText ? JSON.parse(bodyText) : {}
+        const { userId } = body
 
-        if (error) {
-            console.error('❌ Error fetching credentials:', error)
-            throw error
+        let credentials: any[] = []
+
+        if (userId) {
+            const { data, error } = await supabase
+                .from('webauthn_credentials')
+                .select('credential_id, user_id')
+                .eq('user_id', userId)
+
+            if (error) {
+                console.error('❌ Error fetching credentials:', error)
+                throw error
+            }
+            credentials = data || []
         }
 
-        if (!credentials || credentials.length === 0) {
+        if (userId && credentials.length === 0) {
             console.log('⚠️ No WebAuthn credentials found')
             return NextResponse.json(
                 { error: 'No credentials found' },
@@ -44,12 +51,15 @@ export async function POST(request: NextRequest) {
             rpID,
             timeout: 60000,
             userVerification: 'preferred', // Restore 'preferred' for maximum compatibility with Autofill/Chrome
-            // Re-adding allowCredentials for compatibility with NON-resident keys.
-            // This fixes "The string did not match the expected pattern" errors on some devices.
-            allowCredentials: credentials.map(cred => ({
+        }
+
+        // Only pass allowCredentials if we specifically queried for a user.
+        // If no user is specified, we rely on discoverable credentials (resident keys).
+        if (userId && credentials.length > 0) {
+            opts.allowCredentials = credentials.map(cred => ({
                 id: cred.credential_id, // Already base64 string from DB
                 transports: ['internal', 'hybrid'] as AuthenticatorTransportFuture[],
-            })),
+            }))
         }
 
         const options = await generateAuthenticationOptions(opts)

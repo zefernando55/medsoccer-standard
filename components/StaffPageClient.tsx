@@ -1,12 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Search, Mail, Phone, MoreVertical, Trash2, Edit2, Shield, X, User, ArrowLeft } from 'lucide-react'
+import { Plus, Search, Mail, Phone, MoreVertical, Trash2, Edit2, Shield, X, User, ArrowLeft, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import StaffForm from '@/components/StaffForm'
 import { usePlan } from '@/hooks/usePlan'
 import PlanLimitModal from '@/components/PlanLimitModal'
+import { deleteOrgUser } from '@/app/actions/admin'
+import { useOrganizationId } from '@/hooks/useOrganizationId'
 
 interface StaffPageClientProps {
     staffList: any[]
@@ -18,9 +20,11 @@ export default function StaffPageClient({ staffList, onRefresh }: StaffPageClien
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [editingStaff, setEditingStaff] = useState<any>(null)
     const [showLimitModal, setShowLimitModal] = useState(false)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
     const router = useRouter()
     const supabase = createClient()
     const { plan, limits, isAtLimit } = usePlan()
+    const { organizationId } = useOrganizationId()
 
     const filteredStaff = staffList.filter(s =>
         `${s.first_name || ''} ${s.last_name || ''}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -41,16 +45,29 @@ export default function StaffPageClient({ staffList, onRefresh }: StaffPageClien
         setIsModalOpen(true)
     }
 
-    const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de que quieres eliminar a este miembro del staff?')) return
+    const handleDelete = async (staff: any) => {
+        if (!confirm(`¿Eliminar a ${staff.first_name} ${staff.last_name || ''}? Esta acción borrará su cuenta de acceso definitivamente.`)) return
+        if (!organizationId) { alert('No se pudo obtener la organización'); return }
 
+        setDeletingId(staff.id)
         try {
-            const { error } = await supabase.from('staff').delete().eq('id', id)
-            if (error) throw error
+            // Use user_id (link to auth.users) if available, else fall back to id
+            const userId = staff.user_id
+            if (userId) {
+                // Full delete: staff row, profile, org membership and auth user
+                const result = await deleteOrgUser(userId, organizationId)
+                if (!result.success) throw new Error(result.message)
+            } else {
+                // Fallback: only delete from staff table (no auth user linked)
+                const { error } = await supabase.from('staff').delete().eq('id', staff.id)
+                if (error) throw error
+            }
             if (onRefresh) onRefresh()
             router.refresh()
         } catch (error: any) {
             alert('Error al eliminar: ' + error.message)
+        } finally {
+            setDeletingId(null)
         }
     }
 
@@ -92,8 +109,12 @@ export default function StaffPageClient({ staffList, onRefresh }: StaffPageClien
                             <button onClick={() => handleEdit(staff)} className="p-2 bg-gray-100 hover:bg-primary/5 hover:text-primary rounded-full transition-colors">
                                 <Edit2 className="w-4 h-4" />
                             </button>
-                            <button onClick={() => handleDelete(staff.id)} className="p-2 bg-gray-100 hover:bg-red-50 hover:text-red-600 rounded-full transition-colors">
-                                <Trash2 className="w-4 h-4" />
+                            <button
+                                onClick={() => handleDelete(staff)}
+                                disabled={deletingId === staff.id}
+                                className="p-2 bg-gray-100 hover:bg-red-50 hover:text-red-600 rounded-full transition-colors disabled:opacity-50"
+                            >
+                                {deletingId === staff.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                             </button>
                         </div>
 

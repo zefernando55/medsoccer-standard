@@ -90,6 +90,45 @@ export async function POST(request: NextRequest) {
 
         if (authError) {
             console.error('Error creating auth user:', authError)
+
+            // Special case: user already exists in Auth (e.g., deleted from app but not from auth.users)
+            // In this case, reuse the existing auth user and just re-create the profile/staff records.
+            if (authError.message?.toLowerCase().includes('already registered') || authError.message?.toLowerCase().includes('already been registered')) {
+                const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers()
+                if (!listError) {
+                    const existingAuthUser = existingUsers.users.find((u: any) => u.email?.toLowerCase() === email.toLowerCase())
+                    if (existingAuthUser) {
+                        // Update the password for the re-created user
+                        await supabaseAdmin.auth.admin.updateUserById(existingAuthUser.id, { password })
+                        // Continue with existing userId - fall through to profile/staff creation below
+                        const userId = existingAuthUser.id
+
+                        const profileRole = userType === 'staff' ? role : 'jugador'
+                        await supabaseAdmin.from('profiles').upsert({
+                            id: userId, email, full_name: `${firstName} ${lastName || ''}`.trim(),
+                            role: profileRole, current_organization_id: organizationId || null
+                        })
+
+                        if (userType === 'staff') {
+                            // Delete any stale staff row first, then re-insert
+                            await supabaseAdmin.from('staff').delete().or(`id.eq.${userId},user_id.eq.${userId}`)
+                            await supabaseAdmin.from('staff').insert({
+                                id: userId, first_name: firstName, last_name: lastName || '',
+                                email, role: role || 'fisio', organization_id: organizationId || null
+                            })
+                        }
+
+                        if (organizationId) {
+                            await supabaseAdmin.from('organization_members').upsert({
+                                organization_id: organizationId, user_id: userId, role: profileRole
+                            }, { onConflict: 'organization_id,user_id' })
+                        }
+
+                        return NextResponse.json({ success: true, userId, message: 'Usuario recuperado y creado correctamente', user: { id: userId, email, name: `${firstName} ${lastName || ''}`.trim(), role: profileRole } })
+                    }
+                }
+            }
+
             return NextResponse.json(
                 { error: authError.message },
                 { status: 400 }

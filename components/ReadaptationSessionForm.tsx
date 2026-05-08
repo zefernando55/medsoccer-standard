@@ -7,11 +7,14 @@ import {
     Plus, Trash2, Search, Check, User, Dumbbell, Tractor, ChevronDown, ChevronUp,
     Calendar, Clock, Target, Box, Activity, Eye, X, Bell, TrendingUp, Flame,
     Scale, Heart, Zap, Gauge, BarChart3, FileText, Printer, Weight, Users,
-    Link as LinkIcon, Image as ImageIcon, Copy, PenTool
+    Link as LinkIcon, Image as ImageIcon, Copy, PenTool, GripVertical
 } from 'lucide-react'
 import { useTeamSelection } from '@/hooks/useTeamSelection'
 import TacticalBoardModal from '@/components/tactical-board/TacticalBoardModal'
 import Image from 'next/image'
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import SessionReport from './SessionReport'
 import { EXERCISE_TYPES, FACILITIES, MATERIALS } from '@/lib/constants'
 import ExerciseImage from './ExerciseImage'
@@ -87,10 +90,94 @@ export default function ReadaptationSessionForm({
     const { organization, loading: orgLoading } = useCurrentOrganization()
     const router = useRouter()
     const supabase = createClient()
-    const { t } = useI18n()
+    const { t, language } = useI18n()
     const { phases, exerciseTypes, loading: methodologyLoading, getTranslatedName } = useMethodology(methodologyData)
     const { organizationId } = useOrganizationId()
     const { selectedTeamId } = useTeamSelection()
+
+    const existingTags = useMemo(() => {
+        const s = new Set<string>()
+        localLibrary.forEach((ex: any) => {
+            if (Array.isArray(ex.tags)) {
+                ex.tags.forEach((t: string) => s.add(t))
+            }
+        })
+        return Array.from(s).sort()
+    }, [localLibrary])
+
+    const sensors = useSensors(
+        useSensor(PointerSensor),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        })
+    );
+
+    const [customFacilities, setCustomFacilities] = useState<string[]>([])
+    const [customMaterials, setCustomMaterials] = useState<string[]>([])
+    const [newFacInput, setNewFacInput] = useState('')
+    const [newMatInput, setNewMatInput] = useState('')
+
+    useEffect(() => {
+        if (organization?.settings) {
+            if (organization.settings.custom_facilities) setCustomFacilities(organization.settings.custom_facilities)
+            if (organization.settings.custom_materials) setCustomMaterials(organization.settings.custom_materials)
+        }
+    }, [organization])
+
+    const availableFacilities = useMemo(() => Array.from(new Set([...FACILITIES, ...customFacilities])), [customFacilities])
+    const availableMaterials = useMemo(() => Array.from(new Set([...MATERIALS, ...customMaterials])), [customMaterials])
+
+    const handleAddCustomFacility = async () => {
+        const val = newFacInput.trim()
+        if (val && !availableFacilities.includes(val)) {
+            const updated = [...customFacilities, val]
+            setCustomFacilities(updated)
+            setFormData(prev => ({ ...prev, facility: [...prev.facility, val] }))
+            if (organizationId) {
+                await supabase.from('organizations').update({
+                    settings: { ...organization?.settings, custom_facilities: updated }
+                }).eq('id', organizationId)
+            }
+        }
+        setNewFacInput('')
+    }
+
+    const handleAddCustomMaterial = async () => {
+        const val = newMatInput.trim()
+        if (val && !availableMaterials.includes(val)) {
+            const updated = [...customMaterials, val]
+            setCustomMaterials(updated)
+            setFormData(prev => ({ ...prev, material: [...prev.material, val] }))
+            if (organizationId) {
+                await supabase.from('organizations').update({
+                    settings: { ...organization?.settings, custom_materials: updated }
+                }).eq('id', organizationId)
+            }
+        }
+        setNewMatInput('')
+    }
+
+    const handleDragEndGym = (event: any) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            setGymExercises((items) => {
+                const oldIndex = items.findIndex(i => i.id === active.id);
+                const newIndex = items.findIndex(i => i.id === over.id);
+                return arrayMove(items, oldIndex, newIndex);
+            });
+        }
+    };
+
+    const handleDragEndField = (event: any) => {
+        const { active, over } = event;
+        if (over && active.id !== over.id) {
+            setFieldExercises((items) => {
+                const oldIndex = items.findIndex(i => i.id === active.id);
+                const newIndex = items.findIndex(i => i.id === over.id);
+                return arrayMove(items, oldIndex, newIndex);
+            });
+        }
+    };
 
     const parsedExercises = useMemo(() => {
         if (!initialData?.exercises) return [];
@@ -708,7 +795,7 @@ export default function ReadaptationSessionForm({
                                                     ))}
                                                 </select>
                                                 <p className="text-white/70 text-sm">
-                                                    {selectedInjury ? new Date(selectedInjury.injury_date).toLocaleDateString(t('common.locale_date') || 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : t('session_form.associate_injury')}
+                                                    {selectedInjury ? new Date(selectedInjury.injury_date).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' }) : t('session_form.associate_injury')}
                                                 </p>
                                             </div>
                                         ) : (
@@ -842,8 +929,18 @@ export default function ReadaptationSessionForm({
                                                 </button>
 
                                                 {showFacList ? (
-                                                    <div className="max-h-32 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
-                                                        {FACILITIES.map(fac => (
+                                                    <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                                        <div className="p-1 mb-1 border-b border-border">
+                                                            <input
+                                                                type="text"
+                                                                value={newFacInput}
+                                                                onChange={e => setNewFacInput(e.target.value)}
+                                                                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomFacility(); } }}
+                                                                placeholder="Añadir nueva..."
+                                                                className="w-full text-[10px] bg-transparent border-none focus:ring-0 px-1 py-0.5 outline-none"
+                                                            />
+                                                        </div>
+                                                        {availableFacilities.map(fac => (
                                                             <label key={fac} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-primary/5 rounded-lg transition-colors">
                                                                 <input type="checkbox" className="hidden" checked={formData.facility.includes(fac)} onChange={() => toggleFacility(fac)} />
                                                                 <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.facility.includes(fac) ? 'bg-primary border-primary text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
@@ -874,8 +971,18 @@ export default function ReadaptationSessionForm({
                                                 </button>
 
                                                 {showMatList ? (
-                                                    <div className="max-h-40 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
-                                                        {MATERIALS.map(mat => (
+                                                    <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 p-1 bg-white/50 dark:bg-zinc-800/50 rounded-xl border border-black/5 dark:border-white/5">
+                                                        <div className="p-1 mb-1 border-b border-border">
+                                                            <input
+                                                                type="text"
+                                                                value={newMatInput}
+                                                                onChange={e => setNewMatInput(e.target.value)}
+                                                                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomMaterial(); } }}
+                                                                placeholder="Añadir nuevo..."
+                                                                className="w-full text-[10px] bg-transparent border-none focus:ring-0 px-1 py-0.5 outline-none"
+                                                            />
+                                                        </div>
+                                                        {availableMaterials.map(mat => (
                                                             <label key={mat} className="flex items-center gap-2 cursor-pointer p-1 hover:bg-orange-500/5 rounded-lg transition-colors">
                                                                 <input type="checkbox" className="hidden" checked={formData.material.includes(mat)} onChange={() => toggleMaterial(mat)} />
                                                                 <div className={`w-3 h-3 rounded flex items-center justify-center transition-colors border ${formData.material.includes(mat) ? 'bg-orange-500 border-orange-500 text-white' : 'border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800'}`}>
@@ -1017,19 +1124,23 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="p-3 space-y-2">
                                                 <ExerciseHeader />
-                                                {gymExercises.map((ex, idx) => (
-                                                    <ExerciseRow
-                                                        key={ex.id}
-                                                        ex={ex}
-                                                        onUpdate={(field: keyof Exercise, val: any) => updateExercise('gym', idx, field, val)}
-                                                        onRemove={() => removeExercise('gym', idx)}
-                                                        library={localLibrary}
-                                                        onAddNew={() => setIsNewExerciseModalOpen(true)}
-                                                        type="gym"
-                                                        exerciseTypes={exerciseTypes}
-                                                        getTranslatedName={getTranslatedName}
-                                                    />
-                                                ))}
+                                                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndGym}>
+                                                    <SortableContext items={gymExercises.map(e => e.id)} strategy={verticalListSortingStrategy}>
+                                                        {gymExercises.map((ex, idx) => (
+                                                            <SortableExerciseRow
+                                                                key={ex.id}
+                                                                ex={ex}
+                                                                onUpdate={(field: keyof Exercise, val: any) => updateExercise('gym', idx, field, val)}
+                                                                onRemove={() => removeExercise('gym', idx)}
+                                                                library={localLibrary}
+                                                                onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                                type="gym"
+                                                                exerciseTypes={exerciseTypes}
+                                                                getTranslatedName={getTranslatedName}
+                                                            />
+                                                        ))}
+                                                    </SortableContext>
+                                                </DndContext>
                                             </div>
                                         </div>
                                     )}
@@ -1042,19 +1153,23 @@ export default function ReadaptationSessionForm({
                                             </div>
                                             <div className="p-3 space-y-2">
                                                 <ExerciseHeader />
-                                                {fieldExercises.map((ex, idx) => (
-                                                    <ExerciseRow
-                                                        key={ex.id}
-                                                        ex={ex}
-                                                        onUpdate={(field: keyof Exercise, val: any) => updateExercise('field', idx, field, val)}
-                                                        onRemove={() => removeExercise('field', idx)}
-                                                        library={localLibrary}
-                                                        onAddNew={() => setIsNewExerciseModalOpen(true)}
-                                                        type="field"
-                                                        exerciseTypes={exerciseTypes}
-                                                        getTranslatedName={getTranslatedName}
-                                                    />
-                                                ))}
+                                                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndField}>
+                                                    <SortableContext items={fieldExercises.map(e => e.id)} strategy={verticalListSortingStrategy}>
+                                                        {fieldExercises.map((ex, idx) => (
+                                                            <SortableExerciseRow
+                                                                key={ex.id}
+                                                                ex={ex}
+                                                                onUpdate={(field: keyof Exercise, val: any) => updateExercise('field', idx, field, val)}
+                                                                onRemove={() => removeExercise('field', idx)}
+                                                                library={localLibrary}
+                                                                onAddNew={() => setIsNewExerciseModalOpen(true)}
+                                                                type="field"
+                                                                exerciseTypes={exerciseTypes}
+                                                                getTranslatedName={getTranslatedName}
+                                                            />
+                                                        ))}
+                                                    </SortableContext>
+                                                </DndContext>
                                             </div>
                                         </div>
                                     )}
@@ -1337,6 +1452,7 @@ export default function ReadaptationSessionForm({
                 exerciseTypes={exerciseTypes}
                 getTranslatedName={getTranslatedName}
                 organizationId={organizationId}
+                existingTags={existingTags}
             />
         </>
     );
@@ -1354,6 +1470,9 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
     const [photoUrl, setPhotoUrl] = useState('')
     const [material, setMaterial] = useState('')
     const [description, setDescription] = useState('')
+    const [tags, setTags] = useState<string[]>([])
+    const [tagInput, setTagInput] = useState('')
+    const [showTagSuggestions, setShowTagSuggestions] = useState(false)
 
     // Tactical board
     const [tacticalBoardData, setTacticalBoardData] = useState<any>(null)
@@ -1384,7 +1503,8 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                 material: material,
                 media_url: mediaUrl || photoUrl || null,
                 tactical_board_data: tacticalBoardData,
-                organization_id: organizationId
+                organization_id: organizationId,
+                tags
             }
 
             const { data, error } = await supabase.from('exercises').insert(payload).select().single()
@@ -1398,6 +1518,8 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
             setPhotoUrl('')
             setMaterial('')
             setDescription('')
+            setTags([])
+            setTagInput('')
             setTacticalBoardData(null)
         } catch (e: any) {
             alert(e.message)
@@ -1420,6 +1542,55 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
                         <div className="col-span-2">
                             <label className="label text-xs font-bold mb-1.5 block">Nombre Ejercicio <span className="text-red-500">*</span></label>
                             <input autoFocus value={name} onChange={e => setName(e.target.value)} className="input w-full bg-slate-50 dark:bg-zinc-800 border-border" placeholder="Ej: Sentadilla Búlgara" />
+                        </div>
+                        
+                        <div className="col-span-2 relative">
+                            <label className="label text-xs font-bold mb-1.5 block">Etiquetas (Opcional, Enter para añadir)</label>
+                            <div className="min-h-10 w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2 flex flex-wrap gap-2 items-center focus-within:ring-2 focus-within:ring-primary/20">
+                                {tags.map(tag => (
+                                    <span key={tag} className="bg-primary/10 text-primary px-2 py-1 rounded-md text-xs font-bold flex items-center gap-1">
+                                        {tag}
+                                        <button type="button" onClick={() => setTags(tags.filter(t => t !== tag))} className="hover:text-red-500 transition-colors"><X className="w-3 h-3" /></button>
+                                    </span>
+                                ))}
+                                <input
+                                    type="text"
+                                    value={tagInput}
+                                    onChange={e => { setTagInput(e.target.value); setShowTagSuggestions(true); }}
+                                    onKeyDown={e => {
+                                        if (e.key === 'Enter' || e.key === ',') {
+                                            e.preventDefault()
+                                            const newTag = tagInput.trim().toLowerCase()
+                                            if (newTag && !tags.includes(newTag)) {
+                                                setTags([...tags, newTag])
+                                            }
+                                            setTagInput('')
+                                        }
+                                    }}
+                                    onFocus={() => setShowTagSuggestions(true)}
+                                    onBlur={() => setTimeout(() => setShowTagSuggestions(false), 200)}
+                                    className="flex-1 bg-transparent outline-none text-sm min-w-[120px]"
+                                    placeholder="Ej. isquios, fuerza..."
+                                />
+                            </div>
+                            {showTagSuggestions && existingTags.filter((t: string) => t.toLowerCase().includes(tagInput.toLowerCase()) && !tags.includes(t)).length > 0 && (
+                                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-lg max-h-40 overflow-y-auto custom-scrollbar">
+                                    {existingTags.filter((t: string) => t.toLowerCase().includes(tagInput.toLowerCase()) && !tags.includes(t)).map((tag: string) => (
+                                        <button
+                                            key={tag}
+                                            type="button"
+                                            onClick={() => {
+                                                setTags([...tags, tag])
+                                                setTagInput('')
+                                                setShowTagSuggestions(false)
+                                            }}
+                                            className="w-full text-left px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-zinc-700 transition-colors"
+                                        >
+                                            {tag}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         <div>
@@ -1543,18 +1714,51 @@ function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTran
 function ExerciseHeader() {
     const { t } = useI18n()
     return (
-        <div className="hidden lg:grid grid-cols-12 gap-2 px-2 pb-1 text-[10px] font-black uppercase text-slate-400 tracking-wider text-center">
-            <div className="col-span-1 text-left">{t('session_form.part_label')}</div>
-            <div className="col-span-2 text-left">{t('session_form.category_label')}</div>
-            <div className="col-span-3">{t('session_form.exercise_label')}</div>
-            <div className="col-span-1">{t('session_form.sets_label')}</div>
-            <div className="col-span-1">{t('session_form.reps_label')}</div>
-            <div className="col-span-1">{t('session_form.kg_label')}</div>
-            <div className="col-span-1">{t('session_form.duration_label')}</div>
-            <div className="col-span-1">{t('session_form.rest_label')}</div>
-            <div className="col-span-1" />
+        <div className="hidden lg:flex items-center gap-2 px-2 pb-1 text-[10px] font-black uppercase text-slate-400 tracking-wider text-center">
+            {/* Espacio para el grip */}
+            <div className="w-7"></div>
+            <div className="flex-1 grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-1 text-left">{t('session_form.part_label')}</div>
+                <div className="col-span-2 text-left">{t('session_form.category_label')}</div>
+                <div className="col-span-3">{t('session_form.exercise_label')}</div>
+                <div className="col-span-1">{t('session_form.sets_label')}</div>
+                <div className="col-span-1">{t('session_form.reps_label')}</div>
+                <div className="col-span-1">{t('session_form.kg_label')}</div>
+                <div className="col-span-1">{t('session_form.duration_label')}</div>
+                <div className="col-span-1">{t('session_form.rest_label')}</div>
+                <div className="col-span-1" />
+            </div>
         </div>
     )
+}
+
+function SortableExerciseRow(props: any) {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: props.ex.id });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+        ...(isDragging ? { zIndex: 10, position: 'relative' as const } : {})
+    };
+
+    return (
+        <div ref={setNodeRef} style={style} className="flex items-center gap-2 focus-within:z-50 focus-within:relative">
+            <div {...attributes} {...listeners} className="cursor-grab hover:text-primary transition-colors text-slate-400 flex items-center justify-center touch-none">
+                <GripVertical className="w-5 h-5" />
+            </div>
+            <div className="flex-1">
+                <ExerciseRow {...props} />
+            </div>
+        </div>
+    );
 }
 
 function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exerciseTypes = [], getTranslatedName = () => '' }: {
@@ -1644,14 +1848,18 @@ function ExerciseRow({ ex, onUpdate, onRemove, library, onAddNew, type, exercise
 function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl, mediaUrl, onSelect }: any) {
     const { t } = useI18n()
     const [isOpen, setIsOpen] = useState(false)
+    const [tagFilter, setTagFilter] = useState<string>('')
     const wrapperRef = useRef<HTMLDivElement>(null)
 
-    // Abrir automáticamente el menú al seleccionar una categoría para mostrar opciones filtradas
-    useEffect(() => {
-        if (category) {
-            setIsOpen(true)
-        }
-    }, [category])
+    const availableTags = useMemo(() => {
+        const s = new Set<string>()
+        library.forEach((e: any) => {
+            if (Array.isArray(e.tags)) {
+                e.tags.forEach((t: string) => s.add(t))
+            }
+        })
+        return Array.from(s).sort()
+    }, [library])
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -1698,7 +1906,9 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
         const subtypeMatches = !targetSubtype || exerciseSubtype === targetSubtype || (commonMappings[targetSubtype] || []).includes(exerciseSubtype)
 
         const matchesCategory = !targetType || (typeMatches && subtypeMatches)
-        return matchesText && matchesCategory
+        const matchesTags = tagFilter ? (Array.isArray(e.tags) && e.tags.includes(tagFilter)) : true
+        
+        return matchesText && matchesCategory && matchesTags
     }).slice(0, 100)
 
     return (
@@ -1732,8 +1942,29 @@ function ExerciseInput({ value, onChange, library, category, onAddNew, photoUrl,
             </div>
 
             {isOpen && (
-                <div className="absolute z-[100] w-full min-w-[200px] mt-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto left-0 top-full">
-                    <div className="p-1">
+                <div className="absolute z-[100] w-full min-w-[200px] mt-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl shadow-2xl max-h-72 overflow-hidden flex flex-col left-0 top-full">
+                    {availableTags.length > 0 && (
+                        <div className="p-2 border-b border-slate-100 dark:border-zinc-700 flex gap-2 overflow-x-auto custom-scrollbar shrink-0">
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setTagFilter(''); }}
+                                className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition-colors border ${!tagFilter ? 'bg-primary border-primary text-white' : 'bg-transparent border-slate-200 dark:border-zinc-700 text-muted-foreground hover:bg-slate-50 dark:hover:bg-zinc-800'}`}
+                            >
+                                Todas
+                            </button>
+                            {availableTags.map(tag => (
+                                <button
+                                    key={tag}
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setTagFilter(tag === tagFilter ? '' : tag); }}
+                                    className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition-colors border ${tagFilter === tag ? 'bg-primary border-primary text-white' : 'bg-transparent border-slate-200 dark:border-zinc-700 text-muted-foreground hover:bg-slate-50 dark:hover:bg-zinc-800'}`}
+                                >
+                                    {tag}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <div className="p-1 overflow-y-auto custom-scrollbar flex-1">
                         {filteredLib.length > 0 ? (
                             filteredLib.map((ex: any) => (
                                 <button

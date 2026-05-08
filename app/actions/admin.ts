@@ -336,6 +336,76 @@ export async function updateOrgMember(orgId: string, userId: string, data: { ema
 }
 
 /**
+ * Deletes a user from an organization by an org admin.
+ * Removes from staff, organization_members, profiles AND auth.users.
+ */
+export async function deleteOrgUser(userId: string, orgId: string) {
+    const supabase = await createClient()
+    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    if (!currentUser) return { success: false, message: 'No autenticado' }
+
+    // Check if caller is org admin / owner / superadmin
+    const { data: membership } = await supabase
+        .from('organization_members')
+        .select('role')
+        .eq('organization_id', orgId)
+        .eq('user_id', currentUser.id)
+        .single()
+
+    const { data: callerProfile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', currentUser.id)
+        .single()
+
+    const isSuperAdmin = callerProfile?.role === 'superadmin' || callerProfile?.role === 'admin' || currentUser.email === 'zefernando55@gmail.com'
+    const isOrgAdmin = membership?.role === 'owner' || membership?.role === 'admin'
+
+    if (!isSuperAdmin && !isOrgAdmin) {
+        return { success: false, message: 'No tienes permisos para eliminar usuarios' }
+    }
+
+    // Prevent deleting yourself
+    if (userId === currentUser.id) {
+        return { success: false, message: 'No puedes eliminarte a ti mismo' }
+    }
+
+    const adminClient = createAdminClient()
+    try {
+        // 1. Delete from staff table.
+        //    IMPORTANT: /api/users creates staff with id = auth_user_id (not a separate user_id col).
+        //    So we delete matching EITHER id OR user_id to cover both patterns.
+        await adminClient.from('staff')
+            .delete()
+            .eq('organization_id', orgId)
+            .or(`id.eq.${userId},user_id.eq.${userId}`)
+
+        // 2. Remove from organization_members
+        await adminClient.from('organization_members').delete().eq('user_id', userId).eq('organization_id', orgId)
+
+        // 3. Check if user belongs to other orgs - if not, delete profile and auth user
+        const { count } = await adminClient
+            .from('organization_members')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', userId)
+
+        if (count === 0 || count === null) {
+            // User has no other orgs, delete completely
+            await adminClient.from('profiles').delete().eq('id', userId)
+            const { error: authError } = await adminClient.auth.admin.deleteUser(userId)
+            if (authError) throw authError
+        }
+
+        revalidatePath('/settings')
+        revalidatePath('/settings/staff')
+        return { success: true, message: 'Usuario eliminado correctamente' }
+    } catch (error: any) {
+        console.error('Error deleting org user:', error)
+        return { success: false, message: error.message || 'Error al eliminar usuario' }
+    }
+}
+
+/**
  * Deletes a user completely from the platform (Auth and Profile).
  */
 export async function deleteUser(userId: string) {

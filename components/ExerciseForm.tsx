@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
-import { Link as LinkIcon, Image as ImageIcon } from 'lucide-react'
+import { Link as LinkIcon, Image as ImageIcon, X } from 'lucide-react'
 import ImageUploader from '@/components/shared/ImageUploader'
 import { useMethodology } from '@/hooks/useMethodology'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
@@ -15,9 +15,10 @@ interface ExerciseFormProps {
     onCancel: () => void
     readOnly?: boolean
     initialData?: any // Optional data for editing
+    existingTags?: string[]
 }
 
-export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnly = false }: ExerciseFormProps) {
+export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnly = false, existingTags = [] }: ExerciseFormProps) {
     const [loading, setLoading] = useState(false)
     const { exerciseTypes, getTranslatedName } = useMethodology()
     const [formData, setFormData] = useState({
@@ -27,8 +28,11 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
         media_url: '',
         material: '',
         description: '',
-        tactical_board_data: null as any
+        tactical_board_data: null as any,
+        tags: [] as string[]
     })
+    const [tagInput, setTagInput] = useState('')
+    const [showTagSuggestions, setShowTagSuggestions] = useState(false)
     const [showTactical, setShowTactical] = useState(false)
 
     const supabase = createClient()
@@ -44,7 +48,8 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                 media_url: initialData.media_url || '',
                 material: initialData.material || '',
                 description: initialData.description || '',
-                tactical_board_data: initialData.tactical_board_data || null
+                tactical_board_data: initialData.tactical_board_data || null,
+                tags: Array.isArray(initialData.tags) ? initialData.tags : []
             })
         } else if (exerciseTypes.length > 0 && !formData.type) {
             setFormData(prev => ({
@@ -98,6 +103,59 @@ export default function ExerciseForm({ onSuccess, onCancel, initialData, readOnl
                     required
                     disabled={readOnly}
                 />
+            </div>
+
+            <div className="relative">
+                <label className="label block">Etiquetas (Opcional, Enter para añadir)</label>
+                <div className={`min-h-[40px] w-full bg-background border border-border rounded-xl p-2 flex flex-wrap gap-2 items-center ${!readOnly ? 'focus-within:ring-2 focus-within:ring-primary/20' : ''} ${readOnly ? 'opacity-70 cursor-not-allowed' : ''}`}>
+                    {formData.tags.map(tag => (
+                        <span key={tag} className="bg-primary/10 text-primary px-2 py-1 rounded-md text-xs font-bold flex items-center gap-1">
+                            {tag}
+                            {!readOnly && (
+                                <button type="button" onClick={() => setFormData(prev => ({ ...prev, tags: prev.tags.filter(t => t !== tag) }))} className="hover:text-red-500 transition-colors"><X className="w-3 h-3" /></button>
+                            )}
+                        </span>
+                    ))}
+                    {!readOnly && (
+                        <input
+                            type="text"
+                            value={tagInput}
+                            onChange={e => { setTagInput(e.target.value); setShowTagSuggestions(true); }}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter' || e.key === ',') {
+                                    e.preventDefault()
+                                    const newTag = tagInput.trim().toLowerCase()
+                                    if (newTag && !formData.tags.includes(newTag)) {
+                                        setFormData(prev => ({ ...prev, tags: [...prev.tags, newTag] }))
+                                    }
+                                    setTagInput('')
+                                }
+                            }}
+                            onFocus={() => setShowTagSuggestions(true)}
+                            onBlur={() => setTimeout(() => setShowTagSuggestions(false), 200)}
+                            className="flex-1 bg-transparent outline-none text-sm min-w-[120px]"
+                            placeholder="Ej. isquios, fuerza..."
+                        />
+                    )}
+                </div>
+                {showTagSuggestions && !readOnly && existingTags.filter((t: string) => t.toLowerCase().includes(tagInput.toLowerCase()) && !formData.tags.includes(t)).length > 0 && (
+                    <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-xl shadow-lg max-h-40 overflow-y-auto custom-scrollbar">
+                        {existingTags.filter((t: string) => t.toLowerCase().includes(tagInput.toLowerCase()) && !formData.tags.includes(t)).map((tag: string) => (
+                            <button
+                                key={tag}
+                                type="button"
+                                onClick={() => {
+                                    setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))
+                                    setTagInput('')
+                                    setShowTagSuggestions(false)
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
+                            >
+                                {tag}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

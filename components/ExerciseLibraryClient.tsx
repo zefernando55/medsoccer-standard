@@ -25,6 +25,7 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
     const [search, setSearch] = useState('')
     const [typeFilter, setTypeFilter] = useState('')
     const [materialFilter, setMaterialFilter] = useState('')
+    const [tagFilter, setTagFilter] = useState('')
     const [visibleCount, setVisibleCount] = useState(24)
 
     const { can } = usePermissions()
@@ -41,7 +42,7 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
     // Reset visible count when filters change
     useEffect(() => {
         setVisibleCount(24)
-    }, [search, typeFilter, materialFilter])
+    }, [search, typeFilter, materialFilter, tagFilter])
 
     // Body scroll lock
     useEffect(() => {
@@ -97,7 +98,6 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
         return { total, pieData, barData, COLORS }
     }, [exercises, sessions, exerciseTypes, t])
 
-    // Extract unique materials for filter dropdown
     const availableMaterials = useMemo(() => {
         const mats = new Set<string>()
         exercises.forEach(ex => {
@@ -107,6 +107,16 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
             }
         })
         return Array.from(mats).sort()
+    }, [exercises])
+
+    const existingTags = useMemo(() => {
+        const s = new Set<string>()
+        exercises.forEach((ex: any) => {
+            if (Array.isArray(ex.tags)) {
+                ex.tags.forEach((t: string) => s.add(t))
+            }
+        })
+        return Array.from(s).sort()
     }, [exercises])
 
     const filteredExercises = exercises.filter(ex => {
@@ -143,8 +153,9 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
 
         const matchesType = !targetType || (typeMatches && subtypeMatches)
         const matchesMaterial = materialFilter ? (ex.material && ex.material.toLowerCase().includes(materialFilter)) : true
+        const matchesTag = tagFilter ? (Array.isArray(ex.tags) && ex.tags.includes(tagFilter)) : true
 
-        return matchesSearch && matchesType && matchesMaterial
+        return matchesSearch && matchesType && matchesMaterial && matchesTag
     })
 
     const exercisesToShow = useMemo(() => {
@@ -412,9 +423,20 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
                             ))}
                         </select>
 
-                        {(typeFilter || materialFilter || search) && (
+                        <select
+                            className="input w-auto min-w-[140px]"
+                            value={tagFilter}
+                            onChange={e => setTagFilter(e.target.value)}
+                        >
+                            <option value="">Todas las etiquetas</option>
+                            {existingTags.map(tag => (
+                                <option key={tag} value={tag}>{tag}</option>
+                            ))}
+                        </select>
+
+                        {(typeFilter || materialFilter || tagFilter || search) && (
                             <button
-                                onClick={() => { setSearch(''); setTypeFilter(''); setMaterialFilter('') }}
+                                onClick={() => { setSearch(''); setTypeFilter(''); setMaterialFilter(''); setTagFilter('') }}
                                 className="btn bg-muted text-muted-foreground hover:text-foreground px-3"
                                 title="Limpiar filtros"
                             >
@@ -539,6 +561,7 @@ export default function ExerciseLibraryClient({ exercises, sessions, methodology
                                 onCancel={closeModal}
                                 initialData={editingExercise}
                                 readOnly={!canUpdate}
+                                existingTags={existingTags}
                             />
                         </div>
                     </div>
