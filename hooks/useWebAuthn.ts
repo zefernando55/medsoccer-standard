@@ -114,7 +114,7 @@ export function useWebAuthn() {
         }
     }
 
-    const authenticate = async (userId?: string) => {
+    const authenticate = async (callerUserId?: string) => {
         if (!isAvailable) {
             throw new Error('WebAuthn no está disponible en este navegador')
         }
@@ -129,7 +129,7 @@ export function useWebAuthn() {
             const response = await fetch('/api/webauthn/authenticate/options', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(userId ? { userId } : {})
+                body: JSON.stringify(callerUserId ? { userId: callerUserId } : {})
             })
 
             if (!response.ok) {
