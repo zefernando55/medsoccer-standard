@@ -1460,7 +1460,7 @@ export default function ReadaptationSessionForm({
 
 {/* --- Quick Exercise Modal --- */ }
 
-function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '', organizationId }: any) {
+function NewExerciseModal({ isOpen, onClose, onSave, exerciseTypes = [], getTranslatedName = () => '', organizationId, existingTags = [] }: any) {
     const { t } = useI18n()
     const [name, setName] = useState('')
     const [type, setType] = useState('')
