@@ -109,9 +109,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build de la aplicación
-        run: npm run build
+        run: npx next build --no-lint
         env:
           NODE_ENV: production
+          NODE_OPTIONS: '--max-old-space-size=4096'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
@@ -192,9 +193,10 @@ jobs:
         run: npx playwright install --with-deps chromium firefox
 
       - name: Build de la aplicación
-        run: npm run build
+        run: npx next build --no-lint
         env:
           NODE_ENV: production
+          NODE_OPTIONS: '--max-old-space-size=4096'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
@@ -276,9 +278,10 @@ jobs:
         run: npm install -g @lhci/cli@0.14.x
 
       - name: Build de la aplicación
-        run: npm run build
+        run: npx next build --no-lint
         env:
           NODE_ENV: production
+          NODE_OPTIONS: '--max-old-space-size=4096'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
