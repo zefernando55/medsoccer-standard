@@ -105,16 +105,28 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Instalar Playwright + Browsers
-        run: npx playwright install --with-deps chromium
-
-      - name: Build de la aplicación
+      - name: Build de la aplicación (primero, para no descargar browsers si falla)
         run: npx next build --no-lint
         env:
           NODE_ENV: production
           NODE_OPTIONS: '--max-old-space-size=4096'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: Caché de browsers Playwright
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Instalar Playwright + Browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Instalar dependencias del sistema para Playwright (si hay caché)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Iniciar servidor de producción
         run: |
@@ -189,16 +201,28 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Instalar Playwright + Browsers (Chromium + Firefox)
-        run: npx playwright install --with-deps chromium firefox
-
-      - name: Build de la aplicación
+      - name: Build de la aplicación (primero, para no descargar browsers si falla)
         run: npx next build --no-lint
         env:
           NODE_ENV: production
           NODE_OPTIONS: '--max-old-space-size=4096'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: Caché de browsers Playwright
+        uses: actions/cache@v4
+        id: playwright-cache-e2e
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-firefox-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Instalar Playwright + Browsers (Chromium + Firefox)
+        if: steps.playwright-cache-e2e.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Instalar dependencias del sistema para Playwright (si hay caché)
+        if: steps.playwright-cache-e2e.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium firefox
 
       - name: Iniciar servidor de producción
         run: |
