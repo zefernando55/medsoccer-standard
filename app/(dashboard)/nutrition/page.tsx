@@ -5,9 +5,9 @@ import NutritionOverviewClient from './NutritionOverviewClient'
 export default async function NutritionOverview({
     searchParams
 }: {
-    searchParams: { teamId?: string }
+    searchParams: Promise<{ teamId?: string }>
 }) {
-    const teamId = searchParams.teamId
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     const { data: { user } } = await supabase.auth.getUser()

@@ -5,9 +5,9 @@ import UnifiedMedicalRegistrationClient from '@/components/UnifiedMedicalRegistr
 export default async function UnifiedRegistrationPage({
     searchParams
 }: {
-    searchParams: { teamId?: string }
+    searchParams: Promise<{ teamId?: string }>
 }) {
-    const teamId = searchParams.teamId
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     const {

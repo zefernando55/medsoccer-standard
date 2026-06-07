@@ -6,9 +6,9 @@ export const dynamic = 'force-dynamic'
 export default async function AssessmentsPage({
     searchParams
 }: {
-    searchParams: { teamId?: string }
+    searchParams: Promise<{ teamId?: string }>
 }) {
-    const teamId = searchParams.teamId
+    const { teamId } = await searchParams
     const supabase = await createClient()
 
     const { data: { user } } = await supabase.auth.getUser()
