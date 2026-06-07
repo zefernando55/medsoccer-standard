@@ -116,15 +116,32 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Iniciar servidor de producción
-        run: npm run start &
+        run: |
+          npm run start > /tmp/next-server.log 2>&1 &
+          echo $! > /tmp/next-server.pid
+          echo "🚀 Servidor iniciado con PID $(cat /tmp/next-server.pid)"
         env:
           NODE_ENV: production
           PORT: 3000
+          HOSTNAME: 0.0.0.0
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Esperar a que el servidor esté listo
-        run: npx wait-on http://localhost:3000 --timeout 120000
+        run: |
+          echo "⏳ Esperando servidor en localhost:3000..."
+          sleep 3
+          if ! kill -0 $(cat /tmp/next-server.pid) 2>/dev/null; then
+            echo "❌ El servidor se cerró antes de tiempo. Logs:"
+            cat /tmp/next-server.log
+            exit 1
+          fi
+          npx wait-on tcp:3000 --timeout 120000 || {
+            echo "❌ Timeout esperando servidor. Logs:"
+            cat /tmp/next-server.log
+            exit 1
+          }
+          echo "✅ Servidor listo"
 
       - name: 🚨 Ejecutar Tests de Seguridad
         run: npx playwright test --project=security --reporter=github,html
@@ -132,6 +149,10 @@ jobs:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: Mostrar logs del servidor si falla
+        if: failure()
+        run: cat /tmp/next-server.log || true
 
       - name: Subir resultados de seguridad
         if: always()
@@ -173,18 +194,37 @@ jobs:
       - name: Build de la aplicación
         run: npm run build
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-
-      - name: Iniciar servidor de producción
-        run: npm run start &
-        env:
           NODE_ENV: production
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
+      - name: Iniciar servidor de producción
+        run: |
+          npm run start > /tmp/next-server-e2e.log 2>&1 &
+          echo $! > /tmp/next-server-e2e.pid
+          echo "🚀 Servidor iniciado con PID $(cat /tmp/next-server-e2e.pid)"
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          HOSTNAME: 0.0.0.0
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
       - name: Esperar servidor
-        run: npx wait-on http://localhost:3000 --timeout 120000
+        run: |
+          echo "⏳ Esperando servidor en localhost:3000..."
+          sleep 3
+          if ! kill -0 $(cat /tmp/next-server-e2e.pid) 2>/dev/null; then
+            echo "❌ El servidor se cerró antes de tiempo. Logs:"
+            cat /tmp/next-server-e2e.log
+            exit 1
+          fi
+          npx wait-on tcp:3000 --timeout 120000 || {
+            echo "❌ Timeout esperando servidor. Logs:"
+            cat /tmp/next-server-e2e.log
+            exit 1
+          }
+          echo "✅ Servidor listo"
 
       - name: 🎭 Ejecutar E2E Tests (setup + autenticados)
         run: npx playwright test --project=setup --project=chromium-authenticated --reporter=github,html
@@ -194,6 +234,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
           TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+
+      - name: Mostrar logs del servidor si falla
+        if: failure()
+        run: cat /tmp/next-server-e2e.log || true
 
       - name: Subir reporte Playwright
         if: always()
@@ -234,14 +278,37 @@ jobs:
       - name: Build de la aplicación
         run: npm run build
         env:
+          NODE_ENV: production
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Iniciar servidor de producción
-        run: npm run start &
+        run: |
+          npm run start > /tmp/next-server-lh.log 2>&1 &
+          echo $! > /tmp/next-server-lh.pid
+          echo "🚀 Servidor iniciado con PID $(cat /tmp/next-server-lh.pid)"
+        env:
+          NODE_ENV: production
+          PORT: 3000
+          HOSTNAME: 0.0.0.0
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
       - name: Esperar servidor
-        run: npx wait-on http://localhost:3000 --timeout 120000
+        run: |
+          echo "⏳ Esperando servidor en localhost:3000..."
+          sleep 3
+          if ! kill -0 $(cat /tmp/next-server-lh.pid) 2>/dev/null; then
+            echo "❌ El servidor se cerró antes de tiempo. Logs:"
+            cat /tmp/next-server-lh.log
+            exit 1
+          fi
+          npx wait-on tcp:3000 --timeout 120000 || {
+            echo "❌ Timeout esperando servidor. Logs:"
+            cat /tmp/next-server-lh.log
+            exit 1
+          }
+          echo "✅ Servidor listo"
 
       - name: 🚀 Ejecutar Lighthouse CI
         run: lhci autorun || true
@@ -249,6 +316,10 @@ jobs:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: Mostrar logs del servidor si falla
+        if: failure()
+        run: cat /tmp/next-server-lh.log || true
 
       - name: Subir resultados de Lighthouse
         if: always()
