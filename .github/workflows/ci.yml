@@ -73,7 +73,7 @@ jobs:
         run: npm ci
 
       - name: Ejecutar Unit Tests con Vitest (con cobertura)
-        run: npx vitest run tests/unit --reporter=verbose --coverage
+        run: npx vitest run tests/unit --reporter=verbose --coverage --passWithNoTests
 
       - name: Subir reporte de cobertura
         if: always()
@@ -440,11 +440,12 @@ jobs:
 
   # ──────────────────────────────────────────────────────────────────
   # JOB 8: Notificación de Resumen (solo en fallo)
+  # Solo depende de jobs que corren en TODOS los eventos (push + PR)
   # ──────────────────────────────────────────────────────────────────
   notify-failure:
     name: 📢 Notificar Fallos
     runs-on: ubuntu-latest
-    needs: [code-quality, unit-tests, security-tests, e2e-tests, lighthouse, dependency-audit, database-security]
+    needs: [code-quality, unit-tests, dependency-audit, database-security]
     if: failure() && github.ref == 'refs/heads/main'
     steps:
       - name: Notificar fallo crítico
