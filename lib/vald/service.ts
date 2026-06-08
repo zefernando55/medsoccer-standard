@@ -16,7 +16,7 @@ function extractFromMetricsArray(metrics: any[], namePattern: string): number | 
 }
 
 export async function runVALDSync(organizationId: string, days: number = 2000, externalSupabase?: any): Promise<any> {
-    console.log(`[VALD Service] 🚀 INICIANDO SINCRONIZACIÓN (desde 2025-07-01)`)
+    console.log(`[VALD Service] 🚀 INICIANDO SINCRONIZACIÓN`)
 
     let supabase = externalSupabase
 
@@ -54,8 +54,11 @@ export async function runVALDSync(organizationId: string, days: number = 2000, e
     let totalSaved = 0
     const summary: any = { ForceFrame: 0, ForceDecks: 0, Dynamo: 0 }
 
-    // Ventana de búsqueda: desde el 01/01/2024
-    const modifiedFrom = `2024-01-01T00:00:00.000Z`
+    // Ventana de búsqueda: calculada dinámicamente según el parámetro 'days'
+    const cutoffDate = new Date()
+    cutoffDate.setDate(cutoffDate.getDate() - days)
+    const modifiedFrom = cutoffDate.toISOString()
+    console.log(`[VALD Service] Rango de búsqueda: desde ${modifiedFrom} (últimos ${days} días)`)
 
     for (const mapping of mappings) {
         const athleteId = mapping.external_id
@@ -210,7 +213,7 @@ export async function runVALDSync(organizationId: string, days: number = 2000, e
 
         // 3. DYNAMO (v2022q2)
         try {
-            const dyUrl = `https://prd-${prefix}-api-extdynamo.valdperformance.com/v2022q2/teams/${tenant_id}/tests?profileId=${athleteId}&modifiedFromUtc=${modifiedFrom}&pageSize=200`
+            const dyUrl = `https://prd-${prefix}-api-extdynamo.valdperformance.com/v2022q2/teams/${tenant_id}/tests?athleteId=${athleteId}&modifiedFromUtc=${modifiedFrom}&pageSize=200`
             const dyRes = await fetch(dyUrl, { headers })
             if (dyRes.ok) {
                 const dyData = await dyRes.json()
