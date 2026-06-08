@@ -104,25 +104,25 @@ export async function runVALDSync(organizationId: string, days: number = 2000, e
 
         // 2. FORCEDECKS (v2019q3)
         try {
-            const fdUrl = `https://prd-${prefix}-api-extforcedecks.valdperformance.com/v2019q3/teams/${tenant_id}/tests?profileId=${athleteId}&modifiedFrom=${modifiedFrom}&pageSize=200`
+            const fdUrl = `https://prd-${prefix}-api-extforcedecks.valdperformance.com/tests?TenantId=${tenant_id}&profileId=${athleteId}&modifiedFromUtc=${modifiedFrom}&pageSize=200`
             const fdRes = await fetch(fdUrl, { headers })
             if (fdRes.ok) {
                 const fdData = await fdRes.json()
-                const tests = fdData.items || []
+                const tests = fdData.tests || fdData.items || []
                 for (const t of tests) {
                     let left = 0, right = 0, imbalance = 0, type = 'Strength'
                     let trials: any[] = []
 
                     // Para cada test, bajamos los trials (donde están los resultados reales)
                     try {
-                        const trialUrl = `https://prd-${prefix}-api-extforcedecks.valdperformance.com${t.links.Trials}?pageSize=50`
+                        const trialUrl = `https://prd-${prefix}-api-extforcedecks.valdperformance.com/v2019q3/teams/${tenant_id}/tests/${t.testId}/trials?pageSize=50`
                         const trialRes = await fetch(trialUrl, { headers })
                         if (trialRes.ok) {
                             const trialData = await trialRes.json()
                             trials = Array.isArray(trialData) ? trialData : (trialData.items || [])
                         }
                     } catch (err) {
-                        // console.error(`[VALD] Error bajando trials para test ${t.id}:`, err)
+                        // console.error(`[VALD] Error bajando trials para test ${t.testId}:`, err)
                     }
 
                     const moveLower = (t.testType || '').toLowerCase()
@@ -198,7 +198,7 @@ export async function runVALDSync(organizationId: string, days: number = 2000, e
                             imbalance_pct: Number(imbalance.toFixed(2)),
                             organization_id: organizationId,
                             raw_metrics: { ...t, trials },
-                            external_id: t.id || (mapping.player_id + tDate),
+                            external_id: t.testId || (mapping.player_id + tDate),
                             updated_at: new Date().toISOString()
                         }, { onConflict: 'external_id' })
                         summary.ForceDecks++

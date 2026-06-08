@@ -8,7 +8,8 @@ export async function getVALDToken(clientId: string, clientSecret: string) {
             body: new URLSearchParams({
                 grant_type: 'client_credentials',
                 client_id: clientId,
-                client_secret: clientSecret
+                client_secret: clientSecret,
+                audience: 'vald-api-external'
             })
         });
 
