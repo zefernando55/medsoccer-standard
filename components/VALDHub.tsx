@@ -394,14 +394,33 @@ export default function VALDHub({ valdTests, players, organizationId }: VALDHubP
                                                 <p className="font-black text-indigo-600 uppercase tracking-tight">{test.movement}</p>
                                             </td>
                                             {isJump ? (
-                                                <>
-                                                    <td className="p-6 text-center font-mono font-bold text-orange-600 bg-orange-500/5 transition-colors">
-                                                        {Number(test.max_value || 0).toFixed(1)} {testUnit}
-                                                    </td>
-                                                    <td className="p-6 text-center font-mono font-bold text-blue-600 bg-blue-500/5 transition-colors">
-                                                        {Number(test.mean_value || 0).toFixed(1)} {testUnit}
-                                                    </td>
-                                                </>
+                                                (() => {
+                                                    const peakVal = (test.max_value && Number(test.max_value) > 0)
+                                                        ? Number(test.max_value)
+                                                        : Math.max(Number(test.left_value) || 0, Number(test.right_value) || 0);
+                                                    
+                                                    // Calcular la media de los saltos de ese día para ese jugador
+                                                    const playerTestsForDay = movementDetails.tests.filter(
+                                                        t => t.player_id === test.player_id && t.test_date === test.test_date
+                                                    );
+                                                    const meanVal = (test.mean_value && Number(test.mean_value) > 0)
+                                                        ? Number(test.mean_value)
+                                                        : (playerTestsForDay.reduce((sum, t) => {
+                                                            const val = Math.max(Number(t.left_value) || 0, Number(t.right_value) || 0);
+                                                            return sum + val;
+                                                        }, 0) / (playerTestsForDay.length || 1));
+
+                                                    return (
+                                                        <>
+                                                            <td className="p-6 text-center font-mono font-bold text-orange-600 bg-orange-500/5 transition-colors">
+                                                                {Number(peakVal).toFixed(1)} {testUnit}
+                                                            </td>
+                                                            <td className="p-6 text-center font-mono font-bold text-blue-600 bg-blue-500/5 transition-colors">
+                                                                {Number(meanVal).toFixed(1)} {testUnit}
+                                                            </td>
+                                                        </>
+                                                    );
+                                                })()
                                             ) : (
                                                 <>
                                                     <td className="p-6 text-center">
