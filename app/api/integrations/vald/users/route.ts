@@ -27,13 +27,11 @@ export async function GET() {
         const prefix = regionPrefixMap[region] || 'euw'
 
         // 2. Authenticate
-        const authUrl = `https://security.valdperformance.com/connect/token`
+        const authUrl = `https://auth.prd.vald.com/oauth/token`
 
-        // Try authentication: FIRST without scope, then with scope if it fails
         let accessToken = null
         let lastAuthError = ''
 
-        // Strategy A: No scope (Often works better for client_credentials)
         try {
             const authResponse = await fetch(authUrl, {
                 method: 'POST',
@@ -52,30 +50,6 @@ export async function GET() {
             }
         } catch (e: any) {
             lastAuthError = e.message
-        }
-
-        // Strategy B: With scope=externalapi (User suggested this)
-        if (!accessToken) {
-            try {
-                const authResponse = await fetch(authUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams({
-                        grant_type: 'client_credentials',
-                        client_id: client_id,
-                        client_secret: client_secret,
-                        scope: 'externalapi'
-                    })
-                })
-                if (authResponse.ok) {
-                    const data = await authResponse.json()
-                    accessToken = data.access_token
-                } else {
-                    lastAuthError = await authResponse.text()
-                }
-            } catch (e: any) {
-                lastAuthError = e.message
-            }
         }
 
         if (!accessToken) {

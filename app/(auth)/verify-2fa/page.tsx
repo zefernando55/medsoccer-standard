@@ -42,6 +42,19 @@ export default function Verify2FAPage() {
         window.location.href = next
     }
 
+    const handleGoToLogin = async () => {
+        setLoading(true)
+        try {
+            await supabase.auth.signOut()
+            document.cookie = "2fa_verified=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;"
+            window.location.href = '/login'
+        } catch (err) {
+            router.push('/login')
+        } finally {
+            setLoading(false)
+        }
+    }
+
     useEffect(() => {
         const initialize = async () => {
             try {
@@ -337,9 +350,13 @@ export default function Verify2FAPage() {
                     </form>
 
                     <div className="mt-6 text-center">
-                        <Link href="/login" className="text-xs text-blue-300/60 hover:text-white transition-colors">
+                        <button
+                            onClick={handleGoToLogin}
+                            disabled={loading}
+                            className="text-xs text-blue-300/60 hover:text-white transition-colors cursor-pointer bg-transparent border-none outline-none disabled:opacity-50"
+                        >
                             ← Volver al inicio de sesión
-                        </Link>
+                        </button>
                     </div>
                 </div>
             </div>

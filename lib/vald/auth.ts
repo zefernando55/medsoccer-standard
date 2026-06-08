@@ -2,7 +2,7 @@ export async function getVALDToken(clientId: string, clientSecret: string) {
     console.log('[VALD Auth] Solicitando token (según script funcional)...');
 
     try {
-        const response = await fetch(`https://security.valdperformance.com/connect/token`, {
+        const response = await fetch(`https://auth.prd.vald.com/oauth/token`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({

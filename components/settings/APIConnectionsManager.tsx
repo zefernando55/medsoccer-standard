@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Key, ShieldCheck, RefreshCw, AlertCircle, Save, CheckCircle2, Droplet, User, Trash2, Upload } from 'lucide-react'
+import { Key, ShieldCheck, RefreshCw, AlertCircle, Save, CheckCircle2, Droplet, User, Trash2, Upload, Activity } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/I18nContext'
 import { useOrganizationId } from '@/hooks/useOrganizationId'
 import MX3MappingModal from '@/app/(dashboard)/nutrition/hydration/MX3MappingModal'
@@ -31,6 +31,7 @@ export default function APIConnectionsManager({ players = [] }: { players?: any[
     const [isCsvModalOpen, setIsCsvModalOpen] = useState(false)
     const [isValdMappingOpen, setIsValdMappingOpen] = useState(false)
     const [isCatapultMappingOpen, setIsCatapultMappingOpen] = useState(false)
+    const [isStatSportsMappingOpen, setIsStatSportsMappingOpen] = useState(false)
 
     useEffect(() => {
         if (organizationId) {
@@ -145,6 +146,7 @@ export default function APIConnectionsManager({ players = [] }: { players?: any[
     const valdConfig = configs.find(c => c.platform === 'vald')?.credentials || { client_id: '', client_secret: '', tenant_id: '', region: 'eu' }
     const catapultConfig = configs.find(c => c.platform === 'catapult')?.credentials || { api_token: '', region_prefix: 'eu' }
     const mx3Config = configs.find(c => c.platform === 'mx3')?.credentials || { api_token: '', base_url: 'https://api.mx3.app/v1' }
+    const statSportsConfig = configs.find(c => c.platform === 'statsports')?.credentials || { api_key: '', api_version: '7' }
 
     return (
         <div className="space-y-8 mb-12 animate-fade-in">
@@ -380,6 +382,79 @@ export default function APIConnectionsManager({ players = [] }: { players?: any[
                         </div>
                     </div>
                 </div>
+
+                {/* STATSports Connection */}
+                <div className="bg-card border border-border rounded-[2.5rem] p-8 shadow-xl relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+                    <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:scale-110 transition-transform duration-700">
+                        <Activity size={100} className="text-emerald-500" />
+                    </div>
+
+                    <div className="flex items-center gap-4 mb-6">
+                        <div className="p-3 bg-emerald-500/10 text-emerald-500 rounded-2xl">
+                            <Activity size={28} />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-foreground tracking-tight uppercase">STATSports GPS</h3>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">Carga externa · Pro Series API v7</p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4 relative z-10">
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">API Key (Sonra)</label>
+                            <input
+                                id="ss_api_key"
+                                type="password"
+                                defaultValue={statSportsConfig.api_key}
+                                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                                className="w-full bg-muted/50 border border-border rounded-xl p-3 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Versión API</label>
+                            <select
+                                id="ss_api_version"
+                                defaultValue={statSportsConfig.api_version || '7'}
+                                className="w-full bg-muted/50 border border-border rounded-xl p-3 text-xs font-bold outline-none cursor-pointer"
+                            >
+                                <option value="7">v7 (Recomendada)</option>
+                                <option value="6">v6</option>
+                                <option value="5">v5</option>
+                            </select>
+                        </div>
+                        <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-3">
+                            <p className="text-[10px] font-bold text-emerald-700 leading-relaxed">
+                                💡 Obtén tu API Key en Sonra → Share Data → Third-Party API
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <button
+                                onClick={() => {
+                                    const api_key = (document.getElementById('ss_api_key') as HTMLInputElement).value
+                                    const api_version = (document.getElementById('ss_api_version') as HTMLSelectElement).value
+                                    handleSave('statsports', {
+                                        api_key,
+                                        api_version,
+                                        base_url: 'https://statsportsproseries.com/thirdpartyapi/api/thirdPartyData'
+                                    })
+                                }}
+                                disabled={saving === 'statsports'}
+                                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest text-[10px] py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg hover:translate-y-[-2px] active:translate-y-0 transition-all disabled:opacity-50"
+                            >
+                                {saving === 'statsports' ? <RefreshCw className="animate-spin" size={14} /> : <Save size={14} />}
+                                Guardar
+                            </button>
+                            <button
+                                onClick={() => setIsStatSportsMappingOpen(true)}
+                                className="p-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl border border-slate-200 transition-all hover:translate-y-[-2px] flex items-center justify-center gap-2 font-black uppercase tracking-widest text-[10px]"
+                                title="Mapear Atletas STATSports"
+                            >
+                                <User size={14} />
+                                Mapeo
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {/* Sync Central Bar */}
@@ -419,6 +494,14 @@ export default function APIConnectionsManager({ players = [] }: { players?: any[
                         >
                             {syncing === 'mx3' ? <RefreshCw className="animate-spin" size={14} /> : <Droplet size={14} />}
                             Sync MX3
+                        </button>
+                        <button
+                            onClick={() => handleSync('statsports')}
+                            disabled={!!syncing}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2 transition-all disabled:opacity-50"
+                        >
+                            {syncing === 'statsports' ? <RefreshCw className="animate-spin" size={14} /> : <Activity size={14} />}
+                            Sync STATSports
                         </button>
                     </div>
                 </div>
@@ -504,6 +587,15 @@ export default function APIConnectionsManager({ players = [] }: { players?: any[
                     title="Catapult"
                     apiUrl="/api/integrations/catapult/users"
                     onClose={() => setIsCatapultMappingOpen(false)}
+                />
+            )}
+            {isStatSportsMappingOpen && (
+                <UniversalMappingModal
+                    players={players}
+                    platform="statsports"
+                    title="STATSports GPS"
+                    apiUrl="/api/integrations/statsports/users"
+                    onClose={() => setIsStatSportsMappingOpen(false)}
                 />
             )}
         </div>
