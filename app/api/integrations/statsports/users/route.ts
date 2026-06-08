@@ -42,7 +42,10 @@ export async function GET() {
         const dates: string[] = []
         for (let i = 0; i < 14; i++) {
             const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000)
-            dates.push(d.toISOString().split('T')[0])
+            const dateStr = d.toISOString().split('T')[0]
+            if (dateStr) {
+                dates.push(dateStr)
+            }
         }
 
         let athletes: { user_id: string; name: string }[] = []
